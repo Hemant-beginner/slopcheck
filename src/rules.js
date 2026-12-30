@@ -49,6 +49,9 @@ function fmtCount(n) {
 function judgeNpm(name, info, ctx) {
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
@@ -117,6 +120,9 @@ function judgePypi(name, info, ctx) {
   const normal = name.toLowerCase().replace(/[._-]+/g, '-');
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
@@ -214,6 +220,9 @@ const RULES = {
 // crates.io: total and recent downloads are published, so the npm shape works.
 function judgeCargo(name, info, ctx) {
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known crate' };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   const near = nearest(name, ctx.popular, 2);
   if (info.status === 404) {
@@ -245,6 +254,9 @@ function judgeCargo(name, info, ctx) {
 // Go: a module path is a URL, so a typo in the host or the org simply does not
 // resolve. Existence is the check; there is no name-distance rule to apply.
 function judgeGo(path_, info, versionInfo, version) {
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     return { verdict: 'block', rule: 'not-on-registry', reason: 'no such module on the Go module proxy' };

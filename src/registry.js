@@ -87,7 +87,7 @@ async function fetchText(url, { timeoutMs = 10000 } = {}) {
 }
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3 } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -95,6 +95,9 @@ class Registries {
     this.snapshot = snapshot || null;
     this.networkCalls = 0;
     this.snapshotHits = 0;
+    // How many names the registry refused before we stop retrying them at all.
+    this.retryBudget = retryBudget;
+    this.refusals = 0;
   }
 
   async cached(key, fetcher) {
@@ -113,18 +116,27 @@ class Registries {
     }
     const result = await this.limiter.run(fetcher);
     this.networkCalls++;
+    // A registry that says "not now" is a fact worth reporting, not a crash and
+    // not a silent "unknown": the difference between "nobody asked" and "we
+    // asked and were refused" is what a person needs to know.
+    const refused = (res) => ({ status: 0, body: null, refused: true, httpStatus: res.status || 0 });
     if (result.status === 429) {
-      // one polite retry, honouring Retry-After when present
       const wait = Math.min(5000, (result.retryAfter || 2) * 1000);
+      this.refusals++;
       await sleep(wait);
       const retry = await this.limiter.run(fetcher);
       this.networkCalls++;
-      if (retry.status !== 200 && retry.status !== 404) return null;
-      const value = normalise(retry, key);
-      this.cache.set(key, value);
-      return value;
+      if (retry.status === 200 || retry.status === 404) {
+        const value = normalise(retry, key);
+        this.cache.set(key, value);
+        return value;
+      }
+      if (this.refusals > this.retryBudget) return refused(retry);
+      return refused(retry);
     }
-    if (result.status !== 200 && result.status !== 404) return null;
+    if (result.status >= 500) { this.refusals++; return refused(result); }
+    if (result.status === 0) { this.refusals++; return refused(result); }
+    if (result.status !== 200 && result.status !== 404) return refused(result);
     const value = normalise(result, key);
     this.cache.set(key, value);
     return value;

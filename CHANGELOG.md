@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.7.0 - 2026-12-30
+
+A registry that refuses is a fact, not a crash and not a silence.
+
+### Added
+
+- A 429 or a 5xx comes back as a refusal carrying the HTTP status, not as a bare
+  "unknown". The verdict says it: "the registry refused (HTTP 503), so nothing was
+  checked", and `--json` reports `evidence.name: "refused"` so a reader can tell
+  "we asked and were refused" from "nobody asked".
+- A 429 gets one polite retry honouring `Retry-After`, then the refusal is
+  reported. A budget of three refusals per run stops a flaky registry from
+  stalling a scan.
+- The names that did answer are still reported in full. A run with one refusal
+  exits 2, because something was not checked, and that is the same rule the rest
+  of the tool follows.
+
+### Tests
+
+- New `test/refused.js`: a 503 as a refusal with its status and an unknown
+  verdict, a 429 retried exactly once then reported, and a mixed project where one
+  name is refused while another is checked, exiting 2. All thirty-nine suites
+  green.
+
 ## 2.6.0 - 2026-12-30
 
 The fix is a plan before it is a write.

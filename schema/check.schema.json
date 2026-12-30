@@ -243,7 +243,8 @@
                   "found",
                   "missing",
                   "not-checked",
-                  "bundled"
+                  "bundled",
+                  "refused"
                 ]
               },
               "latest": {

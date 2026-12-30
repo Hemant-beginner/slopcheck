@@ -672,7 +672,7 @@ function evidenceFor(result) {
   // A name on the bundled popular list is known without a request, and the
   // evidence should say that rather than "not checked".
   const found = info
-    ? (info.status === 200 ? 'found' : info.status === 404 ? 'missing' : 'not-checked')
+    ? (info.refused ? 'refused' : info.status === 200 ? 'found' : info.status === 404 ? 'missing' : 'not-checked')
     : (result.knownPopular ? 'bundled' : 'not-checked');
   const body = (info && info.body) || {};
   return {

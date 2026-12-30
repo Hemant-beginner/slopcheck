@@ -445,6 +445,14 @@ line to fix.
   was installed from. If neither exists later, it says so and lets the commit
   through rather than blocking you for a tool that is gone.
 
+## When a registry refuses
+
+A 429 or a 5xx is not a crash and not a silent "unknown": the verdict says the
+registry refused, with the status, and `evidence.name` is `refused`. One polite
+retry on a 429, honouring `Retry-After`, and a budget of three refusals per run so
+a flaky registry cannot stall a scan. The names that answered are still reported;
+the run exits 2, because something was not checked.
+
 ## Speed, and working offline
 
 Three things keep a scan short:
@@ -493,7 +501,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-eight suites, no network. `test/run.js` covers distance, extraction and
+Thirty-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -509,7 +517,8 @@ exit codes, the schema version, the evidence on every verdict, and a tree of eve
 popular name scanned cold, and `test/parents.js` covers the parent of a
 transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
 a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audit.js` covers
-the lock audit, and `test/fix-plan.js` covers the fix plan as data. The rest cover one feature each -
+the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/refused.js` covers a
+registry that refuses. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
