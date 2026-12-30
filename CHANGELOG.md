@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.1.0 - 2026-12-31
+
+Dart and Flutter.
+
+### Added
+
+- **pub.dev is the ninth registry.** `pubspec.yaml` and `pubspec.lock` are read,
+  a name is checked against `pub.dev/api/packages/<name>`, a pinned version is
+  checked against the versions pub.dev publishes, and a one-edit name blocks with
+  the name it meant (`dioo` -> `dio`). A `path:`, `git:` or `sdk:` dependency is a
+  place, not a pub.dev name, in both the short and the long form.
+- `data/top-pub.json` carries 66 packages with their like counts, read from
+  pub.dev's score API. pub.dev publishes no download count, so likes stand in as
+  the audience proxy, and the file says so.
+- A Flutter app joins the corpus (`fixtures/corpus/flutter-app`), and a fixture
+  with a planted typo (`fixtures/pub-app`) proves the block.
+
 ## 11.0.0 - 2026-12-31
 
 The block proved: the version question on its own.

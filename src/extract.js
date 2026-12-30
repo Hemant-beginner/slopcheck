@@ -828,6 +828,66 @@ function nugetId(raw) {
   return id;
 }
 
+// 11.1.0: Dart and Flutter. pubspec.yaml names its dependencies under a few
+// keys, and pubspec.lock records what was actually resolved. Both are read with
+// the same small YAML reader the rest of this file uses: line by line, key by
+// key, and a line it does not understand is skipped rather than guessed at.
+function fromPubspec(file) {
+  const found = [];
+  const lines = readLines(file);
+  let section = null;
+  let inDev = false;
+  lines.forEach((line, i) => {
+    if (/^\s*#/.test(line) || !line.trim()) return;
+    const head = line.match(/^([A-Za-z_][A-Za-z0-9_]*):\s*$/);
+    if (head) { section = head[1]; inDev = false; return; }
+    // `dev_dependencies:` is Dart's devDependencies.
+    if (/^dev_dependencies:\s*$/.test(line)) { section = 'dependencies'; inDev = true; return; }
+    if (section !== 'dependencies' && section !== 'dependencies_dev') return;
+    const dep = line.match(/^  ([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/);
+    if (!dep) return;
+    const name = dep[1];
+    if (name === 'flutter' || name === 'sdk') return;
+    const rest = (dep[2] || '').trim();
+    // A path, git or hosted-elsewhere dependency is a place, not a pub.dev name.
+    if (/^(path|git|hosted):/.test(rest)) return;
+    // The long form puts the source on the lines under the name:
+    //   local_thing:
+    //     path: ../local
+    if (!rest) {
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^  [A-Za-z_]/.test(lines[j])) break;         // the next dependency
+        if (/^\s+(path|git|hosted|sdk):/.test(lines[j])) return;
+      }
+    }
+    const version = rest.match(/^["']?\^?([0-9][^"']*)["']?$/);
+    found.push({ name, ecosystem: 'pub', file, line: i + 1, source: 'manifest', kind: inDev ? 'dev_dependencies' : 'dependencies',
+      dev: inDev, version: version ? version[1] : null, spec: rest || null });
+  });
+  return found;
+}
+
+function fromPubspecLock(file) {
+  const found = [];
+  const lines = readLines(file);
+  let inPackages = false;
+  let current = null;
+  lines.forEach((line, i) => {
+    if (/^packages:\s*$/.test(line)) { inPackages = true; return; }
+    if (!inPackages) return;
+    if (/^\S/.test(line) && !/^packages:/.test(line)) { inPackages = false; return; }
+    const name = line.match(/^  ([A-Za-z_][A-Za-z0-9_]*):\s*$/);
+    if (name) {
+      current = { name: name[1], ecosystem: 'pub', file, line: i + 1, source: 'lock', kind: 'lock' };
+      found.push(current);
+      return;
+    }
+    const version = line.match(/^    version:\s*["']?([^"'\s]+)["']?/);
+    if (version && current && !current.version) current.version = version[1];
+  });
+  return found;
+}
+
 function fromCsproj(file) {
   const found = [];
   const text = (() => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { return ''; } })();
@@ -1348,6 +1408,8 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'pubspec.yaml' || base === 'pubspec.yml') found.push(...fromPubspec(file));
+    else if (base === 'pubspec.lock') found.push(...fromPubspecLock(file));
     else if (base === 'composer.json') found.push(...fromComposerJson(file));
     else if (base === 'composer.lock') found.push(...fromComposerLock(file));
     else if (/\.(cs|fs|vb)proj$/i.test(base)) found.push(...fromCsproj(file));
@@ -1375,5 +1437,5 @@ function extract(root, { only = null } = {}) {
 module.exports = {
   extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
-  fromCargoToml, fromGoMod, fromCsproj, fromPackagesConfig, fromPackagesLock
+  fromCargoToml, fromGoMod, fromPubspec, fromPubspecLock, fromCsproj, fromPackagesConfig, fromPackagesLock
 };

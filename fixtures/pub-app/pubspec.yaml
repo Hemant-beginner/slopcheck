@@ -1,0 +1,12 @@
+name: pub_app
+description: a small Flutter app
+dependencies:
+  http: ^1.2.0
+  dioo: ^5.4.0
+  provider: ^6.1.2
+  local_util:
+    path: ../local_util
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^4.0.0

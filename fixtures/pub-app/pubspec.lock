@@ -1,0 +1,10 @@
+packages:
+  http:
+    dependency: "direct main"
+    version: "1.2.0"
+  dioo:
+    dependency: "direct main"
+    version: "5.4.0"
+  provider:
+    dependency: "direct main"
+    version: "6.1.2"

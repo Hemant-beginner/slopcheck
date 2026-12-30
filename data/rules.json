@@ -14,7 +14,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     },
     {
@@ -90,7 +91,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     },
     {
@@ -113,7 +115,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     },
     {
@@ -164,7 +167,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     },
     {
@@ -190,7 +194,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     },
     {
@@ -205,7 +210,8 @@
         "rubygems",
         "packagist",
         "maven",
-        "nuget"
+        "nuget",
+        "pub"
       ]
     }
   ]

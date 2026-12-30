@@ -1,0 +1,337 @@
+{
+ "generated": "2026-12-31",
+ "source": "pub.dev score API (likeCount), read 2026-12-31; pub.dev publishes no download count, so likes stand in as the audience proxy and the file says so",
+ "count": 66,
+ "packages": [
+  {
+   "name": "http",
+   "popularity": 0,
+   "likes": 8485
+  },
+  {
+   "name": "dio",
+   "popularity": 0,
+   "likes": 8388
+  },
+  {
+   "name": "provider",
+   "popularity": 0,
+   "likes": 11016
+  },
+  {
+   "name": "flutter_bloc",
+   "popularity": 0,
+   "likes": 8089
+  },
+  {
+   "name": "riverpod",
+   "popularity": 0,
+   "likes": 4052
+  },
+  {
+   "name": "flutter_riverpod",
+   "popularity": 0,
+   "likes": 2926
+  },
+  {
+   "name": "get",
+   "popularity": 0,
+   "likes": 15608
+  },
+  {
+   "name": "go_router",
+   "popularity": 0,
+   "likes": 5811
+  },
+  {
+   "name": "shared_preferences",
+   "popularity": 0,
+   "likes": 10595
+  },
+  {
+   "name": "path_provider",
+   "popularity": 0,
+   "likes": 5577
+  },
+  {
+   "name": "sqflite",
+   "popularity": 0,
+   "likes": 5584
+  },
+  {
+   "name": "hive",
+   "popularity": 0,
+   "likes": 6264
+  },
+  {
+   "name": "isar",
+   "popularity": 0,
+   "likes": 2447
+  },
+  {
+   "name": "freezed",
+   "popularity": 0,
+   "likes": 4538
+  },
+  {
+   "name": "json_serializable",
+   "popularity": 0,
+   "likes": 3961
+  },
+  {
+   "name": "build_runner",
+   "popularity": 0,
+   "likes": 2373
+  },
+  {
+   "name": "intl",
+   "popularity": 0,
+   "likes": 6117
+  },
+  {
+   "name": "url_launcher",
+   "popularity": 0,
+   "likes": 8197
+  },
+  {
+   "name": "cached_network_image",
+   "popularity": 0,
+   "likes": 6995
+  },
+  {
+   "name": "image_picker",
+   "popularity": 0,
+   "likes": 7779
+  },
+  {
+   "name": "firebase_core",
+   "popularity": 0,
+   "likes": 4087
+  },
+  {
+   "name": "cloud_firestore",
+   "popularity": 0,
+   "likes": 3785
+  },
+  {
+   "name": "firebase_auth",
+   "popularity": 0,
+   "likes": 4306
+  },
+  {
+   "name": "google_fonts",
+   "popularity": 0,
+   "likes": 6494
+  },
+  {
+   "name": "lottie",
+   "popularity": 0,
+   "likes": 4591
+  },
+  {
+   "name": "flutter_svg",
+   "popularity": 0,
+   "likes": 5945
+  },
+  {
+   "name": "animations",
+   "popularity": 0,
+   "likes": 6901
+  },
+  {
+   "name": "collection",
+   "popularity": 0,
+   "likes": 1433
+  },
+  {
+   "name": "meta",
+   "popularity": 0,
+   "likes": 481
+  },
+  {
+   "name": "vector_math",
+   "popularity": 0,
+   "likes": 382
+  },
+  {
+   "name": "uuid",
+   "popularity": 0,
+   "likes": 2742
+  },
+  {
+   "name": "logging",
+   "popularity": 0,
+   "likes": 1010
+  },
+  {
+   "name": "mime",
+   "popularity": 0,
+   "likes": 630
+  },
+  {
+   "name": "http_parser",
+   "popularity": 0,
+   "likes": 271
+  },
+  {
+   "name": "web_socket_channel",
+   "popularity": 0,
+   "likes": 1648
+  },
+  {
+   "name": "shelf",
+   "popularity": 0,
+   "likes": 1045
+  },
+  {
+   "name": "args",
+   "popularity": 0,
+   "likes": 430
+  },
+  {
+   "name": "yaml",
+   "popularity": 0,
+   "likes": 296
+  },
+  {
+   "name": "test",
+   "popularity": 0,
+   "likes": 630
+  },
+  {
+   "name": "mockito",
+   "popularity": 0,
+   "likes": 1541
+  },
+  {
+   "name": "bloc",
+   "popularity": 0,
+   "likes": 3232
+  },
+  {
+   "name": "equatable",
+   "popularity": 0,
+   "likes": 3644
+  },
+  {
+   "name": "dartz",
+   "popularity": 0,
+   "likes": 1560
+  },
+  {
+   "name": "rxdart",
+   "popularity": 0,
+   "likes": 2884
+  },
+  {
+   "name": "flutter_hooks",
+   "popularity": 0,
+   "likes": 2433
+  },
+  {
+   "name": "hooks_riverpod",
+   "popularity": 0,
+   "likes": 934
+  },
+  {
+   "name": "drift",
+   "popularity": 0,
+   "likes": 2502
+  },
+  {
+   "name": "moor",
+   "popularity": 0,
+   "likes": 543
+  },
+  {
+   "name": "objectbox",
+   "popularity": 0,
+   "likes": 1580
+  },
+  {
+   "name": "sentry_flutter",
+   "popularity": 0,
+   "likes": 1089
+  },
+  {
+   "name": "package_info_plus",
+   "popularity": 0,
+   "likes": 2811
+  },
+  {
+   "name": "device_info_plus",
+   "popularity": 0,
+   "likes": 3044
+  },
+  {
+   "name": "connectivity_plus",
+   "popularity": 0,
+   "likes": 4115
+  },
+  {
+   "name": "permission_handler",
+   "popularity": 0,
+   "likes": 6019
+  },
+  {
+   "name": "geolocator",
+   "popularity": 0,
+   "likes": 6143
+  },
+  {
+   "name": "camera",
+   "popularity": 0,
+   "likes": 2607
+  },
+  {
+   "name": "video_player",
+   "popularity": 0,
+   "likes": 3731
+  },
+  {
+   "name": "audioplayers",
+   "popularity": 0,
+   "likes": 3455
+  },
+  {
+   "name": "just_audio",
+   "popularity": 0,
+   "likes": 4155
+  },
+  {
+   "name": "share_plus",
+   "popularity": 0,
+   "likes": 4039
+  },
+  {
+   "name": "path",
+   "popularity": 0,
+   "likes": 1744
+  },
+  {
+   "name": "typed_data",
+   "popularity": 0,
+   "likes": 57
+  },
+  {
+   "name": "characters",
+   "popularity": 0,
+   "likes": 508
+  },
+  {
+   "name": "async",
+   "popularity": 0,
+   "likes": 638
+  },
+  {
+   "name": "convert",
+   "popularity": 0,
+   "likes": 141
+  },
+  {
+   "name": "crypto",
+   "popularity": 0,
+   "likes": 1900
+  }
+ ]
+}

@@ -148,7 +148,8 @@ const DEFAULT_ENDPOINTS = {
   packagist: 'https://repo.packagist.org/p2/',
   maven: 'https://repo1.maven.org/maven2/',
   nuget: 'https://api.nuget.org/v3-flatcontainer/',
-  go: 'https://proxy.golang.org/'
+  go: 'https://proxy.golang.org/',
+  pub: 'https://pub.dev/api/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -162,7 +163,8 @@ const ECOSYSTEM_ENDPOINTS = {
   packagist: ['packagist'],
   maven: ['maven'],
   nuget: ['nuget'],
-  go: ['go']
+  go: ['go'],
+  pub: ['pub']
 };
 
 class Registries {
@@ -611,6 +613,27 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.1.0: pub.dev. Dart's names are global and its typos install silently, so
+  // the same one-request answer the other ecosystems get works here.
+  async pub(name) {
+    const base = this.baseFor('pub', 'pub', name);
+    return this.cached(this.key('pub:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + 'packages/' + encodeURIComponent(name.toLowerCase()), { headers: this.authFor('pub', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !res.body.name) return res;
+      const versions = (res.body.versions || []).map((v) => String(v.version || '')).filter(Boolean);
+      return {
+        status: 200,
+        body: {
+          name: res.body.name,
+          latest: (res.body.latest && res.body.latest.version) || versions[versions.length - 1] || null,
+          versions,
+          description: res.body.latest && res.body.latest.pubspec ? res.body.latest.pubspec.description : null
+        }
+      };
+    });
+  }
+
   async nuget(name) {
     const base = this.baseFor('nuget', 'nuget', name);
     return this.cached(this.key('nuget:' + name.toLowerCase(), base), async () => {

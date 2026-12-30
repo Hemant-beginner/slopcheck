@@ -56,7 +56,8 @@
                 "rubygems",
                 "packagist",
                 "maven",
-                "nuget"
+                "nuget",
+                "pub"
               ]
             }
           }
