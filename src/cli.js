@@ -10,6 +10,7 @@ const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
 const history = require('./history.js');
+const scandiff = require('./scandiff.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -304,6 +305,7 @@ function help() {
     '  slopcheck explain --all [path]  the evidence for every finding, in one page',
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
+    '  slopcheck scan-diff a.json b.json   what changed between two scans',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck hook install --pre-push   the same for pushing',
@@ -1418,6 +1420,26 @@ function diffLockCommand(args, flags) {
   return 0;
 }
 
+// `slopcheck scan-diff a.json b.json`: two scans, and what moved between them.
+function scanDiffCommand(args, flags) {
+  const files = (args || []).filter((a) => a && !a.startsWith('-'));
+  if (files.length !== 2) {
+    process.stderr.write('slopcheck: scan-diff takes two reports: slopcheck scan-diff a.json b.json\n');
+    return 2;
+  }
+  const result = scandiff.diff(files[0], files[1]);
+  if (result.error) {
+    process.stderr.write('slopcheck: ' + result.error + '\n');
+    return 2;
+  }
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...result }, null, 2) + '\n');
+    return 0;
+  }
+  process.stdout.write(scandiff.render(result));
+  return 0;
+}
+
 function evidenceFor(result) {
   const info = result.info || null;
   // A name on the bundled popular list is known without a request, and the
@@ -2286,6 +2308,7 @@ async function main(argv) {
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
+  else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;

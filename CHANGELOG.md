@@ -2,6 +2,25 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.3.0 - 2026-12-30
+
+Two scans, side by side.
+
+### Added
+
+- `slopcheck scan-diff a.json b.json` compares two reports and lists what appeared, what
+  went away, and what changed its verdict or reason, with both reasons printed for a
+  change. A name that was clean and is still clean is in none of the lists.
+- `--json` emits `schema/scan-diff.schema.json`. The command is a review, not a gate:
+  exit 0 with a diff, exit 2 when a file cannot be read or is not a report.
+
+### Tests
+
+- New `test/scan-diff.js`: appeared, went away and moved as three lists with their
+  reasons, a clean name in none of them, the text report's NEW/GONE/MOVE lines and its
+  counts, no change stated as no change, and a missing file, a non-report and a single
+  argument each refused with exit 2. All eighty-eight test files green.
+
 ## 8.2.0 - 2026-12-30
 
 The history read back.

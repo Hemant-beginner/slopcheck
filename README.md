@@ -276,6 +276,19 @@ false positive, because every name in them is real. Names it could not judge off
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## Two scans, side by side
+
+```bash
+slopcheck check . --json-file before.json     # ... a dependency bump or a policy change
+slopcheck check . --json-file after.json
+slopcheck scan-diff before.json after.json
+```
+
+Three lists: the findings that appeared, the ones that went away, and the ones whose
+verdict or reason moved (with both reasons printed). A name that was clean and is still
+clean is in none of them. `--json` emits `schema/scan-diff.schema.json`. It is a review,
+not a gate: exit 0 with a diff, exit 2 when a file cannot be read or is not a report.
+
 ## What changed since last time
 
 ```bash
@@ -1000,7 +1013,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty-seven suites, no network. `test/run.js` covers distance, extraction and
+Eighty-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
