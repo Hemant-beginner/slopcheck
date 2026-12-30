@@ -47,11 +47,13 @@ npx github:<owner>/slopcheck check .
 | `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
 | `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
+| `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
 | `slopcheck --version`, `--help` | | 0 |
 
 Flags: `--json`, `--summary` (markdown table), `--offline`, `--refresh`,
-`--cache <path>`, `--fail-on warn`, `--ci` (no colour), `--no-config`.
+`--cache <path>`, `--fail-on warn`, `--ci` (no colour), `--no-config`,
+`--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -59,6 +61,33 @@ refused the request. A build should treat 2 as "not verified", never as "clean".
 
 `guard` is the honest version of "blocks the install": when a name is blocked the
 command never runs. Slopcheck does not patch npm itself.
+
+## Explain one name
+
+`slopcheck explain lodahs` prints everything the tool knows about one name, and
+the rule that decided it. It is the answer to "why did you block my package".
+
+```
+slopcheck  explain  lodahs
+
+  verdict   BLOCK    name is held by npm security - one keystroke from lodash
+
+  registry facts
+    on npm           yes, latest 0.0.1-security
+    description      security holding package
+    first published  2019-11-25, 2,591 days ago
+    maintainers      adam_baldwin
+    downloads        9.1k/week (week ending 2026-12-28)
+
+  nearest popular names
+    lodash           1 edit   190.6M/week
+
+  why this verdict
+    npm has taken this name over and serves an empty placeholder from it...
+```
+
+`--json` returns the same card as data. `explain` and `check` use the same rules,
+and a test fails if they ever disagree.
 
 ## Config
 

@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.3.0 - 2026-12-30
+
+The tool can now show its work.
+
+### Added
+
+- `slopcheck explain <name>`: one card with the registry facts (age, latest
+  version, maintainers, downloads), the three nearest popular names with their
+  edit distance, and the sentence explaining the rule that decided.
+- `--registry npm|pypi` picks the registry; npm is the default, and when a name
+  is missing from npm but present on PyPI the card says so.
+- `explain --json` returns the same card as data.
+- Every verdict now carries a rule id (`security-holding`, `near-name`,
+  `not-on-registry`, `new-and-thin`, `clean`, `unknown`), and each rule has one
+  plain sentence. The ids are the backbone of the rules page in 0.9.0.
+- Exit codes match `check`: 0 ok, 1 blocked, 2 unknown.
+
+### Tests
+
+- An explain suite: blocked name, clean name, PyPI, the JSON shape, a cold cache
+  exiting 2, and a check that `explain` and `check` agree on every name in the
+  fixture. 28 checks total.
+
 ## 0.2.0 - 2026-12-30
 
 A repo can now disagree with the tool without forking it.

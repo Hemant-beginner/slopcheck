@@ -22,20 +22,21 @@ function fmtCount(n) {
 // info: { status, body } from the registry, plus { downloads } for npm.
 // ctx: { popular: [{name, weekly}], topNames: Set, offline }
 function judgeNpm(name, info, ctx) {
-  if (!info) return { verdict: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
-    return { verdict: 'block', reason: 'not on npm' + hint, near };
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
   }
   const body = info.body;
-  if (ctx.topNames.has(name)) return { verdict: 'ok', reason: 'well known package' };
+  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   const description = (body.description || '').toLowerCase();
   const isHolding = description.includes('security holding package') || /-security$/.test(body.latest || '');
   if (isHolding) {
     const near = nearest(name, ctx.popular, 2);
     return {
       verdict: 'block',
+      rule: 'security-holding',
       reason: 'name is held by npm security' + (near ? ' - one keystroke from ' + near.name : ''),
       near
     };
@@ -47,26 +48,28 @@ function judgeNpm(name, info, ctx) {
   if (near && near.distance === 1 && weekly !== null && weekly < SMALL_WEEKLY) {
     return {
       verdict: 'block',
+      rule: 'near-name',
       reason: 'one keystroke from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)',
       near
     };
   }
   if (near && near.distance === 1 && weekly === null) {
-    return { verdict: 'warn', reason: 'one keystroke from ' + near.name + ', downloads unknown', near };
+    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name + ', downloads unknown', near };
   }
   const age = daysSince(body.created);
   if (age !== null && age <= FRESH_DAYS && (body.maintainers || []).length <= 1 && (weekly === null || weekly < 1000)) {
     return {
       verdict: 'warn',
+      rule: 'new-and-thin',
       reason: 'published ' + Math.max(0, Math.round(age)) + ' days ago by ' +
         (body.maintainers || []).length + ' maintainer, ' + fmtCount(weekly) + ' downloads/week' +
         (body.hasInstallScript ? ', has an install script' : '')
     };
   }
   if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000) {
-    return { verdict: 'warn', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
+    return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
   }
-  return { verdict: 'ok', reason: 'real package' + (weekly !== null ? ', ' + fmtCount(weekly) + ' downloads/week' : '') };
+  return { verdict: 'ok', rule: 'clean', reason: 'real package' + (weekly !== null ? ', ' + fmtCount(weekly) + ' downloads/week' : '') };
 }
 
 function judgePypi(name, info, ctx) {
@@ -75,10 +78,10 @@ function judgePypi(name, info, ctx) {
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
-    return { verdict: 'block', reason: 'not on PyPI' + hint, near };
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;
-  if (ctx.topNames.has(normal)) return { verdict: 'ok', reason: 'well known package' };
+  if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   const near = nearest(name, ctx.popular, 2);
   if (near && near.distance === 1) {
     // PyPI publishes no download counts, so one edit alone is a warning.
@@ -86,16 +89,28 @@ function judgePypi(name, info, ctx) {
     const thin = body.fileCount < 5 && !body.hasProjectUrls;
     return {
       verdict: thin ? 'block' : 'warn',
+      rule: 'near-name',
       reason: 'one keystroke from ' + near.name + (thin ? ', thin package with no project links' : ''),
       near
     };
   }
   const age = daysSince(body.firstUpload);
   if (age !== null && age <= FRESH_DAYS && !body.hasProjectUrls) {
-    return { verdict: 'warn', reason: 'first uploaded ' + Math.max(0, Math.round(age)) + ' days ago, no project links' };
+    return { verdict: 'warn', rule: 'new-and-thin', reason: 'first uploaded ' + Math.max(0, Math.round(age)) + ' days ago, no project links' };
   }
 
-  return { verdict: 'ok', reason: 'real package' };
+  return { verdict: 'ok', rule: 'clean', reason: 'real package' };
 }
 
-module.exports = { judgeNpm, judgePypi, fmtCount, daysSince };
+// One sentence per rule, used by `explain` and by docs/RULES.md.
+const RULES = {
+  'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
+  'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
+  'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
+  'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
+  'new-and-thin': 'The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.',
+  clean: 'The name is on the registry, has a real audience, and is not one edit from something else that people mean.',
+  unknown: 'The registry could not be asked, so nothing is known either way.'
+};
+
+module.exports = { judgeNpm, judgePypi, fmtCount, daysSince, RULES };

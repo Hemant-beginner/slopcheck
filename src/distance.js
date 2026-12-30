@@ -41,4 +41,19 @@ function nearest(name, popular, maxDistance = 2) {
   return best;
 }
 
-module.exports = { distance, nearest, normalise };
+// The n closest popular names, closest first, then by downloads.
+function nearestN(name, popular, n = 3, maxDistance = 3) {
+  const target = normalise(name);
+  const found = [];
+  for (const entry of popular) {
+    const candidate = normalise(entry.name);
+    if (Math.abs(candidate.length - target.length) > maxDistance) continue;
+    const d = distance(target, candidate);
+    if (d === 0 || d > maxDistance) continue;
+    found.push({ name: entry.name, weekly: entry.weekly || 0, distance: d });
+  }
+  found.sort((a, b) => a.distance - b.distance || b.weekly - a.weekly);
+  return found.slice(0, n);
+}
+
+module.exports = { distance, nearest, nearestN, normalise };

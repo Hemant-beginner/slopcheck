@@ -8,6 +8,7 @@ const { Registries, Cache } = require('./registry.js');
 const { judgeNpm, judgePypi } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
+const { explain, renderExplain } = require('./explain.js');
 
 const VERSION = require('../package.json').version;
 
@@ -35,6 +36,9 @@ function parseArgs(argv) {
     else if (arg === '--refresh') flags.refresh = true;
     else if (arg === '--ci') flags.ci = true;
     else if (arg === '--no-config') flags.noConfig = true;
+    else if (arg.startsWith('--registry=')) flags.registry = arg.slice(11);
+    else if (arg === '--registry') { flags.registryPending = true; }
+    else if (flags.registryPending) { flags.registry = arg; flags.registryPending = false; }
     else if (arg === '--fix') flags.fix = true;
     else if (arg === '--summary') flags.summary = true;
     else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
@@ -59,6 +63,7 @@ function help() {
     'USAGE',
     '  slopcheck check [path]         scan a project (default: .)',
     '  slopcheck guard -- <command>   scan first, run the command only if clean',
+    '  slopcheck explain <name>       show the evidence for one package name',
     '  slopcheck init                 write a starter .slopcheckrc.json here',
     '  slopcheck --version | --help',
     '',
@@ -72,6 +77,7 @@ function help() {
     '  --fail-on <level>  block (default) or warn',
     '  --ci               plain output, no colour',
     '  --no-config        ignore .slopcheckrc.json for this run',
+    '  --registry <r>     for explain: npm (default) or pypi',
     '',
     'CONFIG',
     '  .slopcheckrc.json in the scanned folder or any folder above it:',
@@ -268,6 +274,42 @@ function guard(argv) {
   });
 }
 
+async function explainCommand(nameArg, flags) {
+  if (!nameArg) {
+    process.stderr.write('slopcheck explain: give a package name\n');
+    return 2;
+  }
+  const registry = (flags.registry || 'npm').toLowerCase();
+  if (registry !== 'npm' && registry !== 'pypi') {
+    process.stderr.write('slopcheck explain: --registry must be npm or pypi\n');
+    return 2;
+  }
+  let cfg = { config: {}, path: null, dir: process.cwd() };
+  if (!flags.noConfig) {
+    try { cfg = configFile.load(process.cwd()); }
+    catch (err) { process.stderr.write('slopcheck: ' + err.message + '\n'); return 2; }
+  }
+  const config = cfg.config || {};
+  const failOn = flags.failOn || config.failOn || 'block';
+  const cachePath = flags.cache ? path.resolve(flags.cache)
+    : config.cache ? path.resolve(cfg.dir || process.cwd(), config.cache)
+    : path.join(process.cwd(), '.slopcheck-cache.json');
+  const cache = new Cache(cachePath);
+  const registries = new Registries({ cache, offline: flags.offline || config.offline === true, refresh: flags.refresh });
+  const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry });
+  cache.save();
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+  } else {
+    const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+    process.stdout.write(renderExplain(result, { colour }));
+  }
+  if (result.verdict === 'block') return 1;
+  if (result.verdict === 'unknown') return 2;
+  if (result.verdict === 'warn' && failOn === 'warn') return 1;
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -285,6 +327,7 @@ async function main(argv) {
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];
   if (command === 'init') process.exitCode = init();
+  else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1));
   else {
@@ -293,6 +336,6 @@ async function main(argv) {
   }
 }
 
-module.exports = { main, check, parseArgs };
+module.exports = { main, check, parseArgs, explainCommand };
 
 if (require.main === module) main(process.argv.slice(2));
