@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.4.0 - 2026-12-30
+
+The evidence for every finding, in one page.
+
+### Added
+
+- `slopcheck explain --all [path]`: one block per finding with the verdict, the
+  rule and what that rule means, the evidence the scan already gathered (registry,
+  name state, latest version, downloads, version count, the range), the age and the
+  policy when they applied, and every file and line the name appears on.
+- `--markdown` gives the same as a table for a pull request; `--json` gives it as
+  data. A clean project says there is nothing to explain.
+- It scans once and reads what it found: a recorded run explains identically with
+  the network off and a cold cache.
+
+### Tests
+
+- New `test/explain-all.js`: the text page, the clean project, the markdown table,
+  the JSON, a recorded scan explained with no network, and the collector carrying
+  dev, age, accepted and downloads. All sixty-four suites green.
+
 ## 5.3.0 - 2026-12-30
 
 The rules the two new ecosystems need.

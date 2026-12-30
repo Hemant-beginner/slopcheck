@@ -22,6 +22,7 @@ const merge = require('./report-merge.js');
 const ignoreWriter = require('./ignore.js');
 const cacheCmd = require('./cachecmd.js');
 const benchmark = require('./benchmark.js');
+const explainAll = require('./explain-all.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -103,6 +104,8 @@ const BOOLEAN = {
   '--no-ignore-dev': (f) => { f.ignoreDev = false; },
   '--pre-push': (f) => { f.prePush = true; },
   '--merge': (f) => { f.merge = true; },
+  '--all': (f) => { f.all = true; },
+  '--markdown': (f) => { f.markdown = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
   '--no-fail-on-unknown': (f) => { f.failOnUnknown = false; },
   '--fix': (f) => { f.fix = true; },
@@ -156,6 +159,7 @@ function help() {
     'USAGE',
     '  slopcheck check [path]          scan a project (default: .)',
     '  slopcheck explain <name>        show the evidence for one name',
+    '  slopcheck explain --all [path]  the evidence for every finding, in one page',
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
@@ -1693,6 +1697,26 @@ async function benchmarkCommand(flags) {
   return 0;
 }
 
+// Every finding, with the evidence the scan already gathered. It scans once, then
+// reads what it found: nothing is asked of a registry twice.
+async function explainAllCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  const got = await check(root, { ...flags, collect: true, json: false, summary: false, sarif: null,
+    junit: null, html: null, jsonFile: null, githubSummary: null, all: false });
+  if (!got || !got.results) return 2;
+  const entries = explainAll.collect(got.results, root);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION, version: VERSION, root, findings: entries
+    }, null, 2) + '\n');
+  } else if (flags.markdown) {
+    process.stdout.write(explainAll.renderMarkdown(entries, { root, version: VERSION }));
+  } else {
+    process.stdout.write(explainAll.renderText(entries, { root, version: VERSION }));
+  }
+  return got.exitCode;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1718,6 +1742,7 @@ async function main(argv) {
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
   else if (command === 'benchmark') process.exitCode = await benchmarkCommand(flags);
+  else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
