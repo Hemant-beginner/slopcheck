@@ -62,6 +62,7 @@ npx github:<owner>/slopcheck check .
 | `slopcheck check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
 | `slopcheck check . --changed` | only the files changed since a git ref (default `HEAD`) | 0 when nothing changed |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
+| `slopcheck guard -- pip install -r backend/requirements.txt` | scan the folder the command names, not wherever you are standing | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
 | `slopcheck hook install` | add a git pre-commit check to this repository | 0, 2 if a hook already exists |
@@ -81,6 +82,12 @@ refused the request. A build should treat 2 as "not verified", never as "clean".
 
 `guard` is the honest version of "blocks the install": when a name is blocked the
 command never runs. Slopcheck does not patch npm itself.
+
+`guard` reads the command for the manifest it is about to install, so
+`pip install -r backend/requirements.txt` scans `backend`, not the current
+folder, and prints which folder it read. With several `-r` files it scans each
+one and stops at the first that is not clean. With none, it scans where the
+command runs.
 
 ## Explain one name
 

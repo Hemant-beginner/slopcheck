@@ -461,31 +461,63 @@ function applyFixes(results, { dryRun = false } = {}) {
   return touched.size;
 }
 
-function guard(argv, flags) {
+// What the command is actually about to install. `pip install -r backend/x.txt`
+// is about backend, not about wherever the shell happens to be.
+function guardTargets(command, cwd) {
+  const args = command.slice(1);
+  const manifests = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    // Only -r / --requirement: -c means "constraints" to pip and "run this
+    // string" to sh, and guessing wrong points the scan at the wrong folder.
+    if (arg === '-r' || arg === '--requirement') {
+      if (args[i + 1]) manifests.push(args[i + 1]);
+    } else if (arg.startsWith('--requirement=')) manifests.push(arg.slice(14));
+  }
+  const roots = [];
+  const seen = new Set();
+  for (const manifest of manifests) {
+    const full = path.resolve(cwd, manifest);
+    let root = null;
+    try {
+      root = fs.statSync(full).isDirectory() ? full : path.dirname(full);
+    } catch (e) { root = null; } // a path that is not there is not a target
+    if (root && !seen.has(root)) { seen.add(root); roots.push(root); }
+  }
+  if (!roots.length) roots.push(cwd);
+  return { roots, manifests };
+}
+
+async function guard(argv, flags) {
   const sep = argv.indexOf('--');
   const command = sep >= 0 ? argv.slice(sep + 1) : argv;
   if (!command.length) {
     process.stderr.write('slopcheck guard: give a command after --\n');
     return 2;
   }
-  // The guard's own flags apply to the scan; the command after -- is untouched.
-  return check('.', { ...flags, fix: false, json: false, summary: false, sarif: null,
-    jsonFile: null, annotations: false }).then((code) => {
+  const { roots, manifests } = guardTargets(command, process.cwd());
+  const scanFlags = { ...flags, fix: false, dryRun: false, json: false, summary: false, sarif: null,
+    jsonFile: null, html: null, annotations: false, changed: null };
+  for (const root of roots) {
+    if (manifests.length) {
+      process.stdout.write('  ' + 'guard: scanning ' + root + ' (from ' + manifests.join(', ') + ')\n');
+    }
+    const code = await check(root, scanFlags);
     if (code !== 0) {
       process.stderr.write('slopcheck: refusing to run: ' + command.join(' ') + '\n');
       process.stderr.write('slopcheck: fix the names above, then run it yourself\n');
       return code;
     }
-    const res = spawnSync(command[0], command.slice(1), {
-      stdio: 'inherit',
-      shell: process.platform === 'win32'
-    });
-    if (res.error) {
-      process.stderr.write('slopcheck: could not run ' + command[0] + ': ' + res.error.message + '\n');
-      return 2;
-    }
-    return res.status === null ? 1 : res.status;
+  }
+  const res = spawnSync(command[0], command.slice(1), {
+    stdio: 'inherit',
+    shell: process.platform === 'win32'
   });
+  if (res.error) {
+    process.stderr.write('slopcheck: could not run ' + command[0] + ': ' + res.error.message + '\n');
+    return 2;
+  }
+  return res.status === null ? 1 : res.status;
 }
 
 function hookCommand(sub, flags) {

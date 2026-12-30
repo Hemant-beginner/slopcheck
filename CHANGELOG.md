@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.5.0 - 2026-12-30
+
+The guard looks at what the command is about to install.
+
+### Changed
+
+- `guard` reads the command for `-r` / `--requirement` and scans that manifest's
+  folder instead of wherever the shell happens to be. `slopcheck guard --
+  pip install -r backend/requirements.txt` scans `backend` and says so.
+- Several `-r` files are each scanned, and the first one that is not clean stops
+  the run.
+- A path that does not exist is not treated as a target, so a stray `-r` in a
+  command cannot point the scan at nothing.
+- `-c` is no longer read as a constraints file: to `sh` it means "run this
+  string", and guessing wrong pointed the scan at the wrong folder. This was
+  found by the test, not in the field.
+
+### Tests
+
+- A guard suite: `-r` points the scan at the right folder and blocks,
+  `--requirement=` works, a clean target runs with the exit code passed through,
+  no manifest means the current folder, a command that cannot start exits 2, and
+  two manifests with one dirty still refuses. 132 checks across twenty suites.
+
 ## 1.4.0 - 2026-12-30
 
 A pull request job can check the change, not the whole tree.
