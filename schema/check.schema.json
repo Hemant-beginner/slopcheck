@@ -205,6 +205,13 @@
         "notFromRegistry": {
           "type": "integer",
           "minimum": 0
+        },
+        "notFromRegistryKinds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },

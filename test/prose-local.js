@@ -34,7 +34,7 @@ function copy() {
   assert.ok(!/@acme\/ui\b/.test(res.stdout), 'a workspace spec is not a package:\n' + res.stdout);
   assert.ok(!/local-lib/.test(res.stdout), 'a git dependency is not a package:\n' + res.stdout);
   assert.ok(!/myhelpers/.test(res.stdout), 'a first-party module is not a package:\n' + res.stdout);
-  assert.match(res.stdout, /3 spec\(s\) skipped: not from a public registry/, 'and the skips are counted:\n' + res.stdout);
+  assert.match(res.stdout, /3 spec\(s\) skipped, not from a public registry/, 'and the skips are counted:\n' + res.stdout);
   assert.match(res.stdout, /ok\s+react\b/, 'a real package is still checked');
   assert.match(res.stdout, /BLOCK\s+numpy_fastops/, 'a made-up module is still blocked');
   fs.rmSync(d, { recursive: true, force: true });

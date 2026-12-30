@@ -1459,6 +1459,11 @@ async function check(rootArg, flags) {
     unknown: results.filter((r) => r.verdict === 'unknown').length,
     scanned: scan.filesScanned,
     notFromRegistry: (scan.notFromRegistry || []).length,
+    notFromRegistryKinds: (scan.notFromRegistry || []).reduce((acc, entry) => {
+      const kind = entry.why || 'other';
+      acc[kind] = (acc[kind] || 0) + 1;
+      return acc;
+    }, {}),
     networkCalls: registries.networkCalls,
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,

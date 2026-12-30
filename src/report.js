@@ -90,7 +90,11 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }
   if (summary.notFromRegistry > 0) {
-    out.push('  ' + p('dim', summary.notFromRegistry + ' spec(s) skipped: not from a public registry (workspace, file, git, url, editable)'));
+    const byKind = summary.notFromRegistryKinds || null;
+    const detail = byKind && Object.keys(byKind).length
+      ? Object.entries(byKind).sort().map(([kind, n]) => n + ' ' + kind).join(', ')
+      : 'workspace, file, git, url, editable';
+    out.push('  ' + p('dim', summary.notFromRegistry + ' spec(s) skipped, not from a public registry: ' + detail));
   }
   if (summary.silencedByPolicy > 0) {
     out.push('  ' + p('dim', summary.silencedByPolicy + ' finding(s) turned off by the rule policy'));

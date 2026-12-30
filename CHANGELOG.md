@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.9.0 - 2026-12-31
+
+A spec that names a place is classified, not looked up.
+
+### Added
+
+- **Local and VCS sources are classified.** `git+`, `github:`, `ssh:`, `file:`,
+  `link:`, `portal:`, `workspace:`, `catalog:` and relative paths are counted by
+  class in the summary (`3 spec(s) skipped, not from a public registry: 1 git
+  source, 1 local path, 1 workspace link`), and none of them reaches a registry.
+  A `-e` / `--editable` requirement and a `git+` requirement line are classified
+  the same way.
+- **`[tool.uv.sources]` and poetry's inline `{ git = ... }` / `{ path = ... }`
+  tables are read as sources.** A name the source table points somewhere is not a
+  PyPI name, whatever the dependency list says about its version.
+
 ## 10.8.0 - 2026-12-31
 
 A lock entry that records nothing about what was downloaded.

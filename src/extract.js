@@ -106,6 +106,19 @@ function aliasTarget(spec) {
   return m ? m[1] : null;
 }
 
+// 10.9.0: a spec that names a place is classified, not just dropped. "not from a
+// public registry" is true of a workspace link, a git ref and a folder, and those
+// are three different facts to a person reading the summary.
+function classifySpec(spec) {
+  const value = String(spec || '').trim();
+  if (/^workspace:/.test(value)) return 'workspace link';
+  if (/^catalog:/.test(value)) return 'catalog entry';
+  if (/^(git\+|git:|github:|ssh:|git@)/.test(value)) return 'git source';
+  if (/^(file:|link:|portal:|\.{0,2}\/|~\/)/.test(value)) return 'local path';
+  if (/^https?:/.test(value)) return 'url';
+  return null;
+}
+
 function skippedEntry(name, file, line, why) {
   return { name, file, line, why };
 }
@@ -165,7 +178,8 @@ function fromPackageJson(file, skipped = [], catalogs = new Map()) {
           continue;
         }
         skipped.push(skippedEntry(rawName, file, lineOf(rawName), catalog
-          ? 'catalog: names no version in pnpm-workspace.yaml' : 'not from a public registry'));
+          ? 'catalog entry with no version in pnpm-workspace.yaml'
+          : (classifySpec(spec) || 'not from a public registry')));
         continue;
       }
       const target = spec ? aliasTarget(spec) : null;
@@ -225,7 +239,9 @@ function fromRequirements(file, skipped = []) {
     if (!line) return;
     if (/^(-r|-c|-e|--|git\+|https?:|\/)/i.test(line)) {
       // An editable install or a URL is a place, not a published name.
-      if (/^(-e|--editable|git\+|https?:)/i.test(line)) skipped.push(skippedEntry(line, file, i + 1, 'not from a public registry'));
+      if (/^(-e|--editable)/i.test(line)) skipped.push(skippedEntry(line, file, i + 1, 'editable install'));
+      else if (/^git\+/i.test(line)) skipped.push(skippedEntry(line, file, i + 1, 'git source'));
+      else if (/^https?:/i.test(line)) skipped.push(skippedEntry(line, file, i + 1, 'url'));
       return;
     }
     const m = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)/);
@@ -619,14 +635,29 @@ function fromPnpmLock(file) {
   return found;
 }
 
-function fromPyproject(file) {
+function fromPyproject(file, skipped = []) {
   const found = [];
+  // A name the source table points somewhere is not a registry name, whatever the
+  // dependency list says about its version.
+  const sourced = new Map();
   const lines = readLines(file);
   let section = '';
   let inArray = false;
   lines.forEach((line, i) => {
     const head = line.match(/^\s*\[([^\]]+)\]/);
     if (head) { section = head[1].trim(); inArray = false; return; }
+    // 10.9.0: [tool.uv.sources] says where a package comes from. A git or path
+    // source is not a registry name, and looking it up is a 404 for a package
+    // that resolves perfectly well.
+    if (section === 'tool.uv.sources') {
+      const source = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/);
+      if (source) {
+        const kind = /git\s*=/.test(line) ? 'git source' : /path\s*=/.test(line) ? 'local path'
+          : /url\s*=/.test(line) ? 'url' : null;
+        if (kind) { sourced.set(source[1], kind); skipped.push(skippedEntry(source[1], file, i + 1, kind)); }
+      }
+      return;
+    }
     // Only dependency lists. A classifier such as "Programming Language :: Python"
     // is not a package, and this is the line that used to read it as one.
     const poetry = /^tool\.poetry\.(group\.[^.]+\.)?(dev-)?dependencies$/.test(section);
@@ -653,6 +684,11 @@ function fromPyproject(file) {
     if (/^tool\.poetry\.(group\.[^.]+\.)?dependencies$/.test(section) || section === 'tool.poetry.dependencies') {
       const m = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=\s*(.+)$/);
       if (m && m[1].toLowerCase() !== 'python') {
+        // { git = "...", path = "..." } is a source, not a version.
+        if (/\b(git|path|url)\s*=/.test(m[2])) {
+          skipped.push(skippedEntry(m[1], file, i + 1, /git\s*=/.test(m[2]) ? 'git source' : /path\s*=/.test(m[2]) ? 'local path' : 'url'));
+          return;
+        }
         const quoted = m[2].trim().match(/^["']([^"']+)["']/);
         found.push({
           name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
@@ -662,7 +698,8 @@ function fromPyproject(file) {
       }
     }
   });
-  return found;
+  // The dependency list is read before the source table, so the filter runs last.
+  return found.filter((item) => !sourced.has(item.name));
 }
 
 function fromPipfile(file) {
@@ -1303,7 +1340,7 @@ function extract(root, { only = null } = {}) {
       });
     }
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));
-    else if (base === 'pyproject.toml') found.push(...fromPyproject(file));
+    else if (base === 'pyproject.toml') found.push(...fromPyproject(file, skipped));
     else if (base === 'Pipfile') found.push(...fromPipfile(file));
     else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
