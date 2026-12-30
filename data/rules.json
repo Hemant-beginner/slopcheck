@@ -26,6 +26,14 @@
       ]
     },
     {
+      "id": "unsatisfiable-peer",
+      "sentence": "The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.",
+      "severity": "block",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "dead-override",
       "sentence": "An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.",
       "severity": "warn",

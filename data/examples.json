@@ -103,6 +103,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "package.json overrides lodahs, and no dependency in the project asks for it: the override outlived the line it was written for."
+    },
+    "unsatisfiable-peer": {
+      "name": "react-dom",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "package.json requires react-dom ^18 as a peer, the lock contains no react-dom, and the install cannot satisfy it: the name is right and the tree is wrong."
     }
   }
 }

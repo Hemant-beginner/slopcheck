@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.4.0 - 2026-12-31
+
+A peer range is the one constraint that can make a correct name unusable.
+
+### Added
+
+- **`unsatisfiable-peer`.** A `peerDependencies` entry that the locked tree does
+  not provide blocks, with the range and the reason, instead of being reported as
+  a typo. The name is right; the tree is wrong, and saying which is the whole
+  point. It is only claimed when a lockfile is present, because without one there
+  is no evidence about what the tree contains, and a library's own peer list is
+  normally absent from its own checkout.
+
 ## 10.3.0 - 2026-12-31
 
 Overrides are what the install actually gets.

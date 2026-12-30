@@ -1353,6 +1353,27 @@ async function check(rootArg, flags) {
     if (flags.json) process.stderr.write(note); else process.stdout.write(note);
   }
 
+  // 10.4.0: a peer requirement is the one constraint that can make a correct name
+  // unusable, and reporting it as a typo sends somebody hunting for a misspelling
+  // that is not there. The name is right; the tree does not provide it.
+  {
+    const hasLock = scan.packages.some((pkg) => (pkg.occurrences || []).some((o) => o.source === 'lock'));
+    const provided = new Set(scan.packages.filter((pkg) => !pkg.peer).map((pkg) => pkg.ecosystem + ':' + pkg.name));
+    for (const result of results) {
+      if (result.verdict === 'block') continue;
+      const peer = scan.packages.find((pkg) => pkg.peer && pkg.ecosystem === result.ecosystem && pkg.name === result.name);
+      if (!peer) continue;
+      // Without a lock there is no evidence about what the tree contains, and a
+      // library's own peer list is normally absent from its own checkout.
+      if (!hasLock) continue;
+      if (provided.has(result.ecosystem + ':' + result.name)) continue;
+      result.verdict = 'block';
+      result.rule = 'unsatisfiable-peer';
+      result.reason = 'required as a peer' + (peer.spec ? ' (' + peer.spec + ')' : '') +
+        ', and nothing in the locked tree provides it';
+    }
+  }
+
   // 10.3.0: an override that forces a name nothing else in the project asks for
   // is dead weight. It is worth saying out loud, because an override is also the
   // one place a real name can be pinned over a made-up one, and a stale override

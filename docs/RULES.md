@@ -187,6 +187,7 @@ Each finding keeps the file, the line and the field it came from.
 | `import-alias` | `cv2` (pypi) - OpenCV's module is imported as `cv2`, and PyPI has no project by that name; the distribution is `opencv-python`. No edit distance can know this, so the table does. | block |
 | `low-adoption` | `react-codeshift` (npm) - The name exists and is 350 days old with 26 downloads a week: the shape of a package registered to prove a point, which is what a hallucinated name looks like once someone claims it. | warn |
 | `dead-override` | `lodahs` (npm) - package.json overrides lodahs, and no dependency in the project asks for it: the override outlived the line it was written for. | warn |
+| `unsatisfiable-peer` | `react-dom` (npm) - package.json requires react-dom ^18 as a peer, the lock contains no react-dom, and the install cannot satisfy it: the name is right and the tree is wrong. | block |
 
 <!-- examples:end -->
 

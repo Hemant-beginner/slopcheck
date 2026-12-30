@@ -1,0 +1,6 @@
+{
+  "name": "peer-fixture",
+  "private": true,
+  "dependencies": { "express": "^4.19.2" },
+  "peerDependencies": { "react-dom": "^18.0.0" }
+}

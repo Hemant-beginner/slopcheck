@@ -136,6 +136,9 @@ function fromPackageJson(file, skipped = []) {
       found.push({
         name, ecosystem: 'npm', file, line: lineOf(rawName), source: field,
         dev: field === 'devDependencies',
+        // 10.4.0: a peer is a requirement on somebody else's tree, so it is
+        // judged as a range the project has to satisfy, not as a name to install.
+        peer: field === 'peerDependencies',
         version: exactNpm(spec),
         spec: target ? spec.replace(/^npm:[^@]*/, '') : spec
       });
