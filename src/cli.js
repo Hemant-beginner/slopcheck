@@ -59,6 +59,8 @@ const VALUED = {
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
+  '--jobs': (f, v) => { f.jobs = Number(v); },
+  '--max-names': (f, v) => { f.maxNames = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
   '--sarif': (f, v) => { f.sarif = v; },
@@ -91,6 +93,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
+                  jobs: null, maxNames: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, baseline: null, saveBaseline: null, config: null,
                   record: null, replay: null, sinceLock: null, minAge: null };
@@ -152,6 +155,8 @@ function help() {
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
+    '  --jobs <n>                      registry requests in flight (default 8, 1-64)',
+    '  --max-names <n>                 refuse a tree with more names than this (default 20000)',
     '  --registry npm|pypi             for explain (default npm)',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
@@ -326,6 +331,28 @@ async function check(rootArg, flags) {
     skipped = drop.size;
   }
 
+  // How many requests are in flight. One number for a whole run, so a slow or
+  // rate-limited registry can be given room without editing the tool.
+  const jobs = flags.jobs === null || flags.jobs === undefined ? CONCURRENCY : flags.jobs;
+  if (!Number.isInteger(jobs) || jobs < 1 || jobs > 64) {
+    process.stderr.write('slopcheck: --jobs must be a whole number from 1 to 64\n');
+    return 2;
+  }
+
+  // A ceiling on the number of names one run will hold at once. A tree past it
+  // is refused, not trimmed: a scan that quietly checks a prefix of a monorepo
+  // and calls it clean is the worst thing this tool could do.
+  const maxNames = flags.maxNames === null || flags.maxNames === undefined ? 20000 : flags.maxNames;
+  if (!Number.isInteger(maxNames) || maxNames < 1) {
+    process.stderr.write('slopcheck: --max-names must be a whole number, 1 or more\n');
+    return 2;
+  }
+  if (queue.length > maxNames) {
+    process.stderr.write('slopcheck: ' + queue.length + ' name(s) is past the --max-names ceiling of ' + maxNames +
+      '. Nothing was checked. Raise --max-names, or scan a folder at a time.\n');
+    return 2;
+  }
+
   // Registry metadata in parallel, then one bulk call for the download counts.
   // A name already on the popular list is known to be real, so it needs no
   // request at all. On a typical project that is most of the tree.
@@ -335,7 +362,7 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'cargo') return data.cratesTop.has(pkg.name);
     return false; // every Go module path is worth asking the proxy about
   };
-  const infos = await mapLimit(queue, CONCURRENCY, async (pkg) => {
+  const infos = await mapLimit(queue, jobs, async (pkg) => {
     if (known(pkg)) return null;
     if (pkg.ecosystem === 'npm') return registries.npm(pkg.name);
     if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
@@ -357,7 +384,7 @@ async function check(rootArg, flags) {
   const goVersions = new Map();
   const goChecks = queue.filter((pkg, i) => pkg.ecosystem === 'go' && pkg.version && infos[i] && infos[i].status === 200);
   if (goChecks.length) {
-    const answers = await mapLimit(goChecks, CONCURRENCY, async (pkg) => registries.goVersion(pkg.name, pkg.version));
+    const answers = await mapLimit(goChecks, jobs, async (pkg) => registries.goVersion(pkg.name, pkg.version));
     goChecks.forEach((pkg, i) => { if (answers[i]) goVersions.set(pkg.name + '@' + pkg.version, { ...answers[i], version: pkg.version }); });
   }
 
@@ -370,7 +397,7 @@ async function check(rootArg, flags) {
     (pkg.ecosystem === 'npm' || pkg.ecosystem === 'pypi' || pkg.ecosystem === 'cargo') &&
     (known(pkg) || (infos[i] && infos[i].status === 200)));
   if (pinChecks.length) {
-    const answers = await mapLimit(pinChecks, CONCURRENCY, async (pkg) => {
+    const answers = await mapLimit(pinChecks, jobs, async (pkg) => {
       if (pkg.ecosystem === 'npm') return registries.npmVersion(pkg.name, pkg.version);
       if (pkg.ecosystem === 'pypi') return registries.pypiVersion(pkg.name, pkg.version);
       return registries.cargoVersion(pkg.name, pkg.version);
@@ -399,7 +426,7 @@ async function check(rootArg, flags) {
     rangeQueue.push({ pkg, i });
   });
   if (rangeQueue.length) {
-    const answers = await mapLimit(rangeQueue, CONCURRENCY, async (entry) => {
+    const answers = await mapLimit(rangeQueue, jobs, async (entry) => {
       const spec = entry.pkg.spec;
       const info = infos[entry.i];
 
@@ -671,6 +698,7 @@ async function check(rootArg, flags) {
     expiredIgnores: expired.size,
     skipped,
     sinceSkipped,
+    jobs,
     accepted,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,

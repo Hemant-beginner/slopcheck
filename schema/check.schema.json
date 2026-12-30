@@ -137,6 +137,10 @@
         "minAgeDays": {
           "type": "integer",
           "minimum": 0
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },

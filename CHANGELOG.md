@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.6.0 - 2026-12-30
+
+Two knobs for a tree too big for the defaults.
+
+### Added
+
+- `--jobs <n>`: how many registry requests are in flight (default 8, 1 to 64). It
+  changes how long a scan takes, never what it finds; a value it cannot honour is
+  refused with exit 2 rather than rounded.
+- `--max-names <n>`: a ceiling on the names one run holds (default 20000). A tree
+  past it is refused with exit 2, the count, and nothing checked. Trimming would
+  be a scan that calls a monorepo clean after reading part of it.
+- `--json` carries `summary.jobs`, so a run records how it was run.
+
+### Not in this version
+
+- The streaming rewrite of the scan (holding only a window of names at a time)
+  is not here. The ceiling makes the failure honest in the meantime. It moves to
+  3.9.0, and the generated docs page moves into 4.0.0.
+
+### Tests
+
+- New `test/scale.js`: `--jobs` at 1, 3 and 64 giving the same answer as the
+  default, four impossible `--jobs` values refused, a tree past the ceiling
+  refused with nothing checked, three impossible `--max-names` values refused,
+  and sixty names from one lockfile scanned inside the ceiling. All forty-eight
+  suites green.
+
 ## 3.5.0 - 2026-12-30
 
 The format most CI already reads.
