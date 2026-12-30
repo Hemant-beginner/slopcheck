@@ -218,7 +218,8 @@ quiet; a fake name next to it still blocks.
 
 ## Performance, measured
 
-`docs/PERFORMANCE.md` has the numbers, measured rather than claimed: 625 names
+`slopcheck benchmark` measures the same cases again on this machine and prints
+them; `docs/PERFORMANCE.md` has the numbers, measured rather than claimed: 625 names
 offline in 54 ms, this repository offline in 159 ms, this repository live in 2.6 s
 of registry latency, and what each of those does and does not say about memory.
 
@@ -717,7 +718,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-nine suites, no network. `test/run.js` covers distance, extraction and
+Sixty suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -743,8 +744,8 @@ covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` cov
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, and
-`test/cache-command.js` covers `slopcheck cache`. The rest cover one feature each -
+`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, and
+`test/benchmark.js` covers `slopcheck benchmark`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

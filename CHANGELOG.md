@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.9.0 - 2026-12-30
+
+The envelope, measured again wherever it runs.
+
+### Added
+
+- `slopcheck benchmark [--runs n] [--json]`: builds a lockfile of every name in the
+  bundled popular list and measures two cases - 625 names offline with a cold
+  cache, and the current folder offline with a cold cache - reporting median, min,
+  max and peak RSS. `--runs` is 1 to 9; an impossible count is refused.
+- The output says what it measured: the scan inside this process, so node starting
+  up is not in the numbers, and `docs/PERFORMANCE.md` holds the end-to-end figures
+  from a shell.
+
+### Tests
+
+- New `test/benchmark.js`: the generated lockfile being one the scanner reads, a
+  timed run with its memory sampled, the table and the JSON agreeing, an
+  impossible `--runs` refused, and the median coming from the runs it took. All
+  sixty suites green.
+
 ## 4.8.0 - 2026-12-30
 
 The cache, on purpose.

@@ -32,7 +32,7 @@ for (const flag of new Set(mentioned)) {
     '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
     '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
-    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
+    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
 console.log('  ok   help lists every flag, and every listed flag is tested here');
 
