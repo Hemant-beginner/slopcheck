@@ -102,13 +102,27 @@ function run(dir, ...args) {
     'pypi:requests': { t: now, v: { status: 200, body: { name: 'requests', latest: '2.32.3', versions: ['2.32.3'], downloads: { weekly: 90000000 }, hasProjectUrls: true } }, pinned: true },
     'pypiv:requests@2.31.0': { t: now, v: { status: 200, body: { version: '2.31.0' } }, pinned: true }
   }));
+  // 12.3.0: PyPI does publish attestations, so an unanswered question there is
+  // "not checked" rather than "not supported".
   const res = run(dir, '--provenance');
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.packages[0].evidence.provenance.status, 'not-supported');
-  assert.strictEqual(doc.packages[0].verdict, 'ok', 'no mechanism is not a finding');
-  assert.strictEqual(doc.summary.provenance.notSupported, 1);
+  assert.strictEqual(doc.packages[0].evidence.provenance.status, 'not-checked');
+  assert.strictEqual(doc.packages[0].verdict, 'ok', 'an unanswered question is not a finding');
   fs.rmSync(dir, { recursive: true, force: true });
+
+  // The ecosystem with no mechanism at all is named, not blamed.
+  const cargoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-prov-cargo-'));
+  fs.writeFileSync(path.join(cargoDir, 'Cargo.toml'), '[dependencies]\nserde = "1.0.0"\n');
+  fs.writeFileSync(path.join(cargoDir, 'cache.json'), JSON.stringify({
+    'cargo:serde': { t: now, v: { status: 200, body: { name: 'serde', latest: '1.0.0', versions: ['1.0.0'] } }, pinned: true },
+    'cargov:serde@1.0.0': { t: now, v: { status: 200, body: { version: '1.0.0' } }, pinned: true }
+  }));
+  const cargo = run(cargoDir, '--provenance');
+  const cargoDoc = JSON.parse(cargo.stdout);
+  assert.strictEqual(cargoDoc.packages[0].evidence.provenance.status, 'not-supported');
+  assert.strictEqual(cargoDoc.summary.provenance.notSupported, 1);
+  fs.rmSync(cargoDir, { recursive: true, force: true });
   console.log('  ok   an ecosystem with no attestation mechanism is named, not blamed');
 }
 

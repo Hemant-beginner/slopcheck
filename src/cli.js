@@ -1178,9 +1178,48 @@ async function check(rootArg, flags) {
   // the attestation itself, so the answer comes from the registry rather than from the
   // package. Without --require-provenance this is evidence only: no verdict changes.
   let provenanceCounts = null;
-  if (flags.provenance) {
+  // 12.3.0: a project can require an attestation for chosen names without asking
+  // about every name: "attestation": ["@acme/important"] or "attestation": "require".
+  const attestationPolicy = config && config.attestation;
+  const requiresAttestation = (result) => {
+    if (!attestationPolicy) return false;
+    if (attestationPolicy === 'require') return true;
+    if (!Array.isArray(attestationPolicy)) return false;
+    return attestationPolicy.some((entry) => String(entry).toLowerCase() === String(result.name).toLowerCase());
+  };
+  if (flags.provenance || attestationPolicy) {
     provenanceCounts = { attested: 0, none: 0, notChecked: 0, notSupported: 0 };
     for (const result of results) {
+      // 12.3.0: PyPI publishes attestations too, so the question is asked there as
+      // well. The rest of the ecosystems publish no such mechanism, and the answer
+      // says that instead of reporting an absence as a fault.
+      if (result.ecosystem === 'pypi') {
+        const version = result.version || (result.info && result.info.body && result.info.body.latest) || null;
+        if (!version) {
+          result.provenance = { status: 'not-checked', version: null };
+          provenanceCounts.notChecked++;
+          continue;
+        }
+        const answer = await registries.pypiAttestation(result.name, version);
+        if (!answer || answer.status !== 200 || !answer.body) {
+          result.provenance = { status: 'not-checked', version };
+          provenanceCounts.notChecked++;
+          continue;
+        }
+        if (answer.body.attested) {
+          provenanceCounts.attested++;
+          result.provenance = { status: 'attested', version, predicateType: answer.body.predicateType || null };
+          continue;
+        }
+        provenanceCounts.none++;
+        result.provenance = { status: 'none', version };
+        if ((flags.requireProvenance || requiresAttestation(result)) && result.verdict !== 'block') {
+          result.verdict = 'warn';
+          result.rule = 'unattested-release';
+          result.reason = 'version ' + version + ' publishes no attestation on PyPI';
+        }
+        continue;
+      }
       if (result.ecosystem !== 'npm') {
         result.provenance = { status: 'not-supported', ecosystem: result.ecosystem };
         provenanceCounts.notSupported++;

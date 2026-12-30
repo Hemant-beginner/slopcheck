@@ -185,7 +185,8 @@
       "sentence": "The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.",
       "severity": "warn",
       "ecosystems": [
-        "npm"
+        "npm",
+        "pypi"
       ]
     },
     {

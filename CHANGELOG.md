@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.3.0 - 2026-12-31
+
+Attestation per version, in the two ecosystems that publish one.
+
+### Added
+
+- **PyPI attestations are read** from PyPI's integrity API for the version in
+  play, next to npm provenance, which was already there.
+- **`attestation` policy.** `"attestation": ["name"]` or `"attestation":
+  "require"` in the config asks the question for chosen names, and a release
+  without an attestation becomes a warning. `--require-provenance` still asks for
+  every name.
+- **crates.io is not blamed for a mechanism it does not have.** No attestation
+  rule fires there, and the run says the question does not apply instead of
+  reporting an absence as a fault.
+- Proved with recorded answers per case: attested, unattested, and the ecosystem
+  where the question does not apply (`test/attestation.js`).
+
 ## 12.2.0 - 2026-12-31
 
 Maintainer sets: an account added is its own finding.

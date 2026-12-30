@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopwright init` can explain itself in the file.
@@ -93,6 +93,10 @@ function parse(text, file) {
   // 10.2.0: a name found in prose is advisory unless the project says otherwise.
   if ('prose' in config && !SEVERITIES.has(config.prose)) {
     throw fail('bad config ' + file + ': "prose" must be "block", "warn" or "off"');
+  }
+  // 12.3.0: which names need an attestation, or "require" for all of them.
+  if ('attestation' in config && config.attestation !== 'require' && !Array.isArray(config.attestation)) {
+    throw fail('bad config ' + file + ': "attestation" must be "require" or a list of names');
   }
   // 10.7.0: how a dev-only finding is treated.
   if ('dev' in config && !SEVERITIES.has(config.dev)) {

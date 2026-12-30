@@ -610,6 +610,23 @@ class Registries {
     });
   }
 
+  // 12.3.0: PyPI publishes attestations through its integrity API, one version at
+  // a time. A 404 there means the release carries none, which is a fact about the
+  // release and not an error.
+  async pypiAttestation(name, version) {
+    const base = 'https://pypi.org/integrity/';
+    // A plain key: this endpoint is not pypi's default, and a key carrying the
+    // endpoint would make the recorded answer unreachable by the tests and by a
+    // replay.
+    return this.cached('pypi-attest:' + name.toLowerCase() + '@' + version, async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/' + encodeURIComponent(version) + '/provenance',
+        { headers: this.authFor('pypi', base) });
+      if (res.status === 404) return { status: 200, body: { attested: false, version } };
+      if (res.status !== 200) return res;
+      return { status: 200, body: { attested: true, version, predicateType: res.body && res.body.predicateType || null } };
+    });
+  }
+
   // One published version of an npm package. The version document says whether the
   // release carries an attestation, and which predicate it proves: npm serves that
   // from its own registry, so it is evidence and not a claim the package makes.

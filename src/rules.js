@@ -826,7 +826,7 @@ const RULE_META = {
   'new-and-thin': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems'] },
   'maintainer-changed': { severity: 'warn', ecosystems: ['npm'] },
   'maintainer-set-changed': { severity: 'warn', ecosystems: ['npm'] },
-  'unattested-release': { severity: 'warn', ecosystems: ['npm'] },
+  'unattested-release': { severity: 'warn', ecosystems: ['npm', 'pypi'] },
   clean: { severity: 'ok', ecosystems: ALL },
   unknown: { severity: 'unknown', ecosystems: ALL }
 };
