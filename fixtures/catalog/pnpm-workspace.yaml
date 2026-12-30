@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+catalog:
+  express: ^4.19.2
+  lodahs: 4.17.21

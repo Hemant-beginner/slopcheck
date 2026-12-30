@@ -110,7 +110,34 @@ function skippedEntry(name, file, line, why) {
   return { name, file, line, why };
 }
 
-function fromPackageJson(file, skipped = []) {
+// 10.5.0: in a pnpm monorepo the version lives in the workspace file, and a
+// dependency says `catalog:` to mean "whatever the catalog says". A reader that
+// treats that as a range sees every workspace package as unsatisfiable, and one
+// that skips it sees nothing at all. The catalog is read, and the name is judged
+// against the version the catalog actually pins.
+function workspaceCatalogs(files) {
+  const catalogs = new Map();
+  for (const file of files) {
+    if (path.basename(file) !== 'pnpm-workspace.yaml' && path.basename(file) !== 'pnpm-workspace.yml') continue;
+    const lines = readLines(file);
+    let inCatalog = false;
+    for (const line of lines) {
+      if (/^\s*#/.test(line)) continue;
+      if (/^\s*catalogs?:\s*$/.test(line)) { inCatalog = true; continue; }
+      if (!inCatalog) continue;
+      // A named catalog ("react17:") is a second level; the default one is flat.
+      const named = line.match(/^\s{2}([A-Za-z0-9_-]+):\s*$/);
+      if (named) continue;
+      const entry = line.match(/^\s+(?:'|")?([^'"\s:]+)(?:'|")?:\s*(?:'|")?([^'"\s#]+)/);
+      if (!entry) continue;
+      if (/^[a-z]/i.test(line) && !/^\s/.test(line)) { inCatalog = false; continue; }
+      catalogs.set(entry[1], entry[2]);
+    }
+  }
+  return catalogs;
+}
+
+function fromPackageJson(file, skipped = [], catalogs = new Map()) {
   const found = [];
   let pkg;
   try { pkg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
@@ -128,7 +155,17 @@ function fromPackageJson(file, skipped = []) {
       const spec = typeof deps[rawName] === 'string' ? deps[rawName] : null;
       // A workspace, a folder, a git ref or a tarball is not a registry name.
       if (spec && NOT_A_REGISTRY_SPEC.test(spec.trim())) {
-        skipped.push(skippedEntry(rawName, file, lineOf(rawName), 'not from a public registry'));
+        // `catalog:` is the one exception: the version lives in the workspace
+        // file, and the name is a real package the catalog pins.
+        const catalog = spec.trim().match(/^catalog:(.*)$/);
+        const pinned = catalog ? catalogs.get(rawName) : null;
+        if (pinned) {
+          found.push({ name: rawName, ecosystem: 'npm', file, line: lineOf(rawName), source: field,
+            dev: field === 'devDependencies', version: exactNpm(pinned), spec: pinned });
+          continue;
+        }
+        skipped.push(skippedEntry(rawName, file, lineOf(rawName), catalog
+          ? 'catalog: names no version in pnpm-workspace.yaml' : 'not from a public registry'));
         continue;
       }
       const target = spec ? aliasTarget(spec) : null;
@@ -1195,11 +1232,12 @@ function extract(root, { only = null } = {}) {
   // Local module names come from the whole tree; only the chosen files are read.
   const localNames = localModuleNames(files);
   const prefixes = tsconfigAliases(files);
+  const catalogs = workspaceCatalogs(files);
   const scanFiles = only ? files.filter((file) => only.has(path.resolve(file))) : files;
   for (const file of scanFiles) {
     const base = path.basename(file);
     const ext = path.extname(file).toLowerCase();
-    if (base === 'package.json') found.push(...fromPackageJson(file, skipped));
+    if (base === 'package.json') found.push(...fromPackageJson(file, skipped, catalogs));
     else if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') found.push(...fromPackageLock(file));
     else if (base === 'yarn.lock') found.push(...fromYarnLock(file));
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));

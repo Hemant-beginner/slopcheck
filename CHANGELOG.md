@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.5.0 - 2026-12-31
+
+The version in a pnpm monorepo lives in the workspace file.
+
+### Added
+
+- **`catalog:` is resolved through `pnpm-workspace.yaml`.** The dependency is
+  judged against the version the catalog pins, so a monorepo's real packages are
+  checked instead of skipped, and a name pinned by the catalog is still caught.
+  A `catalog:` entry the workspace file does not pin is skipped and counted, with
+  the reason, rather than read as a range that contains a colon. A plain
+  `workspace:` dependency stays the project's own package.
+
 ## 10.4.0 - 2026-12-31
 
 A peer range is the one constraint that can make a correct name unusable.
