@@ -30,7 +30,8 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);
   for (const r of results) {
     const pad = ' '.repeat(Math.max(0, width - r.name.length));
-    out.push('  ' + p(r.verdict, LABEL[r.verdict]) + '  ' + r.name + pad + '  ' +
+    const label = r.accepted ? 'ACCEPT' : LABEL[r.verdict];
+    out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + r.name + pad + '  ' +
       p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason);
     const where = (r.occurrences || []).slice(0, 3)
       .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
@@ -38,8 +39,14 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     if (where) out.push('         ' + p('dim', where));
   }
   out.push('');
-  out.push('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' +
-    summary.ok + ' ok  ·  ' + summary.unknown + ' unchecked');
+  // Accepted names are counted separately, so the numbers match the exit code.
+  const live = results.filter((r) => !r.accepted);
+  const count = (verdict) => live.filter((r) => r.verdict === verdict).length;
+  out.push('  ' + count('block') + ' blocked  ·  ' + count('warn') + ' warned  ·  ' +
+    count('ok') + ' ok  ·  ' + count('unknown') + ' unchecked');
+  if (summary.accepted > 0) {
+    out.push('  ' + p('dim', summary.accepted + ' name(s) accepted by the baseline'));
+  }
   if (summary.snapshotHits > 0) {
     out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));
   }
@@ -52,7 +59,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.unknown > 0) {
     out.push('  ' + p('warn', summary.unknown + ' name(s) could not be checked: offline with a cold cache, or the registry refused'));
   }
-  if (summary.blocked > 0) out.push('  ' + p('block', 'do not install until these are fixed'));
+  if (count('block') > 0) out.push('  ' + p('block', 'do not install until these are fixed'));
   out.push('');
   stream.write(out.join('\n') + '\n');
 }

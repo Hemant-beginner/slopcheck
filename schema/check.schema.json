@@ -92,6 +92,10 @@
         "skipped": {
           "type": "integer",
           "minimum": 0
+        },
+        "accepted": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -159,6 +163,9 @@
                 }
               }
             }
+          },
+          "accepted": {
+            "type": "boolean"
           }
         }
       }

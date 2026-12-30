@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.6.0 - 2026-12-30
+
+A project with old problems can adopt it without fixing everything first.
+
+### Added
+
+- `--save-baseline <file>`: writes the names that are blocked or warned right now.
+- `--baseline <file>`: those names are still reported, marked `ACCEPT`, and no
+  longer fail the build. Anything not in the file still does.
+- `--json` carries `accepted` on every package and `summary.accepted`; the
+  terminal counts exclude accepted names so the numbers match the exit code.
+
+### Fixed
+
+- A baseline that cannot be read, or is not JSON, exits 2 with the reason
+  instead of being treated as empty.
+
+### Tests
+
+- A baseline suite: save then accept, a new name still fails, a missing or broken
+  file exits 2, and the JSON marks what was accepted. 136 checks across
+  twenty-one suites.
+
 ## 1.5.0 - 2026-12-30
 
 The guard looks at what the command is about to install.

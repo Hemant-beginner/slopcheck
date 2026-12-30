@@ -61,6 +61,7 @@ npx github:<owner>/slopcheck check .
 | `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
 | `slopcheck check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
 | `slopcheck check . --changed` | only the files changed since a git ref (default `HEAD`) | 0 when nothing changed |
+| `slopcheck check . --baseline file.json` | accept the names already listed, fail only on new ones | 0 when nothing new is blocked |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
 | `slopcheck guard -- pip install -r backend/requirements.txt` | scan the folder the command names, not wherever you are standing | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
@@ -74,7 +75,8 @@ Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
 [file]`, `--html <file>` (self-contained report), `--github-annotations`,
 `--offline`, `--refresh`, `--cache <path>`, `--fail-on warn`, `--max-lock <n>`,
 `--ci` (no colour), `--no-config`, `--dry-run` (with `--fix`),
-`--changed [ref]`, `--registry npm|pypi` (for `explain`).
+`--changed [ref]`, `--baseline <file>`, `--save-baseline <file>`,
+`--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -115,6 +117,20 @@ slopcheck  explain  lodahs
 
 `--json` returns the same card as data. `explain` and `check` use the same rules,
 and a test fails if they ever disagree.
+
+## Adopting it on a project that already has problems
+
+A repository with an old typo in it should not have to fix everything on day one.
+
+```bash
+slopcheck check . --save-baseline slopcheck-baseline.json   # what is wrong today
+slopcheck check . --baseline slopcheck-baseline.json        # from now on
+```
+
+The names in the baseline are still printed, marked `ACCEPT`, and still counted
+in a line of their own. They stop failing the build. Anything new fails it, and
+a baseline file that cannot be read is an error rather than a silent pass. The
+file is plain JSON and belongs in the repository, so the decision is reviewable.
 
 ## In CI, on only what changed
 

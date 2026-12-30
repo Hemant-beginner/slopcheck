@@ -17,7 +17,8 @@ function run(args, opts = {}) {
 }
 
 // Every flag the tool accepts must be in the help text.
-const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--changed', '--github-annotations',
+const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--changed',
+  '--baseline', '--save-baseline', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version'];
 for (const flag of DOCUMENTED) {
@@ -28,7 +29,8 @@ for (const flag of DOCUMENTED) {
 const mentioned = [...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]);
 for (const flag of new Set(mentioned)) {
   assert.ok(DOCUMENTED.includes(flag) || ['--offline', '--refresh', '--fail-on', '--cache',
-    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed', '--github-annotations', '--no-config',
+    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
+    '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
     '--version'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
@@ -72,9 +74,21 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
   // --changed outside a repository is an error, not a silent pass.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-changed-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{}}');
-  const res = run(['check', '.', '--changed', '--offline', '--cache', CACHE, '--ci'], dir);
+  const res = run(['check', '.', '--changed', '--offline', '--cache', CACHE, '--ci'], { cwd: dir });
   assert.strictEqual(res.status, 2, '--changed outside git should exit 2');
   assert.ok(/needs a git repository/.test(res.stderr));
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-baseline-'));
+  const base = path.join(dir, 'baseline.json');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{"lodahs":"*"}}');
+  const saved = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--save-baseline', base], { cwd: dir });
+  assert.ok(fs.existsSync(base), '--save-baseline should write the file');
+  assert.strictEqual(saved.status, 1, 'saving does not change the verdict');
+  const accepted = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--baseline', base], { cwd: dir });
+  assert.strictEqual(accepted.status, 0, '--baseline should accept what it saved');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 

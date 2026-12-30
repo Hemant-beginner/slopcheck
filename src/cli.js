@@ -44,7 +44,9 @@ const VALUED = {
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
   '--sarif': (f, v) => { f.sarif = v; },
-  '--changed': (f, v) => { f.changed = v; }
+  '--changed': (f, v) => { f.changed = v; },
+  '--baseline': (f, v) => { f.baseline = v; },
+  '--save-baseline': (f, v) => { f.saveBaseline = v; }
 };
 
 const BOOLEAN = {
@@ -71,7 +73,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
-                  changed: null };
+                  changed: null, baseline: null, saveBaseline: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -114,6 +116,8 @@ function help() {
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
+    '  --baseline <file>               accept the names already listed in this file',
+    '  --save-baseline <file>          write the names that are blocked now',
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
@@ -302,6 +306,35 @@ async function check(rootArg, flags) {
     result.fromTest = true;
   }
 
+  // A baseline is how a project with existing problems adopts the tool: the
+  // names in the file are still reported, and no longer fail the build. Anything
+  // new still does.
+  const key = (r) => r.ecosystem + ':' + r.name;
+  let accepted = 0;
+  if (flags.baseline) {
+    const file = path.resolve(flags.baseline);
+    let doc = { names: [] };
+    try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (err) {
+      process.stderr.write('slopcheck: cannot read the baseline at ' + file + ': ' + err.message + '\n');
+      return 2;
+    }
+    const known = new Set((doc.names || []).map(String));
+    for (const result of results) {
+      if (result.verdict === 'ok') continue;
+      if (!known.has(key(result))) continue;
+      result.accepted = true;
+      accepted++;
+    }
+  }
+  if (flags.saveBaseline) {
+    const file = path.resolve(flags.saveBaseline);
+    const names = results.filter((r) => r.verdict === 'block' || r.verdict === 'warn').map(key).sort();
+    const doc = { version: VERSION, saved: new Date().toISOString().slice(0, 10), names };
+    fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+    process.stdout.write('  baseline written: ' + file + ' (' + names.length + ' name(s))\n');
+  }
+
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.name.localeCompare(b.name));
   const summary = {
@@ -314,7 +347,8 @@ async function check(rootArg, flags) {
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
-    skipped
+    skipped,
+    accepted
   };
 
   if (flags.summary) {
@@ -335,6 +369,7 @@ async function check(rootArg, flags) {
         verdict: r.verdict,
         rule: r.rule,
         reason: r.reason,
+        accepted: Boolean(r.accepted),
         occurrences: (r.occurrences || []).map((o) => ({
           file: path.relative(root, o.file) || path.basename(o.file),
           line: o.line,
@@ -375,8 +410,11 @@ async function check(rootArg, flags) {
   if (wantAnnotations) {
     for (const line of buildAnnotations(results)) process.stdout.write(line + '\n');
   }
-  if (failOn === 'warn') return summary.blocked + summary.warned > 0 ? 1 : 0;
-  if (summary.blocked > 0) return 1;
+  const counted = results.filter((r) => !r.accepted);
+  const blocked = counted.filter((r) => r.verdict === 'block').length;
+  const warned = counted.filter((r) => r.verdict === 'warn').length;
+  if (failOn === 'warn') return blocked + warned > 0 ? 1 : 0;
+  if (blocked > 0) return 1;
   // Nothing blocked, but some names were never verified: the scan is incomplete.
   if (summary.unknown > 0) return 2;
   return 0;
