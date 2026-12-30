@@ -276,6 +276,19 @@ false positive, because every name in them is real. Names it could not judge off
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## A scheduled run
+
+```bash
+slopcheck monitor . --history .slopcheck-history.jsonl --quiet
+```
+
+`monitor` is the run a scheduler makes. It scans, records itself in the history, and
+exits 0 when the only findings are the ones already recorded, 1 when a finding was not
+there last time, and 2 when something could not be checked. The first run records what
+it finds and passes, so a job does not fail on its first night for findings it
+inherited. `--quiet` prints nothing when there is nothing new, which is what a cron job
+wants; the exit code is the answer.
+
 ## Two scans, side by side
 
 ```bash
@@ -1013,7 +1026,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty-eight suites, no network. `test/run.js` covers distance, extraction and
+Eighty-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

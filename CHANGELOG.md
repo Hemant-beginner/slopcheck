@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.4.0 - 2026-12-30
+
+A scheduled run.
+
+### Added
+
+- `slopcheck monitor [path]`: scans, records the run in the history, and exits 0 when the
+  only findings are the ones already recorded, 1 when a finding was not there last time,
+  and 2 when something could not be checked.
+- The history entry now carries the names of the findings (bounded at 500, with a
+  `findingsTruncated` flag), so "new" is a set difference rather than a count that
+  happens to match.
+- The first run records what it finds and passes: a scheduled job does not fail on its
+  first night for findings it inherited.
+- `--quiet` prints nothing when there is nothing new, which is what a cron job wants; the
+  exit code carries the answer.
+- The inner scan's own "since the last run" sentence is suppressed under `monitor`, so a
+  scheduler gets one block rather than two reports.
+
+### Tests
+
+- New `test/monitor.js`: the first run recording and passing, the second quiet, a new
+  finding failing the run and naming only the new one, `--quiet` silent, an unchecked
+  name giving exit 2, and a broken history stopping the run before it scans. All
+  eighty-nine test files green.
+
 ## 8.3.0 - 2026-12-30
 
 Two scans, side by side.

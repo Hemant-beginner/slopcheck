@@ -232,6 +232,7 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  '--quiet': (f) => { f.quiet = true; },
   '--provenance': (f) => { f.provenance = true; },
   '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
   '--json': (f) => { f.json = true; },
@@ -270,7 +271,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -306,6 +307,7 @@ function help() {
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopcheck scan-diff a.json b.json   what changed between two scans',
+    '  slopcheck monitor [path]        a scheduled run: fails only on a new finding',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck hook install --pre-push   the same for pushing',
@@ -363,6 +365,7 @@ function help() {
     '  --sbom <file>                   write a CycloneDX 1.5 inventory of what was scanned',
     '  --history <file>                record this run, and say what changed since the last',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
+    '  --quiet                         monitor: say nothing when nothing is new',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -1251,11 +1254,20 @@ async function check(rootArg, flags) {
       return 2;
     }
     const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
+    // The names of the findings, so a later run can tell a new one from a known one.
+    // Bounded: a history file is a small file, not a second report.
+    const findingNames = results
+      .filter((r) => (r.verdict === 'block' || r.verdict === 'warn') && !r.accepted)
+      .map((r) => r.ecosystem + ':' + r.name)
+      .sort();
+    const FINDING_CAP = 500;
     const entry = {
       at: new Date().toISOString(),
       version: VERSION,
       root,
-      counts: { blocked: summary.blocked, warned: summary.warned, ok: summary.ok, unknown: summary.unknown }
+      counts: { blocked: summary.blocked, warned: summary.warned, ok: summary.ok, unknown: summary.unknown },
+      findings: findingNames.slice(0, FINDING_CAP),
+      findingsTruncated: findingNames.length > FINDING_CAP
     };
     historyReport = {
       file: path.resolve(flags.history),
@@ -1270,7 +1282,7 @@ async function check(rootArg, flags) {
       process.stderr.write('slopcheck: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
       return 2;
     }
-    if (!flags.json && !flags.summary) process.stdout.write('  ' + historyReport.sentence + '\n\n');
+    if (!flags.json && !flags.summary && !flags.quiet) process.stdout.write('  ' + historyReport.sentence + '\n\n');
   }
   if (flags.collect) {
     return { root, results, summary, filesScanned: scan.filesScanned, ignored, skipped, cfg, exitCode: (
@@ -1418,6 +1430,52 @@ function diffLockCommand(args, flags) {
   }
   process.stdout.write(lockdiff.render(result));
   return 0;
+}
+
+// `slopcheck monitor`: the run a scheduler makes. It scans, records itself in the
+// history, and fails only on a finding that was not in the last recorded run, so a
+// nightly job is quiet about the problems the team already knows about.
+async function monitorCommand(args, flags) {
+  const target = (args || []).filter((a) => a && !a.startsWith('-'))[0] || '.';
+  const file = flags.history ? path.resolve(flags.history) : path.join(path.resolve(target), '.slopcheck-history.jsonl');
+  const prior = history.read(file);
+  if (prior.error) {
+    process.stderr.write('slopcheck: ' + prior.error + '\n');
+    return 2;
+  }
+  const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
+  const known = new Set((previous && previous.findings) || []);
+  const firstRun = !previous;
+
+  // The inner scan records the run but does not print its own sentence: monitor says
+  // what a scheduler needs to hear, in one block.
+  const collected = await check(target, { ...flags, history: file, collect: true, quiet: true });
+  if (!collected || !collected.results) return collected === 0 ? 0 : 2;
+  const findings = collected.results
+    .filter((r) => (r.verdict === 'block' || r.verdict === 'warn') && !r.accepted)
+    .map((r) => ({ id: r.ecosystem + ':' + r.name, verdict: r.verdict, reason: r.reason }));
+  const fresh = findings.filter((f) => !known.has(f.id));
+  const unchecked = collected.summary.unknown;
+  // A first run has nothing to be new against: it records what is there and passes, so
+  // a scheduled job does not fail on its first night for findings it inherited.
+  const status = unchecked > 0 ? 2 : (!firstRun && fresh.length) ? 1 : 0;
+  if (!flags.quiet || fresh.length || status === 2) {
+    const lines = [];
+    lines.push('slopcheck  monitor  ' + path.resolve(target));
+    lines.push('');
+    if (firstRun) lines.push('  first recorded run: ' + findings.length + ' finding(s) recorded as known');
+    else if (!fresh.length) lines.push('  no new finding since ' + previous.at + ' (' + findings.length + ' known)');
+    if (firstRun) {
+      for (const finding of findings) lines.push('  KNOWN ' + finding.id.padEnd(40) + finding.verdict + '  ' + finding.reason);
+    } else {
+      for (const finding of fresh) lines.push('  NEW  ' + finding.id.padEnd(40) + finding.verdict + '  ' + finding.reason);
+    }
+    if (unchecked) lines.push('  ' + unchecked + ' name(s) could not be checked');
+    lines.push('');
+    lines.push('  exit ' + status + (status === 1 ? ': a finding that was not there last time' : status === 2 ? ': something could not be checked' : ': nothing new'));
+    process.stdout.write(lines.join('\n') + '\n');
+  }
+  return status;
 }
 
 // `slopcheck scan-diff a.json b.json`: two scans, and what moved between them.
@@ -2309,6 +2367,7 @@ async function main(argv) {
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
+  else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;
