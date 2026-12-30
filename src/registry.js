@@ -376,6 +376,19 @@ class Registries {
     });
   }
 
+  // Every version of a gem, newest first. A separate request because the gem
+  // document carries only the current one, and it is only asked when a Gemfile
+  // states a range.
+  async rubygemsVersions(name) {
+    return this.cached('rubygemsv:' + name, async () => {
+      const res = await fetchJson('https://rubygems.org/api/v1/versions/' + encodeURIComponent(name) + '.json');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !Array.isArray(res.body)) return res;
+      const versions = res.body.map((v) => String(v.number || '')).filter((n) => /^\d/.test(n));
+      return { status: 200, body: { versions } };
+    });
+  }
+
   // packagist.org serves a p2 document per package: every version, newest first.
   // A package that does not exist is a 404 from the CDN.
   async packagist(name) {

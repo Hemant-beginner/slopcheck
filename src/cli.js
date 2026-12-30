@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -554,7 +554,8 @@ async function check(rootArg, flags) {
     const LOCAL_SPEC = /^(npm:|git\+|git:|file:|link:|workspace:|https?:|\.{0,2}\/)/;
     window.forEach((pkg, i) => {
       if (!pkg.spec || pkg.version) return;
-      if (pkg.ecosystem !== 'npm' && pkg.ecosystem !== 'pypi' && pkg.ecosystem !== 'cargo') return;
+      if (pkg.ecosystem !== 'npm' && pkg.ecosystem !== 'pypi' && pkg.ecosystem !== 'cargo' &&
+        pkg.ecosystem !== 'packagist' && pkg.ecosystem !== 'rubygems') return;
       if (infos[i] && infos[i].status !== 200) return;  // the name problem is the answer
       if (pkg.ecosystem === 'npm' && LOCAL_SPEC.test(pkg.spec.trim())) return;
       rangeQueue.push({ pkg, i });
@@ -566,6 +567,29 @@ async function check(rootArg, flags) {
 
         // PyPI and Cargo each have their own grammar, and their document already
         // lists every published version, so one request answers the question.
+        // Composer's ranges are semver, and packagist's p2 document already lists
+        // every version, so the same one-request answer works.
+        if (entry.pkg.ecosystem === 'packagist') {
+          const loaded = info || await registries.packagist(entry.pkg.name);
+          if (!infos[entry.i]) infos[entry.i] = loaded;
+          const list = loaded && loaded.status === 200 && loaded.body ? loaded.body.versions : null;
+          if (!Array.isArray(list) || !list.length) return { status: 'unchecked', spec };
+          return pick(list, spec);
+        }
+        // Ruby's pessimistic operator is translated first, and only the shapes
+        // that translate are judged.
+        if (entry.pkg.ecosystem === 'rubygems') {
+          const translated = rubyRangeToSemver(spec);
+          if (!translated) return { status: 'unchecked', spec };
+          const loaded = info && info.status === 200 ? null : await registries.rubygems(entry.pkg.name);
+          if (loaded && !infos[entry.i]) infos[entry.i] = loaded;
+          const versions = await registries.rubygemsVersions(entry.pkg.name);
+          const list = versions && versions.status === 200 && versions.body ? versions.body.versions : null;
+          if (!Array.isArray(list) || !list.length) return { status: 'unchecked', spec };
+          // The answer keeps the spec as the Gemfile wrote it, so a repair can find
+          // the text to replace and a reader sees their own range, not ours.
+          return { ...pick(list, translated), spec };
+        }
         if (entry.pkg.ecosystem === 'pypi' || entry.pkg.ecosystem === 'cargo') {
           const loaded = info || (entry.pkg.ecosystem === 'pypi'
             ? await registries.pypi(entry.pkg.name)
@@ -646,10 +670,14 @@ async function check(rootArg, flags) {
         });
       }
       if (pkg.ecosystem === 'rubygems') {
-        return withInfo({ ...pkg, ...judgeRubygems(pkg.name, info, { popular: data.rubygemsPopular, topNames: data.rubygemsTop }) });
+        return withInfo({ ...pkg, ...applyRange(
+          judgeRubygems(pkg.name, info, { popular: data.rubygemsPopular, topNames: data.rubygemsTop }),
+          ranges.get('rubygems:' + pkg.name)) });
       }
       if (pkg.ecosystem === 'packagist') {
-        return withInfo({ ...pkg, ...judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }) });
+        return withInfo({ ...pkg, ...applyRange(
+          judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
+          ranges.get('packagist:' + pkg.name)) });
       }
       return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
         goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
@@ -1073,7 +1101,11 @@ function planFixes(results) {
     // Only a range finding is repaired here. A name that is wrong is the name
     // fix's job, and its "latest" is not a version anyone wants.
     if (r.rule !== 'unsatisfiable-range' || !r.range || r.range.status !== 'unsatisfied' || !r.range.latest) continue;
-    const to = r.ecosystem === 'pypi' ? '>=' + r.range.latest : '^' + r.range.latest;
+    // Each ecosystem writes a range in its own shape: PyPI's floor, Ruby's
+    // pessimistic operator, and a caret for the others.
+    const to = r.ecosystem === 'pypi' ? '>=' + r.range.latest
+      : r.ecosystem === 'rubygems' ? '~> ' + r.range.latest
+      : '^' + r.range.latest;
     for (const occ of r.occurrences || []) {
       if (occ.source === 'lock' || !occ.line) continue;
       let text;

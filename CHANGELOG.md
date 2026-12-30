@@ -2,6 +2,39 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.5.0 - 2026-12-30
+
+Version ranges in the two new ecosystems.
+
+### Added
+
+- Composer ranges are checked: packagist's p2 document already lists every
+  version, so `^10.0` is judged against it like any semver range.
+- Ruby ranges are checked for the two shapes a Gemfile writes: `~> 7.1.0` becomes
+  `>= 7.1.0 < 7.2.0` and `~> 7.1` becomes `>= 7.1 < 8.0`. A prerelease, a wildcard
+  or a word is reported as not checked, never guessed at.
+- `--fix` repairs a range in each ecosystem's own shape: `~> 99.0` becomes
+  `~> 7.2.1` in a Gemfile, `^99.0` becomes `^11.30.0` in a composer.json, and the
+  plan is shown before anything is written.
+- A rubygems version list is its own request, made only when a Gemfile states a
+  range.
+
+### Fixed
+
+- A Gemfile's version requirement was being dropped, so a gem's range was never
+  seen. The requirement now travels with the name, and the answer keeps the spec as
+  the Gemfile wrote it so a repair can find the text to replace.
+- The two new ecosystems' results were built without their range answer, so a range
+  finding could not reach the report at all.
+
+### Tests
+
+- New `test/new-ranges.js`: the pessimistic translation and the shapes it refuses,
+  both ecosystems judging a range, the repair planned in the right shape and written
+  only with `--fix`, and a recorded version list being judged. The corpus test now
+  derives a satisfying version list from each manifest's own requirement. All
+  sixty-five suites green.
+
 ## 5.4.0 - 2026-12-30
 
 The evidence for every finding, in one page.

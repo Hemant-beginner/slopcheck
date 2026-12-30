@@ -216,6 +216,11 @@ slopcheck check .          # a mixed repository is one run
 A gem one keystroke from a popular one with almost no downloads blocks; a gem
 that does not exist blocks and names the gem it probably meant.
 
+Ruby's pessimistic operator is translated for the two shapes a Gemfile writes
+(`~> 7.1.0` is `>= 7.1.0 < 7.2.0`, `~> 7.1` is `>= 7.1 < 8.0`), and anything else -
+a prerelease, a wildcard, a word - is reported as not checked rather than guessed
+at. `--fix` repairs a gem range in Ruby's own shape (`~> 99.0` becomes `~> 7.2.1`).
+
 ## PHP
 
 `composer.json` and `composer.lock` are read, and the `vendor/package` names are
@@ -224,8 +229,9 @@ checked against packagist.org. A platform requirement - `php`, `ext-*`, `lib-*`,
 the whole name, because `phpunit/phpunit` starts with `php` and is a package.
 
 A package that does not exist blocks and names the package it probably meant; one
-keystroke from a popular package warns. Composer version ranges are not checked
-yet, and the run says so rather than implying they are.
+keystroke from a popular package warns. Composer ranges are semver, so they are
+checked against packagist's version list, and `--fix` repairs one in the shape
+composer writes (`^99.0` becomes `^11.30.0`).
 
 ## The evidence for every finding
 
@@ -772,7 +778,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-four suites, no network. `test/run.js` covers distance, extraction and
+Sixty-five suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -800,7 +806,8 @@ checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.j
 covers what an unchecked name means, `test/report-merge.js` covers
 `report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
-and `test/explain-all.js` covers `explain --all`. The rest cover one feature each -
+`test/explain-all.js` covers `explain --all`, and `test/new-ranges.js`
+covers ranges in Ruby and PHP. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

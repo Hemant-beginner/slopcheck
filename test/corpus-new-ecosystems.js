@@ -16,14 +16,35 @@ const CORPUS = ['fixtures/corpus/rails', 'fixtures/corpus/laravel', 'fixtures/co
 // A recorded answer for every name the corpus uses: a real gem or package with an
 // audience. The answers are fixtures; what the test proves is that the reader and
 // the rules do not turn a real manifest into a finding.
+// A recorded answer for one name. For a package with a range, the recorded version
+// list contains a version that satisfies the manifest's own requirement, derived
+// from the requirement rather than invented: the test is about false positives, not
+// about pretending a range cannot resolve.
+function versionsFor(spec) {
+  if (!spec) return ['1.0.0'];
+  // "^11.0", "~> 1.5", ">= 8.1" and composer's "7.1.*" all start with the version
+  // the manifest is willing to take.
+  const m = /^(?:\^|~>?\s*|>=?\s*)?(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(String(spec).trim());
+  if (!m) return ['1.0.0'];
+  const major = Number(m[1]);
+  const minor = m[2] === undefined ? 0 : Number(m[2]);
+  const patch = m[3] === undefined ? 0 : Number(m[3]);
+  return [major + '.' + minor + '.' + Math.max(patch, 1), major + '.' + minor + '.0'];
+}
+
 function cacheFor(names) {
   const entries = {};
   for (const name of names) {
-    const ecosystem = name.includes('/') ? 'packagist' : 'rubygems';
+    const spec = typeof name === 'object' ? name.spec : null;
+    const bare = typeof name === 'object' ? name.name : name;
+    const ecosystem = bare.includes('/') ? 'packagist' : 'rubygems';
+    const versions = versionsFor(spec);
     const body = ecosystem === 'packagist'
-      ? { name, latest: '1.0.0', versions: ['1.0.0'], versionCount: 1, hasProjectUrls: true }
-      : { name, latest: '1.0.0', downloads: 5000000, created: '2015-01-01T00:00:00Z', hasProjectUrls: true, repository: true };
-    entries[ecosystem + ':' + name.toLowerCase()] = { t: Date.now(), v: { status: 200, body }, pinned: true };
+      ? { name: bare, latest: versions[0], versions, versionCount: versions.length, hasProjectUrls: true }
+      : { name: bare, latest: versions[0], downloads: 5000000, created: '2015-01-01T00:00:00Z', hasProjectUrls: true, repository: true };
+    entries[ecosystem + ':' + bare.toLowerCase()] = { t: Date.now(), v: { status: 200, body }, pinned: true };
+    // A gem's range is judged against its version list, which is its own request.
+    if (ecosystem === 'rubygems') entries['rubygemsv:' + bare] = { t: Date.now(), v: { status: 200, body: { versions } }, pinned: true };
   }
   return { version: 1, entries };
 }
@@ -33,7 +54,7 @@ function cacheFor(names) {
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-'));
   for (const project of CORPUS) {
-    const names = extract(path.join(ROOT, project)).packages.map((p) => p.name);
+    const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec }));
     assert.ok(names.length > 5, project + ' should carry real names');
     const cache = path.join(dir, path.basename(project) + '.json');
     fs.writeFileSync(cache, JSON.stringify(cacheFor(names)));
@@ -59,7 +80,7 @@ function cacheFor(names) {
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-dev-'));
   const cache = path.join(dir, 'cache.json');
-  fs.writeFileSync(cache, JSON.stringify(cacheFor(names.map((p) => p.name))));
+  fs.writeFileSync(cache, JSON.stringify(cacheFor(names.map((p) => ({ name: p.name, spec: p.spec })))));
   const withDev = spawnSync(process.execPath, [CLI, 'check', 'fixtures/corpus/laravel', '--offline', '--cache', cache, '--ci', '--json'],
     { cwd: ROOT, encoding: 'utf8' });
   const all = JSON.parse(withDev.stdout).packages.length;

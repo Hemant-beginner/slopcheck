@@ -581,9 +581,13 @@ function fromGemfile(file) {
     if (!m) return;
     const rest = m[2] || '';
     if (GEM_SPEC_LOCAL.test(rest)) return;
-    const version = (rest.match(/['"](\d+(?:\.\d+)*)['"]/) || [])[1] || null;
+    // The first quoted string after the name is the version requirement, in
+    // whatever shape Ruby wrote it: "~> 7.1", ">= 4.0", "1.2.3".
+    const quoted = rest.match(/['"]([^'"]+)['"]/);
+    const requirement = quoted ? quoted[1].trim() : null;
+    const exact = requirement && /^\d+(\.\d+)*$/.test(requirement) ? requirement : null;
     found.push({ name: m[1], ecosystem: 'rubygems', file, line: i + 1, source: 'manifest',
-      version, spec: version ? null : null });
+      version: exact, spec: exact ? null : requirement });
   });
   return found;
 }

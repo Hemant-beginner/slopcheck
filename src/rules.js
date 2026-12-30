@@ -230,6 +230,28 @@ function applyAge(result, ctx) {
   };
 }
 
+// Ruby's pessimistic operator is not semver: "~> 7.1.0" means >= 7.1.0 and
+// < 7.2.0, and "~> 7.1" means >= 7.1 and < 8.0. Two shapes are translated here,
+// because those are the two a Gemfile writes; anything else is left unchecked
+// rather than guessed at.
+function rubyRangeToSemver(spec) {
+  const text = String(spec || '').trim();
+  const m = /^~>\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(text);
+  if (m) {
+    const [major, minor, patch] = [Number(m[1]), m[2] === undefined ? null : Number(m[2]), m[3] === undefined ? null : Number(m[3])];
+    if (minor === null) return '>=' + major + '.0.0 <' + (major + 1) + '.0.0';
+    if (patch === null) return '>=' + major + '.' + minor + '.0 <' + (major + 1) + '.0.0';
+    return '>=' + major + '.' + minor + '.' + patch + ' <' + major + '.' + (minor + 1) + '.0';
+  }
+  // ">= 4.0.1", ">= 4.0.1, < 5" and friends are already comparable once the
+  // commas become spaces.
+  // A comparator chain of numbers and dots only. A prerelease ("1.0.0.beta"), a
+  // wildcard or a word is a shape this tool does not read, and saying so is
+  // better than feeding it to a semver parser that will guess.
+  if (/^[<>=~ ]*\d/.test(text) && !/[*A-Za-z]/.test(text)) return text.replace(/,/g, ' ');
+  return null;
+}
+
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
@@ -370,4 +392,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { rubyRangeToSemver, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
