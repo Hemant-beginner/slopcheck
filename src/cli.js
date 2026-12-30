@@ -212,6 +212,7 @@ const VALUED = {
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
+  '--limit': (f, v) => { f.limit = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--jobs': (f, v) => { f.jobs = Number(v); },
   '--timeout': (f, v) => { f.timeout = Number(v); },
@@ -319,6 +320,7 @@ function help() {
     '  slopcheck cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopcheck benchmark             measure this machine, and print the numbers',
     '  slopcheck corpus                the real projects shipped here, as a false-positive check',
+    '  slopcheck history [--html <f>]  every recorded run, and what changed between them',
     '  slopcheck policy init [path]    draft a policy file from what this repository is',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
@@ -2108,6 +2110,52 @@ async function doctorCommand(flags) {
   return result.exitCode;
 }
 
+// 8.9.0: the history page. A reading of the record, not a scan: it opens the file
+// the scans appended to, and writes what a person can still read a month later.
+function historyCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  const file = flags.history ? path.resolve(flags.history) : path.join(root, '.slopcheck-history.jsonl');
+  const read = history.read(file);
+  if (read.error) {
+    process.stderr.write('slopcheck: ' + read.error + '\n');
+    return 2;
+  }
+  if (!read.entries.length) {
+    process.stderr.write('slopcheck: no recorded runs in ' + file + '; run a scan with --history first\n');
+    return 2;
+  }
+  const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
+  const rows = history.trend(read.entries, limit);
+  const changes = history.transitions(read.entries, limit);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      file,
+      runs: read.entries.length,
+      rows,
+      changes
+    }, null, 2) + '\n');
+    return 0;
+  }
+  if (flags.html) {
+    const target = path.resolve(flags.html);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, history.renderPage({
+      file,
+      entries: read.entries,
+      rows,
+      changes,
+      version: VERSION,
+      generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19)
+    }));
+    process.stderr.write('slopcheck: wrote ' + target + ' (' + read.entries.length + ' run(s))\n');
+    return 0;
+  }
+  process.stdout.write(history.renderTrend(rows, file));
+  return 0;
+}
+
 // 8.8.0: a policy file drafted from the repository rather than from a template. It
 // reads manifests only: no registry, no cache, no scan of the network.
 function policyInitCommand(rootArg, flags) {
@@ -2398,6 +2446,7 @@ async function main(argv) {
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
+  else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

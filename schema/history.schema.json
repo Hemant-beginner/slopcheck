@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopcheck history --json (v8)",
+  "type": "object",
+  "required": ["schemaVersion", "version", "file", "runs", "rows", "changes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer" },
+    "version": { "type": "string" },
+    "file": { "type": "string" },
+    "runs": { "type": "integer" },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "counts"],
+        "properties": {
+          "at": { "type": "string" },
+          "version": { "type": ["string", "null"] },
+          "counts": {
+            "type": "object",
+            "required": ["blocked", "warned", "ok", "unknown"],
+            "properties": {
+              "blocked": { "type": "integer" }, "warned": { "type": "integer" },
+              "ok": { "type": "integer" }, "unknown": { "type": "integer" }
+            }
+          },
+          "change": { "type": ["object", "null"] }
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "added", "resolved", "recorded", "truncated"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "version": { "type": ["string", "null"] },
+          "added": { "type": ["array", "null"], "items": { "type": "string" } },
+          "resolved": { "type": ["array", "null"], "items": { "type": "string" } },
+          "recorded": { "type": "boolean" },
+          "truncated": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

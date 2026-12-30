@@ -102,4 +102,153 @@ function renderTrend(rows, file) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { read, append, delta, describe, trend, renderTrend, COUNTS };
+// --- 8.9.0: the history page ----------------------------------------------------
+// The trend is a table in a terminal. A page is what a person can open a month later
+// and still read: every recorded run, and the names that appeared or went away
+// between one run and the next.
+function esc(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// What one run added and what it settled, from the names each entry recorded. An
+// entry with no recorded names says so rather than reporting "nothing changed": the
+// difference between "no new names" and "nobody wrote the names down" is the whole
+// point of a record.
+function transitions(entries, limit = 20) {
+  const out = [];
+  const start = Math.max(1, entries.length - limit);
+  for (let i = start; i < entries.length; i++) {
+    const before = entries[i - 1];
+    const after = entries[i];
+    const had = Array.isArray(before.findings) ? new Set(before.findings) : null;
+    const now = Array.isArray(after.findings) ? new Set(after.findings) : null;
+    const added = had && now ? [...now].filter((n) => !had.has(n)).sort() : null;
+    const resolved = had && now ? [...had].filter((n) => !now.has(n)).sort() : null;
+    out.push({
+      from: before.at,
+      to: after.at,
+      version: after.version || null,
+      added,
+      resolved,
+      recorded: Boolean(had && now),
+      truncated: Boolean(before.findingsTruncated || after.findingsTruncated)
+    });
+  }
+  return out;
+}
+
+const NAME_SHOWN = 12;
+
+function listNames(names) {
+  if (names === null) return '<span class="none">no names recorded for this run</span>';
+  if (!names.length) return '<span class="none">none</span>';
+  const shown = names.slice(0, NAME_SHOWN).map((n) => '<code>' + esc(n) + '</code>').join(' ');
+  const rest = names.length - Math.min(names.length, NAME_SHOWN);
+  return shown + (rest > 0 ? ' <span class="none">and ' + rest + ' more</span>' : '');
+}
+
+function renderPage({ file, entries, rows, changes, version, generatedAt }) {
+  const first = entries.length ? String(entries[0].at).replace('T', ' ').slice(0, 19) : '';
+  const last = entries.length ? String(entries[entries.length - 1].at).replace('T', ' ').slice(0, 19) : '';
+  const peak = Math.max(1, ...entries.map((e) => (e.counts.blocked || 0) + (e.counts.warned || 0)));
+  // One bar per run: its height is what a person has to deal with (blocked plus
+  // warned), and the red part at the bottom is the blocked share of it.
+  const bars = rows.map((row) => {
+    const blocked = row.counts.blocked || 0;
+    const warned = row.counts.warned || 0;
+    const total = blocked + warned;
+    const height = Math.max(2, Math.round((total / peak) * 40));
+    const red = total ? Math.max(blocked ? 3 : 0, Math.round((blocked / total) * height)) : 0;
+    const title = esc(String(row.at).replace('T', ' ').slice(0, 19) + ': ' + blocked + ' blocked, ' + warned + ' warned');
+    return '<i title="' + title + '"><b style="height:' + height + 'px">' +
+      (red ? '<u style="height:' + red + 'px"></u>' : '') + '</b></i>';
+  }).join('');
+  const table = rows.map((row) => {
+    const c = row.change || {};
+    const mark = (key) => (c[key] ? (c[key] > 0 ? '+' + c[key] : String(c[key])) : '');
+    return `      <tr>
+        <td class="when">${esc(String(row.at).replace('T', ' ').slice(0, 19))}</td>
+        <td class="num blocked">${row.counts.blocked}${mark('blocked') ? '<em>' + mark('blocked') + '</em>' : ''}</td>
+        <td class="num warned">${row.counts.warned}${mark('warned') ? '<em>' + mark('warned') + '</em>' : ''}</td>
+        <td class="num ok">${row.counts.ok}${mark('ok') ? '<em>' + mark('ok') + '</em>' : ''}</td>
+        <td class="num unknown">${row.counts.unknown}${mark('unknown') ? '<em>' + mark('unknown') + '</em>' : ''}</td>
+        <td class="ver">${esc(row.version || '-')}</td>
+      </tr>`;
+  }).join('\n');
+  const changed = changes.slice().reverse().map((t) => `    <section class="change">
+      <h2>${esc(String(t.to).replace('T', ' ').slice(0, 19))} <span class="none">after ${esc(String(t.from).replace('T', ' ').slice(0, 19))}</span></h2>
+      ${t.added && !t.added.length && t.resolved && !t.resolved.length
+        ? '<div class="line quiet">No name was added or removed.</div>'
+        : `<div class="line"><span class="label">new</span> ${listNames(t.added)}</div>
+      <div class="line"><span class="label">gone</span> ${listNames(t.resolved)}</div>`}
+      ${t.truncated ? '<div class="note">This run recorded only the first 500 finding names, so a name outside that list cannot appear here.</div>' : ''}
+    </section>`).join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slopcheck history - ${esc(file.split('/').pop())}</title>
+<style>
+  :root { --ink:#10192b; --muted:#5a6b84; --line:#e1e6ec; --lime:#c9f24d; --red:#b3261e; --amber:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 32px 64px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#fbfcfd; }
+  header, main, footer { max-width:960px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:14px; }
+  .spark { display:flex; align-items:flex-end; gap:3px; height:40px; margin:26px 0 0; }
+  .spark i { display:flex; align-items:flex-end; gap:1px; }
+  .spark b { display:flex; align-items:flex-end; width:9px; background:#e9b949; border-radius:2px 2px 0 0; }
+  .spark u { display:block; width:100%; background:#b3261e; border-radius:2px 2px 0 0; }
+  .caption { color:var(--muted); font-size:12px; margin:8px 0 0; }
+  table { width:100%; margin:22px 0 0; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:12px 14px; border-bottom:1px solid var(--line); background:#f4f7fa; }
+  td { padding:10px 14px; border-bottom:1px solid var(--line); font-size:14px; }
+  tr:last-child td { border-bottom:none; }
+  td.when { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:12px; color:var(--muted); white-space:nowrap; }
+  td.num { font-weight:600; }
+  td.num em { font-style:normal; font-weight:400; font-size:11px; color:var(--muted); margin-left:6px; }
+  td.num.blocked { color:var(--red); } td.num.warned { color:var(--amber); }
+  td.ver { color:var(--muted); font-family: ui-monospace, monospace; font-size:12px; }
+  h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
+  section.change { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 12px; }
+  .line { font-size:13px; margin:6px 0; line-height:1.9; }
+  .line.quiet { color:var(--muted); font-size:12px; }
+  .label { display:inline-block; min-width:52px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  code { font-family: ui-monospace, monospace; font-size:12px; background:#f4f7fa; padding:2px 6px; border-radius:4px; }
+  .none { color:#8b98a8; font-size:12px; }
+  .note { margin-top:10px; font-size:12px; color:var(--muted); }
+  h3 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:34px 0 12px; }
+  footer { margin-top:26px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>slopcheck history</h1>
+  <div class="sub">${entries.length} recorded run(s) &middot; ${esc(first)} to ${esc(last)} &middot; ${esc(file.split('/').pop())}</div>
+  <div class="spark">${bars}</div>
+  <div class="caption">One bar per run: height is blocked plus warned, the red part is the blocked share.</div>
+</header>
+<main>
+<table>
+  <tr><th>Run</th><th>Blocked</th><th>Warned</th><th>OK</th><th>Unchecked</th><th>Version</th></tr>
+${table}
+</table>
+<h3>What changed</h3>
+${changed || '    <div class="none">One run recorded, so there is nothing to compare it with yet.</div>'}
+</main>
+<footer>
+  Counts are as recorded; the number after each count is the change since the run above.
+  Generated by slopcheck ${esc(version)} on ${esc(generatedAt)}, from a file this tool appended to.
+  No scripts, no external assets.
+</footer>
+</body>
+</html>
+`;
+}
+
+module.exports = { read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
+

@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.9.0 - 2026-12-30
+
+The history page.
+
+### Added
+
+- `slopcheck history [--history <file>] [--html <file>] [--json]` reads the record the
+  scans appended to and writes a page from it: every run with its counts and the change
+  since the run above, a bar per run, and the names that appeared or went away between
+  one run and the next. No scripts, no external assets, one file.
+- `history --json` gives the same reading as data, pinned by
+  `schema/history.schema.json`.
+- `src/history.js` gains `transitions()`, which works out what one run added and what it
+  settled from the names each entry recorded.
+
+### Changed
+
+- An entry that recorded no names says "no names recorded for this run" instead of
+  reporting that nothing changed. The difference between "no new names" and "nobody
+  wrote the names down" is the point of keeping a record.
+- A run that changed nothing is one line on the page, not a card with two empty rows.
+- An empty history is exit 2 with the path in the message, and no page is written: an
+  empty page would read as "nothing has ever gone wrong".
+- `test/history-page.js` covers the refusal on an empty and a broken history, the page's
+  escaping of a package name that looks like markup, the no-recorded-names case, the
+  schema, the same rows as `--trend`, and that the same history renders the same page.
+
 ## 8.8.0 - 2026-12-30
 
 A policy file drafted from the repository.

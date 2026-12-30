@@ -380,6 +380,24 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## A page you can still read a month later
+
+```bash
+slopcheck check --history .slopcheck-history.jsonl     # records the run
+slopcheck history --html slopcheck-history.html        # reads the record back
+```
+
+A scan with `--history` appends one line to that file: the date, the version, the counts
+and the names of the findings. `slopcheck history` reads the file and writes a page: every
+run with its counts and the change since the run above, a bar per run, and the names that
+appeared or went away between one run and the next. `history --json` is the same reading
+as data. `--limit` bounds how many runs it covers (default 20).
+
+Two refusals are deliberate. An empty or missing history is exit 2 and no page, because
+an empty page reads as "nothing has ever gone wrong". A run whose entry recorded no names
+says "no names recorded for this run" rather than "nothing changed": the difference
+between the two is the whole point of keeping the record.
+
 ## One policy, many repositories
 
 ```bash
