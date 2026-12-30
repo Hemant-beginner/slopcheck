@@ -14,6 +14,7 @@ const monitorState = require('./monitor.js');
 const contract = require('./contract.js');
 const history = require('./history.js');
 const manifests = require('./manifests.js');
+const progress = require('./progress.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
@@ -285,6 +286,7 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  '--resume': (f) => { f.resume = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
   '--cross-ecosystem': (f) => { f.crossEcosystem = true; },
@@ -324,7 +326,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  jobs: null, maxNames: null, timeout: null, failOnUnknown: null, reason: null, until: null,
+                  jobs: null, maxNames: null, timeout: null, resume: false, failOnUnknown: null, reason: null, until: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
@@ -446,6 +448,7 @@ function help() {
     '  --jobs <n>                      registry requests in flight (default 8, 1-64)',
     '  --timeout <seconds>             stop asking after this long; what was not reached is unchecked',
     '  --max-names <n>                 refuse a tree with more names than this (default 20000)',
+    '  --resume                        continue a scan the --timeout budget stopped',
     '  --registry npm|pypi             for explain (default npm)',
     '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
     '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
@@ -1211,13 +1214,52 @@ async function check(rootArg, flags) {
     });
   };
 
-  const results = [];
+  // 15.3.0: a scan the budget stopped is continued, not started again. The record
+  // beside the cache says which names were judged; those verdicts are taken as
+  // they stand, and only the rest is asked about.
+  const progressPath = progress.recordPath(cachePath);
+  let resumed = null;
+  if (flags.resume) {
+    const read = progress.read(progressPath);
+    // A resume nobody can read is not a resume: the work would be done again and
+    // the run would say it continued. Say so instead.
+    if (read.error) {
+      process.stderr.write('slopwright: ' + read.error + '\n');
+      return 2;
+    }
+    if (read.doc && read.doc.root && path.resolve(read.doc.root) !== path.resolve(root)) {
+      process.stderr.write('slopwright: the progress record at ' + progressPath + ' belongs to ' +
+        read.doc.root + ', not ' + root + '; nothing was resumed\n');
+    } else if (read.doc) {
+      resumed = progress.reusable(read.doc, queue);
+    } else {
+      process.stderr.write('slopwright: no progress record at ' + progressPath + '; this run starts from the beginning\n');
+    }
+  }
+  const recorded = resumed || new Map();
+  const toJudge = queue.filter((pkg) => !recorded.has(pkg.ecosystem + ':' + pkg.name));
+  if (recorded.size) {
+    process.stdout.write('  resuming: ' + recorded.size + ' name(s) already judged, ' +
+      toJudge.length + ' to go\n');
+  }
+  const judgedByKey = new Map();
   let windows = 0;
-  for (let start = 0; start < queue.length; start += windowSize) {
-    const window = queue.slice(start, start + windowSize);
-    results.push(...await scanWindow(window));
+  for (let start = 0; start < toJudge.length; start += windowSize) {
+    const window = toJudge.slice(start, start + windowSize);
+    for (const result of await scanWindow(window)) judgedByKey.set(result.ecosystem + ':' + result.name, result);
     windows++;
   }
+  // The order of the report is the order of the tree, not the order the answers
+  // arrived, so a resumed run reads like the run it continued.
+  const results = queue.map((pkg) => {
+    const key = pkg.ecosystem + ':' + pkg.name;
+    const judged = judgedByKey.get(key);
+    if (judged) return judged;
+    const recordedResult = recorded.get(key) || {};
+    // What the file says now wins over what it said when the name was judged: the
+    // line may have moved, and the finding must point at the current line.
+    return Object.assign({}, recordedResult, pkg, { info: recordedResult.info || null });
+  });
 
   // 12.1.0: every name a feed answers for is also asked about publicly, because a
   // private scope is only private if the public registry does not hold the name.
@@ -1814,6 +1856,35 @@ async function check(rootArg, flags) {
       result.verdict = 'warn';
       result.rule = 'dead-override';
       result.reason = 'an override names it, and nothing in this project depends on it';
+    }
+  }
+
+  // 15.3.0: leave the next run something to continue from. A run that judged every
+  // name has nothing to resume, so it clears the record rather than leaving one
+  // that says work is outstanding when it is not.
+  {
+    const record = progress.build({ root, results, queue, version: VERSION });
+    const neverReached = record.neverReached.length;
+    if (record.complete) {
+      try { progress.remove(progressPath); }
+      catch (err) {
+        process.stderr.write('slopwright: could not clear the progress record at ' + progressPath +
+          ' (' + (err.code || err.message) + ')\n');
+      }
+    } else {
+      try { progress.write(progressPath, record); }
+      catch (err) {
+        process.stderr.write('slopwright: could not write the progress record at ' + progressPath +
+          ' (' + (err.code || err.message) + '); the next run will start from the beginning\n');
+      }
+      // The line is for a person reading a report. A machine output on the same
+      // stream would be a line its parser cannot read, so it is left out there.
+      const human = !flags.json && !flags.jsonFile && !flags.summary && !flags.quiet && !flags.collect &&
+        !flags.jsonStream && !flags.format && !flags.html && !flags.sarif && !flags.junit && !flags.junitRules;
+      if (human) {
+        process.stdout.write('  progress: ' + Object.keys(record.done).length + ' name(s) judged, ' +
+          neverReached + ' never reached: run again with --resume to continue\n');
+      }
     }
   }
 

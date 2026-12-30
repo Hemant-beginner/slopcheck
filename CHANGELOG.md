@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.3.0 - 2026-12-31
+
+A scan the budget stopped is continued, not started again.
+
+### Added
+
+- **`--resume`** takes the names a previous run already judged from a record
+  beside the cache and asks only about the ones it never reached. A CI job that
+  is always slightly too slow now finishes over two runs.
+- **The record says what was asked**: the ecosystem, name, pinned version and
+  spec for every judged name. A range that changed is a different question, so it
+  is asked again rather than answered from a record that no longer applies.
+- **A run that ends with unchecked names writes the record and says how many are
+  left**; a run that judges everything deletes it, because there is nothing to
+  continue. The record names the tree it belongs to, and a record from another
+  tree is named on stderr and ignored.
+
+### Fixed
+
+- A `--resume` whose record cannot be read exits 2 rather than doing the work
+  again while claiming to have continued.
+
 ## 15.2.0 - 2026-12-31
 
 Unchanged files, by hash rather than by git.

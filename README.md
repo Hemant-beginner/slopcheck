@@ -883,6 +883,24 @@ slopwright check . --changed               # HEAD, the default
 An unchanged tree prints `nothing changed since HEAD, nothing to check` and
 exits 0. Outside a repository it exits 2 rather than pretending.
 
+## Finishing a scan the budget stopped
+
+`--timeout` is a budget for the whole run, and a scan that spends it reports
+what it never reached as unchecked. That is honest, but it used to mean the next
+run started from the beginning. `--resume` continues instead:
+
+```bash
+slopwright check . --timeout 120            # 812 of 4,000 names judged
+slopwright check . --timeout 120 --resume   # the other 3,188, and the same verdicts
+```
+
+The record of what was judged sits beside the cache in
+`.slopwright-progress.json`, with the name, the pinned version and the spec that
+were asked, so a changed range is asked again rather than answered from an old
+record. A resumed run prints `resuming: 812 name(s) already judged, 3188 to go`,
+and a run that finishes deletes the record: there is nothing left to continue.
+A record from another tree is named and ignored rather than applied to this one.
+
 ## Fixing, safely
 
 `--fix` rewrites a blocked name to the package it probably meant, then re-scans.
