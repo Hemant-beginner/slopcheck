@@ -204,7 +204,7 @@ beat the file, and `--no-config` ignores it for one run.
 
 | File | What is taken |
 | --- | --- |
-| `package.json` | dependencies, devDependencies, optionalDependencies, peerDependencies; an exact `4.17.21` is kept as a pin |
+| `package.json` | dependencies, devDependencies, optionalDependencies, peerDependencies, `overrides`, and yarn's `resolutions`; an exact `4.17.21` is kept as a pin |
 | `requirements*.txt`, `constraints*.txt` | one package per line; an exact `==x.y.z` is kept as a pin |
 | `*.py` | `import x` / `from x import y`; the Python standard library is skipped |
 | `*.js .mjs .cjs .jsx .ts .tsx` | `import ... from`, `export ... from`, `require()`, `import()`; Node built-ins are skipped |
@@ -213,6 +213,8 @@ beat the file, and `--no-config` ignores it for one run.
 | `pnpm-lock.yaml` | the `packages` and `snapshots` entries |
 | `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
 | `Pipfile` | `[packages]` and `[dev-packages]` |
+| `setup.cfg` | `install_requires` and every list in `[options.extras_require]` |
+| `setup.py` | the quoted requirements in `install_requires`, `extras_require` and `tests_require`; read as text, never executed |
 | `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames; an exact `=x.y.z` is kept as a pin |
 | `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped; a pinned `vX.Y.Z` is checked against the proxy |
 
@@ -343,8 +345,8 @@ Three things keep a scan short:
   published version.
 
 `--offline` never touches the network and answers from the cache, then from
-`data/snapshot.json`: recorded registry answers shipped with the tool (171 names,
-their published version lists, and the pinned-version answers, 248 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+`data/snapshot.json`: recorded registry answers shipped with the tool (177 names,
+their published version lists, and the pinned-version answers, 251 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
 than guessing. `slopcheck update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
@@ -366,12 +368,13 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-four suites, no network. `test/run.js` covers distance, extraction and
+Twenty-five suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
 covers ranges in all three ecosystems: every shape it judges, every shape it
-refuses to, and the verdict for each. The rest cover one feature each -
+refuses to, and the verdict for each. `test/hidden.js` covers the places a
+dependency hides: overrides, resolutions, setup.cfg and setup.py. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

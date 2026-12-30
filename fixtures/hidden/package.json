@@ -1,0 +1,16 @@
+{
+  "name": "hidden-demo",
+  "private": true,
+  "dependencies": {
+    "express": "^5.0.0"
+  },
+  "overrides": {
+    "lodash": "4.17.21",
+    "lodahs": "4.17.21",
+    "chalk": { "chalkk": "6.0.1" }
+  },
+  "resolutions": {
+    "**/prettier": "3.3.3",
+    "**/prettierr": "3.3.3"
+  }
+}

@@ -100,9 +100,10 @@ function fromPackageJson(file) {
   let pkg;
   try { pkg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
   const lines = readLines(file);
-  const lineOf = (name) => {
-    const needle = '"' + name + '"';
+  const lineOf = (text) => {
+    const needle = '"' + text + '"';
     for (let i = 0; i < lines.length; i++) if (lines[i].includes(needle)) return i + 1;
+    for (let i = 0; i < lines.length; i++) if (lines[i].includes(text + '"')) return i + 1;
     return null;
   };
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
@@ -116,7 +117,36 @@ function fromPackageJson(file) {
       });
     }
   }
+  // The two fields that force a version on something already in the tree.
+  if (pkg.overrides && typeof pkg.overrides === 'object') walkOverrides(pkg.overrides, found, file, lineOf, 'overrides');
+  if (pkg.resolutions && typeof pkg.resolutions === 'object') walkOverrides(pkg.resolutions, found, file, lineOf, 'resolutions');
   return found;
+}
+
+// A name forced by `overrides` (npm) or `resolutions` (yarn) is installed like
+// any other, and a made-up one is exactly as broken. Both fields can nest, and
+// yarn keys carry a selector: "**/lodash" and "parent/@scope/name".
+function nameFromOverrideKey(key) {
+  const trimmed = String(key).trim();
+  if (!trimmed) return null;
+  // A selector is everything before the package: "**/", "parent>", "a/b/".
+  const parts = trimmed.split('>').pop().trim().split('/');
+  const last = parts.pop();
+  const name = last === undefined ? '' : (parts.length && parts[parts.length - 1].startsWith('@')
+    ? parts[parts.length - 1] + '/' + last
+    : last);
+  if (!name || name === '*' || name.includes('*')) return null;
+  return name;
+}
+
+function walkOverrides(node, found, file, lineOf, source) {
+  if (!node || typeof node !== 'object') return;
+  for (const [key, value] of Object.entries(node)) {
+    const name = nameFromOverrideKey(key);
+    // The line is the one holding the key as written: "**/prettier" is not "prettier".
+    if (name) found.push({ name, ecosystem: 'npm', file, line: lineOf(name) || lineOf(key), source, version: null, spec: typeof value === 'string' ? value : null });
+    if (value && typeof value === 'object') walkOverrides(value, found, file, lineOf, source);
+  }
 }
 
 function fromRequirements(file) {
@@ -399,6 +429,93 @@ function fromPipfile(file) {
 
 // ---- Cargo and Go ----
 
+// setup.cfg and setup.py are how a lot of Python is still packaged. The names
+// there are installed exactly like a requirement line, so they are read the same
+// way. setup.py is read as text and never executed: a name built in a loop or
+// from a variable is not something a text scan can honestly claim to see.
+function fromSetupCfg(file) {
+  const found = [];
+  const lines = readLines(file);
+  let section = '';
+  let collecting = false;
+  lines.forEach((line, i) => {
+    const head = line.match(/^\[([^\]]+)\]/);
+    if (head) { section = head[1].trim(); collecting = false; return; }
+    if (section !== 'options' && section !== 'options.extras_require') return;
+    const inline = line.match(/^install_requires\s*=\s*(.*)$/);
+    if (inline) { collecting = true; if (inline[1].trim()) addReq(inline[1]); return; }
+    if (section === 'options.extras_require') {
+      // Every key in this section is a list of requirements.
+      const keyed = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.*)$/);
+      if (keyed) { collecting = true; if (keyed[2].trim()) addReq(keyed[2]); return; }
+    }
+    if (collecting) {
+      if (/^\s*$/.test(line)) { collecting = false; return; }
+      if (/^[A-Za-z0-9_.-]+\s*=/.test(line) && !/^\s/.test(line)) { collecting = false; return; }
+      addReq(line);
+    }
+  });
+  function addReq(text) {
+    for (const piece of String(text).split(',')) {
+      const m = piece.trim().match(/^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$/);
+      if (!m) continue;
+      if (/^(python|python_version)$/i.test(m[1])) continue;
+      const spec = (m[3] || '').trim();
+      const line = lines.findIndex((l) => l.includes(m[1])) + 1;
+      found.push({
+        name: m[1], ecosystem: 'pypi', file, line: line || null, source: 'setup.cfg',
+        version: exactPy(spec), spec: spec || null
+      });
+    }
+  }
+  return found;
+}
+
+function fromSetupPy(file) {
+  const found = [];
+  const lines = readLines(file);
+  const text = lines.join('\n');
+  // Only the quoted requirement strings inside install_requires and
+  // extras_require, so a description or a URL in the same file is not a package.
+  const blocks = [];
+  for (const field of ['install_requires', 'extras_require', 'tests_require']) {
+    let from = text.indexOf(field);
+    while (from !== -1) {
+      const open = text.indexOf('[', from);
+      const openBrace = text.indexOf('{', from);
+      const start = open === -1 ? openBrace : (openBrace === -1 ? open : Math.min(open, openBrace));
+      if (start === -1) break;
+      const closeChar = text[start] === '[' ? ']' : '}';
+      let depth = 0;
+      let end = start;
+      for (; end < text.length; end++) {
+        if (text[end] === text[start]) depth++;
+        else if (text[end] === closeChar) { depth--; if (!depth) break; }
+      }
+      blocks.push({ body: text.slice(start, end + 1), offset: start });
+      from = text.indexOf(field, from + field.length);
+    }
+  }
+  for (const block of blocks) {
+    const re = /["']([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*([^"']*)["'](\s*:)?/g;
+    let m;
+    while ((m = re.exec(block.body)) !== null) {
+      const spec = (m[3] || '').trim();
+      // A quoted key in extras_require is not a package, and a sentence in the
+      // same file is not one either: only a requirement shape counts.
+      if (m[4]) continue;
+      if (spec && !/^[<>=!~^]/.test(spec)) continue;
+      const absolute = block.offset + m.index;
+      const line = text.slice(0, absolute).split('\n').length;
+      found.push({
+        name: m[1], ecosystem: 'pypi', file, line, source: 'setup.py',
+        version: exactPy(spec), spec: spec || null
+      });
+    }
+  }
+  return found;
+}
+
 function fromCargoToml(file) {
   const found = [];
   const lines = readLines(file);
@@ -503,6 +620,8 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));
     else if (base === 'pyproject.toml') found.push(...fromPyproject(file));
     else if (base === 'Pipfile') found.push(...fromPipfile(file));
+    else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
+    else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
     else if (base === 'go.mod') found.push(...fromGoMod(file));
     else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file));

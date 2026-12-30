@@ -142,6 +142,20 @@ versions, so a 404 on one of them would be a false positive waiting to happen.
 For Go only released tags are asked about, since a pseudo-version resolves from a
 commit rather than a tag. A version nobody could check is `unknown`, not a pass.
 
+## Where a name is read from
+
+The rules above only run on a name the tool actually found. A dependency hides
+in more places than a dependency list, so these are read too:
+
+- `package.json` `overrides` (npm) and `resolutions` (yarn), including nested
+  objects and selector keys such as `**/lodash` and `parent/@scope/name`.
+- `setup.cfg` `install_requires` and every list in `[options.extras_require]`.
+- `setup.py`'s quoted requirements in `install_requires`, `extras_require` and
+  `tests_require`. The file is read as text and never executed, so a name built
+  in a loop or from a variable is not something this claims to see.
+
+Each finding keeps the file, the line and the field it came from.
+
 ## What these rules do not do
 
 - They never read the package source. A real package that turns malicious is

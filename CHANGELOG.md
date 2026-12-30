@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.11.0 - 2026-12-30
+
+A name is only checked if the line it sits on is read.
+
+### Added
+
+- `package.json` `overrides` and yarn's `resolutions` are read. A made-up name
+  forced through either one is installed like any other, and now blocks like any
+  other. Nested override objects and selector keys (`**/lodash`,
+  `parent/@scope/name`) are understood, and each name keeps its own line.
+- `setup.cfg` `install_requires` and every list in `[options.extras_require]` are
+  read, with their version specifiers, so a Python project still packaged the
+  old way is checked without being converted first.
+- `setup.py` is read for the quoted requirements in `install_requires`,
+  `extras_require` and `tests_require`. It is read as text and never executed: a
+  dict key is not a package, a sentence in the description is not a package, and
+  a name assembled at runtime is not invented by the parser.
+
+### Tests
+
+- New `test/hidden.js`: overrides as a string, as a nested object and as a scoped
+  key, resolutions with a selector, setup.cfg with extras, setup.py with a dict
+  key and a runtime name that must not appear, and an offline end-to-end run over
+  `fixtures/hidden` where five planted names block with their own file and line.
+  All twenty-five suites green.
+
 ## 1.10.0 - 2026-12-30
 
 The same range check, in Python and Rust, with each language's own rules.
