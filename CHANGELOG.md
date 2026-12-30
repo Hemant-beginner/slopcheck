@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.6.0 - 2026-12-31
+
+SARIF baseline state.
+
+### Added
+
+- **`--sarif-baseline <file>`** marks every SARIF result `baselineState: new` or
+  `unchanged` against a baseline. Code scanning re-raises everything it sees, so a
+  team that already accepted a name reads the same alert every week and stops reading
+  any of them; this is the field that stops that.
+- **The baseline stays the tool's own file.** The same `{names: [...]}` shape
+  `--baseline` reads, read by the same parser, so the two cannot disagree about what
+  has been accepted.
+- **No baseline, no claim.** Without the flag the field is absent rather than
+  guessed, and a baseline that cannot be read is a refusal rather than a run that
+  quietly had no baseline.
+
 ## 14.5.0 - 2026-12-31
 
 JUnit, seen as rules.

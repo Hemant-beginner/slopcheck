@@ -269,6 +269,7 @@ const VALUED = {
   '--sarif': (f, v) => { f.sarif = v; },
   '--junit': (f, v) => { f.junit = v; },
   '--junit-rules': (f, v) => { f.junitRules = v; },
+  '--sarif-baseline': (f, v) => { f.sarifBaseline = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
   '--reason': (f, v) => { f.reason = v; },
@@ -397,6 +398,7 @@ function help() {
     '  --format azure                  Azure DevOps logging commands, with --azure-summary [file]',
     '  --format bitbucket              a Code Insights report and its annotations, as files to upload',
     '  --sarif [file]                  SARIF 2.1.0 (default slopwright.sarif)',
+    '  --sarif-baseline <file>         mark each SARIF result new or unchanged against a baseline',
     '  --junit [file]                  JUnit XML, a case per finding (default slopwright-junit.xml)',
     '  --junit-rules [file]            JUnit XML, a case per rule (default slopwright-rules.xml)',
     '  --html <file>                   a self-contained HTML report',
@@ -1975,7 +1977,24 @@ async function check(rootArg, flags) {
 
   if (flags.sarif !== null && flags.sarif !== undefined) {
     const file = path.resolve(flags.sarif || 'slopwright.sarif');
-    const doc = buildSarif({ results, version: VERSION });
+    // 14.6.0: the baseline the state is measured against, read the same way the scan
+    // reads a baseline, so the two cannot disagree about what has been accepted.
+    let sarifBaseline = null;
+    if (flags.sarifBaseline) {
+      let doc = null;
+      try { doc = JSON.parse(fs.readFileSync(path.resolve(flags.sarifBaseline), 'utf8')); }
+      catch (err) {
+        process.stderr.write('slopwright: cannot read the SARIF baseline at ' + flags.sarifBaseline + ': ' + (err.code || err.message) + '\n');
+        return 2;
+      }
+      const parsed = require('./policy.js').parseBaseline(doc, flags.sarifBaseline);
+      if (parsed.error) {
+        process.stderr.write('slopwright: ' + parsed.error + '\n');
+        return 2;
+      }
+      sarifBaseline = new Set([...parsed.entries.values()].map((entry) => entry.name));
+    }
+    const doc = buildSarif({ results, version: VERSION, baseline: sarifBaseline });
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     process.stdout.write('  wrote ' + file + ' (' + doc.runs[0].results.length + ' finding(s))\n');
   }

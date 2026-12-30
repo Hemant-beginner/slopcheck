@@ -24,7 +24,12 @@ function uri(file) {
 
 // SARIF 2.1.0, the shape GitHub code scanning reads. Only the fields we can
 // honestly fill: rule, level, message, and the exact file and line.
-function buildSarif({ results, version }) {
+// 14.6.0: a SARIF run can say whether a result is new since a baseline. Code scanning
+// re-raises everything it sees, so without this a team that has already accepted a name
+// reads the same alert every week and stops reading any of them. The baseline is the
+// tool's own file - the same one --baseline takes - and the state is carried on the
+// result rather than decided by the reader.
+function buildSarif({ results, version, baseline = null }) {
   const rules = RULE_IDS.filter((id) => results.some((r) => r.verdict !== 'ok' && (r.rule || 'unknown') === id)).map((id) => ({
     id,
     name: id.replace(/(^|-)([a-z])/g, (m, dash, ch) => ch.toUpperCase()),
@@ -60,6 +65,13 @@ function buildSarif({ results, version }) {
         }],
         properties
       };
+      // 14.6.0: new or unchanged against the baseline the run was given. A name in the
+      // baseline has been seen before; anything else is new this run. Without a
+      // baseline nothing is claimed, and the field is left out rather than guessed.
+      if (baseline) {
+        finding.baselineState = baseline.has(result.name) || baseline.has(result.ecosystem + ':' + result.name)
+          ? 'unchanged' : 'new';
+      }
       // A finding a baseline accepted is silenced, not deleted: SARIF says so
       // with a suppression, so the alert can still be seen and re-reviewed.
       if (result.accepted) {
