@@ -27,4 +27,26 @@ function reason(change) {
   return 'maintainers changed since the recorded snapshot: ' + parts.join('; ');
 }
 
-module.exports = { diff, reason, names };
+// 12.2.0: a takeover is usually an account added rather than the only account
+// removed, so the set is the fact that matters. This keeps the two shapes apart:
+// the set grew (someone new can publish), or the set was swapped (the package
+// changed hands).
+function setDiff(recorded, current) {
+  const before = names(recorded);
+  const after = names(current);
+  if (!before.length || !after.length) return null;
+  const beforeSet = new Set(before);
+  const afterSet = new Set(after);
+  const added = after.filter((n) => !beforeSet.has(n));
+  const removed = before.filter((n) => !afterSet.has(n));
+  if (!added.length && !removed.length) return null;
+  return { recorded: before, current: after, added, removed, grew: added.length > 0 && removed.length === 0 };
+}
+
+function setReason(change) {
+  const size = change.recorded.length + ' -> ' + change.current.length;
+  return 'the maintainer set changed (' + size + '): added ' + change.added.join(', ') +
+    '; the package that was safe last month can be published by somebody new this month';
+}
+
+module.exports = { diff, reason, names, setDiff, setReason };

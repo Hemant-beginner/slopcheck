@@ -133,6 +133,12 @@
       "ecosystem": "npm",
       "verdict": "block",
       "why": "The project declares @acme private, and @acme/ui also exists on the public registry, claimed in February 2026: whichever one an install resolves is not obvious, and one of them is somebody else's code."
+    },
+    "maintainer-set-changed": {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The recorded snapshot lists two accounts that can publish this package and the registry now lists three, with nobody removed: an account was added, which is how a takeover usually looks."
     }
   }
 }

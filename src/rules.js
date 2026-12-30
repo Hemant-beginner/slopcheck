@@ -468,6 +468,7 @@ const RULES = {
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
   'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
   'maintainer-changed': 'The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now.',
+  'maintainer-set-changed': 'Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting.',
   'unattested-release': 'The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.',
   'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
@@ -824,6 +825,7 @@ const RULE_META = {
   'look-alike': { severity: 'block', ecosystems: ALL },
   'new-and-thin': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems'] },
   'maintainer-changed': { severity: 'warn', ecosystems: ['npm'] },
+  'maintainer-set-changed': { severity: 'warn', ecosystems: ['npm'] },
   'unattested-release': { severity: 'warn', ecosystems: ['npm'] },
   clean: { severity: 'ok', ecosystems: ALL },
   unknown: { severity: 'unknown', ecosystems: ALL }

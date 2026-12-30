@@ -1232,10 +1232,18 @@ async function check(rootArg, flags) {
     if (!change) continue;
     maintainerChanges++;
     result.maintainers = change;
+    // 12.2.0: an account added and none removed is its own shape: the set grew,
+    // and the package that was safe last month can be published by somebody new.
+    const grew = maintainers.setDiff(before, info.body.maintainers);
     if (result.verdict === 'ok') {
       result.verdict = 'warn';
-      result.rule = 'maintainer-changed';
-      result.reason = maintainers.reason(change);
+      if (grew && grew.grew) {
+        result.rule = 'maintainer-set-changed';
+        result.reason = maintainers.setReason(grew);
+      } else {
+        result.rule = 'maintainer-changed';
+        result.reason = maintainers.reason(change);
+      }
     }
   }
   // The inventory is written before anything is reported, and even when the scan

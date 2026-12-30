@@ -101,4 +101,27 @@ function run(dir, ...args) {
   console.log('  ok   the same maintainers are quiet, and so is a name with no record');
 }
 
+// 4. 12.2.0: an account added and none removed is its own finding, because that
+//    is what a takeover usually looks like.
+{
+  const dir = project([...RECORDED, 'newcomer']);
+  const res = run(dir);
+  assert.strictEqual(res.status, 0, res.stdout + res.stderr);
+  const doc = JSON.parse(res.stdout);
+  assert.deepStrictEqual(validate(SCHEMA, doc), [], 'the JSON matches the shipped schema');
+  const pkg = doc.packages[0];
+  assert.strictEqual(pkg.verdict, 'warn');
+  assert.strictEqual(pkg.rule, 'maintainer-set-changed', 'an added account is its own rule: ' + pkg.rule);
+  assert.deepStrictEqual(pkg.evidence.maintainers.added, ['newcomer']);
+  assert.deepStrictEqual(pkg.evidence.maintainers.removed, []);
+  assert.match(res.stdout, /the maintainer set changed \(\d+ -> \d+\): added newcomer/, res.stdout);
+  // The swap case still says what it said: the two shapes stay apart.
+  const swap = project([...RECORDED.filter((n) => n !== RECORDED[0]), 'newcomer']);
+  const swapDoc = JSON.parse(run(swap).stdout);
+  assert.strictEqual(swapDoc.packages[0].rule, 'maintainer-changed', 'a swap is still the swap rule');
+  fs.rmSync(swap, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   an account added with nobody removed is maintainer-set-changed, and a swap is not');
+}
+
 console.log('maintainers suite passed');

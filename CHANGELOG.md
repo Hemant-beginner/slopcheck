@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.2.0 - 2026-12-31
+
+Maintainer sets: an account added is its own finding.
+
+### Added
+
+- **`maintainer-set-changed`.** The maintainer set is compared between the
+  shipped snapshot and the live answer, and a set that gained an account with
+  nobody removed is reported as its own rule. That is what a takeover usually
+  looks like; the existing `maintainer-changed` still covers the swap, and the two
+  stay apart so a reader knows which happened.
+- `src/maintainers.js` now keeps the set as well as the diff (`setDiff`,
+  `setReason`), and the reason names the size change (`2 -> 3`) and who was added.
+- npm only, and said plainly: it is the ecosystem whose registry publishes a
+  maintainer list in the answer this tool already fetches. PyPI, crates and the
+  rest would need a second request each, and this version does not make it.
+
 ## 12.1.0 - 2026-12-31
 
 Dependency confusion: a private scope is only private if nobody else holds the name.

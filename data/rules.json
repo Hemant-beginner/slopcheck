@@ -173,6 +173,14 @@
       ]
     },
     {
+      "id": "maintainer-set-changed",
+      "sentence": "Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "unattested-release",
       "sentence": "The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.",
       "severity": "warn",
