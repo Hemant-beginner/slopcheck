@@ -19,6 +19,7 @@ const { buildJunit } = require('./junit.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
+const ignoreWriter = require('./ignore.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -70,6 +71,8 @@ const VALUED = {
   '--junit': (f, v) => { f.junit = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
+  '--reason': (f, v) => { f.reason = v; },
+  '--until': (f, v) => { f.until = v; },
   '--baseline': (f, v) => { f.baseline = v; },
   '--save-baseline': (f, v) => { f.saveBaseline = v; },
   '--baseline-until': (f, v) => { f.baselineUntil = v; },
@@ -102,7 +105,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  jobs: null, maxNames: null, failOnUnknown: null,
+                  jobs: null, maxNames: null, failOnUnknown: null, reason: null, until: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
@@ -144,6 +147,7 @@ function help() {
     '  slopcheck doctor                is this install current? data, cache, config, registries',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
+    '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
     '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
     '  slopcheck --version | --help',
     '',
@@ -1496,6 +1500,43 @@ function reportCommand(files, flags) {
   return 0;
 }
 
+// An ignore is a decision, so it is written with a reason and, if the person
+// wants one, a date. A decision nobody can read later is not a decision.
+function ignoreCommand(args, flags) {
+  const action = args[0];
+  if (action !== 'add') {
+    process.stderr.write('slopcheck ignore: only "add" is supported (slopcheck ignore add <name> --reason ...)\n');
+    return 2;
+  }
+  const name = args[1];
+  if (!name) {
+    process.stderr.write('slopcheck ignore add: give a package name\n');
+    return 2;
+  }
+  if (!flags.reason) {
+    process.stderr.write('slopcheck ignore add: give --reason, because a silence with no reason is a trap\n');
+    return 2;
+  }
+  if (flags.until && !/^\d{4}-\d{2}-\d{2}$/.test(String(flags.until))) {
+    process.stderr.write('slopcheck ignore add: --until must be a date, YYYY-MM-DD\n');
+    return 2;
+  }
+  const result = ignoreWriter.add({
+    root: process.cwd(),
+    configPath: flags.config || null,
+    name,
+    reason: flags.reason,
+    until: flags.until || null
+  });
+  if (result.error) {
+    process.stderr.write('slopcheck ignore add: ' + result.error + '\n');
+    return 2;
+  }
+  process.stdout.write('  ignored ' + name + ' in ' + result.file +
+    (flags.until ? ', until ' + flags.until : '') + '\n');
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1518,6 +1559,7 @@ async function main(argv) {
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
+  else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);

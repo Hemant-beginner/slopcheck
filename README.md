@@ -272,6 +272,17 @@ answers. Then one sentence: "This install is current", "This install is stale"
 with what is stale and how to fix it, or "This install is broken". Exit 0 is
 current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
 
+## Silencing a name on purpose
+
+```bash
+slopcheck ignore add npm:lodahs --reason "test fixture" --until 2026-12-31
+```
+
+Writes the entry into the nearest `.slopcheckrc.json`, keeping every comment in
+it, and refuses to write one without `--reason`: a silence nobody can explain
+later is a trap. A name already ignored is refused rather than written twice, and
+a config that does not parse is reported and left alone.
+
 ## Several scans, one verdict
 
 ```bash
@@ -664,7 +675,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-five suites, no network. `test/run.js` covers distance, extraction and
+Fifty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -689,8 +700,8 @@ your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
-covers what an unchecked name means, and `test/report-merge.js` covers
-`report --merge`. The rest cover one feature each -
+covers what an unchecked name means, `test/report-merge.js` covers
+`report --merge`, and `test/ignore-add.js` covers `ignore add`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

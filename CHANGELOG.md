@@ -2,6 +2,35 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.4.0 - 2026-12-30
+
+A silence is a decision, so it is written as one.
+
+### Added
+
+- `slopcheck ignore add <name> --reason <text> [--until YYYY-MM-DD]` writes the
+  entry into the nearest `.slopcheckrc.json`, creating one from the starter if
+  there is none. The edit is textual and the result is parsed before it is
+  written, so every comment in the file survives and a broken edit cannot land.
+- It refuses a silence with no `--reason`, a bad `--until`, a name already
+  ignored, and a config that does not parse - each with its own message and with
+  nothing written.
+
+### Fixed
+
+- The starter config no longer writes `"failOnUnknown": null`, which 4.2.0's own
+  validator rejected: a config from `slopcheck init` was refused by the next run.
+  It now shows the key as a comment, and the command that writes an ignore reports
+  a config that does not parse instead of throwing.
+
+### Tests
+
+- New `test/ignore-add.js`: a starter config keeping its comments, a config with
+  no ignore key and one with entries, three refusals writing nothing, a name
+  already ignored, a config that does not parse left alone, a brace inside a
+  string not confusing the edit, and the written ignore taking effect on the next
+  scan. All fifty-six suites green.
+
 ## 4.3.0 - 2026-12-30
 
 Several scans, one verdict.

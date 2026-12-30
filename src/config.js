@@ -187,9 +187,9 @@ function starter() {
   // Refuse a version published more recently than this many days. 0 is off.
   "minAgeDays": 0,
 
-  // What a name nobody could verify means: null is "the scan is incomplete"
-  // (exit 2), true is "fail the build", false is "report it and carry on".
-  "failOnUnknown": null,
+  // What a name nobody could verify means. Leave it out for "the scan is
+  // incomplete" (exit 2); true fails the build, false reports and carries on.
+  // "failOnUnknown": true,
 
   // "block" stops on a blocked name, "warn" also stops on a warning.
   "failOn": "block",
