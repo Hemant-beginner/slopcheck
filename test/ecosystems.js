@@ -8,7 +8,9 @@ const path = require('path');
 const { ECOSYSTEMS } = require('../src/ecosystems.js');
 const { RULES, RULE_META } = require('../src/rules.js');
 const { DEFAULT_ENDPOINTS, ECOSYSTEM_ENDPOINTS } = require('../src/registry.js');
-const { build, FILE } = require('../scripts/ecosystems.js');
+const { build, table, FILE, DOC, START, END } = require('../scripts/ecosystems.js');
+const { spawnSync } = require('child_process');
+const CLI = path.join(__dirname, '..', 'bin', 'slopwright.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -70,6 +72,39 @@ const ROOT = path.join(__dirname, '..');
   }
   assert.ok(RULES['not-on-registry'], 'the catalogue is loaded');
   console.log('  ok   every rule fires only in ecosystems the table carries');
+}
+
+// 6. 12.0.0: the command prints the matrix, and the docs page carries it.
+{
+  const res = spawnSync(process.execPath, [CLI, 'ecosystems', '--json'], { cwd: ROOT, encoding: 'utf8' });
+  assert.strictEqual(res.status, 0, res.stdout + res.stderr);
+  const doc = JSON.parse(res.stdout);
+  assert.strictEqual(doc.count, ECOSYSTEMS.length, 'the command prints every ecosystem');
+  assert.deepStrictEqual(doc.ecosystems.map((e) => e.ecosystem).sort(), ECOSYSTEMS.map((e) => e.ecosystem).sort());
+  const page = fs.readFileSync(DOC, 'utf8');
+  const start = page.indexOf(START);
+  const end = page.indexOf(END);
+  assert.ok(start !== -1 && end !== -1, 'docs/ECOSYSTEMS.md carries its generated block');
+  assert.strictEqual(page.slice(start + START.length, end).trim(), table(), 'the docs table is in sync: run node scripts/ecosystems.js');
+  console.log('  ok   slopwright ecosystems prints the matrix, and the docs page carries it');
+}
+
+// 7. 12.0.0: one run over every corpus project names the ecosystem on every finding.
+{
+  const res = spawnSync(process.execPath, [CLI, 'check', path.join(ROOT, 'fixtures', 'corpus'), '--offline',
+    '--cache', path.join(ROOT, 'test', 'fixtures', 'cache.json'), '--json'],
+  { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const doc = JSON.parse(res.stdout);
+  const known = new Set(ECOSYSTEMS.map((e) => e.ecosystem));
+  const seen = new Set();
+  for (const section of doc.sections || [doc]) {
+    for (const pkg of section.packages || []) {
+      assert.ok(pkg.ecosystem && known.has(pkg.ecosystem), 'every finding names an ecosystem in the table: ' + JSON.stringify(pkg));
+      seen.add(pkg.ecosystem);
+    }
+  }
+  assert.ok(seen.size >= 8, 'the corpus run really covers many ecosystems, saw ' + [...seen].join(', '));
+  console.log('  ok   the corpus run names the ecosystem on every finding (' + [...seen].sort().join(', ') + ')');
 }
 
 console.log('ecosystems suite passed');

@@ -2416,6 +2416,38 @@ async function checkMany(roots, flags) {
 // real"; `resolve` answers "would this install", from the manifest alone, and
 // writes the reason for every range that fails. It reads the same scan, so the
 // two commands can never disagree about a version.
+// 12.0.0: the matrix, generated from the code rather than written by hand. What
+// this tool can and cannot verify in each ecosystem is the one claim a reader
+// should be able to check without reading the source.
+function ecosystemsCommand(flags) {
+  const { ECOSYSTEMS } = require('./ecosystems.js');
+  const { DEFAULT_ENDPOINTS } = require('./registry.js');
+  const rows = ECOSYSTEMS.map((e) => ({
+    ecosystem: e.ecosystem,
+    display: e.display,
+    registry: e.registry,
+    endpoints: e.endpoints.map((name) => ({ name, url: DEFAULT_ENDPOINTS[name] || null })),
+    manifests: e.manifests,
+    corpus: 'fixtures/corpus/' + e.corpus,
+    fixture: 'fixtures/' + e.fixture,
+    canFix: e.canFix,
+    notes: e.notes
+  }));
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ version: VERSION, count: rows.length, ecosystems: rows }, null, 2) + '\n');
+    return 0;
+  }
+  process.stdout.write('\nslopwright ecosystems  ' + rows.length + ' registries\n\n');
+  for (const row of rows) {
+    process.stdout.write('  ' + row.display.padEnd(22) + row.ecosystem.padEnd(12) +
+      (row.canFix ? 'fix' : '   ') + '  ' + row.registry + '\n');
+    process.stdout.write('      ' + row.manifests.join(', ') + '\n');
+    process.stdout.write('      ' + row.notes + '\n');
+  }
+  process.stdout.write('\n');
+  return 0;
+}
+
 async function resolveCommand(rootArg, flags) {
   const root = path.resolve(rootArg || '.');
   // The scan runs with --json and its document is the source of truth; nothing
@@ -3259,6 +3291,7 @@ async function main(argv) {
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
+  else if (command === 'ecosystems') process.exitCode = ecosystemsCommand(flags);
   else if (command === 'resolve') process.exitCode = await resolveCommand(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);

@@ -29,10 +29,31 @@ function build() {
   };
 }
 
+function table() {
+  const lines = [];
+  lines.push('| Ecosystem | Registry | Files read | `--fix` | Corpus project |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  for (const e of ECOSYSTEMS) {
+    lines.push('| ' + e.display + ' (`' + e.ecosystem + '`) | ' + e.registry + ' | ' +
+      e.manifests.join(', ') + ' | ' + (e.canFix ? 'yes' : 'no') + ' | `fixtures/corpus/' + e.corpus + '` |');
+  }
+  return lines.join('\n');
+}
+
+const DOC = path.join(ROOT, 'docs', 'ECOSYSTEMS.md');
+const START = '<!-- ecosystems:start -->';
+const END = '<!-- ecosystems:end -->';
+
 function main() {
   fs.writeFileSync(FILE, JSON.stringify(build(), null, 2) + '\n');
-  console.log('wrote ' + ECOSYSTEMS.length + ' ecosystems into data/ecosystems.json');
+  let doc = fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : '# Ecosystems\n\n' + START + '\n' + END + '\n';
+  const start = doc.indexOf(START);
+  const end = doc.indexOf(END);
+  if (start === -1 || end === -1) throw new Error('docs/ECOSYSTEMS.md is missing its generated block');
+  doc = doc.slice(0, start + START.length) + '\n' + table() + '\n' + doc.slice(end);
+  fs.writeFileSync(DOC, doc);
+  console.log('wrote ' + ECOSYSTEMS.length + ' ecosystems into data/ecosystems.json and docs/ECOSYSTEMS.md');
 }
 
 if (require.main === module) main();
-module.exports = { build, FILE };
+module.exports = { build, table, FILE, DOC, START, END };

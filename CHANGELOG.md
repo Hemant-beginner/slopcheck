@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.0.0 - 2026-12-31
+
+The block proved: sixteen ecosystems, and a matrix a reader can check.
+
+### Added
+
+- **`slopwright ecosystems`** prints every ecosystem with the registry that
+  answers, the files the reader understands, whether `--fix` can write there, the
+  corpus project that proves the reader and one honest note. `--json` returns the
+  same matrix as data.
+- **`docs/ECOSYSTEMS.md`** carries the same table, generated from
+  `src/ecosystems.js` by `scripts/ecosystems.js`.
+- The proof this block asked for is two tests: the matrix, the docs page, the
+  endpoints, the corpus projects and the fixtures must agree or the suite fails,
+  and one run over every corpus project must name the ecosystem on every finding.
+  That run covers all sixteen: cargo, cocoapods, conda, cran, go, hackage, hex,
+  julia, maven, npm, nuget, packagist, pub, pypi, rubygems, swift.
+
 ## 11.9.0 - 2026-12-31
 
 Conformance: sixteen ecosystems, one table, one test.
