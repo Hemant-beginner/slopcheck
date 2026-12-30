@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.8.0 - 2026-12-30
+
+The cache, on purpose.
+
+### Added
+
+- `slopcheck cache` inspects the cache: entries, pinned entries, how many are past
+  the 24h lifetime, the oldest and newest. `--json` for CI.
+- `slopcheck cache prune` drops what expired; `slopcheck cache expire <days>`
+  drops anything older than that many days. Both write only what they dropped and
+  never drop a pinned entry, which is a recorded answer a test depends on.
+- A missing cache is fine and says so; an unreadable one, a bad argument and an
+  unknown action all exit 2 with the reason.
+
+### Tests
+
+- New `test/cache-command.js`: pinned counted apart and never dropped, inspect as
+  text and JSON, prune keeping the pinned entry, expire taking a day count, a
+  missing cache and three bad inputs, and a pruned cache not breaking the next
+  scan. All fifty-nine suites green.
+
 ## 4.7.0 - 2026-12-30
 
 The report says why each line says what it says.

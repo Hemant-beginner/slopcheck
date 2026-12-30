@@ -20,6 +20,7 @@ const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
 const ignoreWriter = require('./ignore.js');
+const cacheCmd = require('./cachecmd.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -150,6 +151,7 @@ function help() {
     '  slopcheck init                  write a starter .slopcheckrc.json',
     '  slopcheck update-db [names]     refresh the offline snapshot',
     '  slopcheck doctor                is this install current? data, cache, config, registries',
+    '  slopcheck cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
     '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
@@ -1592,6 +1594,49 @@ function ignoreCommand(args, flags) {
   return 0;
 }
 
+// The cache, on purpose. Inspecting never writes; pruning writes only what it
+// dropped, and a pinned answer is never dropped.
+function cacheCommand(args, flags) {
+  const file = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopcheck-cache.json');
+  const action = args[0] || 'inspect';
+  const read = cacheCmd.read(file);
+  if (read.error) { process.stderr.write('slopcheck: ' + read.error + '\n'); return 2; }
+  if (action === 'inspect') {
+    const summary = { ...cacheCmd.summarise(read.entries), missing: Boolean(read.missing) };
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file,
+        missing: Boolean(read.missing), summary: { ...summary, oldest: cacheCmd.iso(summary.oldest), newest: cacheCmd.iso(summary.newest) } }, null, 2) + '\n');
+    } else {
+      process.stdout.write(cacheCmd.render(summary, file));
+    }
+    return 0;
+  }
+  if (action !== 'prune' && action !== 'expire') {
+    process.stderr.write('slopcheck cache: inspect (default), prune, or expire <days>\n');
+    return 2;
+  }
+  let olderThanDays = null;
+  if (action === 'expire') {
+    const days = Number(args[1]);
+    if (!Number.isInteger(days) || days < 0) {
+      process.stderr.write('slopcheck cache expire: give a whole number of days, 0 or more\n');
+      return 2;
+    }
+    olderThanDays = days;
+  }
+  if (read.missing) {
+    process.stdout.write('  no cache at ' + file + ': nothing to drop\n');
+    return 0;
+  }
+  const { kept, dropped } = cacheCmd.drop(read.entries, {
+    expiredOnly: action === 'prune', olderThanDays
+  });
+  if (dropped) cacheCmd.write(file, kept);
+  process.stdout.write('  dropped ' + dropped + ' entr' + (dropped === 1 ? 'y' : 'ies') +
+    ', kept ' + Object.keys(kept).length + ' in ' + file + '\n');
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1615,6 +1660,7 @@ async function main(argv) {
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
+  else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
