@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.7.0 - 2026-12-30
+
+Watch mode.
+
+### Added
+
+- `slopcheck check --watch` scans once, then scans again whenever a file it actually reads
+  changes: the manifests and lock files it already knows, `requirements*.txt`,
+  `*.csproj` and `*.gemspec`. Each rerun prints a header with the time and the file that
+  started it, so a screen left open says what happened and when.
+- A change is debounced by 250 ms, because one save can write several files and one scan
+  per burst is what a person wants.
+- The last report stays on screen; nothing is written to disk, and ctrl-c stops it with a
+  line that says so.
+
+### Changed
+
+- A change to a file the tool does not read does not start a scan: a watcher that fires on
+  every save is a watcher people turn off.
+- `--watch` with `--json` or `--json-file` is exit 2. A watch loop prints one report per
+  run, and a JSON consumer reading a stream of documents fails on the second one.
+- `test/watch.js` starts the watcher for real: it checks the first scan, a manifest change
+  and the rerun that follows it, that a README change starts nothing, and the JSON refusal.
+
 ## 9.6.0 - 2026-12-30
 
 A scheduled run with a memory of its own.

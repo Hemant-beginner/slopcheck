@@ -250,6 +250,7 @@ const BOOLEAN = {
   '--ci': (f) => { f.ci = true; },
   '--no-config': (f) => { f.noConfig = true; },
   '--force': (f) => { f.force = true; },
+  '--watch': (f) => { f.watch = true; },
   '--staged': (f) => { f.staged = true; },
   '--ignore-dev': (f) => { f.ignoreDev = true; },
   '--no-ignore-dev': (f) => { f.ignoreDev = false; },
@@ -311,6 +312,7 @@ function help() {
     '',
     'USAGE',
     '  slopcheck check [path]          scan a project (default: .)',
+    '  slopcheck check --watch         scan again whenever a manifest changes',
     '  slopcheck explain <name>        show the evidence for one name',
     '  slopcheck explain --all [path]  the evidence for every finding, in one page',
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
@@ -404,6 +406,67 @@ function help() {
     '  slopcheck explain lodahs',
     '  slopcheck hook install'
   ].join('\n');
+}
+
+// 9.7.0: `check --watch`. The minute before a commit is when a manifest changes and
+// nothing has looked at it yet. This scans once, then scans again whenever a file it reads
+// changes, with a debounce so a save that writes three files is one scan. The last verdict
+// stays on screen; nothing is written anywhere.
+const WATCHED = new Set([
+  'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml',
+  'pyproject.toml', 'Pipfile', 'Pipfile.lock', 'setup.cfg', 'setup.py', 'poetry.lock', 'uv.lock',
+  'Cargo.toml', 'Cargo.lock', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'libs.versions.toml',
+  'composer.json', 'composer.lock', 'Gemfile', 'Gemfile.lock', 'go.mod', 'go.sum',
+  'packages.config', 'packages.lock.json', 'Directory.Packages.props'
+]);
+function watchedFile(file) {
+  const base = path.basename(String(file || ''));
+  if (WATCHED.has(base)) return true;
+  return /^(requirements|constraints).*\.txt$/i.test(base) || /\.(cs|fs|vb)proj$/i.test(base) || /\.gemspec$/i.test(base);
+}
+
+async function watchCommand(rootArg, flags) {
+  // A watch loop prints a document per run. A JSON consumer reading a stream of documents
+  // is a consumer that will fail on the second one, so it is refused rather than tolerated.
+  if (flags.json || flags.jsonFile) {
+    process.stderr.write('slopcheck: --watch writes a report per run, and --json is one document: watch without it, or run check twice\n');
+    return 2;
+  }
+  const root = path.resolve(rootArg || process.cwd());
+  const inner = { ...flags, watch: null };
+  const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+  let runs = 0;
+  const once = async (why) => {
+    runs++;
+    if (runs > 1 || why) {
+      const when = new Date().toTimeString().slice(0, 8);
+      process.stdout.write('\n  -- rerun ' + when + (why ? ' (' + why + ')' : '') + ' --\n\n');
+    }
+    return check(root, inner);
+  };
+  const first = await once(null);
+  process.stdout.write('\n  watching ' + root + ' for a manifest change  (ctrl-c to stop)\n');
+  let timer = null;
+  let pending = null;
+  const watcher = fs.watch(root, { recursive: true }, (event, file) => {
+    if (!watchedFile(file)) return;
+    pending = path.basename(String(file || ''));
+    if (timer) clearTimeout(timer);
+    // A save can write several files in a row; one scan per burst is what a person wants.
+    timer = setTimeout(() => { timer = null; once(pending).catch(() => {}); }, 250);
+  });
+  await new Promise((resolve) => {
+    const stop = () => {
+      if (watcher) watcher.close();
+      if (timer) clearTimeout(timer);
+      process.stdout.write('\n  stopped watching\n');
+      resolve();
+    };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+    watcher.once('error', stop);
+  });
+  return first;
 }
 
 async function check(rootArg, flags) {
@@ -2621,6 +2684,7 @@ async function main(argv) {
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
+  else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);

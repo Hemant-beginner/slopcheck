@@ -380,6 +380,18 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## While you are still editing
+
+```bash
+slopcheck check --watch
+```
+
+One scan, then a scan whenever a manifest or lock file changes, with a 250 ms debounce so a
+save that writes three files is one scan. Each rerun prints the time and the file that
+started it. A change to a file the tool does not read starts nothing: a watcher that fires
+on every save is a watcher people turn off. `--watch` with `--json` is a refusal, because a
+watch loop prints one report per run and a JSON consumer would break on the second one.
+
 ## A scheduled run that remembers
 
 ```bash
