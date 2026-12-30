@@ -392,7 +392,10 @@
             "additionalProperties": false,
             "required": [
               "registry",
-              "name"
+              "name",
+              "source",
+              "endpoint",
+              "fetchedAt"
             ],
             "properties": {
               "registry": {
@@ -668,6 +671,22 @@
                     ]
                   }
                 }
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "registry",
+                  "cache",
+                  "snapshot",
+                  "bundled",
+                  "manifest",
+                  "lockfile",
+                  "feed",
+                  "local"
+                ]
+              },
+              "fetchedAt": {
+                "type": "string"
               }
             }
           },

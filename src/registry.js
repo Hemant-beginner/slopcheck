@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const { KEY_ENDPOINT } = require('./evidence.js');
 const UA = 'slopwright (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 // 10.1.0: "does not exist" is the one answer that goes stale in the direction
@@ -45,6 +46,15 @@ class Cache {
     // A pinned entry is a recorded answer used by the tests; it never expires.
     if (!hit.pinned && Date.now() - hit.t > this.ttlFor(hit.v)) return null;
     return hit.v;
+  }
+
+  // 12.9.0: the same answer, with the time it was recorded. A finding that says when
+  // its evidence was fetched needs the time, and the cache is where that time lives.
+  getWithTime(key) {
+    const hit = this.data[key];
+    if (!hit) return null;
+    if (!hit.pinned && Date.now() - hit.t > this.ttlFor(hit.v)) return null;
+    return { value: hit.v, at: hit.t || null };
   }
 
   // The TTL belongs to the answer, not to the file: an absence expires in
@@ -338,21 +348,39 @@ class Registries {
     return true;
   }
 
+  // 12.9.0: every answer carries where it came from and when. It is stamped here,
+  // once, so a new registry method cannot forget it: the key names the registry and
+  // the time is the answer's own.
+  stamp(value, key, at) {
+    const text = String(key);
+    const hash = text.indexOf('#');
+    const override = hash === -1 ? null : text.slice(hash + 1);
+    const prefix = text.slice(0, hash === -1 ? text.length : hash).split(':')[0];
+    const endpointName = KEY_ENDPOINT[prefix] || null;
+    const endpoint = override || (endpointName ? (this.endpoints[endpointName] || null) : null);
+    return {
+      ...value,
+      fetchedAt: new Date(at || Date.now()).toISOString(),
+      endpoint,
+      snapshotDate: value.fromSnapshot && this.snapshot ? this.snapshot.doc.generated || null : undefined
+    };
+  }
+
   async cached(key, fetcher) {
     // A cached answer costs nothing and is still good after the budget is spent.
     if (this.expired()) {
-      const hit = this.cache.get(key);
-      if (hit) { this.cacheHits++; return { ...hit, fromCache: true }; }
+      const hit = this.cache.getWithTime(key);
+      if (hit) { this.cacheHits++; return this.stamp({ ...hit.value, fromCache: true }, key, hit.at); }
       const snap = this.offline && this.snapshot ? this.snapshot.get(key) : null;
-      if (snap) { this.snapshotHits++; return { ...snap, fromSnapshot: true }; }
+      if (snap) { this.snapshotHits++; return this.stamp({ ...snap, fromSnapshot: true }, key, null); }
       return { status: 0, body: null, timedOut: true };
     }
     if (!this.refresh) {
-      const hit = this.cache.get(key);
+      const hit = this.cache.getWithTime(key);
       if (hit) {
         this.cacheHits++;
-        this.used.set(key, hit);
-        return { ...hit, fromCache: true };
+        this.used.set(key, hit.value);
+        return this.stamp({ ...hit.value, fromCache: true }, key, hit.at);
       }
     }
     if (this.offline) {
@@ -361,7 +389,7 @@ class Registries {
       if (snap) {
         this.snapshotHits++;
         this.used.set(key, snap);
-        return { ...snap, fromSnapshot: true };
+        return this.stamp({ ...snap, fromSnapshot: true }, key, null);
       }
       return null;
     }
@@ -415,7 +443,7 @@ class Registries {
     const value = normalise(result, key);
     this.cache.set(key, value);
     this.used.set(key, value);
-    return value;
+    return this.stamp(value, key, Date.now());
   }
 
   async npm(name) {

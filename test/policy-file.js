@@ -74,6 +74,9 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
     // Two different temporary directories, scanned at two different moments: the run
     // record's path and time are expected to differ, and only its id is comparable.
     delete copy.root; delete copy.config; delete copy.policyFile; delete copy.run;
+    // 12.9.0: every finding carries the time its evidence was fetched, and these two
+    // scans ran at two different moments. Everything else about them must match.
+    for (const pkg of copy.packages || []) if (pkg.evidence) delete pkg.evidence.fetchedAt;
     return copy;
   };
   assert.strictEqual(viaFile.status, inline.status, 'the same exit code');

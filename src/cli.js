@@ -18,6 +18,7 @@ const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
 const installScript = require('./installscript.js');
 const signatures = require('./signatures.js');
+const evidence = require('./evidence.js');
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
@@ -1395,6 +1396,17 @@ async function check(rootArg, flags) {
       }
     }
   }
+  // 12.9.0: every finding carries where it came from and when. It is attached here,
+  // once, after every rule has run, and a finding that still cannot say is an error
+  // rather than a line with a blank in it.
+  const runAt = new Date().toISOString();
+  evidence.attachAll(results, { at: runAt });
+  const missingEvidence = evidence.assertAll(results);
+  if (missingEvidence.length) {
+    process.stderr.write('slopwright: a finding has no evidence of where it came from: ' + missingEvidence.slice(0, 3).join('; ') + '\n');
+    return 2;
+  }
+
   // The inventory is written before anything is reported, and even when the scan
   // found something: a bill of materials is not a verdict.
   if (flags.sbom) {
@@ -2237,12 +2249,15 @@ function evidenceFor(result) {
   const body = (info && info.body) || {};
   return {
     registry: result.ecosystem,
+    // 12.9.0: where this answer came from, at which endpoint, and when.
+    source: result.source || null,
+    endpoint: result.endpoint || (info && info.endpoint) || null,
+    fetchedAt: result.fetchedAt || null,
     name: found,
     latest: body.latest || body.maxVersion || null,
     downloadsWeekly: body.downloads && typeof body.downloads.weekly === 'number' ? body.downloads.weekly : null,
     range: result.range ? { spec: result.range.spec, status: result.range.status, satisfiedBy: result.range.satisfiedBy || null } : null,
     policy: result.policy || null,
-    endpoint: (info && info.endpoint) || null,
     provenance: result.provenance
       ? { status: result.provenance.status, version: result.provenance.version || null,
           predicateType: result.provenance.predicateType || null }

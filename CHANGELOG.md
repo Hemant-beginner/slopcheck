@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.9.0 - 2026-12-31
+
+The evidence budget: every finding says where it came from.
+
+### Added
+
+- **`evidence.source`, `evidence.endpoint`, `evidence.fetchedAt`** on every finding.
+  The source is the surface that answered: `registry`, `cache`, `snapshot`, the
+  `bundled` popular list, the `manifest`, a `lockfile` or a `feed`. The endpoint is
+  the registry base that answered, and a cached answer carries the time it was
+  recorded rather than the time of this run.
+- **Attached in one place**, after every rule has run, so a new rule cannot forget:
+  `src/evidence.js` stamps the answers and then refuses to let a finding through
+  without one. A run that cannot say where an answer came from exits 2 instead of
+  printing it.
+- The schema requires all three, and `test/evidence.js` proves both halves: a real
+  scan carries them, and a finding with the field deleted is caught before it is
+  printed.
+
 ## 12.8.0 - 2026-12-31
 
 Registry signatures, checked with Node's own crypto.
