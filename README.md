@@ -160,6 +160,28 @@ in a line of their own. They stop failing the build. Anything new fails it, and
 a baseline file that cannot be read is an error rather than a silent pass. The
 file is plain JSON and belongs in the repository, so the decision is reviewable.
 
+## Packages in the lock that nothing asks for
+
+A lockfile should hold exactly what the tree needs. A package in it that nothing
+declares was put there by something other than a dependency:
+
+```bash
+slopcheck audit
+```
+
+```
+  package-lock.json: 2 package(s), 1 asked for by the manifest
+
+  ORPHAN  lodahs@0.0.1-security
+          package-lock.json:18  https://registry.npmjs.org/lodahs/-/lodahs-0.0.1-security.tgz
+```
+
+Exit 0 when every entry is reachable from something the manifest asks for, 1 when
+one is not, 2 when there is no lockfile to read. `--json` carries the same facts
+and is validated against `schema/audit.schema.json`. A transitive package is not
+an orphan: something does ask for it, and `check` already asks whether that name
+is real.
+
 ## In CI, on only what changed
 
 `slopcheck check . --changed` scans the files this branch or working tree
@@ -447,7 +469,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-six suites, no network. `test/run.js` covers distance, extraction and
+Thirty-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -462,7 +484,8 @@ npm dist-tags, and `test/go-replace.js` covers go.mod `replace`, and `test/contr
 exit codes, the schema version, the evidence on every verdict, and a tree of every
 popular name scanned cold, and `test/parents.js` covers the parent of a
 transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
-a date, and `test/sarif-policy.js` covers what the SARIF carries. The rest cover one feature each -
+a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audit.js` covers
+the lock audit. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

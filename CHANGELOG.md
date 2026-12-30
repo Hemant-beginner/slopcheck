@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.4.0 - 2026-12-30
+
+A lockfile should hold exactly what the tree needs.
+
+### Added
+
+- `slopcheck audit`: every package in the lock that nothing asks for, with its
+  lock line and the URL it would be fetched from. Exit 0 when everything is
+  reachable from a manifest dependency, 1 when something is not, 2 when there is
+  no lockfile to read.
+- `--json` for the audit, validated against `schema/audit.schema.json`, so it is
+  part of the same contract as `check` and `explain`.
+
+### What this is not
+
+- An orphan is a package no dependency in the tree declares. A dependency
+  confusion attack that names a package some dependency *does* declare is not an
+  orphan, and this command will not catch it: `check` does, by asking whether the
+  name is real.
+
+### Tests
+
+- New `test/audit.js`: an orphan with its line and source, a transitive package
+  that is not an orphan, the JSON against its schema, a clean lock exiting 0, and
+  a missing lockfile or folder exiting 2 with a reason. All thirty-seven suites
+  green.
+
 ## 2.3.0 - 2026-12-30
 
 The SARIF a reviewer sees carries what produced the verdict.

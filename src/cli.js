@@ -9,6 +9,7 @@ const { Snapshot } = require('./snapshot.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
+const { audit } = require('./audit.js');
 const pep440 = require('./pep440.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
@@ -110,6 +111,7 @@ function help() {
     'USAGE',
     '  slopcheck check [path]          scan a project (default: .)',
     '  slopcheck explain <name>        show the evidence for one name',
+    '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck init                  write a starter .slopcheckrc.json',
@@ -147,6 +149,7 @@ function help() {
     '',
     'EXAMPLES',
     '  slopcheck check . --fix',
+    '  slopcheck audit',
     '  slopcheck guard -- npm install',
     '  slopcheck explain lodahs',
     '  slopcheck hook install'
@@ -891,6 +894,57 @@ async function guard(argv, flags) {
   return res.status === null ? 1 : res.status;
 }
 
+// A lockfile should contain exactly what the tree needs. Anything else was put
+// there by something other than a dependency.
+function auditCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || '.');
+  if (!fs.existsSync(root)) {
+    process.stderr.write('slopcheck: no such path: ' + root + '\n');
+    return 2;
+  }
+  const report = audit(root);
+  if (!report.ok) {
+    process.stderr.write('slopcheck audit: ' + report.reason + '\n');
+    return 2;
+  }
+  const orphans = report.orphans;
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root: report.root,
+      lockfile: report.lockfile,
+      topLevel: report.topLevel.length,
+      entries: report.entries,
+      orphans,
+      summary: { orphans: orphans.length }
+    }, null, 2) + '\n');
+    return orphans.length ? 1 : 0;
+  }
+  const out = [];
+  out.push('');
+  out.push('slopcheck  audit  ' + (path.relative(process.cwd(), root) || '.'));
+  out.push('  ' + report.lockfile + ': ' + report.entries + ' package(s), ' + report.topLevel.length + ' asked for by the manifest');
+  out.push('');
+  if (!orphans.length) {
+    out.push('  every package in the lock is reachable from something the manifest asks for');
+    out.push('');
+    process.stdout.write(out.join('\n') + '\n');
+    return 0;
+  }
+  for (const orphan of orphans) {
+    out.push('  ORPHAN  ' + orphan.name + (orphan.version ? '@' + orphan.version : ''));
+    out.push('          ' + report.lockfile + (orphan.line ? ':' + orphan.line : '') +
+      (orphan.resolved ? '  ' + orphan.resolved : ''));
+  }
+  out.push('');
+  out.push('  ' + orphans.length + ' package(s) in the lock that nothing asks for');
+  out.push('  do not install until these are explained');
+  out.push('');
+  process.stdout.write(out.join('\n') + '\n');
+  return 1;
+}
+
 function hookCommand(sub, flags) {
   const cli = path.join(__dirname, '..', 'bin', 'slopcheck.js');
   if (sub === 'remove') {
@@ -1016,6 +1070,7 @@ async function main(argv) {
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
+  else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;

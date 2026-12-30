@@ -21,6 +21,7 @@ function fromPackagesMap(doc) {
     ...Object.keys(rootEntry.optionalDependencies || {})
   ]);
   const children = new Map();
+  const entriesByName = new Map();
   const addEdge = (from, to) => {
     if (!children.has(from)) children.set(from, new Set());
     children.get(from).add(to);
@@ -30,10 +31,16 @@ function fromPackagesMap(doc) {
     const parts = key.split('node_modules/').filter(Boolean);
     const name = parts[parts.length - 1];
     const parent = parts.length > 1 ? parts[parts.length - 2] : null;
+    entriesByName.set(name, {
+      name,
+      version: (entry && entry.version) || null,
+      resolved: (entry && entry.resolved) || null,
+      path: key
+    });
     if (parent) addEdge(parent, name);
     for (const dep of Object.keys((entry && entry.dependencies) || {})) addEdge(name, dep);
   }
-  return { topLevel, children };
+  return { topLevel, children, entriesByName };
 }
 
 // npm's v1 lock and yarn/pnpm trees: nested dependency objects already say who
@@ -41,8 +48,17 @@ function fromPackagesMap(doc) {
 function fromV1(doc) {
   const topLevel = new Set(Object.keys(doc.dependencies || {}));
   const children = new Map();
+  const entriesByName = new Map();
   const walk = (deps, parent) => {
     for (const [name, entry] of Object.entries(deps || {})) {
+      if (!entriesByName.has(name)) {
+        entriesByName.set(name, {
+          name,
+          version: (entry && entry.version) || null,
+          resolved: (entry && entry.resolved) || null,
+          path: parent ? parent + '/' + name : name
+        });
+      }
       if (parent) {
         if (!children.has(parent)) children.set(parent, new Set());
         children.get(parent).add(name);
@@ -51,7 +67,7 @@ function fromV1(doc) {
     }
   };
   walk(doc.dependencies, null);
-  return { topLevel, children };
+  return { topLevel, children, entriesByName };
 }
 
 function build(root) {
@@ -78,10 +94,17 @@ function build(root) {
     return {
       file: name,
       topLevel: graph.topLevel,
+      reachable: seen,
+      entries: graph.entriesByName,
       parentsOf: (name) => {
         const via = parents.get(name);
         return via ? [via] : [];
-      }
+      },
+      // A name in the lock that nothing in the tree leads to. That is the shape
+      // of a package installed without anyone asking for it.
+      orphans: () => [...graph.entriesByName.values()]
+        .filter((entry) => !seen.has(entry.name))
+        .sort((a, b) => a.name.localeCompare(b.name))
     };
   }
   return null;

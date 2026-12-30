@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopcheck audit --json (v2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "root",
+    "lockfile",
+    "topLevel",
+    "entries",
+    "orphans",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "version": {
+      "type": "string"
+    },
+    "root": {
+      "type": "string"
+    },
+    "lockfile": {
+      "type": "string"
+    },
+    "topLevel": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "orphans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orphans"
+      ],
+      "properties": {
+        "orphans": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
