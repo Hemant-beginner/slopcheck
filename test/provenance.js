@@ -25,8 +25,8 @@ function project() {
   const cache = {
     'npm:prov-attested': { t: now, v: { status: 200, body: { name: 'prov-attested', latest: '1.0.0', versions: ['1.0.0'] } }, pinned: true },
     'npm:prov-plain': { t: now, v: { status: 200, body: { name: 'prov-plain', latest: '2.0.0', versions: ['2.0.0'] } }, pinned: true },
-    'dl:prov-attested': { t: now, v: { status: 200, body: { downloads: 900000 } }, pinned: true },
-    'dl:prov-plain': { t: now, v: { status: 200, body: { downloads: 800000 } }, pinned: true },
+    'dl:prov-attested': { t: now, v: { status: 200, body: { weekly: 900000 } }, pinned: true },
+    'dl:prov-plain': { t: now, v: { status: 200, body: { weekly: 800000 } }, pinned: true },
     'npmv:prov-attested@1.0.0': { t: now, v: { status: 200, body: { version: '1.0.0', attested: true, predicateType: 'https://slsa.dev/provenance/v1', signed: true } }, pinned: true },
     'npmv:prov-plain@2.0.0': { t: now, v: { status: 200, body: { version: '2.0.0', attested: false, predicateType: null, signed: false } }, pinned: true }
   };

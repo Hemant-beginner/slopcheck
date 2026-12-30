@@ -576,6 +576,12 @@
           "minimum": 0
         }
       }
+    },
+    "policyFile": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }

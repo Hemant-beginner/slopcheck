@@ -130,6 +130,9 @@ Schema 5 said what the tool knows about a change and a group of scans. Schema 6
 says what it knows about six ecosystems, and what a run did when the network did
 not cooperate.
 
+- **The policy in force.** `check --json` reports `policyFile`: the shared policy that
+  was read, or `null`. A policy file is the same shape as the config and is validated
+  the same way, so a policy that parses is a policy the scanner will apply.
 - **A lock comparison.** `slopcheck diff-lock a.lock b.lock --json` emits
   `schema/diff-lock.schema.json`: the two sides with their format and package count,
   the names added, removed and moved, and a summary whose `jumps` counts the moves

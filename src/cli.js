@@ -94,6 +94,7 @@ const VALUED = {
   '--replay': (f, v) => { f.replay = v; },
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
+  '--policy-file': (f, v) => { f.policyFile = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--jobs': (f, v) => { f.jobs = Number(v); },
   '--timeout': (f, v) => { f.timeout = Number(v); },
@@ -153,7 +154,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false };
+                  provenance: false, requireProvenance: false, policyFile: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -216,6 +217,7 @@ function help() {
     '  --staged                        only scan the files staged for commit',
     '  --diff [ref]                    only check names this diff added (default HEAD)',
     '  --config <file>                 use this config instead of the nearest one',
+    '  --policy-file <file>            one policy shared across repositories',
     '  --record <file>                 save the answers this run used, to replay later',
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
@@ -275,7 +277,7 @@ async function check(rootArg, flags) {
   if (!flags.noConfig) {
     try {
       const startDir = fs.statSync(root).isFile() ? path.dirname(root) : root;
-      cfg = configFile.load(startDir, flags.config || null);
+      cfg = configFile.loadWithPolicy(startDir, flags.config || null, flags.policyFile || null);
     } catch (err) {
       process.stderr.write('slopcheck: ' + err.message + '\n');
       return 2;
@@ -1092,6 +1094,7 @@ async function check(rootArg, flags) {
       changed,
       diff: diffInfo,
       config: cfg.path,
+      policyFile: cfg.policyPath || null,
       ignored,
       skipped,
       summary,
@@ -1738,6 +1741,26 @@ async function doctorCommand(flags) {
 // scan, no registry, no cache.
 function policyCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
+  // A policy file can be linted on its own, before any repository uses it.
+  if (flags.policyFile) {
+    let loaded = null;
+    try {
+      loaded = configFile.loadPolicy(flags.policyFile, null);
+    } catch (err) {
+      process.stderr.write('slopcheck: ' + err.message + '\n');
+      return 2;
+    }
+    const keys = Object.keys(loaded.policy);
+    const sentence = 'policy file ' + loaded.path + ': ' + keys.length + ' setting(s)' +
+      (keys.length ? ' (' + keys.join(', ') + ')' : '') + ', and it parses';
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+        policyFile: loaded.path, keys, summary: sentence, exitCode: 0 }, null, 2) + '\n');
+    } else {
+      process.stdout.write(sentence + '\n');
+    }
+    return 0;
+  }
   const result = policy.lint({ root, flags });
   if (flags.json) {
     process.stdout.write(JSON.stringify({

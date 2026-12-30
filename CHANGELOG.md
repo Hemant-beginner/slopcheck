@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.8.0 - 2026-12-30
+
+One policy, many repositories.
+
+### Added
+
+- `--policy-file <path>` reads a shared policy: the same shape as `.slopcheckrc.json`,
+  validated the same way, winning over the repository's own file for every key it
+  sets. A repository still supplies whatever the policy leaves out, and flags still
+  beat both.
+- A config can name its policy with `"policyFile": "..."`, resolved relative to the
+  config file, so a repository needs no flag in its CI.
+- A policy file cannot point at another policy file, so what is in force is always one
+  file you can read.
+- `slopcheck policy lint --policy-file <file>` reads a shared policy on its own,
+  before any repository uses it.
+- `check --json` reports `policyFile`, the shared policy that was read or `null`.
+
+### Tests
+
+- New `test/policy-file.js`: the policy applying and being named in the JSON, the
+  same policy inline giving the same scan (the block's proof, asserted field by field),
+  a config naming its policy, a bad policy refused with exit 2 before anything is
+  scanned, a policy chain refused, and `policy lint` on a shared file. All
+  seventy-seven suites green.
+
 ## 6.7.0 - 2026-12-30
 
 What a lock bump changed.

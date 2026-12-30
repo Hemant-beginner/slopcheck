@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -140,6 +140,9 @@ function parse(text, file) {
   if ('cache' in config && typeof config.cache !== 'string') {
     throw fail('bad config ' + file + ': "cache" must be a path');
   }
+  if ('policyFile' in config && (typeof config.policyFile !== 'string' || !config.policyFile)) {
+    throw fail('bad config ' + file + ': "policyFile" must be a path');
+  }
   return config;
 }
 
@@ -156,6 +159,15 @@ function find(startDir) {
   return null;
 }
 
+// `policyPath` is --policy-file; a repository can also name one with "policyFile".
+function loadWithPolicy(startDir, explicit = null, policyPath = null) {
+  const local = load(startDir, explicit);
+  const named = policyPath || local.config.policyFile || null;
+  if (!named) return local;
+  const { policy, path: resolved } = loadPolicy(named, policyPath ? null : local.path);
+  return { config: merge(local.config, policy), path: local.path, dir: local.dir, policyPath: resolved };
+}
+
 function load(startDir, explicit = null) {
   if (explicit) {
     const file = path.resolve(explicit);
@@ -169,6 +181,23 @@ function load(startDir, explicit = null) {
   if (!file) return { config: {}, path: null, dir: path.resolve(startDir) };
   const config = parse(fs.readFileSync(file, 'utf8'), file);
   return { config, path: file, dir: path.dirname(file) };
+}
+
+// One policy, many repositories. The file is the same shape as the config, read and
+// validated the same way, and it wins over a repository's own file for every key it
+// sets: a team decides once, and every scan follows it. Flags still beat both.
+function loadPolicy(file, from) {
+  const resolved = path.resolve(from ? path.dirname(from) : process.cwd(), file);
+  if (!fs.existsSync(resolved)) throw fail('no policy file at ' + resolved);
+  const policy = parse(fs.readFileSync(resolved, 'utf8'), resolved);
+  if ('policyFile' in policy) {
+    throw fail('bad policy ' + resolved + ': a policy file cannot point at another policy file');
+  }
+  return { policy, path: resolved };
+}
+
+function merge(local, policy) {
+  return { ...local, ...policy };
 }
 
 function starter() {
@@ -223,4 +252,4 @@ function scopeOfName(name) {
   return scope.length > 1 ? scope : null;
 }
 
-module.exports = { NAME, KEYS, parse, find, load, starter, stripComments, scopesOf, scopeOfName };
+module.exports = { NAME, KEYS, parse, find, load, loadWithPolicy, loadPolicy, starter, stripComments, scopesOf, scopeOfName };

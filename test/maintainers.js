@@ -44,7 +44,7 @@ function project(maintainers) {
   const body = { name: NAME, latest: VERSION, versions: [VERSION], maintainers, hasProjectUrls: true };
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({
     ['npm:' + NAME]: { t: now, v: { status: 200, body }, pinned: true },
-    ['dl:' + NAME]: { t: now, v: { status: 200, body: { downloads: 9000000 } }, pinned: true },
+    ['dl:' + NAME]: { t: now, v: { status: 200, body: { weekly: 9000000 } }, pinned: true },
     ['npmv:' + NAME + '@' + VERSION]: { t: now, v: { status: 200, body: { version: VERSION } }, pinned: true }
   }));
   return dir;
@@ -91,7 +91,7 @@ function run(dir, ...args) {
   const now = Date.now();
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({
     'npm:never-recorded-name': { t: now, v: { status: 200, body: { name: 'never-recorded-name', latest: '1.0.0', versions: ['1.0.0'], maintainers: ['someone'], hasProjectUrls: true } }, pinned: true },
-    'dl:never-recorded-name': { t: now, v: { status: 200, body: { downloads: 5000 } }, pinned: true }
+    'dl:never-recorded-name': { t: now, v: { status: 200, body: { weekly: 5000 } }, pinned: true }
   }));
   const second = JSON.parse(spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', path.join(dir, 'cache.json'), '--json'],
     { cwd: ROOT, encoding: 'utf8' }).stdout);

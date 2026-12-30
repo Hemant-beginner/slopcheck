@@ -275,6 +275,21 @@ or warning as a false positive, because every name in them is real. Names it cou
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## One policy, many repositories
+
+```bash
+slopcheck check --policy-file ../security/slopcheck-policy.json
+```
+
+A policy file is the same shape as `.slopcheckrc.json`, read and validated the same
+way, and it wins over a repository's own file for every key it sets. So a team
+decides `failOn`, `rules`, `ignore`, `scopes` and `minAgeDays` once, and every scan
+follows it; a repository still supplies whatever the policy leaves out. A config can
+also name its policy with `"policyFile": "../security/slopcheck-policy.json"`,
+relative to itself. Flags still beat both, and a policy file cannot point at another
+policy file, so what is in force is always one file you can read. `slopcheck policy
+lint --policy-file <file>` reads one on its own, before any repository uses it.
+
 ## What a lock bump changed
 
 ```bash
@@ -886,7 +901,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-six suites, no network. `test/run.js` covers distance, extraction and
+Seventy-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -916,7 +931,7 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet, `test/provenance.js` covers provenance, `test/maintainers.js` covers the maintainer change, and `test/diff-lock.js` covers `diff-lock`. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet, `test/provenance.js` covers provenance, `test/maintainers.js` covers the maintainer change, `test/diff-lock.js` covers `diff-lock`, and `test/policy-file.js` covers the shared policy. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
