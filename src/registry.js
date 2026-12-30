@@ -4,6 +4,11 @@ const path = require('path');
 
 const UA = 'slopwright (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
+// 10.1.0: "does not exist" is the one answer that goes stale in the direction
+// that hurts. PyPI's feed announces a package minutes before its JSON API serves
+// it, so a day-long negative cache blocks a name its author just published. A
+// 404 is kept for five minutes; a 200 keeps its day.
+const NEGATIVE_TTL_MS = 5 * 60 * 1000;
 const MIN_GAP_MS = 25;
 const CONCURRENCY = 8;
 
@@ -26,9 +31,10 @@ function readCacheFile(file) {
 }
 
 class Cache {
-  constructor(file, ttlMs = DEFAULT_TTL_MS) {
+  constructor(file, ttlMs = DEFAULT_TTL_MS, negativeTtlMs = NEGATIVE_TTL_MS) {
     this.file = file;
     this.ttlMs = ttlMs;
+    this.negativeTtlMs = negativeTtlMs;
     const loaded = readCacheFile(file);
     this.data = loaded.entries;
     this.dirty = false;
@@ -37,8 +43,14 @@ class Cache {
     const hit = this.data[key];
     if (!hit) return null;
     // A pinned entry is a recorded answer used by the tests; it never expires.
-    if (!hit.pinned && Date.now() - hit.t > this.ttlMs) return null;
+    if (!hit.pinned && Date.now() - hit.t > this.ttlFor(hit.v)) return null;
     return hit.v;
+  }
+
+  // The TTL belongs to the answer, not to the file: an absence expires in
+  // minutes, a presence in a day.
+  ttlFor(value) {
+    return value && value.status === 404 ? this.negativeTtlMs : this.ttlMs;
   }
   set(key, value) {
     this.data[key] = { t: Date.now(), v: value };
@@ -739,4 +751,4 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-module.exports = { DEFAULT_ENDPOINTS, ECOSYSTEM_ENDPOINTS, Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES, TTL_MS: DEFAULT_TTL_MS };
+module.exports = { DEFAULT_ENDPOINTS, ECOSYSTEM_ENDPOINTS, Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES, TTL_MS: DEFAULT_TTL_MS, NEGATIVE_TTL_MS };

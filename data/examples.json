@@ -85,6 +85,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The second character is a Cyrillic о, not a Latin o: the name renders as lodash and is a different package, with no audience of its own."
+    },
+    "import-alias": {
+      "name": "cv2",
+      "ecosystem": "pypi",
+      "verdict": "block",
+      "why": "OpenCV's module is imported as `cv2`, and PyPI has no project by that name; the distribution is `opencv-python`. No edit distance can know this, so the table does."
     }
   }
 }

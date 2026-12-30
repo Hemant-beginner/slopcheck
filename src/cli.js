@@ -15,7 +15,8 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -1203,7 +1204,7 @@ async function check(rootArg, flags) {
     // --json makes the plan data instead of a write: a bot can apply it, and a
     // reviewer can read it first. It never changes a file on its own.
     if (flags.json) {
-      const plan = planFixes(results);
+      const plan = planFixes(results, data);
       const out = {
         schemaVersion: SCHEMA_VERSION,
         version: VERSION,
@@ -1218,16 +1219,18 @@ async function check(rootArg, flags) {
           before: change.before || null,
           after: change.after || null
         })),
+        refused: (plan.refused || []).map((r) => ({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why: r.why })),
         summary: {
           changes: plan.length,
           files: new Set(plan.map((c) => c.file)).size,
+          refused: (plan.refused || []).length,
           blocked: results.filter((r) => r.verdict === 'block').length
         }
       };
       process.stdout.write(JSON.stringify(out, null, 2) + '\n');
       return results.some((r) => r.verdict === 'block') ? 1 : 0;
     }
-    const changed = applyFixes(results, { dryRun: flags.dryRun });
+    const changed = applyFixes(results, { dryRun: flags.dryRun, data });
     if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
     if (flags.dryRun) return results.some((r) => r.verdict === 'block') ? 1 : 0;
   }
@@ -1949,11 +1952,87 @@ function isLockFile(file, source) {
   return LOCK_FILES.has(path.basename(String(file)));
 }
 
-function planFixes(results) {
-  const fixes = results.filter((r) => r.verdict === 'block' && r.near && r.near.name);
+// 10.1.0: a repair is a claim about what somebody meant, so it is written only
+// when the evidence proves it. Everything else is refused out loud. A wrong
+// rename installs cleanly and breaks at runtime, which is worse than no fix at
+// all, so the bar is evidence and not similarity.
+const FIXABLE_RULES = new Set(['not-on-registry', 'security-holding']);
+const MIN_FIX_LENGTH = 5;
+const NPM_AUDIENCE_WEEKLY = 10000;
+
+function popularFor(data, ecosystem) {
+  if (!data) return null;
+  switch (ecosystem) {
+    case 'npm': return data.npmPopular;
+    case 'pypi': return data.pypiPopular;
+    case 'cargo': return data.cratesPopular;
+    case 'rubygems': return data.rubygemsPopular;
+    case 'packagist': return data.packagistPopular;
+    case 'maven': return data.mavenPopular;
+    case 'nuget': return data.nugetPopular;
+    default: return null;
+  }
+}
+
+// Why this finding must not be repaired, or null when the repair is proved.
+// The tests are the five the plan set down: the rule that found it, one candidate
+// within one edit, a runner-up that is not as close, a candidate with a real
+// audience, and a name long enough for one edit to mean something.
+function fixRefusal(result, data) {
+  if (!FIXABLE_RULES.has(result.rule)) return 'the rule that found it is not proof of a typo';
+  if (String(result.name).length < MIN_FIX_LENGTH) {
+    return 'the name is shorter than ' + MIN_FIX_LENGTH + ' characters, so every candidate is a guess';
+  }
+  const popular = popularFor(data, result.ecosystem);
+  if (!popular || !popular.length) return 'no popular-name list for ' + result.ecosystem + ', so no candidate can be weighed';
+  const within = nearestN(result.name, popular, 6, 1);
+  if (!within.length) return 'nothing popular is one edit away';
+  if (within.length > 1) {
+    return 'more than one popular name is one edit away (' + within.map((c) => c.name).join(', ') + ')';
+  }
+  const candidate = within[0];
+  const ranked = nearestN(result.name, popular, 6, 3).filter((c) => c.name !== candidate.name);
+  const runnerUp = ranked[0];
+  if (runnerUp && runnerUp.distance <= 1 && !(candidate.weekly >= runnerUp.weekly * 10)) {
+    return 'the runner-up ' + runnerUp.name + ' is as close as ' + candidate.name;
+  }
+  // npm publishes weekly downloads, so audience is a number. PyPI does not, and
+  // the other six lists are already a popularity cut, so being on the list is the
+  // audience test there.
+  if (result.ecosystem === 'npm' && !(candidate.weekly >= NPM_AUDIENCE_WEEKLY)) {
+    return candidate.name + ' has ' + fmtCount(candidate.weekly) + ' downloads/week, too small to be the name somebody meant';
+  }
+  return null;
+}
+
+function planFixes(results, data) {
   const plan = [];
   plan.lockSkipped = 0;
-  for (const fix of fixes) {
+  // Every finding that asked to be repaired, with the name it would be written as,
+  // or a refusal with the reason. The refusal is printed: a tool that quietly
+  // declines looks the same as a tool that found nothing.
+  plan.refused = [];
+  const fixes = [];
+  for (const r of results) {
+    if (r.alias && r.alias.package) {
+      // The alias table is the one mapping allowed to rewrite a name that exists.
+      fixes.push({ fix: r, to: r.alias.package, byAlias: true });
+      continue;
+    }
+    if (r.verdict !== 'block') continue;
+    if (!r.near || !r.near.name) {
+      plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why: 'nothing popular is close enough to be the intent' });
+      continue;
+    }
+    const refusal = fixRefusal(r, data);
+    if (refusal) {
+      plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why: refusal });
+      continue;
+    }
+    const proved = nearestN(r.name, popularFor(data, r.ecosystem), 1, 1)[0];
+    fixes.push({ fix: r, to: proved ? proved.name : r.near.name });
+  }
+  for (const { fix, to } of fixes) {
     const files = new Map();
     for (const occ of fix.occurrences || []) {
       if (isLockFile(occ.file, occ.source)) { plan.lockSkipped++; continue; }
@@ -1961,14 +2040,14 @@ function planFixes(results) {
       try { text = fs.readFileSync(occ.file, 'utf8'); } catch (e) { continue; }
       if (!files.has(occ.file)) files.set(occ.file, text);
       const current = files.get(occ.file);
-      const replaced = replaceNameInFile(current, fix.name, fix.near.name, fix.ecosystem, occ.line);
+      const replaced = replaceNameInFile(current, fix.name, to, fix.ecosystem, occ.line);
       if (!replaced || replaced.text === current) continue;
       const next = replaced.text;
       const lineNumber = replaced.line || occ.line || null;
       const before = (text.split(/\r?\n/)[(lineNumber || 1) - 1] || '').trim();
       const after = (next.split(/\r?\n/)[(lineNumber || 1) - 1] || '').trim();
       files.set(occ.file, next);
-      plan.push({ file: occ.file, line: lineNumber, from: fix.name, to: fix.near.name, before, after, ecosystem: fix.ecosystem });
+      plan.push({ file: occ.file, line: lineNumber, from: fix.name, to, before, after, ecosystem: fix.ecosystem, alias: !!fix.alias });
     }
   }
   // A range nobody can install is repaired to the newest published version, in
@@ -2003,6 +2082,9 @@ function planFixes(results) {
 function printPlan(plan, dryRun) {
   const rel = (file) => path.relative(process.cwd(), file) || path.basename(file);
   if (!plan.length) {
+    for (const refused of plan.refused || []) {
+      process.stdout.write('  NO FIX  ' + refused.name + '  needs a human: ' + refused.why + '\n');
+    }
     process.stdout.write('  nothing to fix\n\n');
     return 0;
   }
@@ -2014,6 +2096,9 @@ function printPlan(plan, dryRun) {
       process.stdout.write('           - ' + change.before + '\n');
       process.stdout.write('           + ' + change.after + '\n');
     }
+  }
+  for (const refused of plan.refused || []) {
+    process.stdout.write('  NO FIX  ' + refused.name + '  needs a human: ' + refused.why + '\n');
   }
   const files = new Set(plan.map((p) => p.file)).size;
   process.stdout.write('  ' + plan.length + ' change(s) in ' + files + ' file(s)' +
@@ -2135,8 +2220,8 @@ async function checkMany(roots, flags) {
   return code;
 }
 
-function applyFixes(results, { dryRun = false } = {}) {
-  const plan = planFixes(results);
+function applyFixes(results, { dryRun = false, data = null } = {}) {
+  const plan = planFixes(results, data);
   printPlan(plan, dryRun);
   if (dryRun || !plan.length) return 0;
   const touched = new Map();

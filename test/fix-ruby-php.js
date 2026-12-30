@@ -27,7 +27,7 @@ function run(cwd, ...args) {
   const gemfile = [
     'source "https://rubygems.org"',
     '',
-    'gem "lodahs", "~> 2.1"',
+    'gem "sinatraa", "~> 2.1"',
     '',
     'group :development do',
     '  gem "rake-typo"',
@@ -37,7 +37,7 @@ function run(cwd, ...args) {
     'GEM',
     '  remote: https://rubygems.org/',
     '  specs:',
-    '    lodahs (2.1.0)',
+    '    sinatraa (2.1.0)',
     '    rake-typo (13.0.0)',
     '',
     'PLATFORMS',
@@ -47,12 +47,15 @@ function run(cwd, ...args) {
   fs.writeFileSync(path.join(d, 'Gemfile.lock'), lock);
   const dry = run(d, '--fix', '--dry-run');
   assert.strictEqual(dry.status, 1, dry.stdout + dry.stderr);
-  assert.match(dry.stdout, /lodahs -> loofah/);
+  // 10.1.0: the name is one edit from `sinatra` and nothing else popular is, so
+  // the guard proves it. `rake-typo` is not close to anything and stays refused.
+  assert.match(dry.stdout, /sinatraa -> sinatra/);
+  assert.match(dry.stdout, /NO FIX  rake-typo/);
   assert.match(dry.stdout, /lock occurrence\(s\) left alone/);
   assert.strictEqual(fs.readFileSync(path.join(d, 'Gemfile.lock'), 'utf8'), lock, 'a dry run writes nothing at all');
   run(d, '--fix');
   const after = fs.readFileSync(path.join(d, 'Gemfile'), 'utf8');
-  assert.match(after, /gem "loofah", "~> 2.1"/, 'the name is repaired and the requirement is not touched');
+  assert.match(after, /gem "sinatra", "~> 2.1"/, 'the name is repaired and the requirement is not touched');
   assert.strictEqual(fs.readFileSync(path.join(d, 'Gemfile.lock'), 'utf8'), lock,
     'the lock file is never rewritten by a name fix');
   fs.rmSync(d, { recursive: true, force: true });

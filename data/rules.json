@@ -18,6 +18,14 @@
       ]
     },
     {
+      "id": "import-alias",
+      "sentence": "The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.",
+      "severity": "block",
+      "ecosystems": [
+        "pypi"
+      ]
+    },
+    {
       "id": "unsatisfiable-range",
       "sentence": "The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.",
       "severity": "block",

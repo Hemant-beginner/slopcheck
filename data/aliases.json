@@ -1,0 +1,18 @@
+{
+  "generated": "2026-12-31",
+  "note": "Import names that are not the name you install. Each entry is a Python module name on the left and the distribution that provides it on the right. A human verified every line; nothing is inferred. This is the only table allowed to rewrite a package name that already exists.",
+  "pypi": {
+    "cv2": { "package": "opencv-python", "why": "OpenCV's Python module is cv2" },
+    "pil": { "package": "Pillow", "why": "Pillow installs the PIL module" },
+    "yaml": { "package": "PyYAML", "why": "PyYAML installs the yaml module" },
+    "sklearn": { "package": "scikit-learn", "why": "scikit-learn installs the sklearn module" },
+    "bs4": { "package": "beautifulsoup4", "why": "beautifulsoup4 installs the bs4 module" },
+    "dateutil": { "package": "python-dateutil", "why": "python-dateutil installs the dateutil module" },
+    "dotenv": { "package": "python-dotenv", "why": "python-dotenv installs the dotenv module" },
+    "serial": { "package": "pyserial", "why": "pyserial installs the serial module" },
+    "crypto": { "package": "pycryptodome", "why": "pycryptodome installs the Crypto module" },
+    "fitz": { "package": "PyMuPDF", "why": "PyMuPDF installs the fitz module" },
+    "jwt": { "package": "PyJWT", "why": "PyJWT installs the jwt module" },
+    "openssl": { "package": "pyOpenSSL", "why": "pyOpenSSL installs the OpenSSL module" }
+  }
+}

@@ -1,6 +1,30 @@
 'use strict';
 const { nearest, distance } = require('./distance.js');
 
+// 10.1.0: the import-name table. A Python module is often not the name you
+// install, and no distance rule can know that: cv2 is not a typo of anything.
+// The table is short, human-verified, and the only mapping allowed to rewrite a
+// package name that already exists.
+const ALIASES = (() => {
+  try {
+    return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'aliases.json'), 'utf8'));
+  } catch (e) { return {}; }
+})();
+
+function aliasKey(name) {
+  return String(name).toLowerCase().replace(/[._-]+/g, '-');
+}
+
+function aliasFor(ecosystem, name) {
+  const table = ALIASES[ecosystem];
+  if (!table) return null;
+  const key = aliasKey(name);
+  for (const [from, entry] of Object.entries(table)) {
+    if (aliasKey(from) === key) return entry;
+  }
+  return null;
+}
+
 const FRESH_DAYS = 30;
 
 // Scopes people actually mean. A scope one keystroke from one of these, on a
@@ -207,6 +231,21 @@ function judgeNpm(name, info, ctx) {
 
 function judgePypi(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  // 10.1.0: the import-name table is read before anything else, because the
+  // names in it are either absent from PyPI (cv2, yaml) or present as a stub
+  // that points at the real distribution (PIL, sklearn, bs4). Both are the same
+  // answer: the module name is not the name you install.
+  const alias = aliasFor('pypi', name);
+  if (alias) {
+    const exists = !!(info && info.status === 200);
+    return {
+      verdict: exists ? 'warn' : 'block',
+      rule: 'import-alias',
+      reason: name + ' is ' + alias.package + "'s import name, not its PyPI name - install " + alias.package,
+      near: { name: alias.package, weekly: 0, distance: 1 },
+      alias: { package: alias.package }
+    };
+  }
   const normal = name.toLowerCase().replace(/[._-]+/g, '-');
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
@@ -245,6 +284,10 @@ function judgePypi(name, info, ctx) {
 // said about that one version, or null when nobody asked.
 function applyPin(result, versionInfo, version, registry) {
   if (!version) return result;
+  // The version belongs to the distribution, and an alias finding has already
+  // said which one that is. Judging PIL's pin against PIL's own versions would
+  // report a version problem for a package nobody is installing.
+  if (result.alias) return result;
   if (result.verdict === 'block') return result; // the name is the bigger problem
   if (versionInfo && versionInfo.status === 404) {
     return {
@@ -271,6 +314,7 @@ function applyPin(result, versionInfo, version, registry) {
 // semver.pick returned, or null when there was nothing to read.
 function applyRange(result, range) {
   if (!range) return result;
+  if (result.alias) return result;
   // A name that is already wrong is the finding; its range does not matter.
   if (range.status === 'unsatisfied' && result.verdict !== 'block') {
     // A dist-tag is a different question: the tag either exists on the package
@@ -397,6 +441,7 @@ function applyWrongEcosystem(result, ctx) {
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
+  'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
@@ -592,6 +637,7 @@ function judgeGo(path_, info, versionInfo, version) {
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
+  'import-alias': { severity: 'block', ecosystems: ['pypi'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },

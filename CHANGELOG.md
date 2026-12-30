@@ -6,6 +6,38 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.1.0 - 2026-12-31
+
+A repair is written only when the evidence proves it, and the import names that
+are not package names get their real name back.
+
+### Fixed
+
+- **`--fix` no longer writes a wrong name.** A teardown run against a real project
+  proposed `yaml -> yarl`, `cv2 -> uv` and `PIL -> h11`. All three targets are real
+  and unrelated, so the install would have succeeded and the code broken later.
+  `planFixes` now writes a name only when all of this holds: the rule that found it
+  is `not-on-registry` or `security-holding`; exactly one popular name is one edit
+  away; the runner-up is not as close; the candidate has a real audience; and the
+  name is at least five characters. Anything else is refused out loud, as
+  `NO FIX  <name>  needs a human: <reason>`, and the refusal is data in `--json`
+  (`refused[]`, `fixable: false`). `expresss`, a package of its own, is no longer
+  rewritten to `express`: a name that exists is never rewritten by distance.
+- **Import names are read as import names.** `data/aliases.json` maps a Python
+  module to the distribution that provides it (cv2, PIL, yaml, sklearn, bs4,
+  dateutil, dotenv, serial, Crypto, fitz, jwt, OpenSSL). The finding says which
+  package to install, and `--fix` writes that name. This is the only mapping
+  allowed to rewrite a name that already exists.
+- **"Does not exist" is cached for five minutes, not a day.** A registry can
+  announce a package before its API serves it, so a day-long negative cache blocks
+  a name its author published an hour ago. The TTL is now per answer: 404 for five
+  minutes, 200 for a day. A pinned test entry still never expires.
+
+### Changed
+
+- A blocked name with no candidate at all now says so in the plan instead of being
+  dropped from it.
+
 ## 10.0.1 - 2026-12-30
 
 The repository's own CI, green for a reason.
