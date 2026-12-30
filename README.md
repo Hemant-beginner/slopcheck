@@ -265,7 +265,7 @@ would silently change nothing.
 | `setup.cfg` | `install_requires` and every list in `[options.extras_require]` |
 | `setup.py` | the quoted requirements in `install_requires`, `extras_require` and `tests_require`; read as text, never executed |
 | `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames; an exact `=x.y.z` is kept as a pin |
-| `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped; a pinned `vX.Y.Z` is checked against the proxy |
+| `go.mod` | the `require` block and single-line `require`, including `// indirect`; `replace` directives, single and in a block; the standard library and the main module are skipped; a pinned `vX.Y.Z` is checked against the proxy |
 
 `node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
 its file and line number, so the report points at the line to change.
@@ -419,7 +419,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-one suites, no network. `test/run.js` covers distance, extraction and
+Thirty-two suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -430,7 +430,7 @@ dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
 covers the per-rule policy, and `test/explain-range.js` covers explain's range
 evidence, and `test/multi-root.js` covers several roots in one run, and `test/tags.js` covers
-npm dist-tags. The rest cover one feature each -
+npm dist-tags, and `test/go-replace.js` covers go.mod `replace`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

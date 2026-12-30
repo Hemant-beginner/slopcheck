@@ -618,14 +618,32 @@ function fromGoMod(file) {
   const found = [];
   const lines = readLines(file);
   let inRequire = false;
+  let inReplace = false;
   let mainModule = null;
+  const replaced = new Set();
+  // `replace old => new` means old is never fetched. A replacement that names a
+  // module path is what gets downloaded, so that is the name worth checking; a
+  // replacement that names a folder is the project's own code.
+  const addReplace = (text, line) => {
+    const m = text.match(/^replace\s+(\S+)(?:\s+v\S+)?\s*=>\s*(\S+)(?:\s+(v\S+))?/);
+    if (!m) return;
+    const target = m[2];
+    replaced.add(m[1]);
+    if (/^(\.\.?\/|\/|[A-Za-z]:)/.test(target)) return;  // a folder, not a module
+    if (!target.split('/')[0].includes('.')) return;         // not a module path
+    found.push({ name: target, ecosystem: 'go', version: m[3] || null, file, line, source: 'replace' });
+  };
   lines.forEach((line, i) => {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('//')) return;
     const single = trimmed.match(/^module\s+(\S+)/);
     if (single) { mainModule = single[1]; return; }
     if (/^require\s*\($/.test(trimmed)) { inRequire = true; return; }
+    if (/^replace\s*\($/.test(trimmed)) { inReplace = true; return; }
     if (inRequire && trimmed === ')') { inRequire = false; return; }
+    if (inReplace && trimmed === ')') { inReplace = false; return; }
+    if (inReplace) { addReplace('replace ' + trimmed, i + 1); return; }
+    if (/^replace\s/.test(trimmed)) { addReplace(trimmed, i + 1); return; }
     let path_;
     const inline = trimmed.match(/^require\s+(\S+)\s+v\S+/);
     if (inline) path_ = inline[1];
@@ -640,7 +658,9 @@ function fromGoMod(file) {
     const version = (trimmed.match(/\s(v\S+)/) || [])[1] || null;
     found.push({ name: path_, ecosystem: 'go', version, file, line: i + 1, source: 'manifest' });
   });
-  return found;
+  // A required module that is replaced is not downloaded from the proxy, so it is
+  // not a name to check; the replacement is, and it is already in the list.
+  return found.filter((item) => item.source === 'replace' || !replaced.has(item.name));
 }
 
 function dedupe(items) {

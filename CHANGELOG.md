@@ -2,6 +2,35 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.18.0 - 2026-12-30
+
+In Go, a replaced module is never downloaded, so it is not the name to check.
+
+### Added
+
+- `go.mod` `replace` directives are read, single-line and in a block. The module
+  being replaced is no longer reported: Go does not fetch it. The replacement is
+  reported when it names a module path, because that is what gets downloaded, and
+  a replacement that names a folder is the project's own code and is skipped.
+- A replacement carrying a version is checked as a pin, so
+  `replace github.com/gin-gonic/gin => github.com/gin-gonic/ginn v1.9.1` blocks
+  twice over: the module does not exist, and neither does the tag.
+
+### Not in this version
+
+- `exclude` is read by Go itself and does not change which names are downloaded,
+  so nothing was added for it. The block plan said "replace and exclude"; only
+  replace turned out to be a check worth making, and I said so rather than ship
+  the second half as decoration.
+
+### Tests
+
+- New `test/go-replace.js`: a module replacement checked once at its target, a
+  folder replacement skipped entirely, the block form read clause by clause, an
+  offline run where the fake replacement blocks and neither the replaced module
+  nor the local folder appears, and a real replacement that passes. All
+  thirty-two suites green.
+
 ## 1.17.0 - 2026-12-30
 
 A bare word in a version field is a tag, and a tag can be missing.

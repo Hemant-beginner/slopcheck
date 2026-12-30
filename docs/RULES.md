@@ -157,6 +157,9 @@ in more places than a dependency list, so these are read too:
 - `package.json` `overrides` (npm) and `resolutions` (yarn), including nested
   objects and selector keys such as `**/lodash` and `parent/@scope/name`.
 - `setup.cfg` `install_requires` and every list in `[options.extras_require]`.
+- `go.mod` `replace` directives. A module that is replaced is never downloaded
+  from the proxy, so it is not a name to check; a replacement that names a module
+  is, and a replacement that names a folder is the project's own code.
 - `setup.py`'s quoted requirements in `install_requires`, `extras_require` and
   `tests_require`. The file is read as text and never executed, so a name built
   in a loop or from a variable is not something this claims to see.

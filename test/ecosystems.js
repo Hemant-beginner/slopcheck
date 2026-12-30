@@ -75,8 +75,10 @@ function project(files) {
     ].join('\n')
   });
   const names = extract(dir).packages.map((p) => p.name).sort();
-  assert.deepStrictEqual(names, ['github.com/gin-gonic/gin', 'github.com/gin-gonic/ginn', 'github.com/spf13/cobra'],
-    'the standard library, the main module and replace lines are not dependencies');
+  // 1.18.0: gin is replaced by a folder, so Go never downloads it and it is not
+  // a name to check.
+  assert.deepStrictEqual(names, ['github.com/gin-gonic/ginn', 'github.com/spf13/cobra'],
+    'the standard library, the main module and a folder-replaced module are not dependencies');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   go.mod: require block, single line, indirect; stdlib and self skipped');
 }
