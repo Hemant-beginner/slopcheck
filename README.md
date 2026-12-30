@@ -355,7 +355,24 @@ follows it; a repository still supplies whatever the policy leaves out. A config
 also name its policy with `"policyFile": "../security/slopcheck-policy.json"`,
 relative to itself. Flags still beat both, and a policy file cannot point at another
 policy file, so what is in force is always one file you can read. `slopcheck policy
-lint --policy-file <file>` reads one on its own, before any repository uses it.
+lint --policy-file <file>` reads one on its own, before any repository uses it, and
+checks it against `schema/policy.schema.json`.
+
+A policy can name the registries too, so a repository needs no flags at all:
+
+```json
+{
+  "failOn": "warn",
+  "feeds": {
+    "registry": { "npm": "https://npm.internal.example.com/" },
+    "scopes": { "@acme": "https://npm.internal.example.com/" },
+    "names": { "pypi:internal-pkg": "https://pypi.internal.example.com/" }
+  }
+}
+```
+
+A flag still beats the file for the same selector, because the flag is the narrower
+statement about this run.
 
 ## What a lock bump changed
 
@@ -971,7 +988,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty-three suites, no network. `test/run.js` covers distance, extraction and
+Eighty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopcheck policy file (v1)",
+  "description": "The settings a policy file may carry. The same shape .slopcheckrc.json accepts, without the fields that describe one repository's layout.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ignore": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "reason": { "type": "string" },
+              "until": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+            }
+          }
+        ]
+      }
+    },
+    "ignorePaths": { "type": "array", "items": { "type": "string" } },
+    "scopes": { "type": "array", "items": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9._-]*(/\\*)?$" } },
+    "minAgeDays": { "type": "integer", "minimum": 0 },
+    "failOn": { "type": "string", "enum": ["block", "warn"] },
+    "failOnUnknown": { "type": "boolean" },
+    "ignoreDev": { "type": "boolean" },
+    "offline": { "type": "boolean" },
+    "cache": { "type": "string" },
+    "policyFile": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "enum": ["block", "warn", "off"] }
+    },
+    "feeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "registry": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^https?://" }
+        },
+        "scopes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^https?://" }
+        },
+        "names": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^https?://" }
+        }
+      }
+    }
+  }
+}

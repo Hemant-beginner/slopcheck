@@ -121,7 +121,7 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
   fs.writeFileSync(policyPath, JSON.stringify(POLICY));
   const res = spawnSync(process.execPath, [CLI, 'policy', 'lint', '--policy-file', policyPath], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
-  assert.match(res.stdout, /2 setting\(s\) \(rules, failOn\), and it parses/);
+  assert.match(res.stdout, /2 setting\(s\) \(rules, failOn\), valid against schema\/policy\.schema\.json/);
   const json = spawnSync(process.execPath, [CLI, 'policy', 'lint', '--policy-file', policyPath, '--json'], { cwd: ROOT, encoding: 'utf8' });
   assert.deepStrictEqual(JSON.parse(json.stdout).keys, ['rules', 'failOn']);
   fs.rmSync(dir, { recursive: true, force: true });

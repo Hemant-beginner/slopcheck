@@ -114,6 +114,28 @@ function buildRegistryOptions(flags) {
   return { endpoints, feeds, tokens, error: null };
 }
 
+// Feeds named in a config or policy file. A flag wins over a file entry for the same
+// selector: the flag is the narrower statement about this run.
+function applyFileFeeds(options, feeds) {
+  if (!feeds || typeof feeds !== 'object') return options;
+  for (const [ecosystem, url] of Object.entries(feeds.registry || {})) {
+    if (options.endpoints[ecosystem]) continue;
+    options.endpoints[ecosystem] = url.endsWith('/') ? url : url + '/';
+  }
+  for (const [scope, url] of Object.entries(feeds.scopes || {})) {
+    const key = scope.toLowerCase();
+    if (options.feeds.scopes[key]) continue;
+    options.feeds.scopes[key] = url.endsWith('/') ? url : url + '/';
+  }
+  for (const [selector, url] of Object.entries(feeds.names || {})) {
+    const [ecosystem, ...rest] = selector.split(':');
+    const key = ecosystem.toLowerCase() + ':' + rest.join(':').toLowerCase();
+    if (options.feeds.names[key]) continue;
+    options.feeds.names[key] = url.endsWith('/') ? url : url + '/';
+  }
+  return options;
+}
+
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
   const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -477,6 +499,9 @@ async function check(rootArg, flags) {
     process.stderr.write('slopcheck: ' + registryOptions.error + '\n');
     return 2;
   }
+  // A policy or config file can name feeds too, so a repository needs no flags at all.
+  // A flag beats the file for the same selector, because that is the narrower choice.
+  applyFileFeeds(registryOptions, cfg.config && cfg.config.feeds);
   const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot,
     endpoints: registryOptions.endpoints, feeds: registryOptions.feeds, tokens: registryOptions.tokens });
   // A budget for the whole run, not per request: the per-request timeout is what
@@ -1933,8 +1958,16 @@ function policyCommand(rootArg, flags) {
       return 2;
     }
     const keys = Object.keys(loaded.policy);
+    // The file is validated against the schema it ships, so "it parses" is not the only
+    // claim: the shape is checked too, and a shape error is a refusal.
+    const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'policy.schema.json'), 'utf8'));
+    const problems = require('./schema.js').validate(schema, loaded.policy);
+    if (problems.length) {
+      for (const problem of problems) process.stderr.write('slopcheck: ' + loaded.path + ': ' + problem + '\n');
+      return 2;
+    }
     const sentence = 'policy file ' + loaded.path + ': ' + keys.length + ' setting(s)' +
-      (keys.length ? ' (' + keys.join(', ') + ')' : '') + ', and it parses';
+      (keys.length ? ' (' + keys.join(', ') + ')' : '') + ', valid against schema/policy.schema.json';
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
         policyFile: loaded.path, keys, summary: sentence, exitCode: 0 }, null, 2) + '\n');

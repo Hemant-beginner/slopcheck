@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.9.0 - 2026-12-30
+
+The policy file grows feeds.
+
+### Added
+
+- A config or policy file can name its registries: `feeds.registry` (per ecosystem),
+  `feeds.scopes` (an npm scope) and `feeds.names` (`ecosystem:name`). A repository
+  needs no flags at all, and a flag still beats the file for the same selector, because
+  the flag is the narrower statement about this run.
+- `schema/policy.schema.json` is the published schema for a policy file, and
+  `slopcheck policy lint --policy-file <file>` validates against it, so "it parses" is
+  not the only claim the linter makes.
+- A feed that is not an http(s) URL, an unknown ecosystem, a scope that is not a scope
+  and a name that is not `ecosystem:name` are all refused with exit 2 before anything is
+  asked.
+
+### Tests
+
+- New `test/policy-feeds.js`: the schema accepting a real policy and refusing a bad
+  `failOn` and an unknown key; a policy's registry and scope feeds answering a scan with
+  no flags; a flag beating the file; a broken feed refused by `policy lint`; and the
+  linter saying "valid against schema/policy.schema.json" rather than only "it parses".
+  All eighty-four suites green.
+
 ## 7.8.0 - 2026-12-30
 
 `--fix` in a Gemfile, a gemspec and a composer.json.

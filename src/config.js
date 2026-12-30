@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile']);
+const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -143,6 +144,39 @@ function parse(text, file) {
   if ('policyFile' in config && (typeof config.policyFile !== 'string' || !config.policyFile)) {
     throw fail('bad config ' + file + ': "policyFile" must be a path');
   }
+  // Feeds in a file, so a repository does not need a flag for every registry it uses.
+  if ('feeds' in config) {
+    const feeds = config.feeds;
+    const ok = feeds && typeof feeds === 'object' && !Array.isArray(feeds);
+    if (!ok) throw fail('bad config ' + file + ': "feeds" must be an object');
+    for (const key of Object.keys(feeds)) {
+      if (!['registry', 'scopes', 'names'].includes(key)) {
+        throw fail('bad config ' + file + ': "feeds" has an unknown key "' + key + '" (known: registry, scopes, names)');
+      }
+      const group = feeds[key];
+      if (!group || typeof group !== 'object' || Array.isArray(group)) {
+        throw fail('bad config ' + file + ': "feeds.' + key + '" must be an object');
+      }
+      for (const [selector, url] of Object.entries(group)) {
+        if (typeof url !== 'string' || !/^https?:\/\/[^\s]+$/i.test(url)) {
+          throw fail('bad config ' + file + ': "feeds.' + key + '.' + selector + '" must be an http(s) URL');
+        }
+        if (key === 'registry' && !ECOSYSTEMS.includes(selector)) {
+          throw fail('bad config ' + file + ': "feeds.registry" names ' + selector +
+            ', which is not an ecosystem this reads (' + ECOSYSTEMS.join(', ') + ')');
+        }
+        if (key === 'scopes' && !/^@[a-z0-9][a-z0-9._-]*$/i.test(selector)) {
+          throw fail('bad config ' + file + ': "feeds.scopes.' + selector + '" is not a scope (it should look like @acme)');
+        }
+        if (key === 'names') {
+          const colon = selector.indexOf(':');
+          if (colon < 1 || !ECOSYSTEMS.includes(selector.slice(0, colon).toLowerCase()) || !selector.slice(colon + 1)) {
+            throw fail('bad config ' + file + ': "feeds.names.' + selector + '" is not a package: name one as ecosystem:name');
+          }
+        }
+      }
+    }
+  }
   return config;
 }
 
@@ -252,4 +286,4 @@ function scopeOfName(name) {
   return scope.length > 1 ? scope : null;
 }
 
-module.exports = { NAME, KEYS, parse, find, load, loadWithPolicy, loadPolicy, starter, stripComments, scopesOf, scopeOfName };
+module.exports = { NAME, KEYS, ECOSYSTEMS, parse, find, load, loadWithPolicy, loadPolicy, starter, stripComments, scopesOf, scopeOfName };
