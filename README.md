@@ -295,6 +295,18 @@ them; `docs/PERFORMANCE.md` has the numbers, measured rather than claimed: 625 n
 offline in 54 ms, this repository offline in 159 ms, this repository live in 2.6 s
 of registry latency, and what each of those does and does not say about memory.
 
+## A scan that never hangs
+
+```bash
+slopcheck check . --timeout 120
+```
+
+A budget for the whole run. Once it is spent nothing new is asked, and every name
+it did not reach is reported as unchecked - "not reached within the --timeout
+budget, so nothing was checked" - so the run exits 2 rather than passing. Answers
+already in the cache or in a recorded run are still used, because those cost
+nothing.
+
 ## On a big tree
 
 ```bash
@@ -801,7 +813,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-eight suites, no network. `test/run.js` covers distance, extraction and
+Sixty-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -831,8 +843,8 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, and
-`test/sarif-severity.js` covers how findings rank in code scanning. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, and
+`test/timeout.js` covers `--timeout`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

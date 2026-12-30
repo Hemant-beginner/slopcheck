@@ -137,9 +137,29 @@ class Registries {
     // be recorded and replayed later from its own output.
     this.used = new Map();
     this.refusals = 0;
+    // A wall-clock budget for the whole run. Once it is spent, nothing new is
+    // asked: a scan that hangs on a slow registry is worse than one that says
+    // which names it did not reach.
+    this.deadline = null;
+    this.timedOut = 0;
+  }
+
+  expired() {
+    if (!this.deadline) return false;
+    if (Date.now() < this.deadline) return false;
+    this.timedOut++;
+    return true;
   }
 
   async cached(key, fetcher) {
+    // A cached answer costs nothing and is still good after the budget is spent.
+    if (this.expired()) {
+      const hit = this.cache.get(key);
+      if (hit) return { ...hit, fromCache: true };
+      const snap = this.offline && this.snapshot ? this.snapshot.get(key) : null;
+      if (snap) return { ...snap, fromSnapshot: true };
+      return { status: 0, body: null, timedOut: true };
+    }
     if (!this.refresh) {
       const hit = this.cache.get(key);
       if (hit) {

@@ -76,6 +76,7 @@ const VALUED = {
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--jobs': (f, v) => { f.jobs = Number(v); },
+  '--timeout': (f, v) => { f.timeout = Number(v); },
   '--max-names': (f, v) => { f.maxNames = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -125,7 +126,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  jobs: null, maxNames: null, failOnUnknown: null, reason: null, until: null,
+                  jobs: null, maxNames: null, timeout: null, failOnUnknown: null, reason: null, until: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
@@ -207,6 +208,7 @@ function help() {
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
     '  --jobs <n>                      registry requests in flight (default 8, 1-64)',
+    '  --timeout <seconds>             stop asking after this long; what was not reached is unchecked',
     '  --max-names <n>                 refuse a tree with more names than this (default 20000)',
     '  --registry npm|pypi             for explain (default npm)',
     '  --no-config                     ignore .slopcheckrc.json for this run',
@@ -351,6 +353,15 @@ async function check(rootArg, flags) {
   const cache = new Cache(cachePath);
   const snapshot = Snapshot.load();
   const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot });
+  // A budget for the whole run, not per request: the per-request timeout is what
+  // stops one slow answer, this is what stops a slow scan.
+  if (flags.timeout !== null && flags.timeout !== undefined) {
+    if (!Number.isInteger(flags.timeout) || flags.timeout < 0) {
+      process.stderr.write('slopcheck: --timeout must be a whole number of seconds, 0 or more\n');
+      return 2;
+    }
+    registries.deadline = Date.now() + flags.timeout * 1000;
+  }
 
   // Names the config silences are counted, never hidden: a run that ignored
   // something says so, or the next person reads it as a clean pass.

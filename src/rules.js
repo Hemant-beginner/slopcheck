@@ -47,6 +47,7 @@ function fmtCount(n) {
 // info: { status, body } from the registry, plus { downloads } for npm.
 // ctx: { popular: [{name, weekly}], topNames: Set, offline }
 function judgeNpm(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.refused) {
@@ -117,6 +118,7 @@ function judgeNpm(name, info, ctx) {
 }
 
 function judgePypi(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   const normal = name.toLowerCase().replace(/[._-]+/g, '-');
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
@@ -252,6 +254,12 @@ function rubyRangeToSemver(spec) {
   return null;
 }
 
+// One reason for a name nobody had time to ask about, so every ecosystem says the
+// same thing in the same words.
+function timedOutReason() {
+  return 'not reached within the --timeout budget, so nothing was checked';
+}
+
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
@@ -298,6 +306,7 @@ const RULES = {
 // packagist.org: a vendor/package name, no download count, so one keystroke from a
 // popular package is a warning rather than a block, the same shape PyPI gets.
 function judgePackagist(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name.toLowerCase())) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.refused) {
     return { verdict: 'unknown', rule: 'unknown', reason: 'packagist.org refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
@@ -319,6 +328,7 @@ function judgePackagist(name, info, ctx) {
 // rubygems.org publishes a download count, so the npm shape works here: a name
 // one keystroke from a popular gem, with no audience of its own, is a typosquat.
 function judgeRubygems(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known gem' };
   if (info && info.refused) {
     return { verdict: 'unknown', rule: 'unknown', reason: 'rubygems.org refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
@@ -355,6 +365,7 @@ function judgeRubygems(name, info, ctx) {
 
 // crates.io: total and recent downloads are published, so the npm shape works.
 function judgeCargo(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known crate' };
   if (info && info.refused) {
     return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
@@ -421,4 +432,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };

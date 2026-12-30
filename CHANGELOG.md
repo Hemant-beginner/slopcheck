@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.9.0 - 2026-12-30
+
+A scan that never hangs.
+
+### Added
+
+- `--timeout <seconds>`: a budget for the whole run, not for one request. Once it
+  is spent nothing new is asked, and every name it did not reach is reported as
+  unchecked - "not reached within the --timeout budget, so nothing was checked" -
+  so the run exits 2 instead of passing.
+- Answers already in the cache, or in a recorded run being replayed, are still used
+  after the budget is spent, because those cost nothing.
+
+### Tests
+
+- New `test/timeout.js`: a spent budget reporting every name unchecked and exiting
+  2 within a second, a generous budget changing nothing, cached answers still used
+  after the budget, and three impossible budgets refused. All sixty-nine suites
+  green.
+
 ## 5.8.0 - 2026-12-30
 
 How findings rank in code scanning.
