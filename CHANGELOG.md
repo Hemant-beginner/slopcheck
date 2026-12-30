@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.1.3 - 2026-12-31
+
+The changelog entries 15.1.1 and 15.1.2 left out.
+
+### Fixed
+
+- **`fixtures/policy-chain/.slopwrightrc.json` and the policy-examples cache** were
+  never committed, so the suite passed in the working tree and failed from a clean
+  clone at the first test that reads them. (15.1.1)
+- **Four fixture index files** were never committed either: the Hackage indexes for
+  `fixtures/haskell-app` and `fixtures/corpus/haskell-cli`, and the Julia registries
+  for `fixtures/julia-app` and `fixtures/corpus/julia-pkg`. `.gitignore` ignored
+  every `.slopwright/` directory rather than the one this repository generates at its
+  root; the rule is now anchored. (15.1.2)
+- Both were found by unzipping the bundle and running the suite from a clean clone,
+  which is the check the plan asks for and the one earlier runs skipped.
+- This entry exists because the two commits that made those fixes edited the
+  repository copy of the changelog instead of the source, so neither recorded itself.
+  The fixes are real and are in those tags; only the record was missing.
+
 ## 15.1.0 - 2026-12-31
 
 Streaming output.

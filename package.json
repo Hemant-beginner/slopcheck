@@ -1,6 +1,6 @@
 {
   "name": "slopwright",
-  "version": "15.1.2",
+  "version": "15.1.3",
   "description": "Catch package names an AI made up, before the install runs.",
   "license": "MIT",
   "bin": {
