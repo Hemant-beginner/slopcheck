@@ -2,6 +2,38 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.8.0 - 2026-12-30
+
+A name that exists can still be asked for at a version that does not.
+
+### Added
+
+- An exact pinned version is checked against the registry: `"lodash": "9.9.9"`,
+  `requests==9.9.9` and `serde = "=9.9.9"` block, and the reason names the
+  registry that was asked. 1.7.0 did this for Go; now all four ecosystems do.
+- Only exact pins are checked. `^4.17.21`, `>=1.2,<2`, `1.26.*`, `"1.2"` and
+  Cargo's bare `"1.0"` (which means `^1.0`) are ranges, so they are left alone.
+  A range is a question with more than one right answer, and guessing one would
+  be a false positive waiting to happen.
+- A pin nobody could check is `unknown`, not `ok`, and the run exits 2:
+  "well known package, but pinned version 4.17.20 was not checked".
+
+### Fixed
+
+- Two names that appeared in both a manifest and a lock file lost the manifest's
+  version when they were de-duplicated. A manifest pin is now the version that
+  gets checked; a lock entry only says what was installed, and an installed
+  version came from a registry by definition.
+- The README said the test suite was three suites. It is twenty-three.
+
+### Tests
+
+- New `test/versions.js`: what counts as a pin in each of the four manifest
+  shapes, what does not, the verdict for a published, missing and unchecked
+  version, and an offline end-to-end run over `fixtures/pins`, which carries one
+  real pin and one invented pin in each of npm, PyPI and Cargo. All twenty-three
+  suites green.
+
 ## 1.7.0 - 2026-12-30
 
 The same evidence everywhere, and two blind spots closed.

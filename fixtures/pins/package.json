@@ -1,0 +1,9 @@
+{
+  "name": "pins-demo",
+  "private": true,
+  "dependencies": {
+    "lodash": "4.17.21",
+    "express": "9.9.9",
+    "prettier": "^3.3.3"
+  }
+}

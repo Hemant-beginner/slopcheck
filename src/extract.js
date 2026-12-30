@@ -63,6 +63,38 @@ function packageNameFromSpecifier(spec) {
   return spec.split('/')[0];
 }
 
+// ---- exact pins ----
+// A range says a set of versions are acceptable; only a single published
+// version can be checked against a registry. These pick the exact form out of
+// each ecosystem and leave everything else alone.
+function exactNpm(spec) {
+  if (typeof spec !== 'string') return null;
+  const s = spec.trim();
+  return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(s) ? s : null;
+}
+
+// PEP 440: ==1.2.3 pins one version, ==1.2 and ==1.2.* do not.
+function exactPy(spec) {
+  if (typeof spec !== 'string') return null;
+  const m = spec.trim().replace(/^\[[^\]]*\]/, '').match(/^===?\s*([0-9][0-9A-Za-z.!+_-]*)$/);
+  if (!m) return null;
+  return /^\d+\.\d+\.\d+/.test(m[1]) ? m[1] : null;
+}
+
+// Poetry and Cargo write a bare version as a requirement. In Cargo "1.2.3"
+// means ^1.2.3, so only "=1.2.3" is exact there.
+function exactBare(spec) {
+  if (typeof spec !== 'string') return null;
+  const s = spec.trim();
+  return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.+-]+)?$/.test(s) ? s : null;
+}
+
+function exactCargo(spec) {
+  if (typeof spec !== 'string') return null;
+  const m = spec.trim().match(/^=\s*([0-9][0-9A-Za-z.+-]*)$/);
+  return m ? m[1] : null;
+}
+
 function fromPackageJson(file) {
   const found = [];
   let pkg;
@@ -77,7 +109,7 @@ function fromPackageJson(file) {
     const deps = pkg[field];
     if (!deps || typeof deps !== 'object') continue;
     for (const name of Object.keys(deps)) {
-      found.push({ name, ecosystem: 'npm', file, line: lineOf(name), source: field });
+      found.push({ name, ecosystem: 'npm', file, line: lineOf(name), source: field, version: exactNpm(deps[name]) });
     }
   }
   return found;
@@ -92,7 +124,10 @@ function fromRequirements(file) {
     if (/^(-r|-c|-e|--|git\+|https?:|\/)/i.test(line)) return;
     const m = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)/);
     if (!m) return;
-    found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'requirements' });
+    found.push({
+      name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'requirements',
+      version: exactPy(line.slice(m[0].length))
+    });
   });
   return found;
 }
@@ -309,15 +344,19 @@ function fromPyproject(file) {
     if (depSection && opensArray) inArray = true;
     const isDepArray = inArray && depSection;
     if (isDepArray) {
-      const m = line.match(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/);
-      if (m) found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest' });
+      const m = line.match(/["']([A-Za-z0-9][A-Za-z0-9._-]*)([^"']*)["']/);
+      if (m) found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest', version: exactPy(m[2]) });
       if (/\]/.test(line)) inArray = false;
       return;
     }
     if (/^tool\.poetry\.(group\.[^.]+\.)?dependencies$/.test(section) || section === 'tool.poetry.dependencies') {
-      const m = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/);
+      const m = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=\s*(.+)$/);
       if (m && m[1].toLowerCase() !== 'python') {
-        found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest' });
+        const quoted = m[2].trim().match(/^["']([^"']+)["']/);
+        found.push({
+          name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
+          version: quoted ? exactBare(quoted[1]) : null
+        });
       }
     }
   });
@@ -332,8 +371,13 @@ function fromPipfile(file) {
     const head = line.match(/^\s*\[([^\]]+)\]/);
     if (head) { section = head[1].trim(); return; }
     if (section !== 'packages' && section !== 'dev-packages') return;
-    const m = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/);
-    if (m) found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest' });
+    const m = line.match(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=\s*(.+)$/);
+    if (!m) return;
+    const quoted = m[2].trim().match(/^["']([^"']+)["']/);
+    found.push({
+      name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
+      version: quoted ? exactPy(quoted[1]) : null
+    });
   });
   return found;
 }
@@ -361,7 +405,12 @@ function fromCargoToml(file) {
     if (!m) return;
     // `serde = { package = "real-name" }` means the crate is real-name.
     const renamed = m[2].match(/package\s*=\s*["']([A-Za-z0-9_-]+)["']/);
-    found.push({ name: renamed ? renamed[1] : m[1], ecosystem: 'cargo', file, line: i + 1, source: 'manifest' });
+    const inline = m[2].match(/version\s*=\s*["']([^"']+)["']/);
+    const bare = m[2].trim().match(/^["']([^"']+)["']/);
+    found.push({
+      name: renamed ? renamed[1] : m[1], ecosystem: 'cargo', file, line: i + 1, source: 'manifest',
+      version: inline ? exactCargo(inline[1]) : (bare ? exactCargo(bare[1]) : null)
+    });
   });
   return found;
 }
@@ -399,8 +448,19 @@ function dedupe(items) {
   const seen = new Map();
   for (const item of items) {
     const key = item.ecosystem + ':' + item.name;
-    if (!seen.has(key)) seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, source: item.source }] });
-    else seen.get(key).occurrences.push({ file: item.file, line: item.line, source: item.source });
+    if (!seen.has(key)) {
+      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, source: item.source }] });
+      continue;
+    }
+    const prev = seen.get(key);
+    prev.occurrences.push({ file: item.file, line: item.line, source: item.source });
+    // A manifest pin is the version to check; a lock entry only says what was
+    // installed, and an installed version came from the registry by definition.
+    if (!prev.version && item.version) {
+      prev.version = item.version;
+      prev.line = item.line;
+      prev.file = item.file;
+    }
   }
   return [...seen.values()];
 }

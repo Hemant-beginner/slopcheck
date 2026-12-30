@@ -13,6 +13,7 @@ const TARGETS = [
   'test/fixtures/real-tree/requests',
   'fixtures/before',
   'fixtures/clean',
+  'fixtures/pins',
   'demo-app'
 ];
 const CACHE_FILE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
@@ -34,6 +35,14 @@ async function main() {
     } else {
       await registries.pypi(pkg.name);
     }
+  }
+  // Pinned versions are a second question per package: is this one version
+  // published? Recorded so the tests can replay it with no network.
+  for (const pkg of names) {
+    if (!pkg.version) continue;
+    if (pkg.ecosystem === 'npm') await registries.npmVersion(pkg.name, pkg.version);
+    else if (pkg.ecosystem === 'pypi') await registries.pypiVersion(pkg.name, pkg.version);
+    else if (pkg.ecosystem === 'cargo') await registries.cargoVersion(pkg.name, pkg.version);
   }
   cache.save();
   const raw = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));

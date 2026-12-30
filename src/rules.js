@@ -144,6 +144,32 @@ function judgePypi(name, info, ctx) {
   return { verdict: 'ok', rule: 'clean', reason: 'real package' };
 }
 
+// A pinned version is judged after the name question, because a version cannot
+// be published for a name that does not exist. versionInfo is what the registry
+// said about that one version, or null when nobody asked.
+function applyPin(result, versionInfo, version, registry) {
+  if (!version) return result;
+  if (result.verdict === 'block') return result; // the name is the bigger problem
+  if (versionInfo && versionInfo.status === 404) {
+    return {
+      verdict: 'block',
+      rule: 'not-on-registry',
+      reason: 'version ' + version + ' is not published on ' + registry,
+      near: result.near
+    };
+  }
+  if (!versionInfo) {
+    if (result.verdict === 'unknown') return result;
+    // An unchecked pin is not a pin that passed.
+    return {
+      verdict: 'unknown',
+      rule: 'unknown',
+      reason: result.reason + ', but pinned version ' + version + ' was not checked (offline or no recorded answer)'
+    };
+  }
+  return { ...result, reason: result.reason + ', version ' + version + ' published' };
+}
+
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
@@ -218,4 +244,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, fmtCount, daysSince, RULES };
+module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, fmtCount, daysSince, RULES };

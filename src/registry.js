@@ -268,6 +268,39 @@ class Registries {
     });
   }
 
+  // A pinned version that was never published fails an install just as surely
+  // as a name that does not exist, and the registry answers for one version at a
+  // time. Each of the three registries has its own version URL.
+  async npmVersion(name, version) {
+    return this.cached('npmv:' + name + '@' + version, async () => {
+      const res = await fetchJson('https://registry.npmjs.org/' +
+        encodeURIComponent(name).replace('%40', '@') + '/' + encodeURIComponent(version));
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200) return res;
+      return { status: 200, body: { version } };
+    });
+  }
+
+  async pypiVersion(name, version) {
+    return this.cached('pypiv:' + name.toLowerCase() + '@' + version, async () => {
+      const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/' +
+        encodeURIComponent(version) + '/json');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200) return res;
+      return { status: 200, body: { version } };
+    });
+  }
+
+  async cargoVersion(name, version) {
+    return this.cached('cargov:' + name + '@' + version, async () => {
+      const res = await fetchJson('https://crates.io/api/v1/crates/' + encodeURIComponent(name) + '/' +
+        encodeURIComponent(version));
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200) return res;
+      return { status: 200, body: { version } };
+    });
+  }
+
   async pypi(name) {
     return this.cached('pypi:' + name.toLowerCase(), async () => {
       const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/json');

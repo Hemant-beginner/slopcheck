@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
@@ -274,19 +274,41 @@ async function check(rootArg, flags) {
     goChecks.forEach((pkg, i) => { if (answers[i]) goVersions.set(pkg.name + '@' + pkg.version, { ...answers[i], version: pkg.version }); });
   }
 
+  // A pinned version that was never published is its own finding, and only an
+  // exact pin can be checked: a range is a question with more than one answer.
+  // A name on the popular list needs no name request, but its pin still needs a
+  // version request, so that case is checked too.
+  const pins = new Map();
+  const pinChecks = queue.filter((pkg, i) => pkg.version &&
+    (pkg.ecosystem === 'npm' || pkg.ecosystem === 'pypi' || pkg.ecosystem === 'cargo') &&
+    (known(pkg) || (infos[i] && infos[i].status === 200)));
+  if (pinChecks.length) {
+    const answers = await mapLimit(pinChecks, CONCURRENCY, async (pkg) => {
+      if (pkg.ecosystem === 'npm') return registries.npmVersion(pkg.name, pkg.version);
+      if (pkg.ecosystem === 'pypi') return registries.pypiVersion(pkg.name, pkg.version);
+      return registries.cargoVersion(pkg.name, pkg.version);
+    });
+    pinChecks.forEach((pkg, i) => {
+      if (answers[i]) pins.set(pkg.ecosystem + ':' + pkg.name, answers[i]);
+    });
+  }
+
   const results = queue.map((pkg, i) => {
     const info = infos[i];
     if (pkg.ecosystem === 'npm') {
       if (info && info.status === 200 && downloads.has(pkg.name)) {
         info.downloads = { weekly: downloads.get(pkg.name) };
       }
-      return { ...pkg, ...judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }) };
+      return { ...pkg, ...applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
+        pins.get('npm:' + pkg.name), pkg.version, 'npm') };
     }
     if (pkg.ecosystem === 'pypi') {
-      return { ...pkg, ...judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }) };
+      return { ...pkg, ...applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
+        pins.get('pypi:' + pkg.name), pkg.version, 'PyPI') };
     }
     if (pkg.ecosystem === 'cargo') {
-      return { ...pkg, ...judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }) };
+      return { ...pkg, ...applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
+        pins.get('cargo:' + pkg.name), pkg.version, 'crates.io') };
     }
     return { ...pkg, ...judgeGo(pkg.name, info,
       goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) };

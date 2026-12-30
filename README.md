@@ -204,8 +204,8 @@ beat the file, and `--no-config` ignores it for one run.
 
 | File | What is taken |
 | --- | --- |
-| `package.json` | dependencies, devDependencies, optionalDependencies, peerDependencies |
-| `requirements*.txt`, `constraints*.txt` | one package per line, version specifiers stripped |
+| `package.json` | dependencies, devDependencies, optionalDependencies, peerDependencies; an exact `4.17.21` is kept as a pin |
+| `requirements*.txt`, `constraints*.txt` | one package per line; an exact `==x.y.z` is kept as a pin |
 | `*.py` | `import x` / `from x import y`; the Python standard library is skipped |
 | `*.js .mjs .cjs .jsx .ts .tsx` | `import ... from`, `export ... from`, `require()`, `import()`; Node built-ins are skipped |
 | `package-lock.json`, `npm-shrinkwrap.json` | every installed name, v1 trees and v2/v3 `packages` maps |
@@ -213,12 +213,16 @@ beat the file, and `--no-config` ignores it for one run.
 | `pnpm-lock.yaml` | the `packages` and `snapshots` entries |
 | `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
 | `Pipfile` | `[packages]` and `[dev-packages]` |
-| `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames |
+| `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames; an exact `=x.y.z` is kept as a pin |
 | `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped; a pinned `vX.Y.Z` is checked against the proxy |
 
 `node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
 its file and line number, so the report points at the line to change.
 
+An exact pin is a version with one right answer: `"lodash": "4.17.21"`,
+`requests==2.31.0`, `serde = "=1.0.215"`, `require github.com/spf13/cobra v1.8.0`.
+A range - `^4.17.21`, `>=1.2,<2`, `1.26.*`, `"1.2"`, or Cargo's bare `"1.0"`,
+which means `^1.0` - is not a pin, and is left alone rather than guessed at.
 Lockfile names are marked `(lock)` in the report, because that is the one that
 actually gets installed. A lockfile can carry thousands of names, so by default
 the first 400 lockfile-only names are checked and the rest are counted as
@@ -246,7 +250,11 @@ and `--max-lock 0` removes it.
 6. **A crate that is not on crates.io, or a Go module path that does not resolve** -
    block, with the nearest crate as the suggestion when there is one. crates.io
    treats `-` and `_` as the same character, so `serde-json` is `serde_json`.
-7. **Everything else** - ok.
+7. **A pinned version that was never published** - the name is real, but the
+   version asked for is not on the registry, so the install would fail at
+   download time. Block, and name the registry: `version 9.9.9 is not published
+   on npm`. Only exact pins are asked about, in all four registries.
+8. **Everything else** - ok.
 
 `test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
 `@tyeps/lodash`, expres, chalkk, reqeusts, python3-dateutil, colourama, b0to3 -
@@ -314,10 +322,12 @@ Three things keep a scan short:
   second on a cold cache; the second run is instant.
 - **Download counts come in bulk**, one request per hundred names instead of one
   per name.
+- **A pinned version is one more request**, and only for packages that are
+  pinned. A range costs nothing, because there is nothing to ask.
 
 `--offline` never touches the network and answers from the cache, then from
-`data/snapshot.json`: recorded registry answers shipped with the tool (105 names,
-20 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+`data/snapshot.json`: recorded registry answers shipped with the tool (120 names
+and version answers, 23 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
 than guessing. `slopcheck update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
@@ -339,15 +349,14 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Three suites, no network:
-
-- `test/run.js` - distance, extraction and every rule, including the cases that
-  would catch a regression.
-- `test/real-tree.js` - 50 real package names from the Express 4.21.2 source and
-  the requests source, replayed from recorded registry answers. Zero blocks,
-  zero warnings, or the suite fails.
-- `test/fix.js` - copies the bad fixture, runs `--fix`, asserts the rewrite, the
-  de-duplication and the clean second run.
+Twenty-three suites, no network. `test/run.js` covers distance, extraction and
+every rule. `test/real-tree.js` replays 50 real package names from the Express
+4.21.2 and requests sources from recorded registry answers and fails on any
+block or warning. `test/versions.js` covers exact pins: what counts as one, what
+does not, and the verdict for each answer. The rest cover one feature each -
+fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
+corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
+the guard and baselines.
 
 `npm run test:live` re-records the registry answers in `test/fixtures/cache.json`.
 

@@ -92,15 +92,32 @@ refused. Nothing is known either way, and nothing is claimed.
 | crates.io | `crates.io/api/v1/crates` | yes | downloads in the last 90 days |
 | Go | `proxy.golang.org` | no: a module path is a URL, so a typo simply does not resolve | versions published |
 
+All four check an exact pinned version; see below.
+
 Go is the one registry without a distance rule, on purpose. `github.com/gin-gonic/ginn`
 is not one keystroke from `gin` in any useful sense; it is a different path, and the
 proxy's 404 is the whole answer.
 
-Go does get one check the others do not: a pinned version. `require
-github.com/spf13/cobra v9.9.9` blocks when that tag was never published, because
-the build would fail at download time. Only released tags are asked about -
-`vX.Y.Z` - since a pseudo-version resolves from a commit rather than a tag. A
-version nobody could check is `unknown`, not a pass.
+## Pinned versions, in all four registries
+
+A name that exists can still be asked for at a version that does not.
+`"lodash": "9.9.9"`, `requests==9.9.9`, `serde = "=9.9.9"` and
+`require github.com/spf13/cobra v9.9.9` all fail at install time, after the
+name check has passed. Each registry answers for one version at a time, so that
+is one request per pinned package:
+
+| Registry | Version URL |
+| --- | --- |
+| npm | `registry.npmjs.org/<name>/<version>` |
+| PyPI | `pypi.org/pypi/<name>/<version>/json` |
+| crates.io | `crates.io/api/v1/crates/<name>/<version>` |
+| Go | `proxy.golang.org/<path>/@v/<version>.info` |
+
+Only an exact pin is asked about. `^4.17.21`, `>=1.2,<2`, `1.26.*`, `"1.2"` and
+Cargo's bare `"1.0"` (which means `^1.0`) are ranges: they name a set of
+versions, so a 404 on one of them would be a false positive waiting to happen.
+For Go only released tags are asked about, since a pseudo-version resolves from a
+commit rather than a tag. A version nobody could check is `unknown`, not a pass.
 
 ## What these rules do not do
 
@@ -108,4 +125,7 @@ version nobody could check is `unknown`, not a pass.
   invisible here; this catches names, not code.
 - They do not judge whether a package is any good, only whether the name is the
   one someone meant.
+- They do not resolve ranges, dist-tags (`latest`, `next`) or private registries.
+  A pin that only exists in a private registry will read as not published, which
+  is why only exact pins are checked and why the reason names the registry.
 - They do not replace a lockfile review, an audit, or `npm audit`.

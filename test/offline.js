@@ -22,7 +22,7 @@ function run(args) {
   assert.ok(snap.size > 50, 'the snapshot should carry a real set of answers, got ' + snap.size);
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(snap.generated), 'the snapshot needs a date: ' + snap.generated);
   for (const [key, value] of Object.entries(snap.entries)) {
-    assert.ok(/^(npm|pypi|cargo|go|dl):/.test(key), 'unexpected key ' + key);
+    assert.ok(/^(npm|pypi|cargo|go|dl|npmv|pypiv|cargov):/.test(key), 'unexpected key ' + key);
     assert.ok(value && (value.status === 200 || value.status === 404), 'entry ' + key + ' needs a status');
     if (value.status === 200) assert.ok(value.body, 'entry ' + key + ' needs a body');
   }
