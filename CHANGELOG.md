@@ -2,6 +2,45 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.0.0 - 2026-12-30
+
+The contract stops moving.
+
+### Added
+
+- `docs/STABLE.md`: the commands, flags, exit codes, JSON fields, rule ids,
+  verdicts, config keys and Action inputs that will not change without a 2.0.0,
+  and the list of things this promise does not cover.
+- `docs/DEMO.md`: the ninety-second demo, with the expected output of every
+  command in it.
+- `docs/PUBLISH.md`: the six steps that need your own accounts, in order, with
+  the commands.
+
+### Changed
+
+- Version 1.0.0. No behaviour changed in this release; that is the point.
+
+### Verified for this release, from a clean unzip of the release ZIP
+
+- `npm test`: sixteen suites, 105 checks, offline.
+- `check demo-app`: two blocked, exit 1.
+- `check demo-app --fix`, then `npm install`, then the server answers
+  `[[1,2],[3,4],[5,6]]`.
+- `guard -- npm install` refuses while the names are blocked, and passes the
+  command's exit code through when they are not.
+- `explain lodahs` exits 1, `explain lodash` exits 0.
+- `--sarif` writes 2.1.0 with the right rule ids and lines.
+- A cold cache with `--offline` still blocks, from the bundled snapshot.
+- The composite action's own shell block runs: `blocked=2` on a fake name,
+  `verdict=ok` on a clean project, `verdict=error` on a bad path.
+- The hook installs into a real git repository, and refuses a staged typo.
+
+### What is still only yours
+
+- The push, the tag, the npm publish, the video, the Devfolio form.
+- Windows. Nothing here has run on a Windows machine.
+- The Action on GitHub itself.
+
 ## 0.9.1 - 2026-12-30
 
 What a stranger's repository found. Eight false positives, found by scanning

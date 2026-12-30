@@ -25,9 +25,14 @@ $ slopcheck check demo-app
   do not install until these are fixed
 ```
 
+Version 1.0.0. What that promises, and what it does not, is in
+[docs/STABLE.md](docs/STABLE.md).
+
 Where the details are: [docs/RULES.md](docs/RULES.md) for every rule and what it
 means, [docs/ACTION.md](docs/ACTION.md) for the GitHub Action, `schema/` for the
-JSON contract, `PROMPTS.md` for changes worth asking a coding agent for.
+JSON contract, [docs/DEMO.md](docs/DEMO.md) for the ninety-second demo,
+[docs/PUBLISH.md](docs/PUBLISH.md) for the steps that need your accounts, and
+`PROMPTS.md` for changes worth asking a coding agent for.
 
 ## Install
 
@@ -282,6 +287,10 @@ Three suites, no network:
 | --- | --- |
 | `docs/RULES.md` | every rule, its id, an example, and what it does not catch |
 | `docs/ACTION.md` | the Action's inputs, outputs, annotations, SARIF, and what is untested |
+| `docs/STABLE.md` | exactly what 1.0.0 promises not to change |
+| `docs/DEMO.md` | the ninety-second demo, with the expected output of every command |
+| `docs/PUBLISH.md` | create, push, tag, publish: the steps that need your accounts |
+| `docs/runs/` | three real projects scanned, with counts, timings and what was fixed |
 | `schema/check.schema.json` | the shape of `check --json` |
 | `schema/explain.schema.json` | the shape of `explain --json` |
 | `test/flags.js` | every flag in `--help`, exercised |
