@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage', julia: 'the General registry' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -453,6 +453,7 @@ const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
   'missing-integrity': 'The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad.',
+  'uuid-mismatch': 'Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see.',
   'unsatisfiable-peer': 'The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.',
   'dead-override': 'An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.',
   'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
@@ -530,6 +531,30 @@ function judgeMaven(name, info, ctx) {
 // gets. The difference is only where the answer comes from.
 // 11.5.0: Hackage. The index answers existence; there is no version list to read
 // without the tar, so the verdict never claims more than the index holds.
+// 11.6.0: Julia. Two findings, kept apart: the name is not registered at all, or
+// the name is registered to a different UUID than the manifest pins. The second is
+// the one a name check cannot see, and it is exactly what a name-keyed registry
+// gets wrong.
+function judgeJulia(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.noIndex) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'no Julia registry at ' + info.indexFile + ': run `slopwright update-db julia`, or point SLOPWRIGHT_JULIA_INDEX at one' };
+  }
+  if (info && info.notInIndex) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not in the General registry (' + info.indexCount + ' packages at ' + info.indexFile + ')' };
+  }
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'the General registry') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.body && info.body.uuidMismatch) {
+    return {
+      verdict: 'block',
+      rule: 'uuid-mismatch',
+      reason: 'the registry has ' + name + ' at ' + info.body.uuid + ', and this manifest pins ' + info.body.pinned
+    };
+  }
+  return { verdict: 'ok', rule: 'clean', reason: 'in the General registry, UUID matches' };
+}
+
 function judgeHackage(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.noIndex) {
@@ -739,7 +764,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -750,6 +775,7 @@ const RULE_META = {
   'dead-override': { severity: 'warn', ecosystems: ['npm', 'packagist'] },
   'unsatisfiable-peer': { severity: 'block', ecosystems: ['npm'] },
   'missing-integrity': { severity: 'warn', ecosystems: ['npm'] },
+  'uuid-mismatch': { severity: 'block', ecosystems: ['julia'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
@@ -775,4 +801,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

@@ -189,6 +189,7 @@ Each finding keeps the file, the line and the field it came from.
 | `dead-override` | `lodahs` (npm) - package.json overrides lodahs, and no dependency in the project asks for it: the override outlived the line it was written for. | warn |
 | `unsatisfiable-peer` | `react-dom` (npm) - package.json requires react-dom ^18 as a peer, the lock contains no react-dom, and the install cannot satisfy it: the name is right and the tree is wrong. | block |
 | `missing-integrity` | `lodash` (npm) - The lock entry for lodash has a version and nothing else: no integrity hash, no resolved URL. Something wrote that entry by hand. | warn |
+| `uuid-mismatch` | `Example` (julia) - The General registry has Example at one UUID and the manifest pins another: the name is right and the package is not the one the registry knows. | block |
 
 <!-- examples:end -->
 

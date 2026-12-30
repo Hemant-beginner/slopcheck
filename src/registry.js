@@ -153,7 +153,8 @@ const DEFAULT_ENDPOINTS = {
   hex: 'https://hex.pm/api/',
   swift: 'https://api.github.com/',
   cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/',
-  hackage: 'https://hackage.haskell.org/'
+  hackage: 'https://hackage.haskell.org/',
+  julia: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -172,7 +173,8 @@ const ECOSYSTEM_ENDPOINTS = {
   hex: ['hex'],
   swift: ['swift'],
   cocoapods: ['cocoapods'],
-  hackage: ['hackage']
+  hackage: ['hackage'],
+  julia: ['julia']
 };
 
 // The owner/repo pair a Swift package identity points at. A package is named by
@@ -631,6 +633,36 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.6.0: Julia. The General registry is a file, not an API, and a Julia name
+  // is a UUID first and a name second. So the index maps name to UUID, and the two
+  // ways a package can be wrong stay apart: a name nobody registered, and a name
+  // registered to a different UUID than the manifest pins.
+  juliaIndex() {
+    if (this._julia !== undefined) return this._julia;
+    const file = this.juliaIndexFile
+      || process.env.SLOPWRIGHT_JULIA_INDEX
+      || path.join(process.cwd(), '.slopwright', 'julia-registry.json');
+    try {
+      const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const packages = doc.packages && typeof doc.packages === 'object' ? doc.packages : doc;
+      this._julia = { file, packages, count: Object.keys(packages).length };
+    } catch (e) {
+      this._julia = { file, packages: null, count: 0 };
+    }
+    return this._julia;
+  }
+
+  async julia(name, uuid) {
+    const index = this.juliaIndex();
+    if (!index.packages) return { status: 0, body: null, noIndex: true, indexFile: index.file };
+    const known = index.packages[name];
+    if (!known) return { status: 0, body: null, notInIndex: true, indexFile: index.file, indexCount: index.count };
+    if (uuid && known.toLowerCase() !== String(uuid).toLowerCase()) {
+      return { status: 200, body: { name, versions: [], uuid: known, uuidMismatch: true, pinned: uuid } };
+    }
+    return { status: 200, body: { name, versions: [], uuid: known } };
+  }
+
   // 11.5.0: Hackage has no JSON API worth asking per name, and its real index is
   // a tar of cabal files. So the index is read locally, and when it is not there
   // the answer is "nobody could check this", which is exit 2. A guess about a

@@ -847,6 +847,33 @@ function nugetId(raw) {
 // with the name on its own line and the version beside it. The reader takes the
 // name and the version and ignores the rest of the entry, which is what the
 // blueprint asked for: the lock is not a manifest and nothing here is guessed.
+// 11.6.0: Julia. Manifest.toml keys a package by its UUID as well as its name,
+// and the UUID is what actually identifies the package. Both travel with the
+// finding so the two ways a package can be wrong stay apart.
+function fromJuliaManifest(file) {
+  const found = [];
+  const lines = readLines(file);
+  let current = null;
+  lines.forEach((line, i) => {
+    const head = line.match(/^\[\[deps\.([A-Za-z0-9_]+)\]\]\s*$/);
+    if (head) {
+      current = { name: head[1], uuid: null, version: null, line: i + 1 };
+      found.push(current);
+      return;
+    }
+    if (/^\[/.test(line)) { current = null; return; }
+    if (!current) return;
+    const uuid = line.match(/^\s*uuid\s*=\s*"([^"]+)"/);
+    if (uuid) { current.uuid = uuid[1]; return; }
+    const version = line.match(/^\s*version\s*=\s*"([^"]+)"/);
+    if (version) current.version = version[1];
+  });
+  return found.map((entry) => ({
+    name: entry.name, ecosystem: 'julia', file, line: entry.line, source: 'lock', kind: 'lock',
+    uuid: entry.uuid, version: entry.version, spec: null
+  }));
+}
+
 function fromStackLock(file) {
   const found = [];
   const lines = readLines(file);
@@ -1536,6 +1563,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'Manifest.toml') found.push(...fromJuliaManifest(file));
     else if (base === 'stack.yaml.lock') found.push(...fromStackLock(file));
     else if (/\.cabal$/.test(base)) found.push(...fromCabalDeps(file));
     else if (base === 'Podfile.lock') found.push(...fromPodfileLock(file));

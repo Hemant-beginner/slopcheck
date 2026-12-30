@@ -15,7 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -205,6 +205,7 @@ function loadData() {
 const VALUED = {
   '--cache': (f, v) => { f.cache = v; },
   '--hackage-index': (f, v) => { f.hackageIndex = v; },
+  '--julia-index': (f, v) => { f.juliaIndex = v; },
   '--fail-on': (f, v) => { f.failOn = v; },
   // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
   // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
@@ -685,6 +686,9 @@ async function check(rootArg, flags) {
     endpoints: registryOptions.endpoints, feeds: registryOptions.feeds, tokens: registryOptions.tokens });
   // 11.5.0: the Hackage index lives with the project it describes, unless the
   // environment or the flag says where it is.
+  registries.juliaIndexFile = flags.juliaIndex
+    ? path.resolve(flags.juliaIndex)
+    : path.join(root, '.slopwright', 'julia-registry.json');
   registries.hackageIndexFile = flags.hackageIndex
     ? path.resolve(flags.hackageIndex)
     : path.join(root, '.slopwright', 'hackage-index.txt');
@@ -867,6 +871,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'swift') return registries.swift(pkg.name, pkg.location);
       if (pkg.ecosystem === 'cocoapods') return registries.cocoapods(pkg.name);
       if (pkg.ecosystem === 'hackage') return registries.hackage(pkg.name);
+      if (pkg.ecosystem === 'julia') return registries.julia(pkg.name, pkg.uuid);
       return registries.goModule(pkg.name);
     });
 
@@ -1069,6 +1074,9 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'hackage') {
         return withInfo({ ...pkg, ...judgeHackage(pkg.name, info, { popular: [], topNames: new Set() }) });
       }
+      if (pkg.ecosystem === 'julia') {
+        return withInfo({ ...pkg, ...judgeJulia(pkg.name, info, { popular: [], topNames: new Set() }) });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -1092,7 +1100,7 @@ async function check(rootArg, flags) {
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
     rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop,
-    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set(), hackage: new Set()
+    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set(), hackage: new Set(), julia: new Set()
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });
@@ -2724,6 +2732,34 @@ async function explainCommand(nameArg, flags) {
 async function updateDb(names) {
   // 11.5.0: the Hackage index is a list of every package name, and it is the one
   // thing a Haskell scan needs before it can say anything at all.
+  // 11.6.0: the General registry is one TOML file listing every package with its
+  // UUID, so the index is built from it in one request.
+  if (names.includes('julia')) {
+    const file = path.join(process.cwd(), '.slopwright', 'julia-registry.json');
+    const res = await fetchTextSafe('https://raw.githubusercontent.com/JuliaRegistries/General/master/Registry.toml');
+    if (!res) {
+      process.stderr.write('slopwright update-db julia: the General registry did not answer\n');
+      return 2;
+    }
+    const packages = {};
+    for (const line of res.split(/\r?\n/)) {
+      const m = line.match(/^([0-9a-f-]{36})\s*=\s*\{\s*name\s*=\s*"([^"]+)"/i);
+      if (m) packages[m[2]] = m[1];
+    }
+    if (!Object.keys(packages).length) {
+      process.stderr.write('slopwright update-db julia: the registry file had no packages this reader recognises\n');
+      return 2;
+    }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({
+      generated: new Date().toISOString().slice(0, 10),
+      source: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/Registry.toml',
+      count: Object.keys(packages).length,
+      packages
+    }) + '\n');
+    process.stdout.write('  wrote ' + file + ' (' + Object.keys(packages).length + ' packages)\n');
+    return 0;
+  }
   if (names.includes('hackage')) {
     const file = path.join(process.cwd(), '.slopwright', 'hackage-index.txt');
     const res = await fetchTextSafe('https://hackage.haskell.org/packages/names');

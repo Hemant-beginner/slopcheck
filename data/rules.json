@@ -19,7 +19,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     },
     {
@@ -36,6 +37,14 @@
       "severity": "warn",
       "ecosystems": [
         "npm"
+      ]
+    },
+    {
+      "id": "uuid-mismatch",
+      "sentence": "Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see.",
+      "severity": "block",
+      "ecosystems": [
+        "julia"
       ]
     },
     {
@@ -100,7 +109,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     },
     {
@@ -128,7 +138,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     },
     {
@@ -184,7 +195,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     },
     {
@@ -215,7 +227,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     },
     {
@@ -235,7 +248,8 @@
         "hex",
         "swift",
         "cocoapods",
-        "hackage"
+        "hackage",
+        "julia"
       ]
     }
   ]

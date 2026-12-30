@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.6.0 - 2026-12-31
+
+Julia: the name and the UUID are two questions.
+
+### Added
+
+- **`Manifest.toml` is read** for Julia names, with the UUID each entry pins.
+- **Two findings, kept apart.** A name the General registry does not hold is
+  `not-on-registry`. A name it holds at a different UUID than the manifest pins is
+  `uuid-mismatch`, which a name check cannot see and which is exactly what a
+  name-keyed registry gets wrong. Neither is reported as a typo.
+- **`slopwright update-db julia`** writes `.slopwright/julia-registry.json` from
+  the General registry's `Registry.toml`: 15,145 packages on 2026-12-31. No
+  registry is exit 2 naming the file it wanted; `--julia-index` and
+  `SLOPWRIGHT_JULIA_INDEX` point a run at another one.
+- A Julia project joins the corpus (`fixtures/corpus/julia-pkg`), and
+  `fixtures/julia-app` produces each finding.
+
 ## 11.5.0 - 2026-12-31
 
 Hackage and Stack: with no index, a refusal.

@@ -61,7 +61,8 @@
                 "hex",
                 "swift",
                 "cocoapods",
-                "hackage"
+                "hackage",
+                "julia"
               ]
             }
           }

@@ -115,6 +115,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The lock entry for lodash has a version and nothing else: no integrity hash, no resolved URL. Something wrote that entry by hand."
+    },
+    "uuid-mismatch": {
+      "name": "Example",
+      "ecosystem": "julia",
+      "verdict": "block",
+      "why": "The General registry has Example at one UUID and the manifest pins another: the name is right and the package is not the one the registry knows."
     }
   }
 }
