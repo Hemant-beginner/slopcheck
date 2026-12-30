@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.9.0 - 2026-12-30
+
+One gate before a merge.
+
+### Added
+
+- `slopcheck review [path]`: check, audit and policy lint in one run, one verdict and one
+  page. Each section is printed with its own state and the findings that made it fail, and
+  the exit code is the worst of the three, with 2 outranking 1: "something could not be
+  checked" is a worse answer than "something is wrong", because the second is at least
+  known.
+- `review --json` is the same reading as data, and carries the run record so the review
+  names the scan it came from.
+
+### Changed
+
+- A repository with no lock file has nothing to audit, and that is a different fact from
+  "the audit could not run". It is reported `n/a` and does not fail the review. An
+  unreadable lock is still exit 2, because that is a question nobody answered.
+- A policy that will not load reads as `UNKNOWN` and exits 2, never as clean.
+- `test/review.js` covers the blocked tree, the clean tree, a broken policy, the JSON
+  document and the run record, and a path that does not exist.
+
 ## 9.8.0 - 2026-12-30
 
 Where every answer came from.

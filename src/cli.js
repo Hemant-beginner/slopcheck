@@ -318,6 +318,7 @@ function help() {
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopcheck scan-diff a.json b.json   what changed between two scans',
+    '  slopcheck review [path]         check, audit and policy in one run, one verdict',
     '  slopcheck monitor [path]        a scheduled run: fails only on a new finding',
     '  slopcheck monitor --state <f>   ...with a memory of its own across runs',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
@@ -1614,6 +1615,99 @@ async function monitorWithState(target, flags) {
   return status;
 }
 
+// 9.9.0: one gate before a merge. Check, audit and policy lint are three questions about
+// the same repository, and a person opening a pull request wants one answer, not three
+// commands and a mental merge. The exit code is the worst of the three: a blocked name, an
+// orphaned lock entry and a policy that will not load are all reasons not to merge.
+async function reviewCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  if (!fs.existsSync(root)) {
+    process.stderr.write('slopcheck: no such path: ' + root + '\n');
+    return 2;
+  }
+  const sections = [];
+
+  const checked = await check(root, { ...flags, collect: true, quiet: true, review: null, json: false, jsonFile: null });
+  if (!checked || !checked.results) {
+    sections.push({ name: 'check', exitCode: 2, sentence: 'the scan could not run', detail: [] });
+  } else {
+    const s = checked.summary;
+    sections.push({
+      name: 'check',
+      exitCode: checked.exitCode,
+      sentence: s.blocked + ' blocked, ' + s.warned + ' warned, ' + s.ok + ' ok, ' + s.unknown + ' unchecked',
+      detail: checked.results.filter((r) => r.verdict === 'block').slice(0, 20)
+        .map((r) => 'BLOCK ' + r.ecosystem + ':' + r.name + ' - ' + r.reason)
+    });
+  }
+
+  // The audit is about the lock rather than the names, so it runs on the same tree but
+  // reports separately: an orphan is not a typo, and a typo is not an orphan.
+  const report = audit(root);
+  // A repository with no lock file has nothing to audit, and that is not the same fact as
+  // "the audit could not run". It is reported as n/a and does not fail the review; an
+  // unreadable lock is still exit 2, because that is a question nobody answered.
+  const notApplicable = !report.ok && /no package-lock\.json or npm-shrinkwrap\.json/i.test(String(report.reason));
+  if (notApplicable) {
+    sections.push({ name: 'audit', exitCode: 0, state: 'n/a', sentence: 'no lock file, so nothing to audit', detail: [] });
+  } else if (!report.ok) {
+    sections.push({ name: 'audit', exitCode: 2, sentence: report.reason, detail: [] });
+  } else {
+    sections.push({
+      name: 'audit',
+      exitCode: 0,
+      sentence: report.orphans.length + ' lock entr' + (report.orphans.length === 1 ? 'y' : 'ies') + ' nothing asks for',
+      detail: report.orphans.slice(0, 20).map((o) => 'ORPHAN ' + o.ecosystem + ':' + o.name + ' - ' + o.reason)
+    });
+  }
+
+  const linted = policy.lint({ root, flags });
+  sections.push({
+    name: 'policy',
+    exitCode: linted.exitCode,
+    sentence: linted.sentence,
+    detail: linted.errors.slice(0, 20).map((e) => 'POLICY ' + e)
+  });
+
+  // The worst code wins, and 2 outranks 1: "something could not be checked" is a worse
+  // answer than "something is wrong", because the second one is at least known.
+  const worst = sections.reduce((code, section) => Math.max(code, section.exitCode), 0);
+  const failed = sections.filter((section) => section.exitCode !== 0);
+
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      run: runRecord.record({ root, version: VERSION, results: (checked && checked.results) || [] }),
+      sections,
+      summary: {
+        exitCode: worst,
+        sentence: failed.length
+          ? failed.length + ' section(s) not clean: ' + failed.map((f) => f.name + ' (' + f.exitCode + ')').join(', ')
+          : 'check, audit and policy are all clean'
+      },
+      exitCode: worst
+    }, null, 2) + '\n');
+    return worst;
+  }
+
+  const lines = [];
+  lines.push('slopcheck  review  ' + root);
+  lines.push('');
+  for (const section of sections) {
+    const mark = section.state === 'n/a' ? 'n/a' : section.exitCode === 0 ? 'ok  ' : section.exitCode === 1 ? 'FAIL' : 'UNKNOWN';
+    lines.push('  ' + mark.padEnd(8) + section.name.padEnd(8) + section.sentence);
+    for (const line of section.detail) lines.push('           ' + line);
+  }
+  lines.push('');
+  lines.push('  ' + (failed.length
+    ? failed.length + ' section(s) not clean: ' + failed.map((f) => f.name + ' (' + f.exitCode + ')').join(', ')
+    : 'check, audit and policy are all clean'));
+  process.stdout.write(lines.join('\n') + '\n');
+  return worst;
+}
+
 // `slopcheck monitor`: the run a scheduler makes. It scans, records itself in the
 // history, and fails only on a finding that was not in the last recorded run, so a
 // nightly job is quiet about the problems the team already knows about.
@@ -2694,6 +2788,7 @@ async function main(argv) {
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
+  else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;

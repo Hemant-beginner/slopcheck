@@ -380,6 +380,18 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## One gate before a merge
+
+```bash
+slopcheck review
+```
+
+Check, audit and policy lint in one run, one verdict and one page. The exit code is the
+worst of the three, with 2 outranking 1: "something could not be checked" is a worse answer
+than "something is wrong", because the second is at least known. A repository with no lock
+file has nothing to audit, so that section reads `n/a` and does not block; a policy that
+will not load reads `UNKNOWN` and exits 2, never clean.
+
 ## While you are still editing
 
 ```bash
