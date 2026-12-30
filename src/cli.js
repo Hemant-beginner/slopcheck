@@ -365,6 +365,7 @@ function help() {
     '  --provenance                    report whether the release publishes an attestation',
     '  --require-provenance            ...and warn when it does not (npm only)',
     '  --ignore-dev                    skip dev dependencies (counted, never hidden)',
+    '  resolve [path]                  would every range install? one document, one reason per failure',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --baseline-until <date>         with --save-baseline: the acceptance lapses on this date',
@@ -2344,6 +2345,85 @@ async function checkMany(roots, flags) {
   return code;
 }
 
+// 11.0.0: the version question, on its own. `check` answers "is this name
+// real"; `resolve` answers "would this install", from the manifest alone, and
+// writes the reason for every range that fails. It reads the same scan, so the
+// two commands can never disagree about a version.
+async function resolveCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || '.');
+  // The scan runs with --json and its document is the source of truth; nothing
+  // here re-implements a range.
+  const captured = [];
+  const original = process.stdout.write.bind(process.stdout);
+  let code = 0;
+  process.stdout.write = (chunk) => { captured.push(String(chunk)); return true; };
+  try {
+    code = await check(root, { ...flags, json: true, fix: false, dryRun: false, sarif: null, junit: null, html: null, resolve: true });
+  } finally {
+    process.stdout.write = original;
+  }
+  let scan;
+  try { scan = JSON.parse(captured.join('')); } catch (e) {
+    process.stderr.write('slopwright resolve: the scan produced no document to read\n');
+    return 2;
+  }
+  const resolved = [];
+  for (const pkg of scan.packages || []) {
+    if (!pkg.range || !pkg.range.spec) continue;
+    const status = pkg.range.status || 'unchecked';
+    resolved.push({
+      name: pkg.name,
+      ecosystem: pkg.ecosystem,
+      spec: pkg.range.spec,
+      status,
+      satisfiedBy: pkg.range.satisfiedBy || null,
+      reason: status === 'satisfied' ? 'a published version satisfies ' + pkg.range.spec
+        : status === 'unsatisfied' ? 'no published version satisfies ' + pkg.range.spec
+        : 'this range shape was not checked'
+    });
+  }
+  const failures = resolved.filter((r) => r.status === 'unsatisfied');
+  const unchecked = resolved.filter((r) => r.status === 'unchecked');
+  const doc = {
+    schemaVersion: SCHEMA_VERSION,
+    version: VERSION,
+    root,
+    resolved,
+    failures,
+    unchecked,
+    summary: {
+      ranges: resolved.length,
+      satisfied: resolved.filter((r) => r.status === 'satisfied').length,
+      failed: failures.length,
+      unchecked: unchecked.length
+    }
+  };
+  const schema = require(path.join(__dirname, '..', 'schema', 'resolve.schema.json'));
+  const errors = require('./schema.js').validate(schema, doc);
+  if (errors.length) {
+    process.stderr.write('slopwright resolve: the document does not match its schema: ' + errors[0] + '\n');
+    return 2;
+  }
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(doc, null, 2) + '\n');
+  } else {
+    process.stdout.write('\n' + 'slopwright resolve' + '  ' + root + '\n\n');
+    if (!resolved.length) process.stdout.write('  no version ranges found\n');
+    for (const entry of resolved) {
+      const label = entry.status === 'satisfied' ? 'ok   ' : entry.status === 'unsatisfied' ? 'FAIL ' : '?    ';
+      process.stdout.write('  ' + label + '  ' + entry.name + '  ' + entry.ecosystem + '  ' + entry.reason +
+        (entry.satisfiedBy ? ' (' + entry.satisfiedBy + ')' : '') + '\n');
+    }
+    process.stdout.write('\n  ' + doc.summary.satisfied + ' satisfied  ·  ' + doc.summary.failed + ' failed  ·  ' +
+      doc.summary.unchecked + ' unchecked\n');
+    if (doc.summary.failed) process.stdout.write('  the install would fail until these are fixed\n');
+    process.stdout.write('\n');
+  }
+  if (failures.length) return 1;
+  if (unchecked.length) return 2;
+  return 0;
+}
+
 function applyFixes(results, { dryRun = false, data = null } = {}) {
   const plan = planFixes(results, data);
   printPlan(plan, dryRun);
@@ -3066,6 +3146,7 @@ async function main(argv) {
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
+  else if (command === 'resolve') process.exitCode = await resolveCommand(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);

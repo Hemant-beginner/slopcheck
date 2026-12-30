@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.0.0 - 2026-12-31
+
+The block proved: the version question on its own.
+
+### Added
+
+- **`slopwright resolve [path]`.** From the manifest alone, whether every range
+  has a published version that satisfies it. It reads the same scan `check`
+  reads, so the two commands cannot disagree about a version, and it writes a
+  schema-pinned document (`schema/resolve.schema.json`) with one reason per
+  range: satisfied, failed with the spec that caused it, or not checked. Exit 0
+  when every range resolves, 1 when one cannot, 2 when one was never checked.
+- The proof this block asked for is a test: across the nine corpus projects,
+  every `resolve` failure is a name `check` also blocks, and a version a project's
+  own lock contains is never reported as a failure.
+
 ## 10.9.0 - 2026-12-31
 
 A spec that names a place is classified, not looked up.
