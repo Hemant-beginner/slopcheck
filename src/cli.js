@@ -20,6 +20,7 @@ const installScript = require('./installscript.js');
 const signatures = require('./signatures.js');
 const evidence = require('./evidence.js');
 const family = require('./family.js');
+const bundle = require('./bundle.js');
 
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
@@ -247,6 +248,8 @@ const VALUED = {
   '--from-baseline': (f, v) => { f.fromBaseline = v; },
   '--against-baseline': (f, v) => { f.againstBaseline = v; },
   '--policy-key': (f, v) => { f.policyKey = v; },
+  '--policy-bundle': (f, v) => { f.policyBundle = v; },
+  '--with': (f, v) => { (f.with || (f.with = [])).push(v); },
   '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
@@ -372,6 +375,7 @@ function help() {
     '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
     '  slopwright policy lint           read the config and the baseline, scan nothing',
     '  slopwright policy test <file>    run the examples a policy carries, with no network',
+    '  slopwright policy bundle <file> --out <dir>   a policy with its files, and a checksum each',
     '  slopwright report --merge a.json b.json   several scans, one verdict',
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
@@ -530,7 +534,17 @@ async function check(rootArg, flags) {
       return 2;
     }
   }
-  const config = cfg.config || {};
+  let config = cfg.config || {};
+  // 14.0.0: one flag applies a whole bundle - the policy, its baselines, its feeds and
+  // its keys - and it is verified against its manifest before a single setting is read.
+  if (flags.policyBundle) {
+    const loaded = bundle.load(flags.policyBundle);
+    if (loaded.error) {
+      process.stderr.write('slopwright: ' + loaded.error + '\n');
+      return 2;
+    }
+    config = { ...config, ...loaded.policy };
+  }
   // 13.4.0: the waiver budget, enforced by the scan as well as the linter. A project
   // whose silences have outgrown its own cap is a policy nobody is following, and a
   // scan that quietly carried on would be the one place it went unseen.
@@ -3320,6 +3334,39 @@ function policyInitCommand(rootArg, flags) {
   return result.exitCode;
 }
 
+// 14.0.0: `policy bundle`. A policy and everything it needs, as one directory with a
+// manifest and a checksum per file, so it can be copied, reviewed and applied with one
+// flag.
+function policyBundleCommand(rest, flags) {
+  const policyArg = rest[0];
+  if (!policyArg) {
+    process.stderr.write('slopwright policy bundle: give a policy file (and --out <dir>)\n');
+    return 2;
+  }
+  if (!flags.out) {
+    process.stderr.write('slopwright policy bundle: give --out <dir>, the directory to write the bundle into\n');
+    return 2;
+  }
+  const built = bundle.build({
+    policyPath: path.resolve(policyArg),
+    out: flags.out,
+    extra: flags.with || [],
+    force: Boolean(flags.force)
+  });
+  if (built.error) {
+    process.stderr.write('slopwright: ' + built.error + '\n');
+    return 2;
+  }
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+      dir: built.dir, manifest: built.manifest, summary: 'wrote ' + built.dir + ': ' + built.manifest.files.length + ' file(s)' }, null, 2) + '\n');
+  } else {
+    process.stdout.write('  wrote ' + built.dir + ': ' + built.manifest.files.length + ' file(s)\n');
+    for (const file of built.manifest.files) process.stdout.write('    ' + file.path + '  ' + file.sha256.slice(0, 12) + '  (' + file.role + ')\n');
+  }
+  return 0;
+}
+
 // 13.9.0: `policy test`. The examples a policy carries, run against the rule engine with
 // the network off: the answers come from the cache and the bundled snapshot, never from
 // a registry, so the test is the same test on every machine and in CI.
@@ -3700,6 +3747,7 @@ async function main(argv) {
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);
   else if (command === 'policy' && rest[1] === 'test') process.exitCode = await policyTestCommand(rest[2], flags);
+  else if (command === 'policy' && rest[1] === 'bundle') process.exitCode = policyBundleCommand(rest.slice(2), flags);
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);

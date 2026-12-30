@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.0.0 - 2026-12-31
+
+A policy bundle, and the end of block 4.
+
+### Added
+
+- **`slopwright policy bundle <policy> --out <dir> [--with <file>...]`**: a policy,
+  its baselines, its keys and a signature if it has one, as one directory with a
+  `manifest.json` naming every file, its role, its size and its SHA-256.
+- **`--policy-bundle <dir>`** applies the whole thing with one flag, and the bundle
+  is verified against its manifest before a single setting is read. A file that
+  changed since the bundle was made is refused, by name:
+  `slopwright.policy.json has changed since the bundle was made`.
+- **No manifest is a refusal**, not a half-read policy, and a bundle version this
+  tool does not know is refused the same way a policy version is.
+- `test/policy-bundle.js` builds a bundle from a policy and a baseline, applies it
+  to three projects, and compares the resolved settings and every verdict to the
+  same settings written inline; then tampers with one file and expects the refusal.
+
 ## 13.9.0 - 2026-12-31
 
 A policy can carry examples, and they are run.
