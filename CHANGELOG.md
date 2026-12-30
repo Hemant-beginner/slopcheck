@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.9.0 - 2026-12-31
+
+Conformance: sixteen ecosystems, one table, one test.
+
+### Added
+
+- **`src/ecosystems.js` is the ecosystem table**: for each of the sixteen
+  ecosystems it names the registry that answers, the endpoints, the files the
+  reader understands, the corpus project that proves the reader, the fixture that
+  proves a finding, whether `--fix` can write there, and one honest note.
+- **`data/ecosystems.json`** is generated from that table by
+  `scripts/ecosystems.js`, and `test/ecosystems.js` fails if the two drift, if an
+  ecosystem has no corpus project, no fixture, no endpoint the registry knows, or
+  if a rule can fire in an ecosystem the table does not carry. Renaming
+  `fixtures/pub-app` makes the suite fail with `pub has a fixture at
+  fixtures/pub-app`; the check was run both ways before this was committed.
+
 ## 11.8.0 - 2026-12-31
 
 R and CRAN: archived is not missing.
