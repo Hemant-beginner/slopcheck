@@ -369,14 +369,15 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-six suites, no network. `test/run.js` covers distance, extraction and
+Twenty-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
 covers ranges in all three ecosystems: every shape it judges, every shape it
 refuses to, and the verdict for each. `test/hidden.js` covers the places a
 dependency hides: overrides, resolutions, setup.cfg and setup.py, and
-`test/more-locks.js` covers the five lockfiles added in 1.12.0. The rest cover one feature each -
+`test/more-locks.js` covers the five lockfiles added in 1.12.0, and
+`test/range-fix.js` covers the repair of an impossible range. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

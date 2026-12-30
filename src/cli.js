@@ -556,6 +556,28 @@ function planFixes(results) {
       plan.push({ file: occ.file, line: lineNumber, from: fix.name, to: fix.near.name, before, after });
     }
   }
+  // A range nobody can install is repaired to the newest published version, in
+  // the shape that ecosystem writes a range in. A lockfile is generated, not
+  // edited by hand, so it is left alone.
+  for (const r of results) {
+    // Only a range finding is repaired here. A name that is wrong is the name
+    // fix's job, and its "latest" is not a version anyone wants.
+    if (r.rule !== 'unsatisfiable-range' || !r.range || r.range.status !== 'unsatisfied' || !r.range.latest) continue;
+    const to = r.ecosystem === 'pypi' ? '>=' + r.range.latest : '^' + r.range.latest;
+    for (const occ of r.occurrences || []) {
+      if (occ.source === 'lock' || !occ.line) continue;
+      let text;
+      try { text = fs.readFileSync(occ.file, 'utf8'); } catch (e) { continue; }
+      const rows = text.split(/\r?\n/);
+      const before = rows[occ.line - 1];
+      if (before === undefined || !before.includes(r.range.spec)) continue;
+      const after = before.split(r.range.spec).join(to);
+      plan.push({
+        file: occ.file, line: occ.line, from: r.range.spec, to, before: before.trim(), after: after.trim(),
+        kind: 'spec'
+      });
+    }
+  }
   return plan;
 }
 
@@ -566,8 +588,9 @@ function printPlan(plan, dryRun) {
     return 0;
   }
   for (const change of plan) {
-    process.stdout.write('  ' + (dryRun ? 'would fix' : 'fix') + '  ' + rel(change.file) + ':' + change.line +
-      '  ' + change.from + ' -> ' + change.to + '\n');
+    const verb = dryRun ? 'would fix' : 'fix';
+    process.stdout.write('  ' + verb + '  ' + rel(change.file) + ':' + change.line +
+      '  ' + change.from + ' -> ' + change.to + (change.kind === 'spec' ? '  (version)' : '') + '\n');
     if (change.before) {
       process.stdout.write('           - ' + change.before + '\n');
       process.stdout.write('           + ' + change.after + '\n');
@@ -587,6 +610,19 @@ function applyFixes(results, { dryRun = false } = {}) {
   for (const change of plan) {
     let text;
     try { text = fs.readFileSync(change.file, 'utf8'); } catch (e) { continue; }
+    if (change.kind === 'spec') {
+      // One line, so a spec that also appears elsewhere in the file stays put.
+      const lines = text.split(/\r?\n/);
+      const index = change.line - 1;
+      if (lines[index] === undefined || !lines[index].includes(change.from)) continue;
+      lines[index] = lines[index].split(change.from).join(change.to);
+      const nextSpec = lines.join('\n');
+      if (nextSpec !== text) {
+        fs.writeFileSync(change.file, nextSpec);
+        touched.set(change.file, (touched.get(change.file) || 0) + 1);
+      }
+      continue;
+    }
     const escaped = change.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     let next = text.replace(
       new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'),

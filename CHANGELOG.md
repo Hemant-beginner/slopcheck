@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.13.0 - 2026-12-30
+
+A finding is worth more when it comes with the fix.
+
+### Added
+
+- `--fix` now repairs a range nobody can install, not just a misspelled name. The
+  range becomes the newest published version, written the way that ecosystem
+  writes one: `^19.3.1` in npm and Cargo, `>=2.34.2` in a requirements file.
+- `--dry-run` prints each repair with the line before and after, marked
+  `(version)`, and writes nothing.
+- A lockfile is never rewritten: it is generated, and editing it by hand is how a
+  lock and a manifest drift apart. The manifest is the place to change.
+- A range that already resolves is left alone, so a fix run touches only what is
+  actually broken.
+
+### Tests
+
+- New `test/range-fix.js`: a dry run that writes nothing, a real fix across npm,
+  PyPI and Cargo in one run, a satisfiable range and a satisfiable requirement
+  left untouched, a lockfile left untouched, and a second run that exits 0. All
+  twenty-seven suites green.
+
 ## 1.12.0 - 2026-12-30
 
 The lockfiles that were still ignored.
