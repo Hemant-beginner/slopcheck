@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -55,7 +55,7 @@ const BASE = ['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci']
 // 3. A big lockfile is still the case these knobs exist for: many names, a
 //    ceiling above them, and a run that finishes.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-scale-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-scale-'));
   const names = [];
   for (let i = 0; i < 60; i++) names.push('pkg-' + i);
   const packages = { '': { name: 'big', dependencies: Object.fromEntries(names.map((n) => [n, '^1.0.0'])) } };

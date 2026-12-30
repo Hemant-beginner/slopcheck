@@ -7,14 +7,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
 }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-fix-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fix-'));
 for (const dir of ['src']) fs.mkdirSync(path.join(tmp, dir), { recursive: true });
 for (const file of ['package.json', 'requirements.txt', 'src/app.js', 'src/report.py']) {
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', file), path.join(tmp, file));

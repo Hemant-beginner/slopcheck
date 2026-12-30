@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 const PACKUMENT = (name) => JSON.stringify({
   name, 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': {} },
@@ -60,7 +60,7 @@ async function scan(dir, port, extra = []) {
   return { status, doc: JSON.parse(out.join('')) };
 }
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-throttle-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-throttle-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { 'throttled-pkg': '1.0.0' } }));
   return dir;
 }

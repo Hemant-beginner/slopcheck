@@ -1,11 +1,11 @@
-slopcheck - recorded run over a real project
+slopwright - recorded run over a real project
 date: 2026-12-30T03:48:06Z
 project: flask 3.1.0, from the sdist
-command: slopcheck check <project> --ci
+command: slopwright check <project> --ci
 cold cache: 281 ms
 
 
-slopcheck  /tmp/runs/flask
+slopwright  /tmp/runs/flask
 
   WARN   config_module_app      pypi  not on PyPI (imported only from test files)
          /tmp/runs/flask/tests/test_instance_config.py:25

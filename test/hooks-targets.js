@@ -8,11 +8,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-hooks-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-hooks-'));
   const git = (args) => spawnSync('git', ['-C', dir].concat(args), { encoding: 'utf8' });
   git(['init', '-q']);
   git(['config', 'user.email', 'test@example.invalid']);
@@ -32,10 +32,10 @@ function run(cwd, args) {
   assert.strictEqual(run(dir, ['hook', 'install', '--pre-push']).status, 0);
   const preCommit = fs.readFileSync(path.join(dir, '.git', 'hooks', 'pre-commit'), 'utf8');
   const prePush = fs.readFileSync(path.join(dir, '.git', 'hooks', 'pre-push'), 'utf8');
-  assert.match(preCommit, /slopcheck hook \(pre-commit\)/);
+  assert.match(preCommit, /slopwright hook \(pre-commit\)/);
   assert.match(preCommit, /check \. --ci --staged/, 'the commit hook scans what is staged');
-  assert.match(prePush, /slopcheck hook \(pre-push\)/);
-  assert.match(prePush, /check \. --ci \$SLOPCHECK_ARGS/, 'the push hook scans the tree');
+  assert.match(prePush, /slopwright hook \(pre-push\)/);
+  assert.match(prePush, /check \. --ci \$SLOPWRIGHT_ARGS/, 'the push hook scans the tree');
   assert.doesNotMatch(prePush, /--staged/, 'a push is not a staged scan');
   console.log('  ok   two hooks, two files, two different scans');
 }
@@ -77,7 +77,7 @@ function run(cwd, args) {
 
 // 4. --staged outside a repository, and combined with --changed, are both refused.
 {
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-hooks-plain-'));
+  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-hooks-plain-'));
   fs.writeFileSync(path.join(plain, 'package.json'), '{"name":"x"}');
   const res = run(plain, ['check', '.', '--offline', '--cache', CACHE, '--ci', '--staged']);
   assert.strictEqual(res.status, 2);
@@ -96,14 +96,14 @@ function run(cwd, args) {
   run(dir, ['hook', 'install']);
   git(['add', '-A']);
   const hook = spawnSync('sh', [path.join(dir, '.git', 'hooks', 'pre-commit')], { cwd: dir, encoding: 'utf8',
-    env: { ...process.env, SLOPCHECK_ARGS: '--offline --cache ' + CACHE } });
+    env: { ...process.env, SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE } });
   assert.strictEqual(hook.status, 1, 'the hook blocks the commit: ' + hook.stdout + hook.stderr);
   assert.match(hook.stdout, /lodahs/);
 
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'h', dependencies: { express: '^5.0.0' } }));
   git(['add', '-A']);
   const clean = spawnSync('sh', [path.join(dir, '.git', 'hooks', 'pre-commit')], { cwd: dir, encoding: 'utf8',
-    env: { ...process.env, SLOPCHECK_ARGS: '--offline --cache ' + CACHE } });
+    env: { ...process.env, SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE } });
   assert.strictEqual(clean.status, 0, 'a clean commit passes: ' + clean.stdout + clean.stderr);
   console.log('  ok   the installed hook blocks a bad commit and passes a clean one');
 }

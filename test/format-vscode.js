@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -22,7 +22,7 @@ const LINE = /^(.+):(\d+):(\d+): (error|warning|information): ([a-z]+):(\S+) - (
 // answers. A shared cache file that one run writes and the next reads made this test pass
 // locally and fail on a runner, which is the worst kind of test.
 function cacheCopy() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-vscode-cache-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-vscode-cache-'));
   const file = path.join(dir, 'cache.json');
   fs.copyFileSync(CACHE, file);
   return { dir, file };
@@ -67,7 +67,7 @@ function cacheCopy() {
 // 2. A warning is a warning and an unchecked name is information. A format that called
 //    everything an error would teach an editor to ignore it.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-vscode-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-vscode-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
     name: 'r', version: '1.0.0', dependencies: { lodas: '1.0.0', 'nobody-has-this-name-xyzzy': '1.0.0' }
   }));

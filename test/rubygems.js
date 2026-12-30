@@ -10,11 +10,11 @@ const { fromGemfile, fromGemfileLock, fromGemspec } = require('../src/extract.js
 const { judgeRubygems } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function write(name, body) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-ruby-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ruby-'));
   const file = path.join(dir, name);
   fs.writeFileSync(file, body);
   return file;
@@ -110,7 +110,7 @@ function write(name, body) {
 // 6. A gem outside the popular list goes to rubygems.org and is judged on the
 //    answer, which is the path a real project takes.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-ruby-scan-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ruby-scan-'));
   fs.writeFileSync(path.join(dir, 'Gemfile'), 'gem "rack-attack"\ngem "sinatraa"\n');
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });

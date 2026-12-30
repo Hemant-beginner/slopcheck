@@ -1,5 +1,5 @@
 'use strict';
-// 5.6.0: `slopcheck corpus` scans the real projects shipped with the tool. Every
+// 5.6.0: `slopwright corpus` scans the real projects shipped with the tool. Every
 // name in them is real, so a finding is this tool being wrong - and a name it could
 // not judge is counted apart, because the command proves the reader, not the registry.
 const assert = require('assert');
@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const { summarise, render, projects } = require('../src/corpus.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 function run(args) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
@@ -60,7 +60,7 @@ function run(args) {
 // 4. It scans offline, whatever the caller's cache says: the corpus is a check of
 //    the reader, and it must not depend on a warm cache.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-cmd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-corpus-cmd-'));
   const res = run(['corpus', '--cache', path.join(dir, 'cold.json')]);
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
   assert.match(res.stdout, /no false positive/);

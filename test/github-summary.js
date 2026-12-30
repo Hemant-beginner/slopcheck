@@ -9,9 +9,9 @@ const { spawnSync } = require('child_process');
 const { renderJobSummary } = require('../src/report.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-summary-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-summary-'));
 
 function run(args, env) {
   return spawnSync(process.execPath, [CLI].concat(args), {
@@ -26,7 +26,7 @@ function run(args, env) {
   ];
   const summary = { blocked: 1, warned: 0, ok: 0, unknown: 2, scanned: 3, privateScoped: 1, sinceSkipped: 4, diffSkipped: 5, ignored: 0, skipped: 0 };
   const text = renderJobSummary({ results, summary, root: '/tmp/project', version: '9.9.9' });
-  assert.match(text, /^## slopcheck 9\.9\.9/);
+  assert.match(text, /^## slopwright 9\.9\.9/);
   assert.match(text, /`\/tmp\/project`/);
   assert.match(text, /\| Package \| Registry \| Verdict \| Why \| Where \|/);
   assert.match(text, /not on npm \\\| really/, 'a pipe in a reason is escaped');
@@ -43,11 +43,11 @@ function run(args, env) {
   const first = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--github-summary', file]);
   assert.strictEqual(first.status, 1, 'the fixture blocks');
   assert.ok(fs.existsSync(file), 'the file is written');
-  assert.match(fs.readFileSync(file, 'utf8'), /^\#\# slopcheck /);
+  assert.match(fs.readFileSync(file, 'utf8'), /^\#\# slopwright /);
   const second = run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--ci', '--github-summary', file]);
   assert.strictEqual(second.status, 0);
   const text = fs.readFileSync(file, 'utf8');
-  assert.strictEqual((text.match(/^## slopcheck /gm) || []).length, 2, 'both scans are in the file');
+  assert.strictEqual((text.match(/^## slopwright /gm) || []).length, 2, 'both scans are in the file');
   assert.match(text, /fixtures\/before/);
   assert.match(text, /fixtures\/clean/);
   console.log('  ok   a named file gets both scans, appended in order');

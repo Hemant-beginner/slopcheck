@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -42,9 +42,9 @@ function review(target, extra = []) {
 
 // 3. A policy that will not load is exit 2 and reads as UNKNOWN, never as clean.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-review-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-review-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { lodahs: '1.0.0' } }));
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ rules: { 'no-such-rule': 'warn' } }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ rules: { 'no-such-rule': 'warn' } }));
   const res = run(['review', dir, '--offline', '--cache', CACHE]);
   assert.strictEqual(res.status, 2, 'a broken policy is exit 2: ' + res.stdout + res.stderr);
   assert.match(res.stdout, /UNKNOWN\s+policy/);

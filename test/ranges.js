@@ -11,13 +11,13 @@ const pep440 = require('../src/pep440.js');
 const { applyRange } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const RANGES = path.join(ROOT, 'fixtures', 'ranges');
 const SNAPSHOT = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'snapshot.json'), 'utf8')).entries;
 const TOP = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'top-npm.json'), 'utf8')).packages;
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-range-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-range-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -137,7 +137,7 @@ function holds(version, spec) {
 
 // 5. End to end, offline, from the recorded version lists.
 {
-  const res = run(['check', RANGES, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-range-cold.json'), '--ci']);
+  const res = run(['check', RANGES, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-range-cold.json'), '--ci']);
   assert.strictEqual(res.status, 1, 'an impossible range should block, got ' + res.status + ': ' + res.stdout);
   assert.match(res.stdout, /no published version satisfies \^20\.0\.0 \(latest is 19\.3\.1\)/);
   assert.match(res.stdout, /no published version satisfies >=3\.0 \(latest is 2\./);
@@ -150,7 +150,7 @@ function holds(version, spec) {
 
 // 6. The JSON carries what was read and what was decided.
 {
-  const res = run(['check', RANGES, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-range-json.json'), '--json', '--ci']);
+  const res = run(['check', RANGES, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-range-json.json'), '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
   const react = doc.packages.find((p) => p.name === 'react');
   assert.deepStrictEqual(react.range, { spec: '^20.0.0', status: 'unsatisfied', satisfiedBy: null });

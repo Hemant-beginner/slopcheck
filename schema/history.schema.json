@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck history --json (v10)",
+  "title": "slopwright history --json (v10)",
   "type": "object",
   "required": [
     "schemaVersion",

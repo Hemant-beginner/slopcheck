@@ -8,14 +8,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(rc) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-unknown-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-unknown-'));
   fs.writeFileSync(path.join(dir, 'package.json'),
     JSON.stringify({ name: 'x', dependencies: { 'totally-unseen-pkg': '^1.0.0' } }));
-  if (rc) fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify(rc));
+  if (rc) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify(rc));
   return dir;
 }
 
@@ -75,7 +75,7 @@ const dir = project(null);
 
 // 5. A blocked name still fails whatever the unknown policy says.
 {
-  const blocked = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-unknown-block-'));
+  const blocked = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-unknown-block-'));
   fs.writeFileSync(path.join(blocked, 'package.json'),
     JSON.stringify({ name: 'x', dependencies: { lodahs: '^1.0.0', 'totally-unseen-pkg': '^1.0.0' } }));
   assert.strictEqual(run(blocked, ['--no-fail-on-unknown']).status, 1, 'a block is a block');

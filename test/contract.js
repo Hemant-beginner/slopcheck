@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const CHECK_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 const EXPLAIN_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'explain.schema.json'), 'utf8'));
@@ -19,7 +19,7 @@ function run(args, cwd = ROOT) {
 }
 
 function tmp(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-contract-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-contract-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -82,7 +82,7 @@ function validate(value, schema, at = '$') {
 {
   const warnOnly = tmp({
     'package.json': JSON.stringify({ name: 'x', dependencies: { lodahs: '^1.0.0' } }),
-    '.slopcheckrc.json': JSON.stringify({ rules: { 'security-holding': 'warn' } })
+    '.slopwrightrc.json': JSON.stringify({ rules: { 'security-holding': 'warn' } })
   });
   assert.strictEqual(run(['check', warnOnly, '--offline', '--cache', CACHE, '--ci']).status, 0, 'a warning alone exits 0');
   assert.strictEqual(run(['check', warnOnly, '--offline', '--cache', CACHE, '--ci', '--fail-on', 'warn']).status, 1,
@@ -149,7 +149,7 @@ console.log('contract suite passed');
 // schemaVersion 5.
 {
   const mergeSchema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'merge.schema.json'), 'utf8'));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-contract-merge-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-contract-merge-'));
   const one = path.join(dir, 'one.json');
   spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', CACHE, '--json-file', one],
     { cwd: ROOT, encoding: 'utf8' });

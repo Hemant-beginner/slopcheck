@@ -93,7 +93,7 @@ function buildRegistryOptions(flags) {
   // only sent to a private endpoint.
   const tokens = {};
   for (const ecosystem of Object.keys(registryEndpoints)) {
-    const fromEnv = process.env['SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN'];
+    const fromEnv = process.env['SLOPWRIGHT_' + ecosystem.toUpperCase() + '_TOKEN'];
     if (fromEnv) tokens[ecosystem] = fromEnv;
   }
   if (flags.registryTokenFile) {
@@ -294,8 +294,8 @@ function parseArgs(argv) {
       const next = argv[i + 1];
       if (next !== undefined && !next.startsWith('--')) { VALUED[arg](flags, next); i++; continue; }
       // A valued flag with nothing after it falls back to its default.
-      if (arg === '--sarif') { flags.sarif = 'slopcheck.sarif'; continue; }
-      if (arg === '--junit') { flags.junit = 'slopcheck-junit.xml'; continue; }
+      if (arg === '--sarif') { flags.sarif = 'slopwright.sarif'; continue; }
+      if (arg === '--junit') { flags.junit = 'slopwright-junit.xml'; continue; }
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
       if (arg === '--diff') { flags.diff = 'HEAD'; continue; }
       if (arg === '--github-summary') { flags.githubSummary = 'env'; continue; }
@@ -309,44 +309,44 @@ function parseArgs(argv) {
 
 function help() {
   return [
-    'slopcheck ' + VERSION + ' - catch package names that do not exist',
+    'slopwright ' + VERSION + ' - catch package names that do not exist',
     '',
     'USAGE',
-    '  slopcheck check [path]          scan a project (default: .)',
-    '  slopcheck check --watch         scan again whenever a manifest changes',
-    '  slopcheck explain <name>        show the evidence for one name',
-    '  slopcheck explain --all [path]  the evidence for every finding, in one page',
-    '  slopcheck audit [path]          packages in the lock that nothing asks for',
-    '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
-    '  slopcheck scan-diff a.json b.json   what changed between two scans',
-    '  slopcheck review [path]         check, audit and policy in one run, one verdict',
-    '  slopcheck contract              every command\'s JSON against the schema it ships',
-    '  slopcheck monitor [path]        a scheduled run: fails only on a new finding',
-    '  slopcheck monitor --state <f>   ...with a memory of its own across runs',
-    '  slopcheck guard -- <command>    scan, then run the command only if clean',
-    '  slopcheck hook install|remove   add or remove a git pre-commit check',
-    '  slopcheck hook install --pre-push   the same for pushing',
-    '  slopcheck init                  write a starter .slopcheckrc.json',
-    '  slopcheck update-db [names]     refresh the offline snapshot',
-    '  slopcheck doctor                is this install current? data, cache, config, registries',
-    '  slopcheck cache [prune|expire <days>]   inspect, prune or age out the cache',
-    '  slopcheck benchmark             measure this machine, and print the numbers',
-    '  slopcheck corpus                the real projects shipped here, as a false-positive check',
-    '  slopcheck history [--html <f>]  every recorded run, and what changed between them',
-    '  slopcheck policy init [path]    draft a policy file from what this repository is',
-    '  slopcheck policy diff a.json b.json   what a policy change would do, before it lands',
-    '  slopcheck policy lint           read the config and the baseline, scan nothing',
-    '  slopcheck report --merge a.json b.json   several scans, one verdict',
-    '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
-    '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
-    '  slopcheck --version | --help',
+    '  slopwright check [path]          scan a project (default: .)',
+    '  slopwright check --watch         scan again whenever a manifest changes',
+    '  slopwright explain <name>        show the evidence for one name',
+    '  slopwright explain --all [path]  the evidence for every finding, in one page',
+    '  slopwright audit [path]          packages in the lock that nothing asks for',
+    '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
+    '  slopwright scan-diff a.json b.json   what changed between two scans',
+    '  slopwright review [path]         check, audit and policy in one run, one verdict',
+    '  slopwright contract              every command\'s JSON against the schema it ships',
+    '  slopwright monitor [path]        a scheduled run: fails only on a new finding',
+    '  slopwright monitor --state <f>   ...with a memory of its own across runs',
+    '  slopwright guard -- <command>    scan, then run the command only if clean',
+    '  slopwright hook install|remove   add or remove a git pre-commit check',
+    '  slopwright hook install --pre-push   the same for pushing',
+    '  slopwright init                  write a starter .slopwrightrc.json',
+    '  slopwright update-db [names]     refresh the offline snapshot',
+    '  slopwright doctor                is this install current? data, cache, config, registries',
+    '  slopwright cache [prune|expire <days>]   inspect, prune or age out the cache',
+    '  slopwright benchmark             measure this machine, and print the numbers',
+    '  slopwright corpus                the real projects shipped here, as a false-positive check',
+    '  slopwright history [--html <f>]  every recorded run, and what changed between them',
+    '  slopwright policy init [path]    draft a policy file from what this repository is',
+    '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
+    '  slopwright policy lint           read the config and the baseline, scan nothing',
+    '  slopwright report --merge a.json b.json   several scans, one verdict',
+    '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
+    '  slopwright --explain-rule <id>   what one rule means, with a worked example',
+    '  slopwright --version | --help',
     '',
     'FLAGS',
     '  --json / --json-file <f>        machine readable output',
     '  --summary                       markdown table, for a pull request',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
-    '  --sarif [file]                  SARIF 2.1.0 (default slopcheck.sarif)',
-    '  --junit [file]                  JUnit XML, a case per finding (default slopcheck-junit.xml)',
+    '  --sarif [file]                  SARIF 2.1.0 (default slopwright.sarif)',
+    '  --junit [file]                  JUnit XML, a case per finding (default slopwright-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --github-summary [file]         a job summary (default $GITHUB_STEP_SUMMARY)',
@@ -372,7 +372,7 @@ function help() {
     '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --offline / --refresh           never use the network / ignore the cache',
-    '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
+    '  --cache <path>                  cache file (default ./.slopwright-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
     '  --jobs <n>                      registry requests in flight (default 8, 1-64)',
     '  --timeout <seconds>             stop asking after this long; what was not reached is unchecked',
@@ -387,14 +387,14 @@ function help() {
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
-    '  --no-config                     ignore .slopcheckrc.json for this run',
+    '  --no-config                     ignore .slopwrightrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
     '',
     'CONFIG',
-    '  .slopcheckrc.json in the scanned folder or above it: ignore, ignorePaths,',
+    '  .slopwrightrc.json in the scanned folder or above it: ignore, ignorePaths,',
     '  failOn, offline, cache, rules, scopes, minAgeDays. Flags beat the file.',
-    '  `slopcheck init` writes one.',
+    '  `slopwright init` writes one.',
     '',
     'EXIT CODES',
     '  0  every name is real',
@@ -403,11 +403,11 @@ function help() {
     '     (doctor: 0 current, 1 stale, 2 broken)',
     '',
     'EXAMPLES',
-    '  slopcheck check . --fix',
-    '  slopcheck audit',
-    '  slopcheck guard -- npm install',
-    '  slopcheck explain lodahs',
-    '  slopcheck hook install'
+    '  slopwright check . --fix',
+    '  slopwright audit',
+    '  slopwright guard -- npm install',
+    '  slopwright explain lodahs',
+    '  slopwright hook install'
   ].join('\n');
 }
 
@@ -432,7 +432,7 @@ async function watchCommand(rootArg, flags) {
   // A watch loop prints a document per run. A JSON consumer reading a stream of documents
   // is a consumer that will fail on the second one, so it is refused rather than tolerated.
   if (flags.json || flags.jsonFile) {
-    process.stderr.write('slopcheck: --watch writes a report per run, and --json is one document: watch without it, or run check twice\n');
+    process.stderr.write('slopwright: --watch writes a report per run, and --json is one document: watch without it, or run check twice\n');
     return 2;
   }
   const root = path.resolve(rootArg || process.cwd());
@@ -479,7 +479,7 @@ async function check(rootArg, flags) {
   if (Array.isArray(rootArg)) return check(rootArg[0], flags);
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopcheck: no such path: ' + root + '\n');
+    process.stderr.write('slopwright: no such path: ' + root + '\n');
     return 2;
   }
   let cfg = { config: {}, path: null, dir: root };
@@ -488,7 +488,7 @@ async function check(rootArg, flags) {
       const startDir = fs.statSync(root).isFile() ? path.dirname(root) : root;
       cfg = configFile.loadWithPolicy(startDir, flags.config || null, flags.policyFile || null);
     } catch (err) {
-      process.stderr.write('slopcheck: ' + err.message + '\n');
+      process.stderr.write('slopwright: ' + err.message + '\n');
       return 2;
     }
   }
@@ -508,7 +508,7 @@ async function check(rootArg, flags) {
   if (flags.replay) {
     try { replay = JSON.parse(fs.readFileSync(path.resolve(flags.replay), 'utf8')); }
     catch (err) {
-      process.stderr.write('slopcheck: cannot read the replay file: ' + err.message + '\n');
+      process.stderr.write('slopwright: cannot read the replay file: ' + err.message + '\n');
       return 2;
     }
   }
@@ -521,18 +521,18 @@ async function check(rootArg, flags) {
   // the whole tree fails a commit for a file the person did not touch.
   if (flags.staged) {
     if (flags.changed) {
-      process.stderr.write('slopcheck: --staged and --changed both narrow the scan; give one\n');
+      process.stderr.write('slopwright: --staged and --changed both narrow the scan; give one\n');
       return 2;
     }
     const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
     if (top.status !== 0) {
-      process.stderr.write('slopcheck: --staged needs a git repository, and ' + root + ' is not one\n');
+      process.stderr.write('slopwright: --staged needs a git repository, and ' + root + ' is not one\n');
       return 2;
     }
     const repoRoot = top.stdout.trim();
     const staged = spawnSync('git', ['-C', root, 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], { encoding: 'utf8' });
     if (staged.status !== 0) {
-      process.stderr.write('slopcheck: git could not list the staged files\n');
+      process.stderr.write('slopwright: git could not list the staged files\n');
       return 2;
     }
     const files = staged.stdout.split('\n').map((l) => l.trim()).filter(Boolean)
@@ -543,7 +543,7 @@ async function check(rootArg, flags) {
     // A scan that was asked for and found nothing to read is not a pass, the same
     // way an empty folder is not one. The hook never gets here: it filters first.
     if (!files.length) {
-      process.stderr.write('slopcheck: nothing staged, so nothing was checked\n');
+      process.stderr.write('slopwright: nothing staged, so nothing was checked\n');
       return 2;
     }
   }
@@ -552,13 +552,13 @@ async function check(rootArg, flags) {
     const ref = typeof flags.changed === 'string' ? flags.changed : 'HEAD';
     const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
     if (top.status !== 0) {
-      process.stderr.write('slopcheck: --changed needs a git repository, and ' + root + ' is not one\n');
+      process.stderr.write('slopwright: --changed needs a git repository, and ' + root + ' is not one\n');
       return 2;
     }
     const repoRoot = top.stdout.trim();
     const diff = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', ref], { encoding: 'utf8' });
     if (diff.status !== 0) {
-      process.stderr.write('slopcheck: git could not compare against ' + ref + ': ' + String(diff.stderr || '').trim() + '\n');
+      process.stderr.write('slopwright: git could not compare against ' + ref + ': ' + String(diff.stderr || '').trim() + '\n');
       return 2;
     }
     // A file nobody has added yet is still a file that changed.
@@ -574,14 +574,14 @@ async function check(rootArg, flags) {
 
   // The trend is a reading of the history, not a scan: it prints and returns.
   if (flags.trend !== null && flags.trend !== undefined) {
-    const file = flags.history ? path.resolve(flags.history) : path.join(process.cwd(), '.slopcheck-history.jsonl');
+    const file = flags.history ? path.resolve(flags.history) : path.join(process.cwd(), '.slopwright-history.jsonl');
     const read = history.read(file);
     if (read.error) {
-      process.stderr.write('slopcheck: ' + read.error + '\n');
+      process.stderr.write('slopwright: ' + read.error + '\n');
       return 2;
     }
     if (!read.entries.length) {
-      process.stderr.write('slopcheck: no recorded runs in ' + file + '; run a scan with --history first\n');
+      process.stderr.write('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
       return 2;
     }
     const rows = history.trend(read.entries, Number.isFinite(flags.trend) ? flags.trend : 10);
@@ -614,14 +614,14 @@ async function check(rootArg, flags) {
   // like it worked.
   if (flags.format !== null && flags.format !== undefined) {
     if (flags.format !== 'text' && flags.format !== 'vscode') {
-      process.stderr.write('slopcheck: --format ' + flags.format + ' is not a format this tool writes (text, vscode)\n');
+      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode)\n');
       return 2;
     }
     if (flags.format === 'vscode') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
       if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
-        process.stderr.write('slopcheck: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
+        process.stderr.write('slopwright: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
         return 2;
       }
     }
@@ -635,18 +635,18 @@ async function check(rootArg, flags) {
   }
   if (!scan.filesScanned) {
     // Never let an empty scan look like a pass.
-    process.stderr.write('slopcheck: nothing to scan in ' + root + '\n' +
+    process.stderr.write('slopwright: nothing to scan in ' + root + '\n' +
       '  looked for package.json, requirements*.txt, *.js/.ts and *.py\n');
     return 2;
   }
   const cachePath = flags.cache ? path.resolve(flags.cache)
     : config.cache ? path.resolve(cfg.dir || root, config.cache)
-    : path.join(process.cwd(), '.slopcheck-cache.json');
+    : path.join(process.cwd(), '.slopwright-cache.json');
   const cache = new Cache(cachePath);
   const snapshot = Snapshot.load();
   const registryOptions = buildRegistryOptions(flags);
   if (registryOptions.error) {
-    process.stderr.write('slopcheck: ' + registryOptions.error + '\n');
+    process.stderr.write('slopwright: ' + registryOptions.error + '\n');
     return 2;
   }
   // A policy or config file can name feeds too, so a repository needs no flags at all.
@@ -658,7 +658,7 @@ async function check(rootArg, flags) {
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {
     if (!Number.isInteger(flags.timeout) || flags.timeout < 0) {
-      process.stderr.write('slopcheck: --timeout must be a whole number of seconds, 0 or more\n');
+      process.stderr.write('slopwright: --timeout must be a whole number of seconds, 0 or more\n');
       return 2;
     }
     registries.deadline = Date.now() + flags.timeout * 1000;
@@ -716,7 +716,7 @@ async function check(rootArg, flags) {
     const ref = typeof flags.diff === 'string' && flags.diff ? flags.diff : 'HEAD';
     const got = diffLines.addedLines(root, ref);
     if (got.error) {
-      process.stderr.write('slopcheck: --diff ' + got.error + '\n');
+      process.stderr.write('slopwright: --diff ' + got.error + '\n');
       return 2;
     }
     const kept = [];
@@ -742,7 +742,7 @@ async function check(rootArg, flags) {
   if (flags.sinceLock) {
     const oldNames = parents.readNames(path.resolve(flags.sinceLock));
     if (!oldNames) {
-      process.stderr.write('slopcheck: cannot read the old lockfile at ' + flags.sinceLock + '\n');
+      process.stderr.write('slopwright: cannot read the old lockfile at ' + flags.sinceLock + '\n');
       return 2;
     }
     const before = work.length;
@@ -774,7 +774,7 @@ async function check(rootArg, flags) {
   // rate-limited registry can be given room without editing the tool.
   const jobs = flags.jobs === null || flags.jobs === undefined ? CONCURRENCY : flags.jobs;
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 64) {
-    process.stderr.write('slopcheck: --jobs must be a whole number from 1 to 64\n');
+    process.stderr.write('slopwright: --jobs must be a whole number from 1 to 64\n');
     return 2;
   }
 
@@ -783,11 +783,11 @@ async function check(rootArg, flags) {
   // and calls it clean is the worst thing this tool could do.
   const maxNames = flags.maxNames === null || flags.maxNames === undefined ? 20000 : flags.maxNames;
   if (!Number.isInteger(maxNames) || maxNames < 1) {
-    process.stderr.write('slopcheck: --max-names must be a whole number, 1 or more\n');
+    process.stderr.write('slopwright: --max-names must be a whole number, 1 or more\n');
     return 2;
   }
   if (queue.length > maxNames) {
-    process.stderr.write('slopcheck: ' + queue.length + ' name(s) is past the --max-names ceiling of ' + maxNames +
+    process.stderr.write('slopwright: ' + queue.length + ' name(s) is past the --max-names ceiling of ' + maxNames +
       '. Nothing was checked. Raise --max-names, or scan a folder at a time.\n');
     return 2;
   }
@@ -1050,7 +1050,7 @@ async function check(rootArg, flags) {
     ? flags.minAge
     : (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0);
   if (Number.isNaN(minAgeDays) || minAgeDays < 0) {
-    process.stderr.write('slopcheck: --min-age must be a whole number of days, 0 or more\n');
+    process.stderr.write('slopwright: --min-age must be a whole number of days, 0 or more\n');
     return 2;
   }
   if (minAgeDays > 0) {
@@ -1135,7 +1135,7 @@ async function check(rootArg, flags) {
     // CycloneDX file with a misleading name.
     const format = flags.sbomFormat || 'cyclonedx';
     if (format !== 'cyclonedx' && format !== 'spdx') {
-      process.stderr.write('slopcheck: --sbom-format ' + format + ' is not a format this tool writes (cyclonedx, spdx)\n');
+      process.stderr.write('slopwright: --sbom-format ' + format + ' is not a format this tool writes (cyclonedx, spdx)\n');
       return 2;
     }
     try {
@@ -1143,10 +1143,10 @@ async function check(rootArg, flags) {
         ? spdx.build({ root, results, version: VERSION })
         : sbom.build({ root, results, version: VERSION });
       fs.writeFileSync(path.resolve(flags.sbom), JSON.stringify(doc, null, 2) + '\n');
-      process.stderr.write('slopcheck: wrote ' + flags.sbom + ' (' + results.length + ' ' +
+      process.stderr.write('slopwright: wrote ' + flags.sbom + ' (' + results.length + ' ' +
         (format === 'spdx' ? 'package(s), SPDX 2.3' : 'component(s), CycloneDX 1.5') + ')\n');
     } catch (err) {
-      process.stderr.write('slopcheck: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
+      process.stderr.write('slopwright: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
       return 2;
     }
   }
@@ -1260,7 +1260,7 @@ async function check(rootArg, flags) {
     let doc = { names: [] };
     try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
     catch (err) {
-      process.stderr.write('slopcheck: cannot read the baseline at ' + file + ': ' + err.message + '\n');
+      process.stderr.write('slopwright: cannot read the baseline at ' + file + ': ' + err.message + '\n');
       return 2;
     }
     // A baseline entry is a name, or a decision with a reason and a date - the
@@ -1268,12 +1268,12 @@ async function check(rootArg, flags) {
     // malformed entry is refused: a baseline nobody can read silences nothing.
     const entries = new Map();
     const bad = (i, why) => {
-      process.stderr.write('slopcheck: bad baseline ' + file + ': names[' + i + '] ' + why + '\n');
+      process.stderr.write('slopwright: bad baseline ' + file + ': names[' + i + '] ' + why + '\n');
       return false;
     };
     const list = Array.isArray(doc.names) ? doc.names : null;
     if (!list) {
-      process.stderr.write('slopcheck: bad baseline ' + file + ': "names" must be a list\n');
+      process.stderr.write('slopwright: bad baseline ' + file + ': "names" must be a list\n');
       return 2;
     }
     for (let i = 0; i < list.length; i++) {
@@ -1305,7 +1305,7 @@ async function check(rootArg, flags) {
     const file = path.resolve(flags.saveBaseline);
     const until = flags.baselineUntil || null;
     if (until && !/^\d{4}-\d{2}-\d{2}$/.test(String(until))) {
-      process.stderr.write('slopcheck: --baseline-until must be a date, YYYY-MM-DD\n');
+      process.stderr.write('slopwright: --baseline-until must be a date, YYYY-MM-DD\n');
       return 2;
     }
     const names = results.filter((r) => r.verdict === 'block' || r.verdict === 'warn').map(key).sort();
@@ -1372,7 +1372,7 @@ async function check(rootArg, flags) {
   // and a policy nobody applied is not a pass.
   const ageBlind = minAgeDays > 0 && results.length > 0 && results.every((r) => r.ageUnchecked);
   if (ageBlind) {
-    process.stderr.write('slopcheck: the age policy could not judge any name: no publish dates in the answers\n');
+    process.stderr.write('slopwright: the age policy could not judge any name: no publish dates in the answers\n');
   }
 
   // The run's own record. The delta is against the last entry, and a history file
@@ -1381,7 +1381,7 @@ async function check(rootArg, flags) {
   if (flags.history) {
     const prior = history.read(flags.history);
     if (prior.error) {
-      process.stderr.write('slopcheck: ' + prior.error + '\n');
+      process.stderr.write('slopwright: ' + prior.error + '\n');
       return 2;
     }
     const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
@@ -1411,7 +1411,7 @@ async function check(rootArg, flags) {
     try {
       history.append(flags.history, entry);
     } catch (err) {
-      process.stderr.write('slopcheck: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
+      process.stderr.write('slopwright: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
       return 2;
     }
     if (!flags.json && !flags.summary && !flags.quiet) process.stdout.write('  ' + historyReport.sentence + '\n\n');
@@ -1484,14 +1484,14 @@ async function check(rootArg, flags) {
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {
-    const file = path.resolve(flags.sarif || 'slopcheck.sarif');
+    const file = path.resolve(flags.sarif || 'slopwright.sarif');
     const doc = buildSarif({ results, version: VERSION });
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     process.stdout.write('  wrote ' + file + ' (' + doc.runs[0].results.length + ' finding(s))\n');
   }
 
   if (flags.junit !== null && flags.junit !== undefined) {
-    const file = path.resolve(flags.junit || 'slopcheck-junit.xml');
+    const file = path.resolve(flags.junit || 'slopwright-junit.xml');
     const doc = buildJunit({ sections: [{ root, results, filesScanned: scan.filesScanned }], version: VERSION });
     fs.writeFileSync(file, doc);
     process.stdout.write('  wrote ' + file + ' (' + (doc.match(/<testcase /g) || []).length + ' test case(s))\n');
@@ -1503,7 +1503,7 @@ async function check(rootArg, flags) {
   if (flags.githubSummary !== null && flags.githubSummary !== undefined) {
     const target = flags.githubSummary === 'env' ? process.env.GITHUB_STEP_SUMMARY : flags.githubSummary;
     if (!target) {
-      process.stderr.write('slopcheck: --github-summary needs GITHUB_STEP_SUMMARY to be set, or a file name\n');
+      process.stderr.write('slopwright: --github-summary needs GITHUB_STEP_SUMMARY to be set, or a file name\n');
       return 2;
     }
     const file = path.resolve(target);
@@ -1556,16 +1556,16 @@ async function check(rootArg, flags) {
 // --dry-run prints this list and stops there.
 // Every verdict says what it was built from, so a reader can tell "checked and
 // clean" from "nothing was asked".
-// `slopcheck diff-lock a.lock b.lock`: two locks, side by side, as a review.
+// `slopwright diff-lock a.lock b.lock`: two locks, side by side, as a review.
 function diffLockCommand(args, flags) {
   const files = (args || []).filter((a) => a && !a.startsWith('-'));
   if (files.length !== 2) {
-    process.stderr.write('slopcheck: diff-lock takes two lock files: slopcheck diff-lock a.lock b.lock\n');
+    process.stderr.write('slopwright: diff-lock takes two lock files: slopwright diff-lock a.lock b.lock\n');
     return 2;
   }
   const result = lockdiff.diff(files[0], files[1]);
   if (!result.ok) {
-    process.stderr.write('slopcheck: ' + result.reason + '\n');
+    process.stderr.write('slopwright: ' + result.reason + '\n');
     return 2;
   }
   if (flags.json) {
@@ -1585,7 +1585,7 @@ async function monitorWithState(target, flags) {
   const file = path.resolve(flags.state === true || flags.state === '' ? path.join(target, monitorState.STATE_NAME) : flags.state);
   const read = monitorState.read(file);
   if (read.error) {
-    process.stderr.write('slopcheck: ' + read.error + '\n');
+    process.stderr.write('slopwright: ' + read.error + '\n');
     return 2;
   }
   const collected = await check(target, { ...flags, collect: true, quiet: true, state: null });
@@ -1601,12 +1601,12 @@ async function monitorWithState(target, flags) {
   try {
     monitorState.write(file, compared.next);
   } catch (err) {
-    process.stderr.write('slopcheck: could not write the monitor state to ' + file + ' (' + (err.code || err.message) + ')\n');
+    process.stderr.write('slopwright: could not write the monitor state to ' + file + ' (' + (err.code || err.message) + ')\n');
     return 2;
   }
   if (!flags.quiet || compared.fresh.length || compared.resolved.length || status === 2) {
     const lines = [];
-    lines.push('slopcheck  monitor  ' + path.resolve(target));
+    lines.push('slopwright  monitor  ' + path.resolve(target));
     lines.push('');
     if (firstRun) lines.push('  first recorded run: ' + findings.length + ' finding(s) recorded as known');
     else if (!compared.fresh.length) {
@@ -1658,7 +1658,7 @@ function contractCommand(flags) {
     return failed.length ? 1 : 0;
   }
   const lines = [];
-  lines.push('slopcheck  contract  ' + VERSION);
+  lines.push('slopwright  contract  ' + VERSION);
   lines.push('');
   lines.push('  every command that writes JSON, against the schema it ships');
   for (const result of results) {
@@ -1683,7 +1683,7 @@ function contractCommand(flags) {
 async function reviewCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopcheck: no such path: ' + root + '\n');
+    process.stderr.write('slopwright: no such path: ' + root + '\n');
     return 2;
   }
   const sections = [];
@@ -1754,7 +1754,7 @@ async function reviewCommand(rootArg, flags) {
   }
 
   const lines = [];
-  lines.push('slopcheck  review  ' + root);
+  lines.push('slopwright  review  ' + root);
   lines.push('');
   for (const section of sections) {
     const mark = section.state === 'n/a' ? 'n/a' : section.exitCode === 0 ? 'ok  ' : section.exitCode === 1 ? 'FAIL' : 'UNKNOWN';
@@ -1769,7 +1769,7 @@ async function reviewCommand(rootArg, flags) {
   return worst;
 }
 
-// `slopcheck monitor`: the run a scheduler makes. It scans, records itself in the
+// `slopwright monitor`: the run a scheduler makes. It scans, records itself in the
 // history, and fails only on a finding that was not in the last recorded run, so a
 // nightly job is quiet about the problems the team already knows about.
 async function monitorCommand(args, flags) {
@@ -1778,14 +1778,14 @@ async function monitorCommand(args, flags) {
   // reported and since when. Asking for both is asking one run to keep two memories that
   // can disagree, so it is a refusal.
   if (flags.state && flags.history) {
-    process.stderr.write('slopcheck: monitor keeps one memory: --state or --history, not both\n');
+    process.stderr.write('slopwright: monitor keeps one memory: --state or --history, not both\n');
     return 2;
   }
   if (flags.state) return monitorWithState(target, flags);
-  const file = flags.history ? path.resolve(flags.history) : path.join(path.resolve(target), '.slopcheck-history.jsonl');
+  const file = flags.history ? path.resolve(flags.history) : path.join(path.resolve(target), '.slopwright-history.jsonl');
   const prior = history.read(file);
   if (prior.error) {
-    process.stderr.write('slopcheck: ' + prior.error + '\n');
+    process.stderr.write('slopwright: ' + prior.error + '\n');
     return 2;
   }
   const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
@@ -1806,7 +1806,7 @@ async function monitorCommand(args, flags) {
   const status = unchecked > 0 ? 2 : (!firstRun && fresh.length) ? 1 : 0;
   if (!flags.quiet || fresh.length || status === 2) {
     const lines = [];
-    lines.push('slopcheck  monitor  ' + path.resolve(target));
+    lines.push('slopwright  monitor  ' + path.resolve(target));
     lines.push('');
     if (firstRun) lines.push('  first recorded run: ' + findings.length + ' finding(s) recorded as known');
     else if (!fresh.length) lines.push('  no new finding since ' + previous.at + ' (' + findings.length + ' known)');
@@ -1823,16 +1823,16 @@ async function monitorCommand(args, flags) {
   return status;
 }
 
-// `slopcheck scan-diff a.json b.json`: two scans, and what moved between them.
+// `slopwright scan-diff a.json b.json`: two scans, and what moved between them.
 function scanDiffCommand(args, flags) {
   const files = (args || []).filter((a) => a && !a.startsWith('-'));
   if (files.length !== 2) {
-    process.stderr.write('slopcheck: scan-diff takes two reports: slopcheck scan-diff a.json b.json\n');
+    process.stderr.write('slopwright: scan-diff takes two reports: slopwright scan-diff a.json b.json\n');
     return 2;
   }
   const result = scandiff.diff(files[0], files[1]);
   if (result.error) {
-    process.stderr.write('slopcheck: ' + result.error + '\n');
+    process.stderr.write('slopwright: ' + result.error + '\n');
     return 2;
   }
   if (flags.json) {
@@ -1914,6 +1914,20 @@ function replaceNameInFile(text, from, to, ecosystem, nearLine) {
     const next = text.replace(pattern, (match, prefix) => prefix + to + '"');
     const at = text.indexOf(from);
     return { text: next, line: text.slice(0, at === -1 ? 0 : at).split('\n').length };
+  }
+  // A Cargo table cannot hold the same key twice: renaming `serfe = "0.1"` to `serde`
+  // when `serde` is already declared there produces a manifest that no longer parses. When
+  // the name it should become is already in the file, the wrong line is the thing to
+  // remove, not the thing to rename.
+  if (ecosystem === 'cargo') {
+    const lines = text.split('\n');
+    const key = (name) => new RegExp('^\\s*' + String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*=');
+    if (lines.some((line) => key(to).test(line))) {
+      const at = lines.findIndex((line) => key(from).test(line));
+      if (at === -1) return null;
+      const removed = lines.slice(0, at).concat(lines.slice(at + 1)).join('\n');
+      return { text: removed, line: at + 1, removed: true };
+    }
   }
   const escaped = String(from).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g');
@@ -2100,7 +2114,7 @@ async function checkMany(roots, flags) {
   process.stdout.write('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' + summary.ok +
     ' ok  ·  ' + summary.unknown + ' unchecked  across ' + sections.length + ' roots\n');
   if (flags.sarif !== null && flags.sarif !== undefined) {
-    const file = path.resolve(flags.sarif || 'slopcheck.sarif');
+    const file = path.resolve(flags.sarif || 'slopwright.sarif');
     // One SARIF run per root: a code-scanning reader shows each root's findings
     // against that root's own paths.
     const runs = sections.filter((sec) => !sec.error)
@@ -2110,7 +2124,7 @@ async function checkMany(roots, flags) {
     process.stdout.write('  wrote ' + file + ' (' + runs.length + ' run(s))\n');
   }
   if (flags.junit !== null && flags.junit !== undefined) {
-    const file = path.resolve(flags.junit || 'slopcheck-junit.xml');
+    const file = path.resolve(flags.junit || 'slopwright-junit.xml');
     const doc = buildJunit({ sections: sections.map((s) => ({ root: s.root, results: s.results || [], filesScanned: s.filesScanned })), version: VERSION });
     fs.writeFileSync(file, doc);
     process.stdout.write('  wrote ' + file + ' (' + sections.length + ' suite(s))\n');
@@ -2193,7 +2207,7 @@ async function guard(argv, flags) {
   const sep = argv.indexOf('--');
   const command = sep >= 0 ? argv.slice(sep + 1) : argv;
   if (!command.length) {
-    process.stderr.write('slopcheck guard: give a command after --\n');
+    process.stderr.write('slopwright guard: give a command after --\n');
     return 2;
   }
   const { roots, manifests } = guardTargets(command, process.cwd());
@@ -2205,8 +2219,8 @@ async function guard(argv, flags) {
     }
     const code = await check(root, scanFlags);
     if (code !== 0) {
-      process.stderr.write('slopcheck: refusing to run: ' + command.join(' ') + '\n');
-      process.stderr.write('slopcheck: fix the names above, then run it yourself\n');
+      process.stderr.write('slopwright: refusing to run: ' + command.join(' ') + '\n');
+      process.stderr.write('slopwright: fix the names above, then run it yourself\n');
       return code;
     }
   }
@@ -2215,7 +2229,7 @@ async function guard(argv, flags) {
     shell: process.platform === 'win32'
   });
   if (res.error) {
-    process.stderr.write('slopcheck: could not run ' + command[0] + ': ' + res.error.message + '\n');
+    process.stderr.write('slopwright: could not run ' + command[0] + ': ' + res.error.message + '\n');
     return 2;
   }
   return res.status === null ? 1 : res.status;
@@ -2230,7 +2244,7 @@ function explainRule(id) {
   try { examples = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'examples.json'), 'utf8')).examples; }
   catch (e) { examples = {}; }
   if (!RULES[id]) {
-    process.stderr.write('slopcheck: no rule called "' + id + '"\n\n');
+    process.stderr.write('slopwright: no rule called "' + id + '"\n\n');
     process.stderr.write('rules: ' + Object.keys(RULES).join(', ') + '\n');
     return 2;
   }
@@ -2253,12 +2267,12 @@ function explainRule(id) {
 function auditCommand(rootArg, flags) {
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopcheck: no such path: ' + root + '\n');
+    process.stderr.write('slopwright: no such path: ' + root + '\n');
     return 2;
   }
   const report = audit(root);
   if (!report.ok) {
-    process.stderr.write('slopcheck audit: ' + report.reason + '\n');
+    process.stderr.write('slopwright audit: ' + report.reason + '\n');
     return 2;
   }
   const orphans = report.orphans;
@@ -2277,7 +2291,7 @@ function auditCommand(rootArg, flags) {
   }
   const out = [];
   out.push('');
-  out.push('slopcheck  audit  ' + (path.relative(process.cwd(), root) || '.'));
+  out.push('slopwright  audit  ' + (path.relative(process.cwd(), root) || '.'));
   out.push('  ' + report.lockfile + ': ' + report.entries + ' package(s), ' + report.topLevel.length + ' asked for by the manifest');
   out.push('');
   if (!orphans.length) {
@@ -2300,27 +2314,27 @@ function auditCommand(rootArg, flags) {
 }
 
 function hookCommand(sub, flags) {
-  const cli = path.join(__dirname, '..', 'bin', 'slopcheck.js');
+  const cli = path.join(__dirname, '..', 'bin', 'slopwright.js');
   const kind = flags.prePush ? 'pre-push' : 'pre-commit';
   if (sub === 'remove') {
     const res = hook.remove(process.cwd(), kind);
     if (!res.ok) {
-      process.stderr.write('slopcheck hook remove: ' + res.reason + '\n');
+      process.stderr.write('slopwright hook remove: ' + res.reason + '\n');
       return 2;
     }
-    process.stdout.write((res.deleted ? 'removed ' : 'removed the slopcheck block from ') + res.file + '\n');
+    process.stdout.write((res.deleted ? 'removed ' : 'removed the slopwright block from ') + res.file + '\n');
     return 0;
   }
   const res = hook.install(process.cwd(), cli, { force: flags.force, kind });
   if (!res.ok) {
-    process.stderr.write('slopcheck hook install: ' + res.reason + '\n');
+    process.stderr.write('slopwright hook install: ' + res.reason + '\n');
     if (res.needsForce) {
-      process.stderr.write('  run again with --force to append the slopcheck check to your hook\n');
-      process.stderr.write('  your existing hook is kept; only the slopcheck block is added\n');
+      process.stderr.write('  run again with --force to append the slopwright check to your hook\n');
+      process.stderr.write('  your existing hook is kept; only the slopwright block is added\n');
     }
     return 2;
   }
-  process.stdout.write((res.appended ? 'appended the slopcheck check to ' : 'wrote ') + res.file + '\n');
+  process.stdout.write((res.appended ? 'appended the slopwright check to ' : 'wrote ') + res.file + '\n');
   process.stdout.write(kind === 'pre-push'
     ? 'it scans the whole tree before a push\n'
     : 'it scans the staged files, and only when the commit touches a manifest or a source file\n');
@@ -2329,24 +2343,24 @@ function hookCommand(sub, flags) {
 
 async function explainCommand(nameArg, flags) {
   if (!nameArg) {
-    process.stderr.write('slopcheck explain: give a package name\n');
+    process.stderr.write('slopwright explain: give a package name\n');
     return 2;
   }
   const registry = (flags.registry || 'npm').toLowerCase();
   if (registry !== 'npm' && registry !== 'pypi') {
-    process.stderr.write('slopcheck explain: --registry must be npm or pypi\n');
+    process.stderr.write('slopwright explain: --registry must be npm or pypi\n');
     return 2;
   }
   let cfg = { config: {}, path: null, dir: process.cwd() };
   if (!flags.noConfig) {
     try { cfg = configFile.load(process.cwd()); }
-    catch (err) { process.stderr.write('slopcheck: ' + err.message + '\n'); return 2; }
+    catch (err) { process.stderr.write('slopwright: ' + err.message + '\n'); return 2; }
   }
   const config = cfg.config || {};
   const failOn = flags.failOn || config.failOn || 'block';
   const cachePath = flags.cache ? path.resolve(flags.cache)
     : config.cache ? path.resolve(cfg.dir || process.cwd(), config.cache)
-    : path.join(process.cwd(), '.slopcheck-cache.json');
+    : path.join(process.cwd(), '.slopwright-cache.json');
   const cache = new Cache(cachePath);
   const registries = new Registries({ cache, offline: flags.offline || config.offline === true, refresh: flags.refresh });
   const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry, range: flags.range || null });
@@ -2371,7 +2385,7 @@ async function updateDb(names) {
   const snap = Snapshot.load();
   const keys = [...new Set([...Object.keys(snap.entries), ...names.map((n) => (
     /^(npm|pypi):/.test(n) ? n : 'npm:' + n))])];
-  const cache = new Cache(path.join(require('os').tmpdir(), 'slopcheck-update-db.json'));
+  const cache = new Cache(path.join(require('os').tmpdir(), 'slopwright-update-db.json'));
   const registries = new Registries({ cache, refresh: true });
   const entries = {};
   let failed = 0;
@@ -2397,7 +2411,7 @@ async function updateDb(names) {
   try {
     fs.writeFileSync(require('./snapshot.js').FILE, JSON.stringify(doc, null, 0) + '\n');
   } catch (err) {
-    process.stderr.write('slopcheck: could not write the snapshot (' + err.code + '). A read-only install cannot update it.\n');
+    process.stderr.write('slopwright: could not write the snapshot (' + err.code + '). A read-only install cannot update it.\n');
     return 2;
   }
   process.stdout.write('snapshot: ' + Object.keys(entries).length + ' entries' +
@@ -2411,7 +2425,7 @@ async function doctorCommand(flags) {
   const root = path.resolve(flags.changed && flags.changed !== 'HEAD' ? flags.changed : process.cwd());
   const registryOptions = buildRegistryOptions(flags);
   if (registryOptions.error) {
-    process.stderr.write('slopcheck: ' + registryOptions.error + '\n');
+    process.stderr.write('slopwright: ' + registryOptions.error + '\n');
     return 2;
   }
   const result = await doctor({
@@ -2443,7 +2457,7 @@ async function doctorCommand(flags) {
 // silenced, which settings changed. A policy lands on everyone's build at once.
 function policyDiffCommand(rest, flags) {
   if (rest.length !== 2) {
-    process.stderr.write('slopcheck policy diff: give two policy files\n');
+    process.stderr.write('slopwright policy diff: give two policy files\n');
     return 2;
   }
   const loaded = [];
@@ -2451,7 +2465,7 @@ function policyDiffCommand(rest, flags) {
     try {
       loaded.push(configFile.loadPolicy(file, null));
     } catch (err) {
-      process.stderr.write('slopcheck: ' + err.message + '\n');
+      process.stderr.write('slopwright: ' + err.message + '\n');
       return 2;
     }
   }
@@ -2476,14 +2490,14 @@ function policyDiffCommand(rest, flags) {
 // the scans appended to, and writes what a person can still read a month later.
 function historyCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
-  const file = flags.history ? path.resolve(flags.history) : path.join(root, '.slopcheck-history.jsonl');
+  const file = flags.history ? path.resolve(flags.history) : path.join(root, '.slopwright-history.jsonl');
   const read = history.read(file);
   if (read.error) {
-    process.stderr.write('slopcheck: ' + read.error + '\n');
+    process.stderr.write('slopwright: ' + read.error + '\n');
     return 2;
   }
   if (!read.entries.length) {
-    process.stderr.write('slopcheck: no recorded runs in ' + file + '; run a scan with --history first\n');
+    process.stderr.write('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
     return 2;
   }
   const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
@@ -2511,7 +2525,7 @@ function historyCommand(rootArg, flags) {
       version: VERSION,
       generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19)
     }));
-    process.stderr.write('slopcheck: wrote ' + target + ' (' + read.entries.length + ' run(s))\n');
+    process.stderr.write('slopwright: wrote ' + target + ' (' + read.entries.length + ' run(s))\n');
     return 0;
   }
   process.stdout.write(history.renderTrend(rows, file));
@@ -2556,7 +2570,7 @@ function policyCommand(rootArg, flags) {
     try {
       loaded = configFile.loadPolicy(flags.policyFile, null);
     } catch (err) {
-      process.stderr.write('slopcheck: ' + err.message + '\n');
+      process.stderr.write('slopwright: ' + err.message + '\n');
       return 2;
     }
     const keys = Object.keys(loaded.policy);
@@ -2565,7 +2579,7 @@ function policyCommand(rootArg, flags) {
     const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'policy.schema.json'), 'utf8'));
     const problems = require('./schema.js').validate(schema, loaded.policy);
     if (problems.length) {
-      for (const problem of problems) process.stderr.write('slopcheck: ' + loaded.path + ': ' + problem + '\n');
+      for (const problem of problems) process.stderr.write('slopwright: ' + loaded.path + ': ' + problem + '\n');
       return 2;
     }
     const sentence = 'policy file ' + loaded.path + ': ' + keys.length + ' setting(s)' +
@@ -2601,15 +2615,15 @@ function policyCommand(rootArg, flags) {
 // with --fail-on warn), 2 for a name nobody could verify.
 function reportCommand(files, flags) {
   if (!flags.merge) {
-    process.stderr.write('slopcheck report: give --merge and the reports to merge\n');
+    process.stderr.write('slopwright report: give --merge and the reports to merge\n');
     return 2;
   }
   if (!files.length) {
-    process.stderr.write('slopcheck report --merge: give at least one report file\n');
+    process.stderr.write('slopwright report --merge: give at least one report file\n');
     return 2;
   }
   const read = merge.readReports(files);
-  if (read.error) { process.stderr.write('slopcheck: ' + read.error + '\n'); return 2; }
+  if (read.error) { process.stderr.write('slopwright: ' + read.error + '\n'); return 2; }
   // A 9 reader accepts what 6, 7 and 8 wrote: the run record is derived from the
   // document's own findings, and the merge says which documents it had to fill in.
   const upgraded = [];
@@ -2622,9 +2636,9 @@ function reportCommand(files, flags) {
       // schema this reader does not know. Saying which is the difference between a typo in
       // a file name and a version to upgrade for.
       if (!Number.isInteger(version)) {
-        process.stderr.write('slopcheck: ' + file + ': not a slopcheck report (no schemaVersion)\n');
+        process.stderr.write('slopwright: ' + file + ': not a slopwright report (no schemaVersion)\n');
       } else {
-        process.stderr.write('slopcheck: ' + file + ': schemaVersion ' + version +
+        process.stderr.write('slopwright: ' + file + ': schemaVersion ' + version +
           ' is not one this reader knows (3 to 10)\n');
       }
       return 2;
@@ -2633,13 +2647,13 @@ function reportCommand(files, flags) {
     docs.push({ file, doc: up.doc });
   }
   const result = merge.mergeDocs(docs);
-  if (result.error) { process.stderr.write('slopcheck: ' + result.error + '\n'); return 2; }
+  if (result.error) { process.stderr.write('slopwright: ' + result.error + '\n'); return 2; }
   const failOn = flags.failOn || 'block';
   if (flags.html) {
     // The merged answer as one page, written before the text report so a CI job
     // gets both from one run.
     fs.writeFileSync(flags.html, merge.renderMergedHtml(result, { version: VERSION }));
-    process.stderr.write('slopcheck: wrote ' + flags.html + '\n');
+    process.stderr.write('slopwright: wrote ' + flags.html + '\n');
   }
   if (flags.json) {
     process.stdout.write(JSON.stringify({
@@ -2669,20 +2683,20 @@ function reportCommand(files, flags) {
 function ignoreCommand(args, flags) {
   const action = args[0];
   if (action !== 'add') {
-    process.stderr.write('slopcheck ignore: only "add" is supported (slopcheck ignore add <name> --reason ...)\n');
+    process.stderr.write('slopwright ignore: only "add" is supported (slopwright ignore add <name> --reason ...)\n');
     return 2;
   }
   const name = args[1];
   if (!name) {
-    process.stderr.write('slopcheck ignore add: give a package name\n');
+    process.stderr.write('slopwright ignore add: give a package name\n');
     return 2;
   }
   if (!flags.reason) {
-    process.stderr.write('slopcheck ignore add: give --reason, because a silence with no reason is a trap\n');
+    process.stderr.write('slopwright ignore add: give --reason, because a silence with no reason is a trap\n');
     return 2;
   }
   if (flags.until && !/^\d{4}-\d{2}-\d{2}$/.test(String(flags.until))) {
-    process.stderr.write('slopcheck ignore add: --until must be a date, YYYY-MM-DD\n');
+    process.stderr.write('slopwright ignore add: --until must be a date, YYYY-MM-DD\n');
     return 2;
   }
   const result = ignoreWriter.add({
@@ -2693,7 +2707,7 @@ function ignoreCommand(args, flags) {
     until: flags.until || null
   });
   if (result.error) {
-    process.stderr.write('slopcheck ignore add: ' + result.error + '\n');
+    process.stderr.write('slopwright ignore add: ' + result.error + '\n');
     return 2;
   }
   process.stdout.write('  ignored ' + name + ' in ' + result.file +
@@ -2704,10 +2718,10 @@ function ignoreCommand(args, flags) {
 // The cache, on purpose. Inspecting never writes; pruning writes only what it
 // dropped, and a pinned answer is never dropped.
 function cacheCommand(args, flags) {
-  const file = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopcheck-cache.json');
+  const file = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
   const action = args[0] || 'inspect';
   const read = cacheCmd.read(file);
-  if (read.error) { process.stderr.write('slopcheck: ' + read.error + '\n'); return 2; }
+  if (read.error) { process.stderr.write('slopwright: ' + read.error + '\n'); return 2; }
   if (action === 'inspect') {
     const summary = { ...cacheCmd.summarise(read.entries), missing: Boolean(read.missing) };
     if (flags.json) {
@@ -2719,14 +2733,14 @@ function cacheCommand(args, flags) {
     return 0;
   }
   if (action !== 'prune' && action !== 'expire') {
-    process.stderr.write('slopcheck cache: inspect (default), prune, or expire <days>\n');
+    process.stderr.write('slopwright cache: inspect (default), prune, or expire <days>\n');
     return 2;
   }
   let olderThanDays = null;
   if (action === 'expire') {
     const days = Number(args[1]);
     if (!Number.isInteger(days) || days < 0) {
-      process.stderr.write('slopcheck cache expire: give a whole number of days, 0 or more\n');
+      process.stderr.write('slopwright cache expire: give a whole number of days, 0 or more\n');
       return 2;
     }
     olderThanDays = days;
@@ -2749,7 +2763,7 @@ function cacheCommand(args, flags) {
 async function benchmarkCommand(flags) {
   const runs = flags.runs === null || flags.runs === undefined ? 3 : flags.runs;
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) {
-    process.stderr.write('slopcheck benchmark: --runs must be a whole number from 1 to 9\n');
+    process.stderr.write('slopwright benchmark: --runs must be a whole number from 1 to 9\n');
     return 2;
   }
   const rows = await benchmark.run({
@@ -2791,7 +2805,7 @@ async function explainAllCommand(rootArg, flags) {
 async function corpusCommand(flags) {
   const list = corpus.projects(path.join(__dirname, '..'));
   if (!list.length) {
-    process.stderr.write('slopcheck corpus: the shipped projects are missing from this install\n');
+    process.stderr.write('slopwright corpus: the shipped projects are missing from this install\n');
     return 2;
   }
   const sections = [];
@@ -2813,7 +2827,7 @@ async function corpusCommand(flags) {
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
-    process.stderr.write('slopcheck: ' + configFile.NAME + ' already exists here, not overwriting it\n');
+    process.stderr.write('slopwright: ' + configFile.NAME + ' already exists here, not overwriting it\n');
     return 2;
   }
   fs.writeFileSync(file, configFile.starter());
@@ -2852,7 +2866,7 @@ async function main(argv) {
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
-    process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
+    process.stderr.write('slopwright: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;
   }
 }

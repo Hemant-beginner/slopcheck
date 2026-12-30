@@ -10,14 +10,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const NAMES = 2000;
 // Measured on this machine at 8.7.0: 100 ms for 2,000 names through the CLI. The ceiling is
 // 6 seconds, about sixty times the measurement, so only a change in the shape of the work
 // fails it.
 const CEILING_MS = 6000;
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-perf-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-perf-'));
 const names = [];
 for (let i = 0; i < NAMES; i++) names.push('perf-pkg-' + i);
 const packages = { '': { name: 'perf', dependencies: Object.fromEntries(names.map((n) => [n, '^1.0.0'])) } };

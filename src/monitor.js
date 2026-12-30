@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const STATE_NAME = '.slopcheck-state.json';
+const STATE_NAME = '.slopwright-state.json';
 const EMPTY = { schemaVersion: 1, updatedAt: null, runs: 0, known: {} };
 
 // A state nobody can read is not an empty state. Starting over would report every known

@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const { build, spdxId } = require('../src/spdx.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -34,7 +34,7 @@ const RESULTS = [
   assert.strictEqual(doc.dataLicense, 'CC0-1.0');
   assert.strictEqual(doc.SPDXID, 'SPDXRef-DOCUMENT');
   assert.ok(/^https:\/\//.test(doc.documentNamespace), 'a document namespace');
-  assert.deepStrictEqual(doc.creationInfo.creators, ['Tool: slopcheck-9.5.0']);
+  assert.deepStrictEqual(doc.creationInfo.creators, ['Tool: slopwright-9.5.0']);
   assert.strictEqual(doc.creationInfo.created, '2026-12-30T00:00:00Z');
   assert.strictEqual(doc.packages.length, RESULTS.length);
   for (const pkg of doc.packages) {
@@ -42,7 +42,7 @@ const RESULTS = [
     assert.strictEqual(pkg.filesAnalyzed, false, 'nothing was analysed for files');
     assert.strictEqual(pkg.licenseConcluded, 'NOASSERTION');
     assert.strictEqual(pkg.externalRefs[0].referenceType, 'purl');
-    assert.ok(pkg.comment.startsWith('slopcheck: '), 'the verdict is written where a reader looks for a note');
+    assert.ok(pkg.comment.startsWith('slopwright: '), 'the verdict is written where a reader looks for a note');
   }
   console.log('  ok   an SPDX 2.3 document with a package per result');
 }
@@ -66,7 +66,7 @@ const RESULTS = [
 // 3. The CLI writes it when asked, says which format it wrote, and still defaults to
 //    CycloneDX so nothing changes for a script that does not ask.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-spdx-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-spdx-'));
   const spdxFile = path.join(dir, 'out.spdx.json');
   const spdxRun = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--sbom', spdxFile, '--sbom-format', 'spdx']);
   assert.match(spdxRun.stderr, /SPDX 2\.3/);
@@ -90,7 +90,7 @@ const RESULTS = [
 // 4. A format nobody implements is a refusal, and it writes nothing: a CycloneDX file
 //    named .spdx.json would be worse than no file.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-spdx-bad-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-spdx-bad-'));
   const file = path.join(dir, 'out.json');
   const res = run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--sbom', file, '--sbom-format', 'nope']);
   assert.strictEqual(res.status, 2);

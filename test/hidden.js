@@ -10,11 +10,11 @@ const { spawnSync } = require('child_process');
 const { extract } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const HIDDEN = path.join(ROOT, 'fixtures', 'hidden');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-hidden-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-hidden-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -117,7 +117,7 @@ function found(dir) {
 // 4. End to end, offline, from the recorded answers: the planted names in the
 // hidden places block, with the file and line to change.
 {
-  const res = run(['check', HIDDEN, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-hidden-cold.json'), '--ci']);
+  const res = run(['check', HIDDEN, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-hidden-cold.json'), '--ci']);
   assert.strictEqual(res.status, 1, 'a fake name in overrides should block, got ' + res.status + ': ' + res.stdout);
   assert.match(res.stdout, /lodahs[\s\S]{0,240}?package\.json:9/);
   assert.match(res.stdout, /chalkk[\s\S]{0,240}?package\.json:10/);
@@ -130,7 +130,7 @@ function found(dir) {
 
 // 5. The JSON names the field each finding came from, so a surprise is traceable.
 {
-  const res = run(['check', HIDDEN, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-hidden-json.json'), '--json', '--ci']);
+  const res = run(['check', HIDDEN, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-hidden-json.json'), '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
   const lodahs = doc.packages.find((p) => p.name === 'lodahs');
   assert.strictEqual(lodahs.occurrences[0].source, 'overrides');

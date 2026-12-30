@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const AUDIT_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'audit.schema.json'), 'utf8'));
 
 function run(args) {
@@ -17,7 +17,7 @@ function run(args) {
 }
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-audit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-audit-'));
   for (const [name, body] of Object.entries(files)) {
     fs.writeFileSync(path.join(dir, name), typeof body === 'string' ? body : JSON.stringify(body, null, 2));
   }

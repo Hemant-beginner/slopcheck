@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const UA = 'slopcheck (package name checker; https://github.com/)';
+const UA = 'slopwright (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 const MIN_GAP_MS = 25;
 const CONCURRENCY = 8;
@@ -227,7 +227,7 @@ class Registries {
       credentials: {
         ecosystems: Object.keys(this.tokens || {}).sort(),
         source: Object.keys(this.tokens || {}).length
-          ? (process.env.SLOPCHECK_CREDENTIAL_SOURCE || 'environment or token file')
+          ? (process.env.SLOPWRIGHT_CREDENTIAL_SOURCE || 'environment or token file')
           : null
       }
     };

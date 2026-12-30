@@ -115,7 +115,7 @@ function renderExplain(result, { colour = false } = {}) {
   const out = [];
   const pad = Math.max(0, ...result.facts.map((f) => f[0].length), 8);
   out.push('');
-  out.push(paint('bold', 'slopcheck') + '  explain  ' + result.name);
+  out.push(paint('bold', 'slopwright') + '  explain  ' + result.name);
   out.push('');
   out.push('  verdict   ' + paint(result.verdict, LABEL[result.verdict].padEnd(7)) + '  ' + result.reason);
   out.push('');

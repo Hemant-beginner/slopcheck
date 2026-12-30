@@ -9,12 +9,12 @@ const { spawnSync } = require('child_process');
 const parents = require('../src/parents.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const FIXTURE = path.join(ROOT, 'fixtures', 'parents');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-parents-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-parents-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -98,7 +98,7 @@ function run(args) {
 
 // 6. The HTML report carries it too.
 {
-  const out = path.join(os.tmpdir(), 'slopcheck-parents.html');
+  const out = path.join(os.tmpdir(), 'slopwright-parents.html');
   run(['check', FIXTURE, '--offline', '--cache', CACHE, '--html', out, '--ci']);
   const html = fs.readFileSync(out, 'utf8');
   assert.match(html, /class="via">via express</);

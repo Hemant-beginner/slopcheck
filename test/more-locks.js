@@ -10,11 +10,11 @@ const { spawnSync } = require('child_process');
 const { extract } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const LOCKS = path.join(ROOT, 'fixtures', 'lockfiles');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-locks-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-locks-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -86,7 +86,7 @@ function names(dir) {
 
 // 4. End to end, offline: a fake name in each lockfile blocks, marked as a lock.
 {
-  const res = run(['check', LOCKS, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-locks-cold.json'), '--ci']);
+  const res = run(['check', LOCKS, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-locks-cold.json'), '--ci']);
   assert.strictEqual(res.status, 1, 'a fake name in a lockfile should block, got ' + res.status + ': ' + res.stdout);
   for (const [name, where] of [['reqeusts', 'poetry\\.lock'], ['flaask', 'uv\\.lock'], ['serfe', 'Cargo\\.lock'], ['ginn', 'go\\.sum']]) {
     assert.match(res.stdout, new RegExp(name + '[\\s\\S]{0,240}?' + where), name + ' should block from ' + where);

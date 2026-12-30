@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'scan-diff.schema.json'), 'utf8'));
 
 function report(dir, name, packages, root = '/repo') {
@@ -30,7 +30,7 @@ function report(dir, name, packages, root = '/repo') {
 
 // 1. Appeared, went away, and a reason that moved: three lists, each with the reason.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-scandiff-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-scandiff-'));
   const a = report(dir, 'a.json', [
     { name: 'lodahs', verdict: 'block', reason: 'one keystroke from lodash' },
     { name: 'express', verdict: 'ok', reason: 'real package' },
@@ -63,7 +63,7 @@ function report(dir, name, packages, root = '/repo') {
 
 // 2. The text report says so in words, and no change says so too.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-scandiff-text-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-scandiff-text-'));
   const a = report(dir, 'a.json', [{ name: 'lodahs', verdict: 'block' }]);
   const b = report(dir, 'b.json', [{ name: 'expresss', verdict: 'block' }]);
   const res = spawnSync(process.execPath, [CLI, 'scan-diff', a, b], { cwd: ROOT, encoding: 'utf8' });
@@ -79,12 +79,12 @@ function report(dir, name, packages, root = '/repo') {
 
 // 3. A file that is not a report, or cannot be read, is a refusal.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-scandiff-bad-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-scandiff-bad-'));
   const good = report(dir, 'good.json', [{ name: 'express', verdict: 'ok' }]);
   fs.writeFileSync(path.join(dir, 'nope.json'), '{"hello":"world"}');
   const notReport = spawnSync(process.execPath, [CLI, 'scan-diff', good, path.join(dir, 'nope.json')], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(notReport.status, 2);
-  assert.match(notReport.stderr, /not a slopcheck report/);
+  assert.match(notReport.stderr, /not a slopwright report/);
   const missing = spawnSync(process.execPath, [CLI, 'scan-diff', good, path.join(dir, 'missing.json')], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(missing.status, 2);
   assert.match(missing.stderr, /cannot read/);

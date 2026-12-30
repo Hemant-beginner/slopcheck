@@ -8,7 +8,7 @@ const { spawnSync } = require('child_process');
 const { buildSarif, buildAnnotations } = require('../src/sarif.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -22,7 +22,7 @@ function checkSarif(doc, { expectResults }) {
   assert.strictEqual(doc.version, '2.1.0', 'version must be 2.1.0');
   assert.ok(Array.isArray(doc.runs) && doc.runs.length === 1, 'exactly one run');
   const run_ = doc.runs[0];
-  assert.strictEqual(run_.tool.driver.name, 'slopcheck');
+  assert.strictEqual(run_.tool.driver.name, 'slopwright');
   assert.ok(/^\d+\.\d+\.\d+/.test(run_.tool.driver.version), 'driver version must look like semver');
   assert.ok(Array.isArray(run_.results), 'results must be an array');
   const ruleIds = new Set((run_.tool.driver.rules || []).map((r) => r.id));
@@ -48,9 +48,9 @@ function checkSarif(doc, { expectResults }) {
 
 // 1. A blocked project: findings with rule, level, file and line.
 {
-  const res = run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--sarif', '/tmp/slopcheck-test.sarif']);
+  const res = run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--sarif', '/tmp/slopwright-test.sarif']);
   assert.strictEqual(res.status, 1, 'the demo app should block, got ' + res.status);
-  const doc = JSON.parse(fs.readFileSync('/tmp/slopcheck-test.sarif', 'utf8'));
+  const doc = JSON.parse(fs.readFileSync('/tmp/slopwright-test.sarif', 'utf8'));
   checkSarif(doc, { expectResults: 4 });
   const rules = doc.runs[0].tool.driver.rules.map((r) => r.id).sort();
   assert.deepStrictEqual(rules, ['not-on-registry', 'security-holding'],
@@ -60,27 +60,27 @@ function checkSarif(doc, { expectResults }) {
 
 // 2. A clean project writes a valid SARIF with no findings.
 {
-  const res = run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--ci', '--sarif', '/tmp/slopcheck-clean.sarif']);
+  const res = run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--ci', '--sarif', '/tmp/slopwright-clean.sarif']);
   assert.strictEqual(res.status, 0, 'the clean fixture should pass, got ' + res.status);
-  checkSarif(JSON.parse(fs.readFileSync('/tmp/slopcheck-clean.sarif', 'utf8')), { expectResults: 0 });
+  checkSarif(JSON.parse(fs.readFileSync('/tmp/slopwright-clean.sarif', 'utf8')), { expectResults: 0 });
   console.log('  ok   a clean scan writes an empty, valid SARIF');
 }
 
 // 3. Annotations carry the file and line GitHub needs.
 {
   const res = run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--github-annotations']);
-  const sarif = JSON.parse(fs.readFileSync('/tmp/slopcheck-test.sarif', 'utf8'));
+  const sarif = JSON.parse(fs.readFileSync('/tmp/slopwright-test.sarif', 'utf8'));
   const findings = sarif.runs[0].results.length;
   const lines = res.stdout.split('\n').filter((l) => l.startsWith('::'));
   assert.strictEqual(lines.length, findings, 'one annotation per finding, got ' + lines.length + ' for ' + findings);
-  assert.ok(lines.every((l) => /^::error file=[^,]+,line=\d+,title=slopcheck::/.test(l)), 'annotation format: ' + lines[0]);
+  assert.ok(lines.every((l) => /^::error file=[^,]+,line=\d+,title=slopwright::/.test(l)), 'annotation format: ' + lines[0]);
   assert.ok(lines.some((l) => /lodahs/.test(l)), 'the blocked name should be named');
   console.log('  ok   annotations are well formed');
 }
 
 // 4. The JSON file the action reads carries what it needs.
 {
-  const file = path.join(os.tmpdir(), 'slopcheck-action.json');
+  const file = path.join(os.tmpdir(), 'slopwright-action.json');
   run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--json-file', file]);
   const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
   const blocked = doc.packages.filter((p) => p.verdict === 'block');

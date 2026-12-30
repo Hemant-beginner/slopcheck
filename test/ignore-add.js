@@ -10,10 +10,10 @@ const { addEntry, findKey } = require('../src/ignore.js');
 const config = require('../src/config.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 function dir(files) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-ignore-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ignore-'));
   for (const [name, body] of Object.entries(files || {})) fs.writeFileSync(path.join(d, name), body);
   return d;
 }
@@ -26,10 +26,10 @@ function run(cwd, args) {
 {
   const d = dir();
   assert.strictEqual(run(d, ['init']).status, 0);
-  const before = fs.readFileSync(path.join(d, '.slopcheckrc.json'), 'utf8');
+  const before = fs.readFileSync(path.join(d, '.slopwrightrc.json'), 'utf8');
   const res = run(d, ['ignore', 'add', 'npm:lodahs', '--reason', 'test fixture', '--until', '2026-12-31']);
   assert.strictEqual(res.status, 0, res.stderr);
-  const after = fs.readFileSync(path.join(d, '.slopcheckrc.json'), 'utf8');
+  const after = fs.readFileSync(path.join(d, '.slopwrightrc.json'), 'utf8');
   const comments = before.split('\n').filter((l) => l.trim().startsWith('//'));
   for (const line of comments) assert.ok(after.includes(line), 'the comment survived: ' + line);
   const parsed = config.parse(after, 'test');
@@ -39,14 +39,14 @@ function run(cwd, args) {
 
 // 2. Adding to a config with no ignore key, and to one with entries already.
 {
-  const empty = dir({ '.slopcheckrc.json': '{}' });
+  const empty = dir({ '.slopwrightrc.json': '{}' });
   assert.strictEqual(run(empty, ['ignore', 'add', 'npm:x', '--reason', 'why']).status, 0);
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(empty, '.slopcheckrc.json'), 'utf8')),
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(empty, '.slopwrightrc.json'), 'utf8')),
     { ignore: [{ name: 'npm:x', reason: 'why' }] });
 
-  const existing = dir({ '.slopcheckrc.json': '{"ignore": ["npm:a"], "failOn": "warn"}' });
+  const existing = dir({ '.slopwrightrc.json': '{"ignore": ["npm:a"], "failOn": "warn"}' });
   assert.strictEqual(run(existing, ['ignore', 'add', 'npm:b', '--reason', 'why']).status, 0);
-  const parsed = JSON.parse(fs.readFileSync(path.join(existing, '.slopcheckrc.json'), 'utf8'));
+  const parsed = JSON.parse(fs.readFileSync(path.join(existing, '.slopwrightrc.json'), 'utf8'));
   assert.strictEqual(parsed.failOn, 'warn', 'the other keys are untouched');
   assert.strictEqual(parsed.ignore.length, 2);
   assert.deepStrictEqual(parsed.ignore[1], { name: 'npm:b', reason: 'why' });
@@ -55,11 +55,11 @@ function run(cwd, args) {
 
 // 3. A silence with no reason is refused: that is the whole point.
 {
-  const d = dir({ '.slopcheckrc.json': '{}' });
+  const d = dir({ '.slopwrightrc.json': '{}' });
   const res = run(d, ['ignore', 'add', 'npm:x']);
   assert.strictEqual(res.status, 2);
   assert.match(res.stderr, /give --reason, because a silence with no reason is a trap/);
-  assert.strictEqual(fs.readFileSync(path.join(d, '.slopcheckrc.json'), 'utf8'), '{}', 'nothing was written');
+  assert.strictEqual(fs.readFileSync(path.join(d, '.slopwrightrc.json'), 'utf8'), '{}', 'nothing was written');
   const badDate = run(d, ['ignore', 'add', 'npm:x', '--reason', 'why', '--until', 'soon']);
   assert.strictEqual(badDate.status, 2);
   assert.match(badDate.stderr, /--until must be a date/);
@@ -68,21 +68,21 @@ function run(cwd, args) {
 
 // 4. A name already ignored is refused rather than written twice.
 {
-  const d = dir({ '.slopcheckrc.json': '{"ignore": [{"name": "npm:x", "reason": "first"}]}' });
+  const d = dir({ '.slopwrightrc.json': '{"ignore": [{"name": "npm:x", "reason": "first"}]}' });
   const res = run(d, ['ignore', 'add', 'npm:x', '--reason', 'second']);
   assert.strictEqual(res.status, 2);
   assert.match(res.stderr, /already ignored: npm:x/);
-  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, '.slopcheckrc.json'), 'utf8')).ignore.length, 1);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, '.slopwrightrc.json'), 'utf8')).ignore.length, 1);
   console.log('  ok   a name already ignored is not written twice');
 }
 
 // 5. A config that does not parse is reported, not patched.
 {
-  const d = dir({ '.slopcheckrc.json': '{"ignore": [}' });
+  const d = dir({ '.slopwrightrc.json': '{"ignore": [}' });
   const res = run(d, ['ignore', 'add', 'npm:x', '--reason', 'why']);
   assert.strictEqual(res.status, 2);
   assert.match(res.stderr, /bad config/);
-  assert.strictEqual(fs.readFileSync(path.join(d, '.slopcheckrc.json'), 'utf8'), '{"ignore": [}', 'left alone');
+  assert.strictEqual(fs.readFileSync(path.join(d, '.slopwrightrc.json'), 'utf8'), '{"ignore": [}', 'left alone');
   console.log('  ok   a config that does not parse is reported and left alone');
 }
 

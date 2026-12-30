@@ -61,11 +61,11 @@ jobs:
         uses: ./
         with:
           path: fixtures/before
-          sarif-file: slopcheck.sarif
+          sarif-file: slopwright.sarif
       - name: the SARIF must parse and name the rule
         run: |
           node -e "
-            const doc = JSON.parse(require('fs').readFileSync('slopcheck.sarif', 'utf8'));
+            const doc = JSON.parse(require('fs').readFileSync('slopwright.sarif', 'utf8'));
             if (doc.version !== '2.1.0') throw new Error('not SARIF 2.1.0');
             if (!doc.runs[0].results.length) throw new Error('no findings');
             console.log('SARIF findings:', doc.runs[0].results.length);
@@ -75,6 +75,6 @@ jobs:
       #
       # - uses: github/codeql-action/upload-sarif@v3
       #   with:
-      #     sarif_file: slopcheck.sarif
+      #     sarif_file: slopwright.sarif
       #   permissions:
       #     security-events: write

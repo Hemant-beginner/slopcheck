@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck corpus`: the real manifests shipped with the tool, scanned as a
+// `slopwright corpus`: the real manifests shipped with the tool, scanned as a
 // false-positive check. Every name in them is a real one, so a block or a warning
 // here is this tool being wrong. Names it could not judge are counted separately:
 // the command proves the reader, not the registry.

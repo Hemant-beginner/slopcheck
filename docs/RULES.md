@@ -1,6 +1,6 @@
 # The rules
 
-Every verdict slopcheck gives comes from one of these rules. Each has an id,
+Every verdict slopwright gives comes from one of these rules. Each has an id,
 which appears in `--json`, in `--sarif` and in `explain`.
 
 The tool is deliberately shy. A name it cannot judge is `unknown`, never `ok`,
@@ -144,7 +144,7 @@ commit rather than a tag. A version nobody could check is `unknown`, not a pass.
 
 ## What a rule means in your project
 
-A rule id is also a setting. `.slopcheckrc.json` takes `rules`, mapping a rule id
+A rule id is also a setting. `.slopwrightrc.json` takes `rules`, mapping a rule id
 to `block`, `warn` or `off`. `off` still counts the finding and says so in the
 report; it never disappears silently. A misspelled rule id or an unknown severity
 is refused when the config loads.

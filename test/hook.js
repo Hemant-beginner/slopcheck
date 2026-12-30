@@ -7,7 +7,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function git(dir, args) {
@@ -20,16 +20,16 @@ function git(dir, args) {
 // that leaves untested is git's own job of calling the file, not our script.
 function runHook(dir) {
   return spawnSync('sh', ['.git/hooks/pre-commit'], { cwd: dir, encoding: 'utf8',
-    env: { ...process.env, SLOPCHECK_ARGS: '--offline --cache ' + CACHE } });
+    env: { ...process.env, SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE } });
 }
 
 function slop(args, cwd) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd, encoding: 'utf8',
-    env: { ...process.env, SLOPCHECK_ARGS: '--offline --cache ' + CACHE } });
+    env: { ...process.env, SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE } });
 }
 
 function newRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-hook-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-hook-'));
   git(dir, ['init', '-q']);
   fs.writeFileSync(path.join(dir, 'README.md'), '# demo\n');
   git(dir, ['add', '.']);
@@ -45,7 +45,7 @@ function newRepo() {
   const file = path.join(dir, '.git', 'hooks', 'pre-commit');
   assert.ok(fs.existsSync(file), 'the hook file should exist');
   const text = fs.readFileSync(file, 'utf8');
-  assert.ok(text.includes('# >>> slopcheck hook (pre-commit) >>>'), 'the block should be marked');
+  assert.ok(text.includes('# >>> slopwright hook (pre-commit) >>>'), 'the block should be marked');
   assert.ok((fs.statSync(file).mode & 0o111) !== 0, 'the hook must be executable');
   console.log('  ok   hook install writes an executable, marked hook');
 }
@@ -92,7 +92,7 @@ function newRepo() {
   slop(['hook', 'install'], dir);
   const file = path.join(dir, '.git', 'hooks', 'pre-commit');
   const text = fs.readFileSync(file, 'utf8');
-  assert.strictEqual(text.split('# >>> slopcheck hook (pre-commit) >>>').length - 1, 1, 'only one block should exist');
+  assert.strictEqual(text.split('# >>> slopwright hook (pre-commit) >>>').length - 1, 1, 'only one block should exist');
 
   const removed = slop(['hook', 'remove'], dir);
   assert.strictEqual(removed.status, 0, 'remove should work: ' + removed.stderr);
@@ -118,19 +118,19 @@ function newRepo() {
   assert.strictEqual(forced.status, 0, 'force should work: ' + forced.stderr);
   const text = fs.readFileSync(file, 'utf8');
   assert.ok(text.includes('echo their-hook-ran'), 'their hook must survive');
-  assert.ok(text.includes('# >>> slopcheck hook (pre-commit) >>>'), 'ours is added');
+  assert.ok(text.includes('# >>> slopwright hook (pre-commit) >>>'), 'ours is added');
 
   slop(['hook', 'remove'], dir);
   const after = fs.readFileSync(file, 'utf8');
   assert.ok(after.includes('echo their-hook-ran'), 'their hook is still there after remove');
-  assert.ok(!after.includes('# >>> slopcheck hook (pre-commit) >>>'), 'and ours is gone');
+  assert.ok(!after.includes('# >>> slopwright hook (pre-commit) >>>'), 'and ours is gone');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   an existing hook is kept, and only ours is removed');
 }
 
 // 6. No git, no hook, and a clear message.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-nogit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-nogit-'));
   const res = slop(['hook', 'install'], dir);
   assert.strictEqual(res.status, 2, 'outside a repository install must fail cleanly');
   assert.ok(/no \.git/.test(res.stderr), 'and say why: ' + res.stderr);

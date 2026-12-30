@@ -68,7 +68,7 @@ test('a single file is scanned as itself', () => {
 test('an empty folder scans nothing', () => {
   const os = require('os');
   const fs = require('fs');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-empty-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-empty-'));
   const scan = extract(dir);
   assert.strictEqual(scan.filesScanned, 0);
   fs.rmSync(dir, { recursive: true, force: true });

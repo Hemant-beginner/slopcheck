@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { readNames } = require('../src/parents.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function lock(names) {
@@ -19,7 +19,7 @@ function lock(names) {
 }
 
 function project(current, old) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-since-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-since-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { express: '^5.0.0' } }));
   fs.writeFileSync(path.join(dir, 'package-lock.json'), JSON.stringify(lock(current)));
   fs.writeFileSync(path.join(dir, 'old-lock.json'), JSON.stringify(lock(old)));

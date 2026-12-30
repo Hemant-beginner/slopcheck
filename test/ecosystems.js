@@ -9,11 +9,11 @@ const { extract } = require('../src/extract.js');
 const { judgeCargo, judgeGo } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-eco-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-eco-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -166,7 +166,7 @@ async function pseudoVersionTest() {
 // 6. The demo app covers all four ecosystems now.
 {
   const res = spawnSync(process.execPath, [CLI, 'check', 'demo-app', '--ci', '--offline', '--cache',
-    path.join(os.tmpdir(), 'slopcheck-eco-cold.json')], { cwd: ROOT, encoding: 'utf8' });
+    path.join(os.tmpdir(), 'slopwright-eco-cold.json')], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1);
   for (const name of ['lodahs', 'reqeusts', 'serfe', 'ginn']) {
     assert.ok(res.stdout.includes(name), 'the demo should block ' + name);

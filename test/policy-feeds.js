@@ -74,7 +74,7 @@ async function main() {
   const pub = await registry({ 'public-pkg': packument('public-pkg') });
   const priv = await registry({ '@acme/ui': packument('@acme/ui') });
   try {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-policy-feeds-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-policy-feeds-'));
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
       name: 'p', version: '1.0.0', dependencies: { 'public-pkg': '1.0.0', '@acme/ui': '1.0.0' }
     }));
@@ -114,7 +114,7 @@ async function main() {
 
   // 5. policy lint says the file is valid against the schema, not merely parseable.
   {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-policy-lint-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-policy-lint-'));
     const policy = path.join(dir, 'policy.json');
     fs.writeFileSync(policy, JSON.stringify({ failOn: 'warn', rules: { 'near-name': 'warn' } }));
     const res = await run(['policy', 'lint', '--policy-file', policy]);

@@ -1,6 +1,6 @@
 'use strict';
 // 8.9.0: the history page. The record a scan appends to is only worth keeping if a
-// person can read it later, so `slopcheck history` reads that file and writes a page:
+// person can read it later, so `slopwright history` reads that file and writes a page:
 // every run, the change since the run above, and the names that appeared or went away.
 const assert = require('assert');
 const fs = require('fs');
@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'history.schema.json'), 'utf8'));
 
 function run(args) {
@@ -22,7 +22,7 @@ function entry(at, version, counts, findings) {
   return e;
 }
 function history(lines) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-history-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-history-'));
   const file = path.join(dir, 'history.jsonl');
   fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
   return { dir, file };
@@ -38,7 +38,7 @@ const RUNS = [
 // 1. No record yet is not an empty page: there is nothing to read, and saying so is
 //    the honest answer.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-history-none-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-history-none-'));
   const res = run(['history', '--history', path.join(dir, 'missing.jsonl'), '--html', path.join(dir, 'page.html')]);
   assert.strictEqual(res.status, 2, 'an empty history is exit 2');
   assert.match(res.stderr, /no recorded runs/);
@@ -113,7 +113,7 @@ const RUNS = [
   const text = run(['history', '--history', file]);
   const trend = run(['check', 'fixtures/clean', '--offline', '--cache', path.join(ROOT, 'test', 'fixtures', 'cache.json'), '--trend', '20', '--history', file]);
   assert.strictEqual(text.status, 0, text.stderr);
-  assert.match(text.stdout, /slopcheck {2}trend/);
+  assert.match(text.stdout, /slopwright {2}trend/);
   assert.match(text.stdout, /4 run\(s\) from /);
   assert.strictEqual(trend.status, 0);
   const rowCount = (s) => s.split('\n').filter((l) => /^ {2}\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(l)).length;

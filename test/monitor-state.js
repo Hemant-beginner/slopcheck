@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -20,7 +20,7 @@ function monitor(target, state, extra = []) {
   return run(['monitor', target, '--offline', '--cache', CACHE, '--state', state].concat(extra));
 }
 function statePath() {
-  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-')), 'state.json');
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-')), 'state.json');
 }
 
 // 1. A first run records what is there and passes: a scheduler must not fail on its first
@@ -56,7 +56,7 @@ function statePath() {
 // 3. A finding that was not there last time fails the run, and is the only thing called
 //    new.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-grow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-grow-'));
   const state = path.join(dir, 'state.json');
   const repo = path.join(dir, 'repo');
   fs.mkdirSync(repo);
@@ -89,7 +89,7 @@ function statePath() {
 // 5. A state file nobody can read is a refusal before the scan: reporting everything as
 //    new, or nothing, would both be a lie, and neither is a choice this tool makes.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-bad-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-bad-'));
   const state = path.join(dir, 'state.json');
   fs.writeFileSync(state, '{not json\n');
   const res = monitor('fixtures/before', state);
@@ -101,7 +101,7 @@ function statePath() {
 
 // 6. One memory at a time.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-both-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-both-'));
   const res = run(['monitor', 'fixtures/before', '--offline', '--cache', CACHE,
     '--state', path.join(dir, 'state.json'), '--history', path.join(dir, 'history.jsonl')]);
   assert.strictEqual(res.status, 2);
@@ -111,7 +111,7 @@ function statePath() {
 
 // 7. A name nobody could check is still exit 2, whatever the memory says.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-unchecked-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-unchecked-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { 'nobody-has-this-name-xyzzy': '1.0.0' } }));
   const res = run(['monitor', dir, '--offline', '--cache', path.join(dir, 'cache.json'), '--state', path.join(dir, 'state.json')]);
   assert.strictEqual(res.status, 2, 'an unchecked name is exit 2 on a first run too');

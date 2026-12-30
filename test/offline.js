@@ -9,7 +9,7 @@ const { Snapshot } = require('../src/snapshot.js');
 const { Cache, Registries, mapLimit } = require('../src/registry.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -33,7 +33,7 @@ function run(args) {
 
 // 2. A cold cache with --offline still gives a verdict, from the snapshot.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-offline-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-offline-'));
   const cache = path.join(dir, 'cold.json');
   const res = run(['check', 'demo-app', '--offline', '--cache', cache, '--ci']);
   assert.strictEqual(res.status, 1, 'the demo app should still block offline, got ' + res.status + ': ' + res.stdout);
@@ -45,7 +45,7 @@ function run(args) {
 
 // 3. A name nobody recorded is still unknown, not guessed.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-unknown-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-unknown-'));
   const cache = path.join(dir, 'cold.json');
   fs.mkdirSync(path.join(dir, 'src'));
   fs.writeFileSync(path.join(dir, 'src', 'a.py'), 'import notapackagethatanyonehaseverpublished\n');
@@ -88,7 +88,7 @@ async function bulkTest() {
 // 6. A project made of popular names needs no network at all: the bundled latest
 // version answers the range question, so nothing is looked up.
 function knownTest() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-known-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-known-'));
   const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'top-npm.json'), 'utf8'));
   const deps = {};
   const withLatest = data.packages.filter((p) => p.latest).slice(0, 60);
@@ -106,7 +106,7 @@ function knownTest() {
 
   // The same list with a range the latest version does not fit: that is the one
   // case worth a request, because an older version might still be inside it.
-  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-known2-'));
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-known2-'));
   const deps2 = {};
   for (const pkg of withLatest) deps2[pkg.name] = '^0.0.1';
   fs.writeFileSync(path.join(dir2, 'package.json'), JSON.stringify({ name: 'known2', dependencies: deps2 }, null, 2));

@@ -13,7 +13,7 @@ const { SCHEMA_VERSION } = require('./schema-version.js');
 const { findingsId, record, upgrade, CURRENT_SCHEMA } = require('../src/run.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const CHECK_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 const MERGE_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'merge.schema.json'), 'utf8'));
@@ -56,7 +56,7 @@ function json(args) {
 // 3. A merge of 9 documents has its own run id, over the merged findings, and nothing
 //    needed upgrading.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-run-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-run-'));
   const write = (name) => {
     const doc = json(['check', name, '--offline', '--cache', CACHE, '--json']).doc;
     const file = path.join(dir, path.basename(name) + '.json');
@@ -91,7 +91,7 @@ function json(args) {
   assert.strictEqual(CURRENT_SCHEMA, SCHEMA_VERSION, 'the reader upgrades to the schema the tool ships');
   assert.strictEqual(up.doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(up.doc.run.id, findingsId(old.packages), 'the id is derived from the findings in the document');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-run8-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-run8-'));
   const file = path.join(dir, 'old.json');
   fs.writeFileSync(file, JSON.stringify(old));
   const res = spawnSync(process.execPath, [CLI, 'report', '--merge', file, '--json'], { cwd: ROOT, encoding: 'utf8' });
@@ -104,7 +104,7 @@ function json(args) {
 
 // 5. A document from a schema this reader does not know is refused, not guessed at.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-run-bad-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-run-bad-'));
   const file = path.join(dir, 'ancient.json');
   fs.writeFileSync(file, JSON.stringify({ schemaVersion: 2, packages: [] }));
   const res = spawnSync(process.execPath, [CLI, 'report', '--merge', file, '--json'], { cwd: ROOT, encoding: 'utf8' });
@@ -116,7 +116,7 @@ function json(args) {
 
 // 6. The history record carries the run id, so a page can name the run that added a name.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-run-hist-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-run-hist-'));
   const file = path.join(dir, 'history.jsonl');
   const first = json(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--history', file, '--json']).doc;
   json(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--history', file, '--json']);

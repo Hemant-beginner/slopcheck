@@ -1,5 +1,5 @@
 'use strict';
-// 8.8.0: `slopcheck policy init`. The file it writes is drafted from the repository:
+// 8.8.0: `slopwright policy init`. The file it writes is drafted from the repository:
 // the ecosystems it found, the package names it owns, and only the keys that mean
 // something here. Two things must hold every time: the drafted file lints clean, and
 // it never takes a key the repository's own config already sets, because a policy
@@ -12,7 +12,7 @@ const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const INIT_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'policy-init.schema.json'), 'utf8'));
 
 function run(args) {
@@ -23,7 +23,7 @@ function json(args) {
   return { doc: JSON.parse(res.stdout), status: res.status, stderr: res.stderr };
 }
 function monorepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-init-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-init-'));
   fs.mkdirSync(path.join(dir, 'packages', 'a'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'packages', 'b'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
@@ -41,7 +41,7 @@ function monorepo() {
   const dir = monorepo();
   const res = run(['policy', 'init', dir]);
   assert.strictEqual(res.status, 0, 'policy init should succeed: ' + res.stderr);
-  const file = path.join(dir, 'slopcheck.policy.json');
+  const file = path.join(dir, 'slopwright.policy.json');
   const text = fs.readFileSync(file, 'utf8');
   assert.match(text, /Found here: npm/, 'the header names the ecosystems it found');
   assert.match(text, /"scopes": \["@acme","@acme-ui"\]/, 'both scopes the project publishes are in the file');
@@ -56,7 +56,7 @@ function monorepo() {
 {
   const dir = monorepo();
   run(['policy', 'init', dir]);
-  const file = path.join(dir, 'slopcheck.policy.json');
+  const file = path.join(dir, 'slopwright.policy.json');
   const before = fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, before + '// edited by a person\n');
   const edited = fs.readFileSync(file, 'utf8');
@@ -86,26 +86,26 @@ function monorepo() {
 //    the repository made for itself.
 {
   const dir = monorepo();
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ scopes: ['@mine'], minAgeDays: 7 }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ scopes: ['@mine'], minAgeDays: 7 }));
   const { doc, status } = json(['policy', 'init', dir, '--json']);
   assert.strictEqual(status, 0);
   assert.deepStrictEqual(validate(INIT_SCHEMA, doc), [], 'policy init --json matches its schema');
   assert.deepStrictEqual(doc.skipped.map((s) => s.key), ['scopes'], 'scopes is left to the local config');
   assert.ok(!('scopes' in doc.settings), 'and is not in the drafted settings');
-  const text = fs.readFileSync(path.join(dir, 'slopcheck.policy.json'), 'utf8');
-  assert.match(text, /Left out scopes: \.slopcheckrc\.json already sets it/, 'the file says so where a person will read it');
+  const text = fs.readFileSync(path.join(dir, 'slopwright.policy.json'), 'utf8');
+  assert.match(text, /Left out scopes: \.slopwrightrc\.json already sets it/, 'the file says so where a person will read it');
   console.log('  ok   a key the local config sets is left out, and the file says why');
 }
 
 // 5. An empty directory still produces a valid file, and says what it found: no
 //    manifests. A starter file that claims to know the repository would be a lie.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-init-empty-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-init-empty-'));
   const { doc, status } = json(['policy', 'init', dir, '--json']);
   assert.strictEqual(status, 0);
   assert.strictEqual(doc.wrote, true);
   assert.deepStrictEqual(doc.detected.ecosystems, [], 'nothing was found, and nothing is claimed');
-  assert.strictEqual(run(['policy', 'lint', '--policy-file', path.join(dir, 'slopcheck.policy.json')]).status, 0);
+  assert.strictEqual(run(['policy', 'lint', '--policy-file', path.join(dir, 'slopwright.policy.json')]).status, 0);
   console.log('  ok   an empty directory still gets a valid policy, with no invented findings');
 }
 
@@ -121,9 +121,9 @@ function monorepo() {
     'dl:left-pad': { t: now, v: { status: 200, body: { weekly: 900000 } }, pinned: true },
     'npmv:left-pad@1.3.0': { t: now, v: { status: 200, body: { version: '1.3.0' } }, pinned: true }
   }));
-  const res = run(['check', dir, '--offline', '--cache', cache, '--policy-file', path.join(dir, 'slopcheck.policy.json'), '--json']);
+  const res = run(['check', dir, '--offline', '--cache', cache, '--policy-file', path.join(dir, 'slopwright.policy.json'), '--json']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.policyFile, path.join(dir, 'slopcheck.policy.json'), 'the scan names the policy it used');
+  assert.strictEqual(doc.policyFile, path.join(dir, 'slopwright.policy.json'), 'the scan names the policy it used');
   assert.strictEqual(res.status, 0, 'a clean repository under its own drafted policy is exit 0: ' + res.stdout.slice(0, 200));
   console.log('  ok   a scan runs under the drafted policy and names it');
 }

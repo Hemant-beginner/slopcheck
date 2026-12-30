@@ -2,12 +2,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const NAME = '.slopcheckrc.json';
+const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
 const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
-// Comments are allowed so that `slopcheck init` can explain itself in the file.
+// Comments are allowed so that `slopwright init` can explain itself in the file.
 // A config you cannot read is a config nobody edits.
 function stripComments(text) {
   let out = '';
@@ -235,7 +235,7 @@ function merge(local, policy) {
 }
 
 function starter() {
-  return `// .slopcheckrc.json - slopcheck reads this file, and the folder above it.
+  return `// .slopwrightrc.json - slopwright reads this file, and the folder above it.
 // Every name listed here is never reported. Keep the list short and say why.
 {
   // Names to leave alone, for npm or PyPI. Use "npm:name" to be exact.

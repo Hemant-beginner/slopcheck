@@ -21,7 +21,7 @@ function refuse(status) {
 function restore() { global.fetch = realFetch; }
 
 function coldCache() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-refused-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-refused-'));
   return new Cache(path.join(dir, 'cache.json'));
 }
 
@@ -61,12 +61,12 @@ async function rateLimited() {
 // 3. One name refusing does not stop the rest: the run reports what it has and
 // exits 2, because something was not checked.
 async function partial() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-partial-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-partial-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
     name: 'x', dependencies: { chalk: '^6.0.0', someunrecordedname: '^1.0.0' }
   }));
   const { spawnSync } = require('child_process');
-  const cli = path.join(__dirname, '..', 'bin', 'slopcheck.js');
+  const cli = path.join(__dirname, '..', 'bin', 'slopwright.js');
   const cache = path.join(dir, 'cache.json');
   fs.writeFileSync(cache, JSON.stringify({
     'npm:chalk': { t: 0, pinned: true, v: { status: 200, body: { latest: '6.0.1', versions: ['6.0.1'], distTags: { latest: '6.0.1' }, description: '', created: '2013-08-03', maintainers: ['x'], versionCount: 1, hasInstallScript: false, repository: true } } }

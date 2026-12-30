@@ -1,6 +1,10 @@
 # Changelog
 
-All notable changes to Slopcheck. Dates are IST.
+All notable changes to Slopwright. Dates are IST.
+
+> Renamed to Slopwright on 30 December 2026, at version 10.0.1. Entries below this line say
+> Slopcheck, which is what the tool was called when they shipped; the history is left as it
+> was written rather than rewritten to match the new name.
 
 ## 10.0.1 - 2026-12-30
 

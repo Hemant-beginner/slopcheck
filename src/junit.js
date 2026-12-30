@@ -36,7 +36,7 @@ function caseFor(result, root) {
     } else {
       inner = '      <failure type="' + esc(result.verdict) + '" message="' + esc(result.reason) + '">' + body + '</failure>\n';
     }
-    return '    <testcase classname="' + esc('slopcheck.' + result.ecosystem) + '" name="' + esc(name) + '" time="0">\n' +
+    return '    <testcase classname="' + esc('slopwright.' + result.ecosystem) + '" name="' + esc(name) + '" time="0">\n' +
       inner + '    </testcase>\n';
   });
 }
@@ -60,7 +60,7 @@ function suiteFor({ root, results, filesScanned }) {
   const findings = (results || []).filter((r) => r.verdict !== 'ok' && !r.accepted);
   const cases = findings.map((r) => caseFor(r, root)).flat();
   const { failures, errors } = counts(findings);
-  return '  <testsuite name="' + esc('slopcheck ' + root) + '" tests="' + cases.length +
+  return '  <testsuite name="' + esc('slopwright ' + root) + '" tests="' + cases.length +
     '" failures="' + failures + '" errors="' + errors + '" skipped="0"' +
     ' files="' + (filesScanned || 0) + '" time="0">\n' + cases.join('') + '  </testsuite>\n';
 }
@@ -72,7 +72,7 @@ function buildJunit({ sections, version }) {
   const all = sections.flatMap((s) => (s.results || []).filter((r) => r.verdict !== 'ok' && !r.accepted));
   const { cases, failures, errors } = counts(all);
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<testsuites name="slopcheck" version="' + esc(version) + '" tests="' + cases +
+    '<testsuites name="slopwright" version="' + esc(version) + '" tests="' + cases +
     '" failures="' + failures + '" errors="' + errors + '">\n' + body + '</testsuites>\n';
 }
 

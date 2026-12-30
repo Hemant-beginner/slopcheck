@@ -10,10 +10,10 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 function files(a, b) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-pdiff-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-pdiff-'));
   const pa = path.join(dir, 'a.json');
   const pb = path.join(dir, 'b.json');
   fs.writeFileSync(pa, JSON.stringify(a));

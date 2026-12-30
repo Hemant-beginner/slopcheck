@@ -6,8 +6,8 @@ const path = require('path');
 // check cannot eat the pre-commit one.
 const KINDS = { 'pre-commit': 'pre-commit', 'pre-push': 'pre-push' };
 const markers = (kind) => ({
-  start: '# >>> slopcheck hook (' + kind + ') >>>',
-  end: '# <<< slopcheck hook (' + kind + ') <<<'
+  start: '# >>> slopwright hook (' + kind + ') >>>',
+  end: '# <<< slopwright hook (' + kind + ') <<<'
 });
 const START = markers('pre-commit').start;
 const END = markers('pre-commit').end;
@@ -20,35 +20,35 @@ function script(cliPath, kind = 'pre-commit') {
     // A push is worth the whole tree: whatever a commit hook missed is still here.
     return [
       start,
-      '# Added by `slopcheck hook install --pre-push`. Remove with `slopcheck hook remove --pre-push`.',
-      'if command -v slopcheck >/dev/null 2>&1; then',
-      '  exec slopcheck check . --ci $SLOPCHECK_ARGS',
+      '# Added by `slopwright hook install --pre-push`. Remove with `slopwright hook remove --pre-push`.',
+      'if command -v slopwright >/dev/null 2>&1; then',
+      '  exec slopwright check . --ci $SLOPWRIGHT_ARGS',
       'fi',
       'CLI="' + cliPath + '"',
       'if [ -f "$CLI" ]; then',
-      '  exec node "$CLI" check . --ci $SLOPCHECK_ARGS',
+      '  exec node "$CLI" check . --ci $SLOPWRIGHT_ARGS',
       'fi',
-      'echo "slopcheck hook: the tool is not installed any more, skipping this push" >&2',
+      'echo "slopwright hook: the tool is not installed any more, skipping this push" >&2',
       'exit 0',
       end
     ].join('\n');
   }
   return [
     start,
-    '# Added by `slopcheck hook install`. Remove with `slopcheck hook remove`.',
+    '# Added by `slopwright hook install`. Remove with `slopwright hook remove`.',
     'files=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null)',
     '[ -z "$files" ] && exit 0',
     'if ! printf \'%s\\n\' "$files" | grep -Eq \'(^|/)(package\\.json|package-lock\\.json|npm-shrinkwrap\\.json|yarn\\.lock|pnpm-lock\\.yaml|pyproject\\.toml|Pipfile|requirements.*\\.txt|constraints.*\\.txt)$|\\.(js|mjs|cjs|jsx|ts|tsx|mts|cts|py)$\'; then',
     '  exit 0',
     'fi',
-    'if command -v slopcheck >/dev/null 2>&1; then',
-    '  exec slopcheck check . --ci --staged $SLOPCHECK_ARGS',
+    'if command -v slopwright >/dev/null 2>&1; then',
+    '  exec slopwright check . --ci --staged $SLOPWRIGHT_ARGS',
     'fi',
     'CLI="' + cliPath + '"',
     'if [ -f "$CLI" ]; then',
-    '  exec node "$CLI" check . --ci --staged $SLOPCHECK_ARGS',
+    '  exec node "$CLI" check . --ci --staged $SLOPWRIGHT_ARGS',
     'fi',
-    'echo "slopcheck hook: the tool is not installed any more, skipping this commit" >&2',
+    'echo "slopwright hook: the tool is not installed any more, skipping this commit" >&2',
     'exit 0',
     end
   ].join('\n');
@@ -114,7 +114,7 @@ function remove(startDir, kind = 'pre-commit') {
   if (!file) return { ok: false, reason: 'no .git folder here or above' };
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return { ok: false, reason: 'no ' + kind + ' hook here' }; }
-  if (!text.includes(markers(kind).start)) return { ok: false, reason: 'the ' + kind + ' hook was not added by slopcheck' };
+  if (!text.includes(markers(kind).start)) return { ok: false, reason: 'the ' + kind + ' hook was not added by slopwright' };
   const rest = stripBlock(text, kind).replace(/\s+$/, '');
   const onlyShebang = rest === '' || rest === '#!/bin/sh' || rest === '#!/usr/bin/env sh';
   if (onlyShebang) {

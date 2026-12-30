@@ -50,7 +50,7 @@ function runBlocks() {
 }
 
 function simulate(env) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-action-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-action-'));
   const out = path.join(dir, 'outputs.txt');
   const summary = path.join(dir, 'summary.md');
   fs.writeFileSync(out, '');
@@ -76,21 +76,21 @@ function simulate(env) {
 // 3. A project with fake names fails the step and sets the outputs.
 {
   const { res, steps, dir, out, summary } = simulate({
-    SLOPCHECK_PATH: 'fixtures/before', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
-    SLOPCHECK_SARIF: 'slopcheck.sarif', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+    SLOPWRIGHT_PATH: 'fixtures/before', SLOPWRIGHT_FAIL_ON: 'block', SLOPWRIGHT_MAX_LOCK: '400',
+    SLOPWRIGHT_SARIF: 'slopwright.sarif', SLOPWRIGHT_ANNOTATIONS: 'true', SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE
   });
   assert.strictEqual(res.status, 1, 'the step must fail on a blocked name, got ' + res.status + '\n' + res.stdout + res.stderr);
   assert.ok(/^blocked=2$/m.test(out), 'blocked output: ' + out);
   assert.ok(/^verdict=block$/m.test(out), 'verdict output: ' + out);
   assert.ok(/^warned=0$/m.test(out), 'warned output: ' + out);
-  assert.ok(/^sarif-file=slopcheck\.sarif$/m.test(out), 'sarif output: ' + out);
+  assert.ok(/^sarif-file=slopwright\.sarif$/m.test(out), 'sarif output: ' + out);
   assert.strictEqual(steps.length, 2, 'both steps ran, even though the scan failed');
   assert.strictEqual(steps[1].status, 0, 'the report step succeeds after a failed scan: ' + steps[1].stderr);
-  assert.ok(/## Slopcheck/.test(summary), 'the job summary should hold the table');
+  assert.ok(/## Slopwright/.test(summary), 'the job summary should hold the table');
   assert.ok(/lodahs/.test(summary), 'and name the blocked package');
-  const sarif = JSON.parse(fs.readFileSync(path.join(ROOT, 'slopcheck.sarif'), 'utf8'));
+  const sarif = JSON.parse(fs.readFileSync(path.join(ROOT, 'slopwright.sarif'), 'utf8'));
   assert.strictEqual(sarif.version, '2.1.0');
-  fs.rmSync(path.join(ROOT, 'slopcheck.sarif'), { force: true });
+  fs.rmSync(path.join(ROOT, 'slopwright.sarif'), { force: true });
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   the action script fails on a fake name and sets its outputs');
 }
@@ -98,8 +98,8 @@ function simulate(env) {
 // 4. A clean project passes, and an empty sarif-file skips the file.
 {
   const { res, dir, out, summary } = simulate({
-    SLOPCHECK_PATH: 'fixtures/clean', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
-    SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+    SLOPWRIGHT_PATH: 'fixtures/clean', SLOPWRIGHT_FAIL_ON: 'block', SLOPWRIGHT_MAX_LOCK: '400',
+    SLOPWRIGHT_SARIF: '', SLOPWRIGHT_ANNOTATIONS: 'true', SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE
   });
   assert.strictEqual(res.status, 0, 'a clean project must pass, got ' + res.status + '\n' + res.stdout + res.stderr);
   assert.ok(/^blocked=0$/m.test(out), 'blocked output: ' + out);
@@ -112,8 +112,8 @@ function simulate(env) {
 // 5. A path that cannot be scanned reports error, not a pass.
 {
   const { res, dir, out } = simulate({
-    SLOPCHECK_PATH: 'no-such-folder', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
-    SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+    SLOPWRIGHT_PATH: 'no-such-folder', SLOPWRIGHT_FAIL_ON: 'block', SLOPWRIGHT_MAX_LOCK: '400',
+    SLOPWRIGHT_SARIF: '', SLOPWRIGHT_ANNOTATIONS: 'true', SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE
   });
   assert.strictEqual(res.status, 2, 'a missing path must exit 2, got ' + res.status);
   assert.ok(/^verdict=error$/m.test(out), 'verdict output should say error: ' + out);
@@ -124,9 +124,9 @@ function simulate(env) {
 // 6. Several roots in one run: the step covers both and the summary is combined.
 {
   const { res, dir, out } = simulate({
-    SLOPCHECK_PATH: 'fixtures/clean', SLOPCHECK_ROOTS: 'fixtures/pins', SLOPCHECK_FAIL_ON: 'block',
-    SLOPCHECK_MAX_LOCK: '400', SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true',
-    SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+    SLOPWRIGHT_PATH: 'fixtures/clean', SLOPWRIGHT_ROOTS: 'fixtures/pins', SLOPWRIGHT_FAIL_ON: 'block',
+    SLOPWRIGHT_MAX_LOCK: '400', SLOPWRIGHT_SARIF: '', SLOPWRIGHT_ANNOTATIONS: 'true',
+    SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE
   });
   assert.strictEqual(res.status, 1, 'the second root blocks, so the step must fail');
   assert.ok(/^blocked=3$/m.test(out), 'the blocked count should cover both roots: ' + out);
@@ -137,16 +137,16 @@ function simulate(env) {
 // 7. A config and a baseline are passed through, so a repo can adopt it without
 // editing the workflow.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-action-cfg-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-action-cfg-'));
   const config = path.join(dir, 'cfg.json');
   fs.writeFileSync(config, JSON.stringify({ rules: { 'security-holding': 'warn' } }));
   const baseline = path.join(dir, 'baseline.json');
   fs.writeFileSync(baseline, JSON.stringify({ names: ['npm:reqeusts', 'pypi:reqeusts', 'npm:lodahs'] }));
 
   const { res, dir: run_, out } = simulate({
-    SLOPCHECK_PATH: 'fixtures/before', SLOPCHECK_CONFIG: config, SLOPCHECK_BASELINE: baseline,
-    SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400', SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true',
-    SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+    SLOPWRIGHT_PATH: 'fixtures/before', SLOPWRIGHT_CONFIG: config, SLOPWRIGHT_BASELINE: baseline,
+    SLOPWRIGHT_FAIL_ON: 'block', SLOPWRIGHT_MAX_LOCK: '400', SLOPWRIGHT_SARIF: '', SLOPWRIGHT_ANNOTATIONS: 'true',
+    SLOPWRIGHT_ARGS: '--offline --cache ' + CACHE
   });
   assert.strictEqual(res.status, 0, 'with both accepted the step should pass: ' + res.stdout + res.stderr);
   assert.ok(/^blocked=0$/m.test(out), 'blocked output: ' + out);

@@ -12,7 +12,7 @@ const { validate } = require('../src/schema.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 
@@ -41,7 +41,7 @@ async function scan(dir, extra) {
   return { status, stdout: out.join('') };
 }
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-prov-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-prov-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { 'prov-pkg': '1.0.0' } }));
   return dir;
 }

@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck ignore add`: write an ignore with a reason and a date, without
+// `slopwright ignore add`: write an ignore with a reason and a date, without
 // hand-editing JSON and without losing the comments somebody wrote there. The
 // edit is textual on purpose: a JSON round trip would delete every comment.
 const fs = require('fs');

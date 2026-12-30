@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const action = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
 const workflows = fs.readdirSync(path.join(ROOT, '.github', 'workflows')).filter((f) => /\.ya?ml$/.test(f));
@@ -40,7 +40,7 @@ function run(args) {
 // 2. The workflow that must pass is pointed at a project that passes. This repository ships
 //    fixtures that are broken on purpose, so "scan the whole repo" could never be green.
 {
-  const file = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'slopcheck.yml'), 'utf8');
+  const file = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'slopwright.yml'), 'utf8');
   const paths = [...file.matchAll(/^ +path: (\S+)$/gm)].map((m) => m[1]);
   assert.ok(paths.length >= 1, 'the workflow names the path it scans');
   for (const target of paths) {

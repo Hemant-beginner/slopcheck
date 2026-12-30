@@ -9,12 +9,12 @@ const { spawnSync } = require('child_process');
 const { fromGradle, fromVersionCatalog } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const CHECK_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 
 function write(name, body) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-gradle-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-gradle-'));
   const file = path.join(dir, name);
   fs.writeFileSync(file, body);
   return file;

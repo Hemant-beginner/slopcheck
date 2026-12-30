@@ -8,7 +8,7 @@ const { spawnSync } = require('child_process');
 const { renderHtml } = require('../src/html.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -17,7 +17,7 @@ function run(args) {
 
 // 1. The report from a real blocked scan.
 {
-  const file = path.join(os.tmpdir(), 'slopcheck-report.html');
+  const file = path.join(os.tmpdir(), 'slopwright-report.html');
   fs.rmSync(file, { force: true });
   const res = run(['check', 'demo-app', '--ci', '--offline', '--cache', CACHE, '--html', file]);
   assert.strictEqual(res.status, 1, 'the scan should block, got ' + res.status);
@@ -62,10 +62,10 @@ function run(args) {
 // 4. The provenance line only appears when there is something to say.
 {
   const html = renderHtml({
-    root: '/tmp/x', version: '1.0.0', configPath: '/tmp/x/.slopcheckrc.json',
+    root: '/tmp/x', version: '1.0.0', configPath: '/tmp/x/.slopwrightrc.json',
     results: [], summary: { blocked: 0, warned: 0, ok: 0, unknown: 0, scanned: 0, ignored: 2, skipped: 0, snapshotHits: 0 }
   });
-  assert.ok(/config: [^<]*slopcheckrc\.json/.test(html), 'the config file should be named');
+  assert.ok(/config: [^<]*slopwrightrc\.json/.test(html), 'the config file should be named');
   assert.ok(/2 name\(s\) ignored by config/.test(html), 'and what it silenced');
   console.log('  ok   the report names the config it used and what it ignored');
 }

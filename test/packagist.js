@@ -10,11 +10,11 @@ const { fromComposerJson, fromComposerLock } = require('../src/extract.js');
 const { judgePackagist } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function write(name, body) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-php-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-php-'));
   const file = path.join(dir, name);
   fs.writeFileSync(file, body);
   return file;
@@ -86,7 +86,7 @@ function write(name, body) {
 
 // 6. A package outside the popular list is judged on packagist's answer.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-php-scan-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-php-scan-'));
   fs.writeFileSync(path.join(dir, 'composer.json'), JSON.stringify({
     require: { 'spatie/laravel-permission': '^6.0', 'monolog/monologg': '^3.0' }
   }));

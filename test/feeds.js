@@ -69,7 +69,7 @@ async function main() {
   const pub = await registry({ 'public-pkg': packument('public-pkg') });
   const priv = await registry({ '@acme/ui': packument('@acme/ui'), 'internal-pkg': packument('internal-pkg') });
   try {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-feeds-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-feeds-'));
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
       name: 'f', version: '1.0.0',
       dependencies: { 'public-pkg': '1.0.0', '@acme/ui': '1.0.0', '@other/lib': '1.0.0', 'internal-pkg': '1.0.0' }

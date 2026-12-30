@@ -8,11 +8,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(deps) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-tags-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-tags-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', private: true, dependencies: deps }, null, 2) + '\n');
   return dir;
 }

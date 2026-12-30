@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -26,7 +26,7 @@ function comparable(doc) {
 
 // 1. Record a run, replay it cold with no network, and get the same answers.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-replay-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-replay-'));
   const record = path.join(dir, 'run.json');
   const first = run(['check', 'fixtures/ranges', '--offline', '--cache', CACHE, '--record', record, '--json', '--ci']);
   assert.strictEqual(first.status, 1);
@@ -55,7 +55,7 @@ function comparable(doc) {
 
 // 3. A replay whose answers do not cover a name says so rather than guessing.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-replay2-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-replay2-'));
   const project = path.join(dir, 'project');
   fs.mkdirSync(project);
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({

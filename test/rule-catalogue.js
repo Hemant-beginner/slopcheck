@@ -11,7 +11,7 @@ const { build, FILE } = require('../scripts/rule-catalogue.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'rules.schema.json'), 'utf8'));
 
 // 1. Every rule has a sentence and metadata, and the catalogue is those two joined.

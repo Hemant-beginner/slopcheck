@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck explain --all`: the evidence for every finding in one page, so a
+// `slopwright explain --all`: the evidence for every finding in one page, so a
 // reviewer reads the reasoning rather than a list of verdicts. It never asks the
 // registry anything: the scan already did, and this reads what the scan found.
 const path = require('path');
@@ -43,7 +43,7 @@ function collect(results, root) {
 function renderText(entries, { root, version }) {
   if (!entries.length) return '  nothing to explain: every name that was checked is real\n';
   const lines = [];
-  lines.push('  ' + entries.length + ' finding(s) in ' + root + '  ·  slopcheck ' + version);
+  lines.push('  ' + entries.length + ' finding(s) in ' + root + '  ·  slopwright ' + version);
   for (const e of entries) {
     lines.push('');
     lines.push('  ' + e.verdict.toUpperCase() + '  ' + e.name + '  (' + e.ecosystem + ')');
@@ -72,7 +72,7 @@ function renderText(entries, { root, version }) {
 function renderMarkdown(entries, { root, version }) {
   if (!entries.length) return 'Nothing to explain: every name that was checked is real.\n';
   const lines = [];
-  lines.push('### slopcheck: ' + entries.length + ' finding(s)');
+  lines.push('### slopwright: ' + entries.length + ' finding(s)');
   lines.push('');
   lines.push('| Name | Registry | Verdict | Evidence | Why |');
   lines.push('| --- | --- | --- | --- | --- |');
@@ -86,7 +86,7 @@ function renderMarkdown(entries, { root, version }) {
       ' | ' + String(e.reason).replace(/\|/g, '\\|') + ' |');
   }
   lines.push('');
-  lines.push('_Rule meanings and file positions are in `slopcheck explain --all`._');
+  lines.push('_Rule meanings and file positions are in `slopwright explain --all`._');
   return lines.join('\n') + '\n';
 }
 

@@ -10,7 +10,7 @@ const { collect } = require('../src/explain-all.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -47,7 +47,7 @@ const BASE = ['explain', '--all', 'fixtures/before', '--offline', '--cache', CAC
 {
   const res = run(BASE.concat(['--markdown']));
   assert.strictEqual(res.status, 1);
-  assert.match(res.stdout, /^### slopcheck: 2 finding\(s\)/);
+  assert.match(res.stdout, /^### slopwright: 2 finding\(s\)/);
   assert.match(res.stdout, /\| `lodahs` \| npm \| block \|/);
   assert.match(res.stdout, /latest 0\.0\.1-security/);
   console.log('  ok   the markdown page is a table with the evidence in it');
@@ -69,7 +69,7 @@ const BASE = ['explain', '--all', 'fixtures/before', '--offline', '--cache', CAC
 // 5. It does not ask a second question: a recorded scan replays to the same page
 //    with the network off and a cold cache.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-explain-all-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-explain-all-'));
   const record = path.join(dir, 'run.json');
   const first = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--record', record]);
   assert.strictEqual(first.status, 1);

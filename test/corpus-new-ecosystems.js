@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CORPUS = ['fixtures/corpus/rails', 'fixtures/corpus/laravel', 'fixtures/corpus/symfony'];
 // 6.4.0: the corpus grows to the JVM and .NET, on the same terms: real manifests,
 // real names, and a finding here would be this tool being wrong.
@@ -62,7 +62,7 @@ function cacheFor(names) {
 // 1. Every corpus project reads without a finding when the registry says the names
 //    are real.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-corpus-'));
   for (const project of CORPUS) {
     const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec, version: p.version }));
     assert.ok(names.length > 5, project + ' should carry real names');
@@ -83,7 +83,7 @@ function cacheFor(names) {
 // 1b. The JVM and .NET projects, on the same terms: every name is real, so nothing
 //     here may be a finding, and the pinned versions are published.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-new-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-corpus-new-'));
   for (const project of NEW_CORPUS) {
     const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec, version: p.version }));
     assert.ok(names.length >= 6, project + ' should carry real names');
@@ -110,7 +110,7 @@ function cacheFor(names) {
   const prod = names.filter((p) => !p.dev).map((p) => p.name).sort();
   assert.ok(prod.includes('laravel/framework'));
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-dev-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-corpus-dev-'));
   const cache = path.join(dir, 'cache.json');
   fs.writeFileSync(cache, JSON.stringify(cacheFor(names.map((p) => ({ name: p.name, spec: p.spec })))));
   const withDev = spawnSync(process.execPath, [CLI, 'check', 'fixtures/corpus/laravel', '--offline', '--cache', cache, '--ci', '--json'],
@@ -131,18 +131,18 @@ function cacheFor(names) {
 
 // 3. The config can carry the choice, and a bad value is refused.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-cfg-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-corpus-cfg-'));
   fs.writeFileSync(path.join(dir, 'composer.json'), JSON.stringify({
     require: { 'laravel/framework': '^11.0' },
     'require-dev': { 'phpunit/phpunit': '^11.0' }
   }));
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ ignoreDev: true }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ ignoreDev: true }));
   const cache = path.join(dir, 'cache.json');
   fs.writeFileSync(cache, JSON.stringify(cacheFor(['laravel/framework', 'phpunit/phpunit'])));
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', cache, '--ci', '--json'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(JSON.parse(res.stdout).summary.devSkipped, 1);
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ ignoreDev: 'yes' }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ ignoreDev: 'yes' }));
   const bad = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', cache, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(bad.status, 2);

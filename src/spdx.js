@@ -35,7 +35,7 @@ function build({ root, results, version, timestamp = new Date().toISOString() })
       copyrightText: 'NOASSERTION',
       // The verdict is this tool's fact about the package, so it is written where a
       // reader of an SPDX document expects a note rather than invented as a licence field.
-      comment: 'slopcheck: ' + result.ecosystem + ' ' + result.verdict + ' - ' + result.reason +
+      comment: 'slopwright: ' + result.ecosystem + ' ' + result.verdict + ' - ' + result.reason +
         (where ? ' (declared in ' + where + ')' : ''),
       externalRefs: [{
         referenceCategory: 'PACKAGE-MANAGER',
@@ -45,16 +45,16 @@ function build({ root, results, version, timestamp = new Date().toISOString() })
     });
     relationships.push({ spdxElementId: 'SPDXRef-DOCUMENT', relationshipType: 'DESCRIBES', relatedSpdxElement: id });
   });
-  const name = 'slopcheck-' + (root ? root.split('/').filter(Boolean).pop() || 'scan' : 'scan');
+  const name = 'slopwright-' + (root ? root.split('/').filter(Boolean).pop() || 'scan' : 'scan');
   return {
     spdxVersion: 'SPDX-2.3',
     dataLicense: 'CC0-1.0',
     SPDXID: 'SPDXRef-DOCUMENT',
     name,
-    documentNamespace: 'https://slopcheck.dev/spdx/' + crypto.randomUUID(),
+    documentNamespace: 'https://slopwright.dev/spdx/' + crypto.randomUUID(),
     creationInfo: {
       created: timestamp,
-      creators: ['Tool: slopcheck-' + version]
+      creators: ['Tool: slopwright-' + version]
     },
     packages,
     relationships

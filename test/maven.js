@@ -10,11 +10,11 @@ const { fromPom, mavenCoordinate } = require('../src/extract.js');
 const { judgeMaven } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function write(body) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-maven-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-maven-'));
   const file = path.join(dir, 'pom.xml');
   fs.writeFileSync(file, body);
   return file;
@@ -90,7 +90,7 @@ function write(body) {
 
 // 5. A coordinate outside the popular list is judged on Maven Central's answer.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-maven-scan-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-maven-scan-'));
   fs.writeFileSync(path.join(dir, 'pom.xml'), [
     '<project><dependencies>',
     '  <dependency><groupId>io.projectreactor</groupId><artifactId>reactor-core</artifactId></dependency>',

@@ -1,5 +1,5 @@
 'use strict';
-// 8.4.0: `slopcheck monitor`. A scheduled run should be quiet about what the team
+// 8.4.0: `slopwright monitor`. A scheduled run should be quiet about what the team
 // already knows and loud only about a finding that was not there last time.
 const assert = require('assert');
 const fs = require('fs');
@@ -8,11 +8,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(deps) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-monitor-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-monitor-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'm', version: '1.0.0', dependencies: deps }));
   return dir;
 }
@@ -30,7 +30,7 @@ function monitor(dir, ...args) {
   assert.strictEqual(first.status, 0, 'a first run records and passes: ' + first.stdout + first.stderr);
   assert.match(first.stdout, /first recorded run: 1 finding\(s\) recorded as known/);
   assert.match(first.stdout, /KNOWN npm:lodahs/);
-  const historyFile = path.join(dir, '.slopcheck-history.jsonl');
+  const historyFile = path.join(dir, '.slopwright-history.jsonl');
   const entries = fs.readFileSync(historyFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.strictEqual(entries.length, 1);
   assert.deepStrictEqual(entries[0].findings, ['npm:lodahs'], 'the finding names are recorded');
@@ -72,7 +72,7 @@ function monitor(dir, ...args) {
 // 3. A history file it cannot read is a refusal before any scan.
 {
   const dir = project({ lodahs: '1.0.0' });
-  fs.writeFileSync(path.join(dir, '.slopcheck-history.jsonl'), 'not json\n');
+  fs.writeFileSync(path.join(dir, '.slopwright-history.jsonl'), 'not json\n');
   const res = monitor(dir);
   assert.strictEqual(res.status, 2);
   assert.match(res.stderr, /is not valid JSON/);

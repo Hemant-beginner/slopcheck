@@ -4,7 +4,7 @@
 // that --offline can give a verdict instead of "unknown".
 //
 // Seeded from the recorded answers in test/fixtures/cache.json, then anything
-// named on the command line is fetched live. Re-run `slopcheck update-db` to
+// named on the command line is fetched live. Re-run `slopwright update-db` to
 // refresh every entry.
 const fs = require('fs');
 const path = require('path');
@@ -26,7 +26,7 @@ async function main() {
   }
 
   const wanted = process.argv.slice(2);
-  const cache = new Cache(path.join(require('os').tmpdir(), 'slopcheck-record.json'));
+  const cache = new Cache(path.join(require('os').tmpdir(), 'slopwright-record.json'));
   const registries = new Registries({ cache, refresh: true });
   for (const name of wanted) {
     const isPypi = /^pypi:/.test(name);

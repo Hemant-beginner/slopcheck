@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'fix.schema.json'), 'utf8'));
 
@@ -18,7 +18,7 @@ function run(args, cwd = ROOT) {
 }
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-plan-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-plan-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(dir, 'package.json'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'requirements.txt'), path.join(dir, 'requirements.txt'));
   fs.writeFileSync(path.join(dir, 'Cargo.toml'), '[dependencies]\nserde = "99.0"\n');
@@ -51,7 +51,7 @@ function project() {
 
 // 2. A clean project has an empty plan and exits 0.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-plan-clean-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-plan-clean-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'clean', 'package.json'), path.join(dir, 'package.json'));
   const res = run(['check', '.', '--offline', '--cache', CACHE, '--fix', '--json', '--ci'], dir);
   const doc = JSON.parse(res.stdout);

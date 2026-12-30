@@ -11,7 +11,7 @@ const { diff, reason } = require('../src/maintainers.js');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 const SNAPSHOT = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'snapshot.json'), 'utf8'));
 
@@ -38,7 +38,7 @@ const RECORDED = SNAPSHOT.entries[COVERED].body.maintainers;
 const VERSION = SNAPSHOT.entries[COVERED].body.latest;
 
 function project(maintainers) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-maint-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-maint-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'm', version: '1.0.0', dependencies: { [NAME]: VERSION } }));
   const now = Date.now();
   const body = { name: NAME, latest: VERSION, versions: [VERSION], maintainers, hasProjectUrls: true };
@@ -86,7 +86,7 @@ function run(dir, ...args) {
   assert.strictEqual(doc.summary.maintainerChanges, 0);
   fs.rmSync(same, { recursive: true, force: true });
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-maint-new-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-maint-new-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'n', version: '1.0.0', dependencies: { 'never-recorded-name': '1.0.0' } }));
   const now = Date.now();
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({

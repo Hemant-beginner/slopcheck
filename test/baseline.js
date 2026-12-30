@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args, cwd) {
@@ -16,7 +16,7 @@ function run(args, cwd) {
 }
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-baseline-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-baseline-'));
   fs.writeFileSync(path.join(dir, 'package.json'),
     JSON.stringify({ name: 'x', dependencies: { express: '^4', lodahs: '*' } }, null, 2));
   return dir;
@@ -25,7 +25,7 @@ function project() {
 // 1. Save a baseline, then the same problems no longer fail the run.
 {
   const dir = project();
-  const base = path.join(dir, 'slopcheck-baseline.json');
+  const base = path.join(dir, 'slopwright-baseline.json');
   const blocked = run(['check', '.', '--offline', '--cache', CACHE, '--ci'], dir);
   assert.strictEqual(blocked.status, 1, 'without a baseline it should fail');
 
@@ -47,7 +47,7 @@ function project() {
 // 2. A new problem still fails the build.
 {
   const dir = project();
-  const base = path.join(dir, 'slopcheck-baseline.json');
+  const base = path.join(dir, 'slopwright-baseline.json');
   run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--save-baseline', base], dir);
   fs.writeFileSync(path.join(dir, 'requirements.txt'), 'reqeusts==2.31.0\n');
   const res = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--baseline', base], dir);
@@ -74,7 +74,7 @@ function project() {
 // 4. The JSON says which names were accepted.
 {
   const dir = project();
-  const base = path.join(dir, 'slopcheck-baseline.json');
+  const base = path.join(dir, 'slopwright-baseline.json');
   run(['check', '.', '--offline', '--cache', CACHE, '--save-baseline', base], dir);
   const doc = JSON.parse(run(['check', '.', '--offline', '--cache', CACHE, '--json', '--baseline', base], dir).stdout);
   const lodahs = doc.packages.find((p) => p.name === 'lodahs');

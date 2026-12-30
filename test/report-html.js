@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 function report(dir, name, packages) {
   fs.mkdirSync(dir, { recursive: true });
@@ -29,7 +29,7 @@ function report(dir, name, packages) {
 
 // 1. Two roots, one page: the findings, the counts, both sources, and no assets.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-merge-html-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-merge-html-'));
   const a = report(path.join(dir, 'web'), 'web.json', [
     { name: 'lodas', verdict: 'block', reason: 'one keystroke from lodash' },
     { name: 'react', verdict: 'ok' }
@@ -60,7 +60,7 @@ function report(dir, name, packages) {
 
 // 2. A merge with nothing to report says so, and still writes the page.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-merge-clean-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-merge-clean-'));
   const a = report(path.join(dir, 'one'), 'one.json', [{ name: 'react', verdict: 'ok' }]);
   const out = path.join(dir, 'clean.html');
   const res = spawnSync(process.execPath, [CLI, 'report', '--merge', a, '--html', out], { cwd: ROOT, encoding: 'utf8' });

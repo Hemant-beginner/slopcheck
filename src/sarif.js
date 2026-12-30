@@ -63,7 +63,7 @@ function buildSarif({ results, version }) {
       // A finding a baseline accepted is silenced, not deleted: SARIF says so
       // with a suppression, so the alert can still be seen and re-reviewed.
       if (result.accepted) {
-        finding.suppressions = [{ kind: 'external', justification: 'accepted by the slopcheck baseline' }];
+        finding.suppressions = [{ kind: 'external', justification: 'accepted by the slopwright baseline' }];
       }
       findings.push(finding);
     }
@@ -73,7 +73,7 @@ function buildSarif({ results, version }) {
     $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
     version: '2.1.0',
     runs: [{
-      tool: { driver: { name: 'slopcheck', version, rules } },
+      tool: { driver: { name: 'slopwright', version, rules } },
       results: findings
     }]
   };
@@ -89,7 +89,7 @@ function buildAnnotations(results, limit = 50) {
     for (const occ of (result.occurrences || []).slice(0, 3)) {
       if (lines.length >= limit) return lines;
       const where = occ.line ? ' file=' + uri(occ.file) + ',line=' + occ.line : ' file=' + uri(occ.file);
-      lines.push('::' + level + where + ',title=slopcheck::' + result.name + ': ' + result.reason);
+      lines.push('::' + level + where + ',title=slopwright::' + result.name + ': ' + result.reason);
     }
   }
   return lines;

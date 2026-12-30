@@ -9,12 +9,12 @@ const { spawnSync } = require('child_process');
 const { extract } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const FIXTURE = path.join(ROOT, 'fixtures', 'go-replace');
 
 function project(gomod) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-goreplace-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-goreplace-'));
   fs.writeFileSync(path.join(dir, 'go.mod'), gomod);
   return dir;
 }

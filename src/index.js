@@ -1,5 +1,5 @@
 'use strict';
-// The module surface. `require('slopcheck')` gives a program the same scan the command
+// The module surface. `require('slopwright')` gives a program the same scan the command
 // line runs, without the command line: no printing, no process.exitCode, one object back.
 // The shape here is pinned by test/module-api.js, so a change to it is a decision rather
 // than an accident.

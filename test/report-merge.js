@@ -10,9 +10,9 @@ const { mergeDocs, flatten } = require('../src/report-merge.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-merge-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-merge-'));
 
 function scan(target, out) {
   const res = spawnSync(process.execPath, [CLI, 'check', target, '--offline', '--cache', CACHE, '--json-file', out],
@@ -63,7 +63,7 @@ scan('fixtures/clean', clean);
   fs.writeFileSync(junk, JSON.stringify({ hello: 'world' }));
   const notReport = merge([junk]);
   assert.strictEqual(notReport.status, 2);
-  assert.match(notReport.stderr, /not a slopcheck report/);
+  assert.match(notReport.stderr, /not a slopwright report/);
 
   const missing = merge([path.join(dir, 'nope.json')]);
   assert.strictEqual(missing.status, 2);

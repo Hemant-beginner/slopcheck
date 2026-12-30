@@ -10,7 +10,7 @@ const { trend, renderTrend } = require('../src/history.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(dir, ...args) {
@@ -39,7 +39,7 @@ function run(dir, ...args) {
 
 // 2. End to end: a scan recorded twice, then read back, and the JSON carries the rows.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-trend-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-trend-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 't', version: '1.0.0', dependencies: { lodahs: '1.0.0' } }));
   const file = path.join(dir, 'h.jsonl');
   run(dir, '--history', file);
@@ -48,7 +48,7 @@ function run(dir, ...args) {
   const res = spawnSync(process.execPath, [CLI, 'check', '.', '--offline', '--cache', CACHE, '--trend', '5', '--history', file],
     { cwd: dir, encoding: 'utf8' });
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
-  assert.match(res.stdout, /slopcheck {2}trend/);
+  assert.match(res.stdout, /slopwright {2}trend/);
   assert.match(res.stdout, /2 run\(s\) from/);
   assert.match(res.stdout, /-1/, 'the block that went away is marked');
   const json = spawnSync(process.execPath, [CLI, 'check', '.', '--offline', '--cache', CACHE, '--trend', '5', '--history', file, '--json'],
@@ -63,7 +63,7 @@ function run(dir, ...args) {
 
 // 3. No history at all is a refusal with a sentence, not an empty table.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-trend-none-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-trend-none-'));
   const res = spawnSync(process.execPath, [CLI, 'check', '.', '--offline', '--cache', CACHE, '--trend', '--history', path.join(dir, 'none.jsonl')],
     { cwd: dir, encoding: 'utf8' });
   assert.strictEqual(res.status, 2);

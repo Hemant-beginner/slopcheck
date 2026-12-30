@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -16,9 +16,9 @@ function run(args) {
 }
 
 function project(config) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-sarif2-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-sarif2-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(dir, 'package.json'));
-  if (config) fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify(config, null, 2));
+  if (config) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify(config, null, 2));
   return dir;
 }
 
@@ -69,7 +69,7 @@ function sarif(dir, extra = []) {
 
 // 4. The parent travels too, so a transitive alert says what pulled it in.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-sarif3-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-sarif3-'));
   for (const file of ['package.json', 'package-lock.json']) {
     fs.copyFileSync(path.join(ROOT, 'fixtures', 'parents', file), path.join(dir, file));
   }

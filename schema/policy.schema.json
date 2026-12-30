@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck policy file (v1)",
-  "description": "The settings a policy file may carry. The same shape .slopcheckrc.json accepts, without the fields that describe one repository's layout.",
+  "title": "slopwright policy file (v1)",
+  "description": "The settings a policy file may carry. The same shape .slopwrightrc.json accepts, without the fields that describe one repository's layout.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

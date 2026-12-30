@@ -1,5 +1,5 @@
 'use strict';
-// 3.4.0: `slopcheck doctor` answers one question - is this install telling me the
+// 3.4.0: `slopwright doctor` answers one question - is this install telling me the
 // truth right now - and a check nobody could run is never a pass.
 const assert = require('assert');
 const fs = require('fs');
@@ -10,7 +10,7 @@ const { doctor, verdictOf, renderDoctor } = require('../src/doctor.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const DATA = path.join(ROOT, 'data');
 const SNAPSHOT = path.join(DATA, 'snapshot.json');
 
@@ -19,7 +19,7 @@ function run(args, cwd) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: cwd || ROOT, encoding: 'utf8' });
 }
 
-function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-doctor-')); }
+function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-doctor-')); }
 
 function snapshotAt(dirPath, generated, entries) {
   const file = path.join(dirPath, 'snapshot.json');
@@ -42,7 +42,7 @@ function snapshotAt(dirPath, generated, entries) {
   const go = result.checks.find((c) => c.id === 'registry-go');
   assert.match(go.detail, /not asked \(--offline\)/);
   const text = renderDoctor(result);
-  assert.match(text, /version\s+slopcheck 9\.9\.9/);
+  assert.match(text, /version\s+slopwright 9\.9\.9/);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a current install reports every check and exits 0');
 }
@@ -75,7 +75,7 @@ function snapshotAt(dirPath, generated, entries) {
   fs.rmSync(d, { recursive: true, force: true });
 
   const e = dir();
-  fs.writeFileSync(path.join(e, '.slopcheckrc.json'), '{"minAgeDays": "seven"}');
+  fs.writeFileSync(path.join(e, '.slopwrightrc.json'), '{"minAgeDays": "seven"}');
   const bad = await doctor({ root: e, flags: { offline: true }, dataDir: DATA, snapshotFile: SNAPSHOT, version: '9.9.9' });
   const config = bad.checks.find((c) => c.id === 'config');
   assert.strictEqual(config.status, 'fail');

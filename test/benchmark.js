@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { lockOf, timeOnce, render } = require('../src/benchmark.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 async function main() {
 function run(args) {

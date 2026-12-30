@@ -38,9 +38,9 @@ function build({ root, results, version, timestamp = new Date().toISOString() })
       name: result.name,
       purl: purl(result.ecosystem, result.name, version),
       properties: [
-        { name: 'slopcheck:ecosystem', value: result.ecosystem },
-        { name: 'slopcheck:verdict', value: result.verdict },
-        { name: 'slopcheck:declared-in', value: where.join(', ') || '(unknown)' }
+        { name: 'slopwright:ecosystem', value: result.ecosystem },
+        { name: 'slopwright:verdict', value: result.verdict },
+        { name: 'slopwright:declared-in', value: where.join(', ') || '(unknown)' }
       ]
     };
     if (version) component.version = version;
@@ -53,7 +53,7 @@ function build({ root, results, version, timestamp = new Date().toISOString() })
     version: 1,
     metadata: {
       timestamp,
-      tools: [{ vendor: 'slopcheck', name: 'slopcheck', version }],
+      tools: [{ vendor: 'slopwright', name: 'slopwright', version }],
       component: { type: 'application', name: root, 'bom-ref': 'root' }
     },
     components

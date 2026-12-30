@@ -6,7 +6,7 @@ const { builtinModules } = require('module');
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.hg', '.svn', 'dist', 'build', 'out', '.next', '.nuxt',
   'venv', '.venv', 'env', '__pycache__', '.mypy_cache', '.pytest_cache',
-  'site-packages', 'vendor', 'coverage', '.slopcheck', 'target', '.tox'
+  'site-packages', 'vendor', 'coverage', '.slopwright', 'target', '.tox'
 ]);
 
 const JS_EXT = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.mts', '.cts']);

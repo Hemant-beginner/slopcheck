@@ -9,11 +9,11 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-watch-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-watch-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'w', version: '1.0.0', dependencies: { lodahs: '1.0.0' } }));
   return dir;
 }

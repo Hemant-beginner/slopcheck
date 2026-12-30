@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args, cwd) {
@@ -18,7 +18,7 @@ function run(args, cwd) {
 
 // 1. A folder with a space and a non-ASCII character in its name.
 {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-paths-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-paths-'));
   const dir = path.join(base, 'my project – ünïcode');
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(dir, 'package.json'));
@@ -40,7 +40,7 @@ function run(args, cwd) {
 
 // 2. A trailing slash, and a relative path that walks upwards.
 {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-rel-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-rel-'));
   fs.mkdirSync(path.join(base, 'project', 'src'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(base, 'project', 'package.json'));
   const withSlash = run(['check', path.join(base, 'project') + path.sep, '--offline', '--cache', CACHE, '--ci']);
@@ -54,7 +54,7 @@ function run(args, cwd) {
 
 // 3. A single file, from inside its own folder, with a relative name.
 {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-file-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-file-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'src', 'app.js'), path.join(base, 'app.js'));
   const res = run(['check', 'app.js', '--offline', '--cache', CACHE, '--ci'], base);
   assert.strictEqual(res.status, 1, 'a relative single file must work: ' + res.stderr);
@@ -72,7 +72,7 @@ function run(args, cwd) {
 
 // 5. Deep nesting does not blow the stack.
 {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-deep-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-deep-'));
   let dir = base;
   for (let i = 0; i < 40; i++) { dir = path.join(dir, 'd' + i); fs.mkdirSync(dir, { recursive: true }); }
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(dir, 'package.json'));

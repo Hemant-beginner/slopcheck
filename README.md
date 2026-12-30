@@ -1,4 +1,4 @@
-# Slopcheck
+# Slopwright
 
 **Catch the package name your AI made up, before the install runs.**
 
@@ -7,13 +7,13 @@ An AI coding agent writes `import { chunk } from "lodahs"`. The name looks right
 emptied it. The app dies at 2am with `Cannot find module 'lodahs'`, and the
 package is sitting in `node_modules` the whole time.
 
-Slopcheck reads a project, pulls out every package name it asks for, checks each
+Slopwright reads a project, pulls out every package name it asks for, checks each
 one against npm, PyPI, crates.io or the Go module proxy, and blocks the ones that
 do not exist, sit one keystroke from a popular package, or were published last
 week by a brand new account. It runs as a command and as a GitHub Action.
 
 ```
-$ slopcheck check demo-app
+$ slopwright check demo-app
 
   BLOCK  github.com/gin-gonic/ginn  go     no such module on the Go module proxy
          go.mod:7
@@ -43,33 +43,33 @@ JSON contract, [docs/DEMO.md](docs/DEMO.md) for the ninety-second demo,
 Node 18 or newer. No dependencies, nothing to build.
 
 ```bash
-git clone <this repo> slopcheck && cd slopcheck
-node bin/slopcheck.js check .
+git clone <this repo> slopwright && cd slopwright
+node bin/slopwright.js check .
 ```
 
 Or, once the repo is public:
 
 ```bash
-npx github:<owner>/slopcheck check .
+npx github:<owner>/slopwright check .
 ```
 
 ## Commands
 
 | Command | What it does | Exit |
 | --- | --- | --- |
-| `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
-| `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
-| `slopcheck check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
-| `slopcheck check . --changed` | only the files changed since a git ref (default `HEAD`) | 0 when nothing changed |
-| `slopcheck check . --baseline file.json` | accept the names already listed, fail only on new ones | 0 when nothing new is blocked |
-| `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
-| `slopcheck guard -- pip install -r backend/requirements.txt` | scan the folder the command names, not wherever you are standing | the command's own exit code |
-| `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
-| `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
-| `slopcheck hook install` | add a git pre-commit check to this repository | 0, 2 if a hook already exists |
-| `slopcheck hook remove` | take the slopcheck block out again | 0, 2 if it was not ours |
-| `slopcheck update-db [names]` | refresh the offline snapshot from the registries | 0, 2 if some could not be refreshed |
-| `slopcheck --version`, `--help` | | 0 |
+| `slopwright check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
+| `slopwright check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
+| `slopwright check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
+| `slopwright check . --changed` | only the files changed since a git ref (default `HEAD`) | 0 when nothing changed |
+| `slopwright check . --baseline file.json` | accept the names already listed, fail only on new ones | 0 when nothing new is blocked |
+| `slopwright guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
+| `slopwright guard -- pip install -r backend/requirements.txt` | scan the folder the command names, not wherever you are standing | the command's own exit code |
+| `slopwright explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
+| `slopwright init` | write a commented `.slopwrightrc.json` here | 0, or 2 if one exists |
+| `slopwright hook install` | add a git pre-commit check to this repository | 0, 2 if a hook already exists |
+| `slopwright hook remove` | take the slopwright block out again | 0, 2 if it was not ours |
+| `slopwright update-db [names]` | refresh the offline snapshot from the registries | 0, 2 if some could not be refreshed |
+| `slopwright --version`, `--help` | | 0 |
 
 Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
 [file]`, `--html <file>` (self-contained report), `--github-annotations`,
@@ -83,7 +83,7 @@ not be checked because the cache was cold and `--offline` was set, or a registry
 refused the request. A build should treat 2 as "not verified", never as "clean".
 
 `guard` is the honest version of "blocks the install": when a name is blocked the
-command never runs. Slopcheck does not patch npm itself.
+command never runs. Slopwright does not patch npm itself.
 
 `guard` reads the command for the manifest it is about to install, so
 `pip install -r backend/requirements.txt` scans `backend`, not the current
@@ -94,7 +94,7 @@ command runs.
 ## Read one rule out loud
 
 ```bash
-slopcheck --explain-rule near-name
+slopwright --explain-rule near-name
 ```
 
 ```
@@ -113,11 +113,11 @@ fails if the two drift apart, so a new rule cannot ship undocumented.
 
 ## Explain one name
 
-`slopcheck explain lodahs` prints everything the tool knows about one name, and
+`slopwright explain lodahs` prints everything the tool knows about one name, and
 the rule that decided it. It is the answer to "why did you block my package".
 
 ```
-slopcheck  explain  lodahs
+slopwright  explain  lodahs
 
   verdict   BLOCK    name is held by npm security - one keystroke from lodash
 
@@ -141,7 +141,7 @@ and a test fails if they ever disagree.
 `--range` answers the version question with the evidence behind it:
 
 ```bash
-slopcheck explain react --range "^20.0.0"
+slopwright explain react --range "^20.0.0"
 ```
 
 ```
@@ -158,7 +158,7 @@ shape".
 A monorepo, or a set of folders you want to check together:
 
 ```bash
-slopcheck check packages/api packages/web services/worker
+slopwright check packages/api packages/web services/worker
 ```
 
 Each root is scanned on its own, with its own config and its own section, and the
@@ -171,8 +171,8 @@ root behaves exactly as it always did, with no section header.
 A repository with an old typo in it should not have to fix everything on day one.
 
 ```bash
-slopcheck check . --save-baseline slopcheck-baseline.json   # what is wrong today
-slopcheck check . --baseline slopcheck-baseline.json        # from now on
+slopwright check . --save-baseline slopwright-baseline.json   # what is wrong today
+slopwright check . --baseline slopwright-baseline.json        # from now on
 ```
 
 The names in the baseline are still printed, marked `ACCEPT`, and still counted
@@ -186,7 +186,7 @@ A lockfile should hold exactly what the tree needs. A package in it that nothing
 declares was put there by something other than a dependency:
 
 ```bash
-slopcheck audit
+slopwright audit
 ```
 
 ```
@@ -240,7 +240,7 @@ design, so it is not checked and not reported. `vendor/` is skipped like every
 other dependency folder.
 
 ```bash
-slopcheck check .          # a mixed repository is one run
+slopwright check .          # a mixed repository is one run
 ```
 
 A gem one keystroke from a popular one with almost no downloads blocks; a gem
@@ -266,7 +266,7 @@ composer writes (`^99.0` becomes `^11.30.0`).
 ## The false-positive check
 
 ```bash
-slopcheck corpus
+slopwright corpus
 ```
 
 Scans the real projects shipped with the tool - a Next.js app, a Django app, a Rust
@@ -279,7 +279,7 @@ otherwise, and runs with a cold cache because it does not need one.
 ## A scheduled run
 
 ```bash
-slopcheck monitor . --history .slopcheck-history.jsonl --quiet
+slopwright monitor . --history .slopwright-history.jsonl --quiet
 ```
 
 `monitor` is the run a scheduler makes. It scans, records itself in the history, and
@@ -292,9 +292,9 @@ wants; the exit code is the answer.
 ## Two scans, side by side
 
 ```bash
-slopcheck check . --json-file before.json     # ... a dependency bump or a policy change
-slopcheck check . --json-file after.json
-slopcheck scan-diff before.json after.json
+slopwright check . --json-file before.json     # ... a dependency bump or a policy change
+slopwright check . --json-file after.json
+slopwright scan-diff before.json after.json
 ```
 
 Three lists: the findings that appeared, the ones that went away, and the ones whose
@@ -305,7 +305,7 @@ not a gate: exit 0 with a diff, exit 2 when a file cannot be read or is not a re
 ## What changed since last time
 
 ```bash
-slopcheck check . --history .slopcheck-history.jsonl
+slopwright check . --history .slopwright-history.jsonl
 ```
 
 Each run appends one JSON line (date, version, root, the four counts) and prints what
@@ -317,7 +317,7 @@ cannot be read, or that has a line which is not a history entry, stops the run w
 ## The bill of materials
 
 ```bash
-slopcheck check . --sbom sbom.json
+slopwright check . --sbom sbom.json
 ```
 
 The same scan that judges the names writes a CycloneDX 1.5 inventory: one component per
@@ -331,8 +331,8 @@ rather than a quiet success.
 ## Your own registry
 
 ```bash
-slopcheck check . --registry npm=https://npm.internal.example.com/
-slopcheck check . --registry pypi=https://pypi.internal.example.com/ --registry nuget=https://nuget.internal.example.com/v3-flatcontainer/
+slopwright check . --registry npm=https://npm.internal.example.com/
+slopwright check . --registry pypi=https://pypi.internal.example.com/ --registry nuget=https://nuget.internal.example.com/v3-flatcontainer/
 ```
 
 `--registry <ecosystem>=<url>` points one of the eight endpoints at a mirror or an
@@ -346,8 +346,8 @@ http(s), is refused with exit 2 before anything is asked.
 A feed is a registry for some of the names rather than all of them:
 
 ```bash
-slopcheck check . --feed @acme=https://npm.internal.example.com/
-slopcheck check . --feed pypi:internal-pkg=https://pypi.internal.example.com/
+slopwright check . --feed @acme=https://npm.internal.example.com/
+slopwright check . --feed pypi:internal-pkg=https://pypi.internal.example.com/
 ```
 
 An npm scope (`@acme`) or one package in one ecosystem (`pypi:internal-pkg`) is sent
@@ -358,8 +358,8 @@ are cached under that feed.
 A private feed that wants a token gets one from a file or the environment:
 
 ```bash
-slopcheck check . --registry npm=https://npm.internal/ --registry-token-file ~/.slopcheck-tokens.json
-SLOPCHECK_NPM_TOKEN=... slopcheck check . --registry npm=https://npm.internal/
+slopwright check . --registry npm=https://npm.internal/ --registry-token-file ~/.slopwright-tokens.json
+SLOPWRIGHT_NPM_TOKEN=... slopwright check . --registry npm=https://npm.internal/
 ```
 
 The file is one JSON object of ecosystem to token (`{"npm": "...", "pypi": "..."}`).
@@ -370,7 +370,7 @@ a private endpoint: a token meant for an internal mirror does not travel to the 
 registry. A token file that cannot be read, or that names an ecosystem this tool does
 not read, is exit 2 rather than a scan without the token.
 
-`slopcheck doctor` checks every configured mirror and feed as its own line: a feed that
+`slopwright doctor` checks every configured mirror and feed as its own line: a feed that
 answers passes, a feed that wants a token is a warning that names the environment
 variable to set, and a feed nobody can reach is a fail, because a scan against it would
 report every name as unchecked.
@@ -383,7 +383,7 @@ as clean.
 ## One gate before a merge
 
 ```bash
-slopcheck review
+slopwright review
 ```
 
 Check, audit and policy lint in one run, one verdict and one page. The exit code is the
@@ -395,7 +395,7 @@ will not load reads `UNKNOWN` and exits 2, never clean.
 ## While you are still editing
 
 ```bash
-slopcheck check --watch
+slopwright check --watch
 ```
 
 One scan, then a scan whenever a manifest or lock file changes, with a 250 ms debounce so a
@@ -407,7 +407,7 @@ watch loop prints one report per run and a JSON consumer would break on the seco
 ## A scheduled run that remembers
 
 ```bash
-slopcheck monitor --state .slopcheck-state.json
+slopwright monitor --state .slopwright-state.json
 ```
 
 The monitor keeps the findings it has already reported, and the date it first saw each one.
@@ -420,8 +420,8 @@ the memory. A state file nobody can read is exit 2 before the scan, and is left 
 ## Two bills of materials from one scan
 
 ```bash
-slopcheck check --sbom sbom.cdx.json                        # CycloneDX 1.5
-slopcheck check --sbom sbom.spdx.json --sbom-format spdx    # SPDX 2.3
+slopwright check --sbom sbom.cdx.json                        # CycloneDX 1.5
+slopwright check --sbom sbom.spdx.json --sbom-format spdx    # SPDX 2.3
 ```
 
 The same scan that judges the names writes the inventory, so the bill of materials and the
@@ -448,7 +448,7 @@ A pure ASCII name is untouched: the edit-distance rules still own those.
 ## Findings on the line, not in a table
 
 ```bash
-slopcheck check --format vscode
+slopwright check --format vscode
 ```
 
 ```
@@ -479,12 +479,12 @@ in `upgraded` which ones it had to fill a run record into.
 ## A page you can still read a month later
 
 ```bash
-slopcheck check --history .slopcheck-history.jsonl     # records the run
-slopcheck history --html slopcheck-history.html        # reads the record back
+slopwright check --history .slopwright-history.jsonl     # records the run
+slopwright history --html slopwright-history.html        # reads the record back
 ```
 
 A scan with `--history` appends one line to that file: the date, the version, the counts
-and the names of the findings. `slopcheck history` reads the file and writes a page: every
+and the names of the findings. `slopwright history` reads the file and writes a page: every
 run with its counts and the change since the run above, a bar per run, and the names that
 appeared or went away between one run and the next. `history --json` is the same reading
 as data. `--limit` bounds how many runs it covers (default 20).
@@ -497,32 +497,32 @@ between the two is the whole point of keeping the record.
 ## One policy, many repositories
 
 ```bash
-slopcheck check --policy-file ../security/slopcheck-policy.json
+slopwright check --policy-file ../security/slopwright-policy.json
 ```
 
-A policy file is the same shape as `.slopcheckrc.json`, read and validated the same
+A policy file is the same shape as `.slopwrightrc.json`, read and validated the same
 way, and it wins over a repository's own file for every key it sets. So a team
 decides `failOn`, `rules`, `ignore`, `scopes` and `minAgeDays` once, and every scan
 follows it; a repository still supplies whatever the policy leaves out. A config can
-also name its policy with `"policyFile": "../security/slopcheck-policy.json"`,
+also name its policy with `"policyFile": "../security/slopwright-policy.json"`,
 relative to itself. Flags still beat both, and a policy file cannot point at another
-policy file, so what is in force is always one file you can read. `slopcheck policy
+policy file, so what is in force is always one file you can read. `slopwright policy
 lint --policy-file <file>` reads one on its own, before any repository uses it, and
 checks it against `schema/policy.schema.json`.
 
-`slopcheck policy init` drafts that file from the repository it is run in, rather
+`slopwright policy init` drafts that file from the repository it is run in, rather
 than handing you a blank template:
 
 ```bash
-slopcheck policy init            # writes slopcheck.policy.json
-slopcheck policy init --out ../security/slopcheck-policy.json
+slopwright policy init            # writes slopwright.policy.json
+slopwright policy init --out ../security/slopwright-policy.json
 ```
 
 It reads manifests only, no registry and no scan, and writes down what it found: the
 ecosystems in the tree, and the scopes the project publishes, taken from the root
 `package.json` and from every workspace package name. It sets `failOn`, `failOnUnknown`
 and an empty `ignore` list, and it leaves out any key the repository's own
-`.slopcheckrc.json` already sets, because a policy file wins over that file and would
+`.slopwrightrc.json` already sets, because a policy file wins over that file and would
 otherwise silently replace a decision the repository made for itself. The file it writes
 is validated against the policy schema before it exists, so a drafted policy always
 lints clean. `--force` overwrites an existing file; without it, an existing file is a
@@ -547,7 +547,7 @@ statement about this run.
 ## What a lock bump changed
 
 ```bash
-slopcheck diff-lock before/package-lock.json after/package-lock.json
+slopwright diff-lock before/package-lock.json after/package-lock.json
 ```
 
 Two locks side by side say what an update did: which names arrived, which left, and
@@ -572,8 +572,8 @@ compare, so it is left alone rather than guessed at. The count is in
 ## Provenance
 
 ```bash
-slopcheck check --provenance              # what proves this release, as evidence
-slopcheck check --require-provenance      # ...and a warning when nothing does
+slopwright check --provenance              # what proves this release, as evidence
+slopwright check --require-provenance      # ...and a warning when nothing does
 ```
 
 An npm release can publish an attestation: a signed statement of which repository
@@ -590,13 +590,13 @@ which is named rather than blamed: no mechanism is not a missing attestation.
 ## As a module
 
 ```js
-const { scan, API_VERSION } = require('slopcheck');
+const { scan, API_VERSION } = require('slopwright');
 
 const result = await scan('packages/web', { offline: false, failOn: 'warn' });
-if (result.exitCode !== 0) throw new Error('slopcheck: ' + result.summary.blocked + ' blocked');
+if (result.exitCode !== 0) throw new Error('slopwright: ' + result.summary.blocked + ' blocked');
 ```
 
-`require('slopcheck')` gives a program the same scan the command line runs, without the
+`require('slopwright')` gives a program the same scan the command line runs, without the
 command line: it prints nothing, never touches `process.exitCode`, and returns one object:
 `{ root, results, summary, filesScanned, ignored, skipped, cfg, exitCode }`. The options are
 the flags by their own names (`offline`, `cache`, `failOn`, `ignoreDev`, `minAge`, `rules`,
@@ -608,7 +608,7 @@ pins the exports and the returned object, so a change to the surface is a decisi
 ## The rules as data
 
 ```bash
-slopcheck check --rules-json > rules.json
+slopwright check --rules-json > rules.json
 ```
 
 Every rule this tool can report, with its sentence, the severity it carries unless a
@@ -621,9 +621,9 @@ scan, no network, no project needed.
 ## The evidence for every finding
 
 ```bash
-slopcheck explain --all                 # a page per finding, with the reasoning
-slopcheck explain --all --markdown      # the same, as a table for a pull request
-slopcheck explain --all --json          # the same, as data
+slopwright explain --all                 # a page per finding, with the reasoning
+slopwright explain --all --markdown      # the same, as a table for a pull request
+slopwright explain --all --json          # the same, as data
 ```
 
 Each block carries the verdict, the rule and what that rule means, the evidence
@@ -638,7 +638,7 @@ They are checked by default, because a dev dependency is installed on a
 developer's machine and runs there. To leave them out:
 
 ```bash
-slopcheck check . --ignore-dev          # or "ignoreDev": true in the config
+slopwright check . --ignore-dev          # or "ignoreDev": true in the config
 ```
 
 What was skipped is counted and printed - "5 dev dependency(ies) not checked" - so
@@ -649,7 +649,7 @@ marked yet, and is therefore always checked.
 
 ## Your own scopes
 
-If your packages live in your own scope, say so once in `.slopcheckrc.json`:
+If your packages live in your own scope, say so once in `.slopwrightrc.json`:
 
 ```json
 { "scopes": ["@acme"] }
@@ -663,7 +663,7 @@ quiet; a fake name next to it still blocks.
 
 ## Performance, measured
 
-`slopcheck benchmark` measures the same cases again on this machine and prints
+`slopwright benchmark` measures the same cases again on this machine and prints
 them; `docs/PERFORMANCE.md` has the numbers, measured rather than claimed: 625 names
 offline in 54 ms, this repository offline in 159 ms, this repository live in 2.6 s
 of registry latency, and what each of those does and does not say about memory.
@@ -671,7 +671,7 @@ of registry latency, and what each of those does and does not say about memory.
 ## A scan that never hangs
 
 ```bash
-slopcheck check . --timeout 120
+slopwright check . --timeout 120
 ```
 
 A budget for the whole run. Once it is spent nothing new is asked, and every name
@@ -683,7 +683,7 @@ nothing.
 ## On a big tree
 
 ```bash
-slopcheck check . --jobs 16 --max-names 50000
+slopwright check . --jobs 16 --max-names 50000
 ```
 
 `--jobs` is how many registry requests are in flight (default 8, 1 to 64): it
@@ -698,9 +698,9 @@ folder at a time.
 ## The cache, on purpose
 
 ```bash
-slopcheck cache                    # what is in it, and how old
-slopcheck cache prune              # drop what is past the 24h lifetime
-slopcheck cache expire 30          # drop anything older than 30 days
+slopwright cache                    # what is in it, and how old
+slopwright cache prune              # drop what is past the 24h lifetime
+slopwright cache expire 30          # drop anything older than 30 days
 ```
 
 Inspect never writes. Prune and expire write only what they dropped, and a pinned
@@ -710,7 +710,7 @@ works here too, and `--json` gives the counts as data.
 ## A job summary for GitHub Actions
 
 ```bash
-slopcheck check . --github-summary
+slopwright check . --github-summary
 ```
 
 Appends a markdown summary to `$GITHUB_STEP_SUMMARY`, or to a file you name. It
@@ -732,10 +732,10 @@ because somebody forgot a list.
 ## In a CI that reads JUnit
 
 ```bash
-slopcheck check . --junit
+slopwright check . --junit
 ```
 
-Writes `slopcheck-junit.xml`: one test case per finding per file, one suite per
+Writes `slopwright-junit.xml`: one test case per finding per file, one suite per
 root, the reason as the failure message, and the file and line in the case name.
 A blocked or warned name is a failure; a name the registry could not answer is an
 error, so "unchecked" never reads as clean. `--junit <file>` picks the name.
@@ -743,7 +743,7 @@ error, so "unchecked" never reads as clean. `--junit <file>` picks the name.
 ## Check the policy without scanning
 
 ```bash
-slopcheck policy lint --baseline slopcheck-baseline.json
+slopwright policy lint --baseline slopwright-baseline.json
 ```
 
 Reads the config, the ignores, the rule policy and the baseline, and judges them
@@ -755,7 +755,7 @@ next to the scan, so a policy error is caught before it silences anything.
 ## Is this install current?
 
 ```bash
-slopcheck doctor
+slopwright doctor
 ```
 
 Nine lines: the version and node, the data files, the age of the bundled
@@ -767,9 +767,9 @@ current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
 ## A hook that looks at the right thing
 
 ```bash
-slopcheck hook install              # pre-commit: the staged files
-slopcheck hook install --pre-push   # pre-push: the whole tree
-slopcheck hook remove [--pre-push]
+slopwright hook install              # pre-commit: the staged files
+slopwright hook install --pre-push   # pre-push: the whole tree
+slopwright hook remove [--pre-push]
 ```
 
 The commit hook scans only the files staged for that commit, so it never fails a
@@ -784,10 +784,10 @@ block, so removing one leaves the other exactly as it was.
 ## Silencing a name on purpose
 
 ```bash
-slopcheck ignore add npm:lodahs --reason "test fixture" --until 2026-12-31
+slopwright ignore add npm:lodahs --reason "test fixture" --until 2026-12-31
 ```
 
-Writes the entry into the nearest `.slopcheckrc.json`, keeping every comment in
+Writes the entry into the nearest `.slopwrightrc.json`, keeping every comment in
 it, and refuses to write one without `--reason`: a silence nobody can explain
 later is a trap. A name already ignored is refused rather than written twice, and
 a config that does not parse is reported and left alone.
@@ -795,9 +795,9 @@ a config that does not parse is reported and left alone.
 ## Several scans, one verdict
 
 ```bash
-slopcheck check packages/a --json-file a.json
-slopcheck check packages/b --json-file b.json
-slopcheck report --merge a.json b.json
+slopwright check packages/a --json-file a.json
+slopwright check packages/b --json-file b.json
+slopwright report --merge a.json b.json
 ```
 
 One summary, one exit code, and a name found in two roots is one row that names
@@ -814,18 +814,18 @@ The default is that a name nobody could verify is an incomplete scan: exit 2, ne
 a pass. A CI that knows what it wants can say so:
 
 ```bash
-slopcheck check . --fail-on-unknown      # a failure, exit 1
-slopcheck check . --no-fail-on-unknown   # reported, exit 0
+slopwright check . --fail-on-unknown      # a failure, exit 1
+slopwright check . --no-fail-on-unknown   # reported, exit 0
 ```
 
-`"failOnUnknown": true` or `false` in `.slopcheckrc.json` does the same, and the
+`"failOnUnknown": true` or `false` in `.slopwrightrc.json` does the same, and the
 flag beats the file. Either way the name is reported: this changes what the exit
 code means, not what the report says.
 
 ## Reviewing a pull request
 
 ```bash
-slopcheck check . --diff origin/main
+slopwright check . --diff origin/main
 ```
 
 Only the names that sit on a line this diff added are checked; everything that
@@ -837,7 +837,7 @@ and calling it a pass.
 ## A minimum age for the version in use
 
 A release published yesterday has had no time to be read by anyone. Set a floor
-in `.slopcheckrc.json` (or with `--min-age`):
+in `.slopwrightrc.json` (or with `--min-age`):
 
 ```json
 { "minAgeDays": 7 }
@@ -858,7 +858,7 @@ dependency is reviewed for what it added rather than re-checking the whole tree:
 
 ```bash
 git show HEAD~1:package-lock.json > /tmp/old-lock.json
-slopcheck check . --since-lock /tmp/old-lock.json
+slopwright check . --since-lock /tmp/old-lock.json
 ```
 
 Names that were already in the old lock are counted, not re-checked: "2 name(s)
@@ -867,14 +867,14 @@ comparison against nothing is not a clean run.
 
 ## In CI, on only what changed
 
-`slopcheck check . --changed` scans the files this branch or working tree
+`slopwright check . --changed` scans the files this branch or working tree
 touched, and nothing else: `git diff --name-only <ref>` plus anything untracked.
 That is what a pull request job wants, because the rest of the tree was checked
 when it landed.
 
 ```bash
-slopcheck check . --changed origin/main   # a pull request
-slopcheck check . --changed               # HEAD, the default
+slopwright check . --changed origin/main   # a pull request
+slopwright check . --changed               # HEAD, the default
 ```
 
 An unchanged tree prints `nothing changed since HEAD, nothing to check` and
@@ -886,7 +886,7 @@ exits 0. Outside a repository it exits 2 rather than pretending.
 It prints every change it makes, with the line before and after:
 
 ```
-$ slopcheck check . --fix --dry-run
+$ slopwright check . --fix --dry-run
 
   would fix  index.js:4  lodahs -> lodash
            - const { chunk } = require('lodahs');
@@ -920,7 +920,7 @@ apply it and a reviewer can read it first:
 
 ## A report you can hand over
 
-`slopcheck check . --html report.html` writes one self-contained file: the
+`slopwright check . --html report.html` writes one self-contained file: the
 counts, the table, the file and line for every finding, and which config was
 used. No scripts, no external assets, nothing fetched when it opens. It is the
 version to attach to an issue or show someone who is not going to run a
@@ -934,17 +934,17 @@ policy turned off.
 
 ## Config
 
-`.slopcheckrc.json` in the scanned folder, or in any folder above it. The
+`.slopwrightrc.json` in the scanned folder, or in any folder above it. The
 nearest one wins, and the header prints which file was used.
 
 ```json
-// .slopcheckrc.json - comments are allowed
+// .slopwrightrc.json - comments are allowed
 {
   "ignore": ["npm:canvas"],            // never report this name
   "ignorePaths": ["test/fixtures"],    // skip these folders
   "failOn": "warn",                    // block (default) or warn
   "offline": false,
-  "cache": ".cache/slopcheck.json"
+  "cache": ".cache/slopwright.json"
 }
 ```
 
@@ -955,7 +955,7 @@ carries the list. An unknown key or a malformed file stops the run with exit 2
 and names the problem, so a typo in the config cannot quietly do nothing. Flags
 beat the file, and `--no-config` ignores it for one run.
 
-`slopcheck init` writes a commented starter.
+`slopwright init` writes a commented starter.
 
 ### A silence with a date
 
@@ -1085,18 +1085,18 @@ crates by downloads, from crates.io). Rebuild the npm and PyPI lists with
 ## GitHub Action
 
 ```yaml
-name: slopcheck
+name: slopwright
 on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: <owner>/slopcheck@v1
+      - uses: <owner>/slopwright@v1
         with:
           path: .
           fail-on: block          # or warn
-          sarif-file: slopcheck.sarif
+          sarif-file: slopwright.sarif
           annotations: true       # ::error lines on the diff
 ```
 
@@ -1106,7 +1106,7 @@ exposes `blocked`, `warned`, `verdict` and `sarif-file` outputs. `docs/ACTION.md
 lists what has been tested here and what can only be tested on the first push.
 
 The Action takes the folder to scan (`path`), more folders in the same run
-(`roots`), a `config` file when it is not the nearest `.slopcheckrc.json`, a
+(`roots`), a `config` file when it is not the nearest `.slopwrightrc.json`, a
 `baseline` to adopt it on a project that already has problems, an `html-file`, the
 SARIF path, annotations, `fail-on` and `max-lock`. Several roots are scanned in
 one run: the summary and the exit code cover all of them.
@@ -1114,7 +1114,7 @@ one run: the summary and the exit code cover all of them.
 ## Run it without remembering
 
 ```bash
-slopcheck hook install     # in the repository you want protected
+slopwright hook install     # in the repository you want protected
 ```
 
 It writes `.git/hooks/pre-commit` with a marked block, and it only scans when
@@ -1122,11 +1122,11 @@ the staged change touches a manifest or a source file, so an unrelated commit is
 not slowed down at all. A blocked name makes the commit fail with the file and
 line to fix.
 
-- `slopcheck hook remove` takes only the slopcheck block out. A hook you wrote
+- `slopwright hook remove` takes only the slopwright block out. A hook you wrote
   yourself is left exactly as it was.
 - If a pre-commit hook already exists, install refuses and says so. `--force`
-  appends the slopcheck block and keeps yours.
-- The hook uses `slopcheck` from your PATH if it is there, otherwise the path it
+  appends the slopwright block and keeps yours.
+- The hook uses `slopwright` from your PATH if it is there, otherwise the path it
   was installed from. If neither exists later, it says so and lets the commit
   through rather than blocking you for a tool that is gone.
 
@@ -1165,12 +1165,12 @@ Three things keep a scan short:
 `data/snapshot.json`: recorded registry answers shipped with the tool (188 names,
 their published version lists, dist-tags and the pinned-version answers, 256 KB,
 dated). A name nobody recorded stays `unknown` and the run exits 2 rather
-than guessing. `slopcheck update-db` re-records the snapshot from the live
+than guessing. `slopwright update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
 ## Cache and rate limits
 
-Every registry answer is cached for 24 hours in `.slopcheck-cache.json`. The file
+Every registry answer is cached for 24 hours in `.slopwright-cache.json`. The file
 carries a format version, drops entries nobody has needed for a week, caps itself
 at 5,000 answers, and merges on write - so several roots scanned at the same time
 cannot drop each other's answers. Requests
@@ -1211,15 +1211,15 @@ compaction, and `test/rule-examples.js` covers the worked examples and the docs
 table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
-covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
-size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
+covers `slopwright doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
+size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopwright policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
+`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopwright cache`, `test/benchmark.js` covers `slopwright benchmark`, `test/rubygems.js`
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet, `test/provenance.js` covers provenance, `test/maintainers.js` covers the maintainer change, `test/diff-lock.js` covers `diff-lock`, and `test/policy-file.js` covers the shared policy. The rest cover one feature each -
+`slopwright corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet, `test/provenance.js` covers provenance, `test/maintainers.js` covers the maintainer change, `test/diff-lock.js` covers `diff-lock`, and `test/policy-file.js` covers the shared policy. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
@@ -1239,8 +1239,8 @@ the guard and baselines.
 ## Record a run, replay it later
 
 ```bash
-slopcheck check . --record run.json          # today, online
-slopcheck check . --replay run.json --json   # tomorrow, anywhere, no network
+slopwright check . --record run.json          # today, online
+slopwright check . --replay run.json --json   # tomorrow, anywhere, no network
 ```
 
 `--record` saves every registry answer the run used. `--replay` runs the same
@@ -1275,7 +1275,7 @@ missing, on the bundled list, or never checked.
 ## Layout
 
 ```
-bin/slopcheck.js        entry point
+bin/slopwright.js        entry point
 src/cli.js              arguments, commands, exit codes
 src/extract.js          finds package names in a project
 src/registry.js         npm and PyPI calls, cache, pacing

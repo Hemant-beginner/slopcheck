@@ -1,11 +1,11 @@
-slopcheck - recorded run over a real project
+slopwright - recorded run over a real project
 date: 2026-12-30T03:48:06Z
 project: webpack 5.97.1, from the npm tarball
-command: slopcheck check <project> --ci
+command: slopwright check <project> --ci
 cold cache: 2979 ms
 
 
-slopcheck  /tmp/runs/webpack
+slopwright  /tmp/runs/webpack
 
   WARN   prettier-2                      npm   two edits from prettier (185.6M downloads/week)
          /tmp/runs/webpack/package.json:91

@@ -37,7 +37,7 @@ if (mode === '--field') {
 }
 
 if (mode === '--text') {
-  const lines = ['Slopcheck: ' + packages.length + ' packages, ' + blocked.length + ' blocked, ' + warned.length + ' warned'];
+  const lines = ['Slopwright: ' + packages.length + ' packages, ' + blocked.length + ' blocked, ' + warned.length + ' warned'];
   for (const p of blocked.concat(warned)) {
     const where = (p.occurrences || [])[0];
     lines.push('  ' + p.verdict.toUpperCase() + ' ' + p.name + ' (' + p.ecosystem + ') - ' + p.reason +
@@ -48,7 +48,7 @@ if (mode === '--text') {
 }
 
 const out = [];
-out.push('## Slopcheck');
+out.push('## Slopwright');
 out.push('');
 out.push(blocked.length === 0
   ? 'Every package name in `' + where_ + '` exists on its registry.'

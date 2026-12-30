@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { buildJunit, esc, counts } = require('../src/junit.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args, cwd) {
@@ -57,7 +57,7 @@ function parse(xml) {
   });
   const doc2 = parse(doc);
   assert.strictEqual(doc2.suites.length, 2);
-  assert.strictEqual(doc2.suites[0].attrs.name, 'slopcheck /tmp/one');
+  assert.strictEqual(doc2.suites[0].attrs.name, 'slopwright /tmp/one');
   assert.strictEqual(doc2.suites[0].cases.length, 2, 'one case per finding per file');
   assert.strictEqual(doc2.suites[0].attrs.tests, '2');
   assert.strictEqual(doc2.suites[0].attrs.failures, '2');
@@ -86,17 +86,17 @@ function parse(xml) {
 
 // 4. From the command line: the file is written, parses, and matches the run.
 {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-junit-')), 'out.xml');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-junit-')), 'out.xml');
   const res = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--junit', file]);
   assert.strictEqual(res.status, 1, 'the fixture has blocked names');
   assert.ok(fs.existsSync(file), 'the file is written');
   const doc = parse(fs.readFileSync(file, 'utf8'));
   assert.strictEqual(doc.attrs.failures, '4', 'two blocked names, each in two files');
-  assert.ok(doc.suites[0].attrs.name.startsWith('slopcheck '), 'the suite is named after the root');
+  assert.ok(doc.suites[0].attrs.name.startsWith('slopwright '), 'the suite is named after the root');
   // The default path, so a CI step can name no file at all.
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-junit-cwd-'));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-junit-cwd-'));
   run(['check', path.join(ROOT, 'fixtures', 'before'), '--offline', '--cache', CACHE, '--ci', '--junit'], cwd);
-  assert.ok(fs.existsSync(path.join(cwd, 'slopcheck-junit.xml')), 'the default file name is used');
+  assert.ok(fs.existsSync(path.join(cwd, 'slopwright-junit.xml')), 'the default file name is used');
   fs.rmSync(cwd, { recursive: true, force: true });
   console.log('  ok   the command writes JUnit, by name and by default');
 }

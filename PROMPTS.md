@@ -15,8 +15,8 @@ and the three places most likely to break. Under 250 words, no code.
 
 ```
 Run: npm test
-Then: node bin/slopcheck.js check demo-app
-Then: node bin/slopcheck.js check fixtures/clean
+Then: node bin/slopwright.js check demo-app
+Then: node bin/slopwright.js check fixtures/clean
 Paste the exact output. If a test fails, fix only that failure.
 Do not change the rules, the thresholds or the report format.
 ```
@@ -24,7 +24,7 @@ Do not change the rules, the thresholds or the report format.
 ## 3. Add an ignore file (optional, 15 minutes)
 
 ```
-Add .slopcheckignore support: one package name per line, # for comments.
+Add .slopwrightignore support: one package name per line, # for comments.
 An ignored package shows as "ok (ignored)" and never blocks.
 Add a test in test/run.js. Change nothing else.
 ```

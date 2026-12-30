@@ -18,9 +18,9 @@ The install passes. The app dies. `crash.txt` holds the exact output.
 From the repository root:
 
 ```bash
-node bin/slopcheck.js check demo-app
-node bin/slopcheck.js check demo-app --fix
-node bin/slopcheck.js check demo-app
+node bin/slopwright.js check demo-app
+node bin/slopwright.js check demo-app --fix
+node bin/slopwright.js check demo-app
 npm --prefix demo-app install
 node demo-app/index.js
 ```

@@ -7,7 +7,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const BEFORE = path.join(ROOT, 'fixtures', 'before');
 
@@ -72,7 +72,7 @@ function run(args) {
 
 // 6. Offline with nothing recorded: exit 2, not a made-up verdict.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-explain-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-explain-'));
   const empty = path.join(dir, 'cache.json');
   fs.writeFileSync(empty, '{}');
   const res = run(['explain', 'lodahs', '--offline', '--cache', empty, '--ci']);

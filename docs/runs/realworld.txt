@@ -1,11 +1,11 @@
-slopcheck - recorded run over a real project
+slopwright - recorded run over a real project
 date: 2026-12-30T03:48:06Z
 project: gothinkster/react-redux-realworld-example-app (master), a React app
-command: slopcheck check <project> --ci
+command: slopwright check <project> --ci
 cold cache: 263 ms
 
 
-slopcheck  /tmp/runs/realworld
+slopwright  /tmp/runs/realworld
 
   ok     cross-env                 npm   well known package
          /tmp/runs/realworld/package.json:6

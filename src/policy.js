@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck policy lint`: everything the tool will believe about a project, read
+// `slopwright policy lint`: everything the tool will believe about a project, read
 // and judged without scanning a single file and without touching the network.
 // A policy nobody can read is worse than no policy, because it looks like one.
 const fs = require('fs');
@@ -137,7 +137,7 @@ function renderLint(result) {
 // own, and sets only the keys that mean something here. Everything it writes is
 // validated against schema/policy.schema.json before the file exists, so the policy
 // it hands back always lints clean.
-const POLICY_NAME = 'slopcheck.policy.json';
+const POLICY_NAME = 'slopwright.policy.json';
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; }
@@ -188,10 +188,10 @@ function detect(root) {
 
 function renderPolicy({ root, date, settings, found, skipped, localPath }) {
   const lines = [];
-  lines.push('// ' + POLICY_NAME + ' - drafted by `slopcheck policy init` on ' + date + '.');
+  lines.push('// ' + POLICY_NAME + ' - drafted by `slopwright policy init` on ' + date + '.');
   lines.push('// One policy for every repository that points at this file:');
-  lines.push('//   slopcheck check --policy-file ' + POLICY_NAME);
-  lines.push('// Every key here wins over a repository\'s own .slopcheckrc.json, so this file');
+  lines.push('//   slopwright check --policy-file ' + POLICY_NAME);
+  lines.push('// Every key here wins over a repository\'s own .slopwrightrc.json, so this file');
   lines.push('// sets only what should be the same everywhere.');
   lines.push('//');
   lines.push('// Found here: ' + (found.ecosystems.length ? found.ecosystems.join(', ') : 'no manifests') +
@@ -289,13 +289,13 @@ function init({ root, out = null, force = false, configPath = null }) {
 }
 
 function renderInit(result) {
-  if (!result.wrote) return result.errors.map((e) => 'slopcheck: ' + e + '\n').join('');
+  if (!result.wrote) return result.errors.map((e) => 'slopwright: ' + e + '\n').join('');
   const lines = [];
   lines.push(result.sentence);
   for (const entry of result.found.scopes) lines.push('  owned scope ' + entry.scope + ' (from ' + entry.why + ')');
   for (const entry of result.skipped) lines.push('  left out ' + entry.key + ': ' + entry.why);
   for (const warning of result.warnings) lines.push('  note: ' + warning);
-  lines.push('  next: slopcheck policy lint --policy-file ' + path.relative(process.cwd(), result.path));
+  lines.push('  next: slopwright policy lint --policy-file ' + path.relative(process.cwd(), result.path));
   return lines.join('\n') + '\n';
 }
 
@@ -367,7 +367,7 @@ function diffPolicies(before, after) {
 
 function renderDiff(result, beforePath, afterPath) {
   const lines = [];
-  lines.push('slopcheck policy diff');
+  lines.push('slopwright policy diff');
   lines.push('');
   lines.push('  ' + beforePath);
   lines.push('  ' + afterPath);

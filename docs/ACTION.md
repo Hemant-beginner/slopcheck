@@ -9,14 +9,14 @@ fails the job.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: <owner>/slopcheck@v1
+- uses: <owner>/slopwright@v1
   with:
     path: .                 # folder to scan, default .
     fail-on: block          # or warn
     max-lock: 400           # lockfile-only names to check, 0 = all
-    sarif-file: slopcheck.sarif   # empty to skip
+    sarif-file: slopwright.sarif   # empty to skip
     annotations: true       # ::error / ::warning lines on the diff
-    args: --offline         # optional, passed to slopcheck check
+    args: --offline         # optional, passed to slopwright check
 ```
 
 Outputs:
@@ -32,7 +32,7 @@ Outputs:
 
 Two things, and they are separate on purpose:
 
-- **Annotations**, from `--github-annotations`: `::error file=package.json,line=13,title=slopcheck::lodahs: ...`.
+- **Annotations**, from `--github-annotations`: `::error file=package.json,line=13,title=slopwright::lodahs: ...`.
   They appear on the diff without any code scanning setup, because they are
   ordinary workflow commands. This is what a reviewer sees first.
 - **SARIF**, from `--sarif`: a 2.1.0 document with one result per finding, the
@@ -61,16 +61,16 @@ not been pushed. Nothing depends on the runner beyond `bash`, `node` and the
 
 Check these five things on the first run, in this order:
 
-1. The job appears under Actions with the name "Slopcheck".
+1. The job appears under Actions with the name "Slopwright".
 2. `fixtures/clean` passes and the job summary shows a table with no blocks.
 3. `fixtures/before` fails, and the Files changed tab shows annotations on
    `package.json` and `requirements.txt`.
 4. `steps.scan.outputs.blocked` reads `2` on the blocked job.
-5. `slopcheck.sarif` is in the workspace after the run, and the commented upload
+5. `slopwright.sarif` is in the workspace after the run, and the commented upload
    step works if you turn on code scanning.
 
 If a job fails with "composite action not found", the tag is missing: the action
-is used as `<owner>/slopcheck@v1`, so the repository needs a `v1` tag, or use
+is used as `<owner>/slopwright@v1`, so the repository needs a `v1` tag, or use
 `@main` while testing.
 
 ## Why a composite action

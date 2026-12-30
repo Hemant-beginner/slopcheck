@@ -11,13 +11,13 @@ const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 
 // A repository with one name, and a cache that answers it: real, but one keystroke
 // from a popular name, so the default run warns and a policy can say what that means.
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-policy-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-policy-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { lodas: '1.0.0' } }));
   const now = Date.now();
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({
@@ -41,7 +41,7 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
   const dir = repo();
   const policyPath = path.join(dir, 'team-policy.json');
   fs.writeFileSync(policyPath, JSON.stringify(POLICY));
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ failOn: 'block', ignoreDev: true }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ failOn: 'block', ignoreDev: true }));
   const res = run(dir, '--policy-file', policyPath);
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
   const doc = JSON.parse(res.stdout);
@@ -58,15 +58,15 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
 //    The policy file lives outside both repositories, so neither scan sees one more
 //    file than the other.
 {
-  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-policy-shared-'));
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-policy-shared-'));
   const policyPath = path.join(shared, 'team-policy.json');
   fs.writeFileSync(policyPath, JSON.stringify(POLICY));
   const a = repo();
-  fs.writeFileSync(path.join(a, '.slopcheckrc.json'), JSON.stringify({ ignoreDev: true }));
+  fs.writeFileSync(path.join(a, '.slopwrightrc.json'), JSON.stringify({ ignoreDev: true }));
   const viaFile = run(a, '--policy-file', policyPath);
 
   const b = repo();
-  fs.writeFileSync(path.join(b, '.slopcheckrc.json'), JSON.stringify({ ignoreDev: true, ...POLICY }));
+  fs.writeFileSync(path.join(b, '.slopwrightrc.json'), JSON.stringify({ ignoreDev: true, ...POLICY }));
   const inline = run(b);
 
   const strip = (doc) => {
@@ -89,7 +89,7 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
 {
   const dir = repo();
   fs.writeFileSync(path.join(dir, 'team-policy.json'), JSON.stringify(POLICY));
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ policyFile: 'team-policy.json' }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ policyFile: 'team-policy.json' }));
   const res = run(dir);
   assert.strictEqual(res.status, 1, 'the named policy makes the warning a failure');
   assert.strictEqual(JSON.parse(res.stdout).policyFile, path.join(dir, 'team-policy.json'));

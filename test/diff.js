@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function git(cwd, args) {
@@ -18,7 +18,7 @@ function git(cwd, args) {
 }
 
 function repo(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-diff-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-diff-'));
   git(dir, ['init', '-q']);
   git(dir, ['config', 'user.email', 'test@example.invalid']);
   git(dir, ['config', 'user.name', 'test']);
@@ -84,7 +84,7 @@ function run(dir, extra) {
 
 // 4. A diff it cannot compute is exit 2, never a clean scan.
 {
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-nogit-'));
+  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-nogit-'));
   fs.writeFileSync(path.join(plain, 'requirements.txt'), 'reqeusts==2.31.0\n');
   const noGit = run(plain, ['--diff', 'HEAD']);
   assert.strictEqual(noGit.status, 2, 'no repository is not a clean pass');
@@ -103,7 +103,7 @@ function run(dir, extra) {
 {
   const dir = repo({ 'package.json': JSON.stringify({ name: 'x', dependencies: { express: '^5.0.0' } }, null, 2) + '\n' });
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { express: '^5.0.0', '@acme/lodahs': '^1.0.0' } }, null, 2) + '\n');
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify({ scopes: ['@acme'] }));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ scopes: ['@acme'] }));
   git(dir, ['add', '-A']);
   git(dir, ['commit', '-q', '-m', 'two']);
   const diff = run(dir, ['--diff', 'HEAD~1']);

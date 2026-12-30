@@ -9,13 +9,13 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 // A lockfile big enough to cross several window boundaries, with a few names the
 // cache knows: one blocked, one real, and the rest unchecked.
 function bigTree(count) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-stream-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-stream-'));
   const names = ['lodahs', 'express'];
   // The fill count is worked out before the list grows: a loop that measures the
   // list it is appending to stops halfway, which is exactly the bug this test is
@@ -75,10 +75,10 @@ const dir = bigTree(500);
 
 // 4. A recorded run still replays across windows, which is the promise 3.0.0 made.
 {
-  const record = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-stream-rec-')), 'run.json');
+  const record = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-stream-rec-')), 'run.json');
   const first = run(dir, ['--record', record, '--jobs', '1', '--json']);
   assert.ok(fs.existsSync(record), 'the run is recorded');
-  const cold = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-stream-cold-')), 'cold.json');
+  const cold = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-stream-cold-')), 'cold.json');
   const replay = run(dir, ['--replay', record, '--cache', cold, '--jobs', '4', '--json']);
   const a = JSON.parse(first.stdout);
   const b = JSON.parse(replay.stdout);

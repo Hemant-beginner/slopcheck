@@ -250,9 +250,9 @@ function diff(fromFile, toFile) {
 }
 
 function render(result) {
-  if (!result.ok) return 'slopcheck: ' + result.reason + '\n';
+  if (!result.ok) return 'slopwright: ' + result.reason + '\n';
   const lines = [];
-  lines.push('slopcheck  diff-lock');
+  lines.push('slopwright  diff-lock');
   lines.push('');
   lines.push('  ' + result.from.file + ' (' + result.from.format + ', ' + result.from.packages + ' packages)');
   lines.push('  ' + result.to.file + ' (' + result.to.format + ', ' + result.to.packages + ' packages)');

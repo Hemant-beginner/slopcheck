@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const HELP = spawnSync(process.execPath, [CLI, '--help'], { encoding: 'utf8' }).stdout;
 
@@ -43,7 +43,7 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 }
 
 {
-  const file = path.join(os.tmpdir(), 'slopcheck-flag.json');
+  const file = path.join(os.tmpdir(), 'slopwright-flag.json');
   fs.rmSync(file, { force: true });
   run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--json-file', file]);
   assert.ok(fs.existsSync(file), '--json-file should write the file');
@@ -56,14 +56,14 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 }
 
 {
-  const file = path.join(os.tmpdir(), 'slopcheck-flag.sarif');
+  const file = path.join(os.tmpdir(), 'slopwright-flag.sarif');
   fs.rmSync(file, { force: true });
   run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--sarif', file]);
   assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).version, '2.1.0');
 }
 
 {
-  const file = path.join(os.tmpdir(), 'slopcheck-flag.html');
+  const file = path.join(os.tmpdir(), 'slopwright-flag.html');
   fs.rmSync(file, { force: true });
   run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--html', file]);
   assert.ok(fs.existsSync(file), '--html should write the file');
@@ -72,7 +72,7 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 
 {
   // --changed outside a repository is an error, not a silent pass.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-changed-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-flag-changed-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{}}');
   const res = run(['check', '.', '--changed', '--offline', '--cache', CACHE, '--ci'], { cwd: dir });
   assert.strictEqual(res.status, 2, '--changed outside git should exit 2');
@@ -81,7 +81,7 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 }
 
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-baseline-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-flag-baseline-'));
   const base = path.join(dir, 'baseline.json');
   fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{"lodahs":"*"}}');
   const saved = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--save-baseline', base], { cwd: dir });
@@ -105,9 +105,9 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 }
 
 {
-  const cold = path.join(os.tmpdir(), 'slopcheck-flag-cold.json');
+  const cold = path.join(os.tmpdir(), 'slopwright-flag-cold.json');
   fs.rmSync(cold, { force: true });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-offline-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-flag-offline-'));
   fs.writeFileSync(path.join(dir, 'a.py'), 'import a_name_nobody_ever_published_here\n');
   const res = run(['check', dir, '--offline', '--cache', cold, '--ci']);
   assert.strictEqual(res.status, 2, '--offline on a cold cache should exit 2');

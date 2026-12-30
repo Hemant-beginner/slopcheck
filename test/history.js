@@ -9,11 +9,11 @@ const { spawnSync } = require('child_process');
 const { read, delta, describe: describeDelta } = require('../src/history.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-history-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-history-'));
   for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
   return dir;
 }

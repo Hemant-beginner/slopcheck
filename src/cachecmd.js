@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck cache`: the cache the doctor only reports on, handled on purpose -
+// `slopwright cache`: the cache the doctor only reports on, handled on purpose -
 // inspected, pruned of what has expired, or aged out deliberately. The file shape
 // is the one the scanner writes, and pinned entries are never touched: they are
 // recorded answers a test depends on.

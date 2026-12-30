@@ -23,7 +23,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   out.push('');
   const label = rel(process.cwd(), root) || path.basename(root) || '.';
   const where = configPath ? p('dim', '  ·  config ' + rel(process.cwd(), configPath)) : '';
-  out.push(p('bold', 'slopcheck') + p('dim', '  ' + label) + where);
+  out.push(p('bold', 'slopwright') + p('dim', '  ' + label) + where);
   if (changed) out.push(p('dim', '  changed since ' + changed.ref + ': ' + changed.files + ' file(s)'));
   out.push('');
   if (!results.length) out.push('  no package names found');
@@ -116,11 +116,11 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
 // job with several scans shows all of them.
 function renderJobSummary({ results, summary, root, version }) {
   const lines = [];
-  lines.push('## slopcheck ' + version);
+  lines.push('## slopwright ' + version);
   lines.push('');
   lines.push('`' + root + '`');
   lines.push('');
-  lines.push(renderMarkdown({ results, summary }).replace(/^### Slopcheck\n\n/, '').replace(/\n$/, ''));
+  lines.push(renderMarkdown({ results, summary }).replace(/^### Slopwright\n\n/, '').replace(/\n$/, ''));
   if (summary.unknown > 0) {
     lines.push('');
     lines.push('> ' + summary.unknown + ' name(s) could not be checked. An unchecked name is not a clean one.');
@@ -133,7 +133,7 @@ function renderJobSummary({ results, summary, root, version }) {
 
 function renderMarkdown({ results, summary }) {
   const lines = [];
-  lines.push('### Slopcheck');
+  lines.push('### Slopwright');
   lines.push('');
   if (!results.length) {
     lines.push('No package names found.');

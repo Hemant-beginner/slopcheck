@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { purl, build } = require('../src/sbom.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 // 1. A package URL per the purl spec, including npm's escaped scope and Maven's pair.
@@ -30,7 +30,7 @@ const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 // 2. The document has the shape CycloneDX 1.5 requires at the top level and per
 //    component, one component per package, with the declaring file kept as evidence.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-sbom-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-sbom-'));
   const out = path.join(dir, 'sbom.json');
   const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/nuget', '--offline', '--cache', CACHE, '--ci', '--sbom', out],
     { cwd: ROOT, encoding: 'utf8' });
@@ -42,7 +42,7 @@ const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
   assert.strictEqual(doc.version, 1);
   assert.match(doc.serialNumber, /^urn:uuid:[0-9a-f-]{36}$/);
   assert.ok(doc.metadata && doc.metadata.timestamp && Array.isArray(doc.metadata.tools));
-  assert.strictEqual(doc.metadata.tools[0].name, 'slopcheck');
+  assert.strictEqual(doc.metadata.tools[0].name, 'slopwright');
   const json = spawnSync(process.execPath, [CLI, 'check', 'fixtures/nuget', '--offline', '--cache', CACHE, '--ci', '--json'],
     { cwd: ROOT, encoding: 'utf8' });
   const scan = JSON.parse(json.stdout);
@@ -53,13 +53,13 @@ const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
     assert.match(component.purl, /^pkg:/, 'and a purl');
     assert.strictEqual(component['bom-ref'], component.purl, 'the reference is the purl, so two components cannot collide');
     const props = new Map(component.properties.map((p) => [p.name, p.value]));
-    assert.ok(props.get('slopcheck:ecosystem'), 'the ecosystem travels with the component');
-    assert.ok(props.get('slopcheck:declared-in'), 'and the file that declared it');
+    assert.ok(props.get('slopwright:ecosystem'), 'the ecosystem travels with the component');
+    assert.ok(props.get('slopwright:declared-in'), 'and the file that declared it');
   }
   // A blocked name is still in the inventory: a bill of materials is not a verdict.
   const blocked = doc.components.find((c) => c.name === 'Microsoft.Extensions.Loggin');
   assert.ok(blocked, 'the blocked name is in the inventory');
-  assert.match(blocked.properties.find((p) => p.name === 'slopcheck:verdict').value, /^block$/);
+  assert.match(blocked.properties.find((p) => p.name === 'slopwright:verdict').value, /^block$/);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   a CycloneDX 1.5 inventory, one component per package, blocked names included');
 }

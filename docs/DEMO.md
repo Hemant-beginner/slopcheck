@@ -6,9 +6,9 @@ version prints.
 ## Before you record
 
 ```bash
-cd slopcheck/demo-app
+cd slopwright/demo-app
 rm -rf node_modules package-lock.json
-node ../bin/slopcheck.js check . --offline
+node ../bin/slopwright.js check . --offline
 ```
 
 That last line is not part of the demo; it just fills the cache so the recording
@@ -35,7 +35,7 @@ that was never the one I meant.
 
 ```bash
 cd ..
-node bin/slopcheck.js check demo-app
+node bin/slopwright.js check demo-app
 ```
 
 Expected: four BLOCK lines - `lodahs` (npm), `reqeusts` (PyPI), `serfe` (Cargo)
@@ -50,7 +50,7 @@ from serde, and the Go module path simply does not resolve.
 ## Beat 3 - the evidence (0:40-1:00)
 
 ```bash
-node bin/slopcheck.js explain lodahs
+node bin/slopwright.js explain lodahs
 ```
 
 Expected: the card - `security holding package`, published 2019-11-25, 9,120
@@ -62,7 +62,7 @@ what I probably meant.
 ## Beat 4 - the fix (1:00-1:30)
 
 ```bash
-node bin/slopcheck.js check demo-app --fix
+node bin/slopwright.js check demo-app --fix
 npm --prefix demo-app install
 npm --prefix demo-app start
 ```

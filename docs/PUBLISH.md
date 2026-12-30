@@ -6,20 +6,20 @@ you. Each step is a command or a click, in order.
 ## 1. Create the repository
 
 ```bash
-cd slopcheck
+cd slopwright
 git init
 git add .
-git commit -m "slopcheck 1.0.0"
+git commit -m "slopwright 1.0.0"
 ```
 
-Then create an empty repository on GitHub named `slopcheck`, and:
+Then create an empty repository on GitHub named `slopwright`, and:
 
 ```bash
-git remote add origin git@github.com:<owner>/slopcheck.git
+git remote add origin git@github.com:<owner>/slopwright.git
 git push -u origin main
 ```
 
-Check the pushed tree has no `.slopcheck-cache.json` and no `node_modules`
+Check the pushed tree has no `.slopwright-cache.json` and no `node_modules`
 (both are in `.gitignore`).
 
 ## 2. Watch the workflows
@@ -36,11 +36,11 @@ been tested, and what has not".
 ## 3. Tag the version
 
 ```bash
-git tag -a v1.0.0 -m "slopcheck 1.0.0"
+git tag -a v1.0.0 -m "slopwright 1.0.0"
 git push origin v1.0.0
 ```
 
-The action is used as `<owner>/slopcheck@v1`. A `v1` tag is what people pin to:
+The action is used as `<owner>/slopwright@v1`. A `v1` tag is what people pin to:
 
 ```bash
 git tag -a v1 -m "v1"
@@ -49,7 +49,7 @@ git push origin v1
 
 ## 4. Publish to npm (optional)
 
-Only if you want `npx slopcheck` to work for other people:
+Only if you want `npx slopwright` to work for other people:
 
 ```bash
 npm login
@@ -66,5 +66,5 @@ beats: block, explain, fix, the app runs.
 
 ## 6. Fill the Devfolio entry
 
-The image is `Slopcheck-devfolio.png`. The tagline and description are your call;
+The image is `Slopwright-devfolio.png`. The tagline and description are your call;
 `README.md` has the two paragraphs the entry is built from.

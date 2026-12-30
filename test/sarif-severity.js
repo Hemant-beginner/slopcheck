@@ -11,14 +11,14 @@ const { buildSarif, RULE_IDS } = require('../src/sarif.js');
 const { RULES } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(rc) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-sarif-sev-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-sarif-sev-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'package.json'), path.join(dir, 'package.json'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', 'requirements.txt'), path.join(dir, 'requirements.txt'));
-  if (rc) fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), JSON.stringify(rc));
+  if (rc) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify(rc));
   return dir;
 }
 

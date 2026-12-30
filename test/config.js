@@ -7,7 +7,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args, cwd) {
@@ -15,7 +15,7 @@ function run(args, cwd) {
 }
 
 function tmpProject() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-cfg-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-cfg-'));
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   for (const file of ['package.json', 'requirements.txt', 'src/app.js', 'src/report.py']) {
     fs.copyFileSync(path.join(ROOT, 'fixtures', 'before', file), path.join(dir, file));
@@ -24,15 +24,15 @@ function tmpProject() {
 }
 
 function writeConfig(dir, text) {
-  fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), text);
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), text);
 }
 
 // 1. init writes a starter file, and never overwrites one.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-init-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-init-'));
   const first = run(['init'], dir);
   assert.strictEqual(first.status, 0, 'init should succeed: ' + first.stderr);
-  assert.ok(fs.existsSync(path.join(dir, '.slopcheckrc.json')), 'init should write the file');
+  assert.ok(fs.existsSync(path.join(dir, '.slopwrightrc.json')), 'init should write the file');
   const second = run(['init'], dir);
   assert.strictEqual(second.status, 2, 'a second init must refuse to overwrite');
   assert.ok(/already exists/.test(second.stderr), 'and say why');
@@ -60,7 +60,7 @@ function writeConfig(dir, text) {
 
 // 4. ignorePaths skips a folder, and a name found only there stops being reported.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-paths-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-paths-'));
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'src', 'app.js'), "const _ = require('lodahs');\n");
   writeConfig(dir, '{ "ignorePaths": ["src"] }');
@@ -73,7 +73,7 @@ function writeConfig(dir, text) {
 
 // 5. failOn comes from the config, and the flag still wins.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-warn-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-warn-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { somebrandnewthing: '^1.0.0' } }, null, 2));
   const cache = path.join(dir, 'cache.json');
   const now = new Date().toISOString();

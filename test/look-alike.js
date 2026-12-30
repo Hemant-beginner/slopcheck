@@ -11,7 +11,7 @@ const { spawnSync } = require('child_process');
 const { asciiSkeleton, lookAlike } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const LOOK = 'l\u043edash'; // Cyrillic о, so this renders as "lodash"
 const FULLWIDTH = '\uff52\uff45\uff41\uff43\uff54'; // ｒｅａｃｔ
 
@@ -28,7 +28,7 @@ function pkg(name, weekly, status) {
   return cache;
 }
 function repo(deps, cache) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-look-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-look-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: deps }));
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify(cache));
   return dir;

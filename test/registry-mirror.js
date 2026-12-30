@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 // A stand-in registry: two names it knows, and a 404 for everything else.
 function mirror() {
@@ -47,7 +47,7 @@ function mirror() {
 }
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-mirror-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-mirror-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
     name: 'm', version: '1.0.0',
     dependencies: { 'left-pad': '1.0.0', 'mirror-only-pkg': '2.0.0', ghostpkg: '1.0.0', express: '4.18.2' }

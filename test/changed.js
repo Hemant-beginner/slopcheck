@@ -7,7 +7,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args, cwd) {
@@ -20,7 +20,7 @@ function git(dir, args) {
 }
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-changed-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-changed-'));
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { express: '^4' } }, null, 2));
   // A fake name that is already committed: --changed must not report it again.
@@ -75,7 +75,7 @@ function repo() {
 
 // 4. Outside a repository it says so instead of guessing.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-norepo-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-norepo-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{"lodahs":"*"}}');
   const res = run(['check', '.', '--changed', '--offline', '--cache', CACHE, '--ci'], dir);
   assert.strictEqual(res.status, 2, 'no repository must exit 2');

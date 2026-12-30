@@ -9,7 +9,7 @@ const { RULES } = require('../src/rules.js');
 const { table, START, END } = require('../scripts/rule-examples.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const examples = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'examples.json'), 'utf8')).examples;
 const doc = fs.readFileSync(path.join(ROOT, 'docs', 'RULES.md'), 'utf8');
 

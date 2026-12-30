@@ -9,11 +9,11 @@ const { spawnSync } = require('child_process');
 const { Cache, CACHE_VERSION, CACHE_MAX_ENTRIES } = require('../src/registry.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function file(body) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-cache-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-cache-'));
   const target = path.join(dir, 'cache.json');
   if (body !== undefined) fs.writeFileSync(target, typeof body === 'string' ? body : JSON.stringify(body));
   return target;
@@ -84,7 +84,7 @@ function file(body) {
 
 // 4. Two roots in one run: both are scanned, and the answers of both survive.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-cache-run-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-cache-run-'));
   const cachePath = path.join(dir, 'cache.json');
   // A run that learns nothing new must not rewrite the file.
   fs.copyFileSync(CACHE, cachePath);

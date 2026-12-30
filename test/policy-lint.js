@@ -1,5 +1,5 @@
 'use strict';
-// 3.8.0: `slopcheck policy lint` reads what the tool would believe - config,
+// 3.8.0: `slopwright policy lint` reads what the tool would believe - config,
 // ignores, rule policy, baseline - and judges it without scanning or asking.
 const assert = require('assert');
 const fs = require('fs');
@@ -10,14 +10,14 @@ const { parseBaseline } = require('../src/policy.js');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 function run(args, cwd) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: cwd || ROOT, encoding: 'utf8' });
 }
 
 function dir(files) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-lint-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-lint-'));
   for (const [name, body] of Object.entries(files || {})) fs.writeFileSync(path.join(d, name), body);
   return d;
 }
@@ -27,7 +27,7 @@ const PAST = '2020-01-01';
 
 // 1. A policy that reads clean exits 0 and says nothing was scanned.
 {
-  const d = dir({ '.slopcheckrc.json': JSON.stringify({ scopes: ['@acme'], minAgeDays: 7, rules: { 'too-new': 'warn' } }) });
+  const d = dir({ '.slopwrightrc.json': JSON.stringify({ scopes: ['@acme'], minAgeDays: 7, rules: { 'too-new': 'warn' } }) });
   const res = run(['policy', 'lint', d]);
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
   assert.match(res.stdout, /The policy reads: nothing is expired, duplicated, or unknown/);
@@ -41,7 +41,7 @@ const PAST = '2020-01-01';
 // 2. Things that have lapsed are warnings, not silence.
 {
   const d = dir({
-    '.slopcheckrc.json': JSON.stringify({ ignore: [{ name: 'npm:lodahs', until: PAST }, { name: 'npm:reqeusts' }] }),
+    '.slopwrightrc.json': JSON.stringify({ ignore: [{ name: 'npm:lodahs', until: PAST }, { name: 'npm:reqeusts' }] }),
     'baseline.json': JSON.stringify({ saved: '2026-12-30', names: [{ name: 'pypi:reqeusts', until: PAST }] })
   });
   const res = run(['policy', 'lint', d, '--baseline', path.join(d, 'baseline.json')]);
@@ -55,7 +55,7 @@ const PAST = '2020-01-01';
 
 // 3. A duplicate in either list is worth knowing about.
 {
-  const d = dir({ '.slopcheckrc.json': JSON.stringify({ ignore: ['npm:a', 'npm:a'] }) });
+  const d = dir({ '.slopwrightrc.json': JSON.stringify({ ignore: ['npm:a', 'npm:a'] }) });
   const res = run(['policy', 'lint', d]);
   assert.strictEqual(res.status, 1);
   assert.match(res.stdout, /listed twice: npm:a/);
@@ -65,7 +65,7 @@ const PAST = '2020-01-01';
 
 // 4. A config or a baseline nobody can read is a failure, with the reason.
 {
-  const broken = dir({ '.slopcheckrc.json': '{"minAgeDays": "seven"}' });
+  const broken = dir({ '.slopwrightrc.json': '{"minAgeDays": "seven"}' });
   const res = run(['policy', 'lint', broken]);
   assert.strictEqual(res.status, 2);
   assert.match(res.stderr + res.stdout, /minAgeDays/);
@@ -97,7 +97,7 @@ const PAST = '2020-01-01';
 {
   const d = dir({
     'package.json': JSON.stringify({ name: 'x', dependencies: { lodahs: '^1.0.0' } }),
-    '.slopcheckrc.json': '{}'
+    '.slopwrightrc.json': '{}'
   });
   const res = run(['policy', 'lint', d]);
   assert.strictEqual(res.status, 0, 'the linter judges policy, not dependencies: ' + res.stdout);

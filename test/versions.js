@@ -11,11 +11,11 @@ const { extract } = require('../src/extract.js');
 const { applyPin, judgeNpm } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const PINS = path.join(ROOT, 'fixtures', 'pins');
 
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-pin-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-pin-'));
   for (const [name, body] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -161,7 +161,7 @@ function versionOf(dir, ecosystem, name) {
 // 6. End to end, offline, from the recorded answers: one real pin and one
 // invented pin in each of the three registries.
 {
-  const res = run(['check', PINS, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-pins-cold.json'), '--ci']);
+  const res = run(['check', PINS, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-pins-cold.json'), '--ci']);
   assert.strictEqual(res.status, 1, 'an invented pin should block, got ' + res.status + ': ' + res.stdout);
   assert.match(res.stdout, /version 9\.9\.9 is not published on npm/);
   assert.match(res.stdout, /version 9\.9\.9 is not published on PyPI/);
@@ -179,7 +179,7 @@ function versionOf(dir, ecosystem, name) {
   const dir = project({
     'package.json': JSON.stringify({ name: 'x', dependencies: { lodash: '4.17.20' } })
   });
-  const res = run(['check', dir, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-pins-empty.json'), '--ci']);
+  const res = run(['check', dir, '--offline', '--cache', path.join(os.tmpdir(), 'slopwright-pins-empty.json'), '--ci']);
   assert.strictEqual(res.status, 2, 'an unrecorded pin offline must exit 2, got ' + res.status + ': ' + res.stdout);
   assert.match(res.stdout, /was not checked/);
   assert.match(res.stdout, /unchecked/);

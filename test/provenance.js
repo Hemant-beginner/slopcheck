@@ -10,13 +10,13 @@ const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 
 // A tiny project with three npm names: one attested, one not, one unknown to the
 // recorded answers.
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-prov-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-prov-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
     name: 'prov-app', version: '1.0.0',
     dependencies: { 'prov-attested': '1.0.0', 'prov-plain': '2.0.0' }
@@ -95,7 +95,7 @@ function run(dir, ...args) {
 
 // 4. An ecosystem with no attestation mechanism says so, and is not a finding.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-prov-py-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-prov-py-'));
   fs.writeFileSync(path.join(dir, 'requirements.txt'), 'requests==2.31.0\n');
   const now = Date.now();
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({

@@ -14,7 +14,7 @@ const MIN_WEEKLY = 1000000;
 
 async function getJson(url, attempts = 4) {
   for (let i = 0; i < attempts; i++) {
-    const res = await fetch(url, { headers: { 'user-agent': 'slopcheck-refresh/0.1' } });
+    const res = await fetch(url, { headers: { 'user-agent': 'slopwright-refresh/0.1' } });
     if (res.ok) return res.json();
     if (res.status === 429 || res.status >= 500) {
       await new Promise((r) => setTimeout(r, 4000 * (i + 1)));
@@ -64,7 +64,7 @@ async function main() {
     await Promise.all(names.slice(i, i + 8).map(async (name) => {
       try {
         const res = await fetch('https://registry.npmjs.org/' + encodeURIComponent(name).replace('%40', '@') + '/latest',
-          { headers: { 'user-agent': 'slopcheck-refresh/0.1', accept: 'application/json' } });
+          { headers: { 'user-agent': 'slopwright-refresh/0.1', accept: 'application/json' } });
         if (res.ok) {
           const body = await res.json();
           if (body && body.version) latest[name] = body.version;

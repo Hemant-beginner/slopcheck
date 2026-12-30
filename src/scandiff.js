@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck scan-diff a.json b.json`: two scans of the same tree, side by side. What a
+// `slopwright scan-diff a.json b.json`: two scans of the same tree, side by side. What a
 // person wants after a dependency bump or a policy change is the list of names that
 // appeared, the names that went away, and the names whose verdict or reason moved.
 const fs = require('fs');
@@ -10,7 +10,7 @@ function load(file) {
   try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch (err) { return { error: 'cannot read ' + file + ': ' + (err.code || err.message) }; }
   const packages = merge.flatten(doc, file);
-  if (!packages) return { error: 'not a slopcheck report: ' + file };
+  if (!packages) return { error: 'not a slopwright report: ' + file };
   return { packages, doc };
 }
 
@@ -74,7 +74,7 @@ function diff(aFile, bFile) {
 }
 
 function render(result) {
-  const lines = ['slopcheck  scan-diff', ''];
+  const lines = ['slopwright  scan-diff', ''];
   lines.push('  ' + result.from.file + ' (' + result.from.names + ' name(s))');
   lines.push('  ' + result.to.file + ' (' + result.to.names + ' name(s))');
   lines.push('');

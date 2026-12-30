@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 const BASE = ['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci'];
 
@@ -17,7 +17,7 @@ function run(args) {
 }
 
 function baseline(names) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-baseline-')), 'baseline.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-baseline-')), 'baseline.json');
   fs.writeFileSync(file, JSON.stringify({ version: 'test', saved: '2026-12-30', names }));
   return file;
 }
@@ -64,7 +64,7 @@ const past = '2020-01-01';
     ['{"names": [{"name": "npm:lodahs", "reason": 7}]}', /"reason" must be text/]
   ];
   for (const [body, why] of cases) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-baseline-bad-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-baseline-bad-'));
     const file = path.join(dir, 'baseline.json');
     fs.writeFileSync(file, body);
     const res = run(BASE.concat(['--baseline', file]));
@@ -77,7 +77,7 @@ const past = '2020-01-01';
 
 // 4. Saving writes the decision, so the next person reads why and until when.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-baseline-save-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-baseline-save-'));
   const file = path.join(dir, 'baseline.json');
   const res = run(BASE.concat(['--save-baseline', file, '--baseline-until', '2026-12-31',
     '--baseline-reason', 'known fixture']));

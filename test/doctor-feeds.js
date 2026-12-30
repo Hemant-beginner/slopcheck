@@ -49,7 +49,7 @@ async function doctor(args, env = {}) {
 }
 
 async function main() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-doctor-feeds-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-doctor-feeds-'));
   const cache = path.join(dir, 'doctor-cache.json');
 
   // 1. A feed that answers is a pass, and it is asked for a name it should know.
@@ -74,7 +74,7 @@ async function main() {
       const feed = JSON.parse(res.stdout).checks.find((c) => c.id === 'feed-npm');
       assert.strictEqual(feed.status, 'warn', 'a token is a warning, not a broken install');
       assert.match(feed.detail, /needs a token \(HTTP 401\)/);
-      assert.match(feed.detail, /SLOPCHECK_NPM_TOKEN/);
+      assert.match(feed.detail, /SLOPWRIGHT_NPM_TOKEN/);
     } finally { reg.server.close(); }
   }
 
@@ -97,7 +97,7 @@ async function main() {
     const reg = await registry(200);
     try {
       const res = await doctor(['doctor', '--json', '--cache', cache, '--feed', '@acme=' + reg.url],
-        { SLOPCHECK_NPM_TOKEN: 'tok_secret_value' });
+        { SLOPWRIGHT_NPM_TOKEN: 'tok_secret_value' });
       const doc = JSON.parse(res.stdout);
       const feed = doc.checks.find((c) => c.id === 'feed-acme');
       assert.ok(feed, 'the scope feed is a check');

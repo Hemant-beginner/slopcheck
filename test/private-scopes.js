@@ -9,13 +9,13 @@ const { spawnSync } = require('child_process');
 const config = require('../src/config.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function project(deps, rc) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-scope-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-scope-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: deps }));
-  if (rc !== null) fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), typeof rc === 'string' ? rc : JSON.stringify(rc));
+  if (rc !== null) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), typeof rc === 'string' ? rc : JSON.stringify(rc));
   return dir;
 }
 

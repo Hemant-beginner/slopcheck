@@ -8,10 +8,10 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
-function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-timeout-')); }
+function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-timeout-')); }
 
 function run(args, cwd) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: cwd || ROOT, encoding: 'utf8' });

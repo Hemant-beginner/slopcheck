@@ -12,7 +12,7 @@ it.
 python3 - <<'PY'
 import subprocess, resource, time, json
 t=time.time()
-r=subprocess.run(["node","bin/slopcheck.js","check","<path>","--offline","--cache","/tmp/c.json","--ci"],
+r=subprocess.run(["node","bin/slopwright.js","check","<path>","--offline","--cache","/tmp/c.json","--ci"],
                  capture_output=True)
 print(round((time.time()-t)*1000), "ms", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss//1024, "MB")
 PY
@@ -80,7 +80,7 @@ deduplication and the report path at scale, not the registry: a live scan of 10,
 costs whatever the registry costs, which is why the tool has `--jobs`, a `--timeout`
 budget and a windowed scan.
 
-`slopcheck benchmark` measures the same shape of case in-process on the machine it runs
+`slopwright benchmark` measures the same shape of case in-process on the machine it runs
 on: 10,000 synthetic names, three runs, the middle one reported, plus the popular list and
 the repository itself. `test/perf-guard.js` scans 2,000 names and fails past 6 seconds,
 about sixty times the measurement, so it catches a change in the shape of the work rather

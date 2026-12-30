@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck benchmark`: the envelope docs/PERFORMANCE.md records, measured again
+// `slopwright benchmark`: the envelope docs/PERFORMANCE.md records, measured again
 // on this machine, in this process. It says what it measures: the scan, not node
 // starting up, so the numbers are lower than the ones in the doc - and it never
 // claims a number it did not take.
@@ -34,7 +34,7 @@ function median(runs) {
 }
 
 async function run({ runs = 3, root, check, data }) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-bench-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-bench-'));
   const results = [];
 
   // 1. Every name in the bundled popular list, offline, cold cache.

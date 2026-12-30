@@ -1,5 +1,5 @@
 'use strict';
-// 8.6.0: the module API. `require('slopcheck')` gives a program the same scan the command
+// 8.6.0: the module API. `require('slopwright')` gives a program the same scan the command
 // line runs, and the shape is pinned here so a change to it is a decision, not an accident.
 const assert = require('assert');
 const fs = require('fs');

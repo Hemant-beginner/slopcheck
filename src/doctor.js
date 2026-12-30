@@ -1,5 +1,5 @@
 'use strict';
-// `slopcheck doctor`: one command that answers "is this install telling me the
+// `slopwright doctor`: one command that answers "is this install telling me the
 // truth right now?" - the data it ships, the answers it has cached, the config it
 // read, and whether the registries can be reached at all. Every check has three
 // outcomes, and a check nobody could run is never a pass.
@@ -42,7 +42,7 @@ function snapshotCheck(snapshotFile) {
   if (age === null) return check('snapshot', 'warn', entries + ' entries, but no readable date: it cannot be aged');
   if (age > SNAPSHOT_STALE_DAYS) {
     return check('snapshot', 'warn', entries + ' entries from ' + doc.generated + ', ' + age +
-      ' days old: run `slopcheck update-db`');
+      ' days old: run `slopwright update-db`');
   }
   return check('snapshot', 'ok', entries + ' entries from ' + doc.generated + ' (' + age + ' day(s) old)');
 }
@@ -161,7 +161,7 @@ async function feedChecks(flags, cachePath, registryOptions) {
     if (answer && answer.status === 404) { out.push(check(id, 'ok', label + ' answered (it does not know ' + name + ', which still proves it is up)')); return; }
     if (answer && answer.refused && (answer.httpStatus === 401 || answer.httpStatus === 403)) {
       out.push(check(id, 'warn', label + ' needs a token (HTTP ' + answer.httpStatus + '): set ' +
-        'SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN or --registry-token-file'));
+        'SLOPWRIGHT_' + ecosystem.toUpperCase() + '_TOKEN or --registry-token-file'));
       return;
     }
     out.push(check(id, 'fail', label + ' could not be reached' +
@@ -201,15 +201,15 @@ async function feedChecks(flags, cachePath, registryOptions) {
 }
 
 async function doctor({ root, flags, dataDir, snapshotFile, version, registryOptions = null }) {
-  const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(root, '.slopcheck-cache.json');
+  const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(root, '.slopwright-cache.json');
   const checks = [];
-  checks.push(check('version', 'ok', 'slopcheck ' + version + ' on node ' + process.version));
+  checks.push(check('version', 'ok', 'slopwright ' + version + ' on node ' + process.version));
   checks.push(dataCheck(dataDir));
   checks.push(snapshotCheck(snapshotFile));
   checks.push(configCheck(root, flags.config || null));
   checks.push(cacheCheck(cachePath));
-  for (const line of await registryChecks(flags, path.join(os.tmpdir(), 'slopcheck-doctor-cache.json'))) checks.push(line);
-  for (const line of await feedChecks(flags, path.join(os.tmpdir(), 'slopcheck-doctor-cache.json'), registryOptions)) checks.push(line);
+  for (const line of await registryChecks(flags, path.join(os.tmpdir(), 'slopwright-doctor-cache.json'))) checks.push(line);
+  for (const line of await feedChecks(flags, path.join(os.tmpdir(), 'slopwright-doctor-cache.json'), registryOptions)) checks.push(line);
   const verdict = verdictOf(checks);
   return { checks, ...verdict };
 }

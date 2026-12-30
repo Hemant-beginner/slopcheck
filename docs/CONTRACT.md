@@ -56,8 +56,8 @@ so no request was needed) or `not-checked`. A verdict of `ok` with
 runs the same scan with the network off and those answers in hand:
 
 ```bash
-slopcheck check . --record run.json          # today, online
-slopcheck check . --replay run.json --json   # tomorrow, anywhere, no network
+slopwright check . --record run.json          # today, online
+slopwright check . --replay run.json --json   # tomorrow, anywhere, no network
 ```
 
 The verdicts, the reasons, the counts and the exit code come out the same. That
@@ -137,7 +137,7 @@ not cooperate.
 - **The policy in force.** `check --json` reports `policyFile`: the shared policy that
   was read, or `null`. A policy file is the same shape as the config and is validated
   the same way, so a policy that parses is a policy the scanner will apply.
-- **A lock comparison.** `slopcheck diff-lock a.lock b.lock --json` emits
+- **A lock comparison.** `slopwright diff-lock a.lock b.lock --json` emits
   `schema/diff-lock.schema.json`: the two sides with their format and package count,
   the names added, removed and moved, and a summary whose `jumps` counts the moves
   worth reading. It is a report, not a gate: the exit code is 0 with changes and 2
@@ -194,7 +194,7 @@ anything a 6.x reader already reads.
 - **The policy in force.** `policyFile` names the shared policy that was read, or
   `null`. A policy file is the same shape as the config, validated the same way, and
   wins over the repository's file for every key it sets.
-- **A lock comparison.** `slopcheck diff-lock a.lock b.lock --json` emits
+- **A lock comparison.** `slopwright diff-lock a.lock b.lock --json` emits
   `schema/diff-lock.schema.json`: the two sides with their format and package count,
   the names added, removed and moved, and a summary whose `jumps` counts the moves
   worth reading. It is a report, not a gate: exit 0 with changes, 2 when a side
@@ -266,7 +266,7 @@ unknown keys needs no change.
 ## Schema 10: frozen, and checked
 
 `schemaVersion` is `10`, and this is the number to pin. From 10.0.0 the promise above is
-enforced by a command rather than by care: `slopcheck contract` runs every command that
+enforced by a command rather than by care: `slopwright contract` runs every command that
 writes JSON, validates each document against the schema it ships, and reads the checked-in
 documents in `fixtures/contract/` - one per schema version from 3 to 9 - through the current
 reader. It exits 1 when the contract and the code disagree.

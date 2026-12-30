@@ -10,11 +10,11 @@ const { spawnSync } = require('child_process');
 const { rubyRangeToSemver } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function copyFixture() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-ranges-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ranges-'));
   for (const name of ['Gemfile', 'composer.json']) {
     fs.copyFileSync(path.join(ROOT, 'fixtures', 'new-ranges', name), path.join(dir, name));
   }
@@ -74,7 +74,7 @@ function run(dir, extra) {
 // 4. A range with no recorded version list is unchecked, not a pass and not a
 //    finding: the run says so.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-ranges-unknown-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ranges-unknown-'));
   fs.writeFileSync(path.join(dir, 'Gemfile'), 'gem "rails", "~> 7.1"\n');
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache',
     path.join(ROOT, 'test', 'fixtures', 'cache.json'), '--ci', '--json'], { cwd: ROOT, encoding: 'utf8' });

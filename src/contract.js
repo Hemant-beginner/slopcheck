@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { validate } = require('./schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function load(name) {
@@ -20,7 +20,7 @@ function load(name) {
 // document must match. The commands that need a file are given one made here, so the check
 // runs on any machine with no network and no fixture from outside.
 function cases() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-contract-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-contract-'));
   const report = path.join(dir, 'check.json');
   const history = path.join(dir, 'history.jsonl');
   const offline = ['--offline', '--cache', CACHE];

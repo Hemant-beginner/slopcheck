@@ -47,7 +47,7 @@ async function run(args) {
 }
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-refused-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-refused-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'r', version: '1.0.0', dependencies: { 'private-pkg': '1.0.0' } }));
   return dir;
 }

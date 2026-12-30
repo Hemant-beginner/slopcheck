@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck diff-lock",
+  "title": "slopwright diff-lock",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "version", "from", "to", "added", "removed", "changed", "summary"],

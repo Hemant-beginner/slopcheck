@@ -9,10 +9,10 @@ const { spawnSync } = require('child_process');
 const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-formats-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-formats-'));
 const json = path.join(dir, 'out.json');
 const sarif = path.join(dir, 'out.sarif');
 const junit = path.join(dir, 'out.xml');
@@ -45,7 +45,7 @@ function run(targets, extra) {
   assert.strictEqual(Number(/<testsuites [^>]*tests="(\d+)"/.exec(xml)[1]), expected);
 
   const page = fs.readFileSync(html, 'utf8');
-  assert.ok(page.includes('slopcheck'), 'the HTML names the tool');
+  assert.ok(page.includes('slopwright'), 'the HTML names the tool');
   for (const name of ['lodahs', 'reqeusts']) assert.ok(page.includes(name), 'the HTML shows ' + name);
   console.log('  ok   JSON, SARIF, JUnit and HTML from one scan, with the same counts');
 }

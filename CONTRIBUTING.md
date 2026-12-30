@@ -2,7 +2,7 @@
 
 Small project, three rules.
 
-1. **No dependencies.** Slopcheck runs on Node 18+ with nothing installed. A
+1. **No dependencies.** Slopwright runs on Node 18+ with nothing installed. A
    pull request that adds a package needs a reason in the description.
 2. **A rule change needs a test.** Every verdict in `src/rules.js` has a case in
    `test/run.js`. If you change a threshold, add the case that would have caught
@@ -26,4 +26,4 @@ npm run test:live # optional, re-records the registry answers in test/fixtures
 ## Reporting a false positive
 
 Open an issue with the package name, the registry, the verdict, and the line
-Slopcheck printed. False positives are treated as bugs, not tuning.
+Slopwright printed. False positives are treated as bugs, not tuning.

@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -16,7 +16,7 @@ function run(args) {
 }
 
 function cleanProject() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-clean-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-clean-'));
   fs.copyFileSync(path.join(ROOT, 'fixtures', 'clean', 'package.json'), path.join(dir, 'package.json'));
   return dir;
 }

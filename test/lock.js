@@ -8,7 +8,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('../src/extract.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
 function run(args) {
@@ -53,7 +53,7 @@ function run(args) {
 
 // 4. A big lockfile is read quickly and its tail is skipped, not dropped.
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-biglock-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-biglock-'));
   const packages = { '': { name: 'big', version: '1.0.0' } };
   for (let i = 0; i < 2000; i++) packages['node_modules/pkg-' + i] = { version: '1.0.0' };
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'big', dependencies: {} }));

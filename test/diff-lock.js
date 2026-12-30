@@ -1,5 +1,5 @@
 'use strict';
-// 6.7.0: `slopcheck diff-lock a.lock b.lock`. Two locks side by side say what a bump
+// 6.7.0: `slopwright diff-lock a.lock b.lock`. Two locks side by side say what a bump
 // did: names added, names removed, versions moved, and which moves are worth reading.
 const assert = require('assert');
 const fs = require('fs');
@@ -10,11 +10,11 @@ const { diff, worthALook, read } = require('../src/lockdiff.js');
 const { validate } = require('../src/schema.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'diff-lock.schema.json'), 'utf8'));
 
 function dir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-difflock-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-difflock-'));
 }
 
 function npmLock(file, packages) {

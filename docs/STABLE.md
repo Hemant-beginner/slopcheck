@@ -6,13 +6,13 @@ free to move in a minor version.
 ## Commands
 
 ```
-slopcheck check [path]
-slopcheck explain <name>
-slopcheck guard -- <command>
-slopcheck hook install | remove
-slopcheck init
-slopcheck update-db [names]
-slopcheck --version | --help
+slopwright check [path]
+slopwright explain <name>
+slopwright guard -- <command>
+slopwright hook install | remove
+slopwright init
+slopwright update-db [names]
+slopwright --version | --help
 ```
 
 ## Flags
@@ -60,7 +60,7 @@ verdict of a name that is on the registry with a real audience will not become
 
 ## Config
 
-`.slopcheckrc.json` with `ignore`, `ignorePaths`, `failOn`, `offline`, `cache`.
+`.slopwrightrc.json` with `ignore`, `ignorePaths`, `failOn`, `offline`, `cache`.
 Comments stay allowed. Unknown keys keep being an error.
 
 ## The GitHub Action

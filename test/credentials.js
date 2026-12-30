@@ -67,7 +67,7 @@ async function run(args, env = {}) {
 }
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-creds-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-creds-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'c', version: '1.0.0', dependencies: { 'private-pkg': '1.0.0' } }));
   return dir;
 }
@@ -87,7 +87,7 @@ async function main() {
     assert.strictEqual(priv.seen[0].auth, null, 'no header was sent without a token');
 
     // 2. A token from the environment is used, and the name is checked.
-    const fromEnv = await run(base, { SLOPCHECK_NPM_TOKEN: TOKEN });
+    const fromEnv = await run(base, { SLOPWRIGHT_NPM_TOKEN: TOKEN });
     assert.strictEqual(fromEnv.status, 0, fromEnv.stdout + fromEnv.stderr);
     assert.strictEqual(JSON.parse(fromEnv.stdout).packages[0].verdict, 'ok');
     assert.ok(priv.seen.some((r) => r.auth === 'Bearer ' + TOKEN), 'the token was sent as a bearer header');

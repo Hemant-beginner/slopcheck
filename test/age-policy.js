@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process');
 const { applyAge } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
 
@@ -35,9 +35,9 @@ function answer(name, publishedDaysAgo) {
 
 // A cache written by the test, so the dates are fixed rather than recorded.
 function project(deps, rc, answers) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-age-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-age-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: deps }));
-  if (rc) fs.writeFileSync(path.join(dir, '.slopcheckrc.json'), typeof rc === 'string' ? rc : JSON.stringify(rc));
+  if (rc) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), typeof rc === 'string' ? rc : JSON.stringify(rc));
   const entries = {};
   for (const [key, value] of Object.entries(answers)) entries[key] = { t: Date.now(), v: value, pinned: true };
   fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({ version: 1, entries }));
