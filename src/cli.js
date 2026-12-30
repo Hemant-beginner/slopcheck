@@ -1328,6 +1328,7 @@ function evidenceFor(result) {
     downloadsWeekly: body.downloads && typeof body.downloads.weekly === 'number' ? body.downloads.weekly : null,
     range: result.range ? { spec: result.range.spec, status: result.range.status, satisfiedBy: result.range.satisfiedBy || null } : null,
     policy: result.policy || null,
+    endpoint: (info && info.endpoint) || null,
     provenance: result.provenance
       ? { status: result.provenance.status, version: result.provenance.version || null,
           predicateType: result.provenance.predicateType || null }

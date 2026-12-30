@@ -51,7 +51,7 @@ function judgeNpm(name, info, ctx) {
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'npm') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -123,7 +123,7 @@ function judgePypi(name, info, ctx) {
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'PyPI') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -254,6 +254,15 @@ function rubyRangeToSemver(spec) {
   return null;
 }
 
+// One reason for a registry that said no, so every ecosystem says the same thing in
+// the same words: which registry, which status, and which endpoint when it was a feed
+// rather than the public one.
+function refusedReason(info, registryName) {
+  const status = info && info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : ' (no answer)';
+  const where = info && info.endpoint ? ' at ' + info.endpoint : '';
+  return registryName + ' refused' + status + where + ', so nothing was checked';
+}
+
 // One reason for a name nobody had time to ask about, so every ecosystem says the
 // same thing in the same words.
 function timedOutReason() {
@@ -313,7 +322,7 @@ function judgePackagist(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name.toLowerCase())) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'packagist.org refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'crates.io') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -335,7 +344,7 @@ function judgeMaven(name, info, ctx) {
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known artifact' };
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'Maven Central refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'the Go module proxy') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -358,7 +367,7 @@ function judgeNuget(name, info, ctx) {
   if (ctx.topNames.has(key)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'NuGet refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'rubygems.org') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -379,7 +388,7 @@ function judgeRubygems(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known gem' };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'rubygems.org refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'packagist.org') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
@@ -416,7 +425,7 @@ function judgeCargo(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known crate' };
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'Maven Central') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   const near = nearest(name, ctx.popular, 2);
@@ -450,7 +459,7 @@ function judgeCargo(name, info, ctx) {
 // resolve. Existence is the check; there is no name-distance rule to apply.
 function judgeGo(path_, info, versionInfo, version) {
   if (info && info.refused) {
-    return { verdict: 'unknown', rule: 'unknown', reason: 'the registry refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+    return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'NuGet') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {

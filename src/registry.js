@@ -287,7 +287,11 @@ class Registries {
     // A registry that says "not now" is a fact worth reporting, not a crash and
     // not a silent "unknown": the difference between "nobody asked" and "we
     // asked and were refused" is what a person needs to know.
-    const refused = (res) => ({ status: 0, body: null, refused: true, httpStatus: res.status || 0 });
+    // A refusal names the endpoint that refused, when it was not the public one: the
+    // cache key carries it, so a person reading the finding sees which feed said no.
+    const at = String(key).indexOf('#');
+    const endpoint = at === -1 ? null : String(key).slice(at + 1);
+    const refused = (res) => ({ status: 0, body: null, refused: true, httpStatus: res.status || 0, endpoint });
     if (result.status === 429) {
       const wait = Math.min(5000, (result.retryAfter || 2) * 1000);
       this.refusals++;

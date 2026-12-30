@@ -318,6 +318,11 @@ a private endpoint: a token meant for an internal mirror does not travel to the 
 registry. A token file that cannot be read, or that names an ecosystem this tool does
 not read, is exit 2 rather than a scan without the token.
 
+A feed that refuses says so in the finding: `npm refused (HTTP 401) at
+https://npm.internal/`, with the endpoint in the evidence, and the name stays
+`unknown` with exit 2. A name a private feed would not answer for is never reported
+as clean.
+
 ## One policy, many repositories
 
 ```bash
@@ -947,7 +952,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-eight suites, no network. `test/run.js` covers distance, extraction and
+Seventy-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

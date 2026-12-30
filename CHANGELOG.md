@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.4.0 - 2026-12-30
+
+A feed that refuses.
+
+### Added
+
+- A refusal names the endpoint that refused and the status it gave: `npm refused
+  (HTTP 401) at https://npm.internal/`, or `npm refused (no answer)` when the feed
+  never replied. Every ecosystem says it the same way, from one helper.
+- `evidence.endpoint` carries the feed that answered or refused, and is `null` when the
+  public registry did. A report can now say which registry a finding came from.
+- The name stays `unknown` and the run is exit 2, so a private feed nobody can reach is
+  never a clean scan.
+
+### Tests
+
+- New `test/refused-feed.js`: a feed answering 401, one answering 403 and one hanging up
+  the connection, each giving exit 2, an `unknown` name, a reason naming the registry,
+  the status and the feed, and `evidence.endpoint` set; the JSON on the shipped schema;
+  and a public-registry scan leaving `endpoint` null. All seventy-nine suites green.
+
 ## 7.3.0 - 2026-12-30
 
 Credentials for a private feed.

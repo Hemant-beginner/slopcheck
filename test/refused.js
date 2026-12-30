@@ -37,7 +37,7 @@ async function serverError() {
 
   const verdict = judgeNpm('express', info, { popular: [], topNames: new Set() });
   assert.strictEqual(verdict.verdict, 'unknown', 'a refusal is never a pass');
-  assert.match(verdict.reason, /the registry refused \(HTTP 503\)/);
+  assert.match(verdict.reason, /npm refused \(HTTP 503\)/);
   console.log('  ok   a 503 is a refusal with its status, and the verdict says so');
 }
 
