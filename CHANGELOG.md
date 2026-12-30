@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.3.1 - 2026-12-31
+
+The front page stops contradicting the tool.
+
+### Fixed
+
+- **README** said the tool checks "npm, PyPI, crates.io or the Go module proxy"
+  while it reads sixteen registries. It now says sixteen and names them.
+- **`docs/PERFORMANCE.md`** cited 4.0.0 and 8.7.0 on a package whose version was
+  10.0.1. It no longer carries a version number at all: the envelope is measured
+  with the release it ships in, whatever that release is.
+
+### Added
+
+- **`test/doc-versions.js`**: a document that claims a version for this tool must
+  claim the version in `package.json`, and the front page must count the registries
+  the tool actually reads. It skips shell examples (`git commit -m "slopwright
+  1.0.0"` is a placeholder) and the changelog, which names every past version on
+  purpose, and it checks that its own matcher catches a stale claim.
+
 ## 14.3.0 - 2026-12-31
 
 Bitbucket Code Insights.

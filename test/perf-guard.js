@@ -41,7 +41,7 @@ console.log('  ok   ' + NAMES + ' names scanned in ' + elapsed + ' ms (ceiling '
 // The recorded envelope is a document with numbers in it, not a claim: it names the
 // machine, the date and the method.
 const envelope = fs.readFileSync(path.join(ROOT, 'docs', 'PERFORMANCE.md'), 'utf8');
-assert.match(envelope, /## The 8\.7\.0 envelope/, 'the recorded envelope is in the document');
+assert.match(envelope, /## The performance envelope/, 'the recorded envelope is in the document, with no version number to go stale');
 assert.match(envelope, /10,000 synthetic names/, 'with the large case named');
 assert.match(envelope, /median/, 'and the statistic named');
 console.log('  ok   docs/PERFORMANCE.md records the envelope, with its method');

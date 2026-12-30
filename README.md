@@ -8,9 +8,12 @@ emptied it. The app dies at 2am with `Cannot find module 'lodahs'`, and the
 package is sitting in `node_modules` the whole time.
 
 Slopwright reads a project, pulls out every package name it asks for, checks each
-one against npm, PyPI, crates.io or the Go module proxy, and blocks the ones that
-do not exist, sit one keystroke from a popular package, or were published last
-week by a brand new account. It runs as a command and as a GitHub Action.
+one against its registry, and blocks the ones that do not exist, sit one keystroke
+from a popular package, or were published last week by a brand new account. It
+reads sixteen: npm, PyPI, crates.io, the Go module proxy, rubygems.org, packagist,
+Maven Central, nuget.org, pub.dev, hex.pm, the Swift package index, CocoaPods,
+Hackage, the Julia General registry, conda-forge and CRAN. It runs as a command
+and as a GitHub Action.
 
 ```
 $ slopwright check demo-app
@@ -1057,7 +1060,7 @@ and `--max-lock 0` removes it.
 7. **A pinned version that was never published** - the name is real, but the
    version asked for is not on the registry, so the install would fail at
    download time. Block, and name the registry: `version 9.9.9 is not published
-   on npm`. Only exact pins are asked about, in all four registries.
+   on npm`. Only exact pins are asked about, in every registry that publishes one.
 8. **A range nothing published satisfies** - `"react": "^20.0.0"` while the
    newest published version is 19.3.1, `requests>=3.0` while the newest release
    is 2.34.2, `serde = "99.0"` while crates.io is at 1.0.x. The range is compared

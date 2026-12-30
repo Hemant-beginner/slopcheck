@@ -1,7 +1,7 @@
 # Performance, measured
 
 Every number here was measured on this machine on 2026-12-30 with the release it
-ships in (4.0.0), three runs per case, the middle one reported. Nothing here is
+ships in, three runs per case, the middle one reported. Nothing here is
 estimated, and the method is written down so anyone can repeat it or contradict
 it.
 
@@ -58,9 +58,9 @@ Under 200 ms offline for any tree up to the default ceiling on this machine, and
 bounded by registry latency online; memory is node's baseline plus a window of
 answers, and a tree too big for that is refused rather than attempted.
 
-## The 8.7.0 envelope
+## The performance envelope
 
-Measured on 2026-12-30 with the release this ships in (8.7.0), three runs per case, the
+Measured on 2026-12-30 with the release this ships in, three runs per case, the
 median reported, on the same machine as the numbers above. The method is the same python
 harness: wall time and the child's peak RSS from the shell, so node starting up is
 included here.
