@@ -531,6 +531,57 @@ const GEM_SPEC_LOCAL = /\b(path|git|github|branch|ref|tag)\s*:/;
 // is a package, and a prefix match would have swallowed it.
 const COMPOSER_PLATFORM = /^(php|hhvm|composer|composer-plugin-api|composer-runtime-api|ext-[a-z0-9_-]+|lib-[a-z0-9_-]+)$/i;
 
+
+// Maven. A pom names dependencies as groupId/artifactId pairs, and the same pair
+// can appear in dependencyManagement (a version pin, not an install) and in the
+// parent block (a real artifact this build inherits from). A dependency in the
+// system scope is a jar on the machine, not an artifact from a repository.
+function mavenCoordinate(groupId, artifactId) {
+  if (!groupId || !artifactId) return null;
+  const g = String(groupId).trim();
+  const a = String(artifactId).trim();
+  if (!g || !a || g.includes('${') || a.includes('${')) return null;
+  return g + ':' + a;
+}
+
+function fromPom(file) {
+  const found = [];
+  const text = (() => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { return ''; } })();
+  if (!text) return found;
+  const lines = text.split('\n');
+  const lineOf = (needle) => {
+    const idx = lines.findIndex((l) => l.includes(needle));
+    return idx === -1 ? null : idx + 1;
+  };
+  // Each <dependency> block is read on its own, so a groupId from one block can
+  // never be paired with an artifactId from the next.
+  const blocks = text.split(/<dependency>/).slice(1);
+  for (const block of blocks) {
+    const body = block.split('</dependency>')[0];
+    const group = (/<groupId>([^<]+)<\/groupId>/.exec(body) || [])[1];
+    const artifact = (/<artifactId>([^<]+)<\/artifactId>/.exec(body) || [])[1];
+    const scope = (/<scope>([^<]+)<\/scope>/.exec(body) || [])[1];
+    const version = (/<version>([^<]+)<\/version>/.exec(body) || [])[1];
+    if (scope && scope.trim() === 'system') continue;
+    const name = mavenCoordinate(group, artifact);
+    if (!name) continue;
+    const line = lineOf(artifact.trim());
+    found.push({ name, ecosystem: 'maven', file, line, source: 'pom',
+      dev: Boolean(scope && /^(test|provided)$/.test(scope.trim())),
+      version: version && !version.includes('${') ? version.trim() : null, spec: null });
+  }
+  // The parent is an artifact too: a made-up parent breaks the build before any
+  // dependency is resolved.
+  const parent = (/<parent>([\s\S]*?)<\/parent>/.exec(text) || [])[1];
+  if (parent) {
+    const group = (/<groupId>([^<]+)<\/groupId>/.exec(parent) || [])[1];
+    const artifact = (/<artifactId>([^<]+)<\/artifactId>/.exec(parent) || [])[1];
+    const name = mavenCoordinate(group, artifact);
+    if (name) found.push({ name, ecosystem: 'maven', file, line: lineOf(artifact.trim()), source: 'parent', version: null, spec: null });
+  }
+  return found;
+}
+
 function fromComposerJson(file) {
   const found = [];
   let doc;
@@ -819,6 +870,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
+    else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'composer.json') found.push(...fromComposerJson(file));
     else if (base === 'composer.lock') found.push(...fromComposerLock(file));
     else if (base === 'Gemfile') found.push(...fromGemfile(file));
@@ -837,7 +889,7 @@ function extract(root, { only = null } = {}) {
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
+  extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod
 };

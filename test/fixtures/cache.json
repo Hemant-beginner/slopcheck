@@ -15195,5 +15195,36 @@
 }
 },
 "pinned": true
+},
+"maven:org.springframework:spring-corre": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"maven:com.google.guava:guavaa": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"maven:io.projectreactor:reactor-core": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "io.projectreactor:reactor-core",
+"latest": "3.6.0",
+"versions": [
+"3.6.0",
+"3.5.0"
+]
+}
+},
+"pinned": true
 }
 }

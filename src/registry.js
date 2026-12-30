@@ -396,6 +396,23 @@ class Registries {
     });
   }
 
+  // Maven Central serves a metadata document per artifact: the versions, the latest
+  // and the release. A 404 means the coordinate does not exist, which is the whole
+  // check. The search index is not used: it is a second service that can be down
+  // while the repository is fine.
+  async maven(groupId, artifactId) {
+    const path_ = groupId.split('.').join('/') + '/' + artifactId;
+    return this.cached('maven:' + groupId + ':' + artifactId, async () => {
+      const res = await fetchText('https://repo1.maven.org/maven2/' + path_ + '/maven-metadata.xml');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body) return res;
+      const versions = [...String(res.body).matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]);
+      const release = (/<release>([^<]+)<\/release>/.exec(res.body) || [])[1] || null;
+      const latest = (/<latest>([^<]+)<\/latest>/.exec(res.body) || [])[1] || null;
+      return { status: 200, body: { name: groupId + ':' + artifactId, latest: release || latest || versions[versions.length - 1] || null, versions } };
+    });
+  }
+
   // Every version of a gem, newest first. A separate request because the gem
   // document carries only the current one, and it is only asked when a Gemfile
   // states a range.

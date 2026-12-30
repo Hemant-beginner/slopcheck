@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.1.0 - 2026-12-30
+
+Java.
+
+### Added
+
+- `pom.xml` is read: every `<dependency>` block on its own, the `<parent>`
+  coordinate, and `dependencyManagement`. A `system` scope dependency is a jar on
+  the machine, not an artifact, so it is skipped; `test` and `provided` scopes are
+  marked as dev.
+- Maven Central as a registry, through the artifact's own `maven-metadata.xml` on
+  repo1.maven.org. The search index is deliberately not used: it is a second
+  service that can be down while the repository is fine, which is exactly what
+  happened while this version was being built.
+- The `maven` rules: a missing coordinate blocks and names the coordinate it
+  probably meant; one keystroke from a popular coordinate warns; a coordinate in
+  the popular list needs no request.
+- `data/top-maven.json`, 124 coordinates in common use.
+
+### Tests
+
+- New `test/maven.js`: a pom with a parent, a test scope and a system scope, a
+  block with no groupId contributing nothing, the rules, the fixture scanning end
+  to end offline, and a coordinate outside the popular list judged on the
+  registry's answer. All seventy suites green.
+
 ## 6.0.0 - 2026-12-30
 
 The contract again, and this closes the 5.1.0 to 6.0.0 block.

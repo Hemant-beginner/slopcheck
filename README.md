@@ -202,6 +202,16 @@ and is validated against `schema/audit.schema.json`. A transitive package is not
 an orphan: something does ask for it, and `check` already asks whether that name
 is real.
 
+## Java
+
+`pom.xml` is read: `dependencies`, the `parent` coordinate (a made-up parent breaks
+the build before any dependency resolves), and `dependencyManagement`. A dependency
+in the `system` scope is a jar on the machine, not an artifact, so it is not
+checked; `test` and `provided` scopes are marked as dev. Names are
+`groupId:artifactId`, checked against Maven Central's metadata document - the
+repository itself, not the search index, which is a second service that can be
+down while the repository is fine.
+
 ## Ruby
 
 `Gemfile`, `Gemfile.lock` and `*.gemspec` are read, and the names are checked
@@ -813,7 +823,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-nine suites, no network. `test/run.js` covers distance, extraction and
+Seventy suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -843,8 +853,7 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, and
-`test/timeout.js` covers `--timeout`. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, and `test/maven.js` covers Maven. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

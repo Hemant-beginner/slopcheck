@@ -325,6 +325,27 @@ function judgePackagist(name, info, ctx) {
   return { verdict: 'ok', rule: 'clean', reason: 'real package' };
 }
 
+// Maven Central: a groupId:artifactId coordinate, no download count, so a name one
+// keystroke from a popular coordinate warns rather than blocks.
+function judgeMaven(name, info, ctx) {
+  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known artifact' };
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'Maven Central refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    const near = nearest(name, ctx.popular, 2);
+    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on Maven Central' + hint, near };
+  }
+  const near = nearest(name, ctx.popular, 2);
+  if (near && near.distance === 1) {
+    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
+  }
+  return { verdict: 'ok', rule: 'clean', reason: 'real artifact' };
+}
+
 // rubygems.org publishes a download count, so the npm shape works here: a name
 // one keystroke from a popular gem, with no audience of its own, is a typosquat.
 function judgeRubygems(name, info, ctx) {
@@ -432,4 +453,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
