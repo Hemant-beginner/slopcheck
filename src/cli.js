@@ -51,6 +51,7 @@ const VALUED = {
   '--registry': (f, v) => { f.registry = v; },
   '--range': (f, v) => { f.range = v; },
   '--config': (f, v) => { f.config = v; },
+  '--explain-rule': (f, v) => { f.explainRule = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -117,6 +118,7 @@ function help() {
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck init                  write a starter .slopcheckrc.json',
     '  slopcheck update-db [names]     refresh the offline snapshot',
+    '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
     '  slopcheck --version | --help',
     '',
     'FLAGS',
@@ -952,6 +954,33 @@ async function guard(argv, flags) {
 
 // A lockfile should contain exactly what the tree needs. Anything else was put
 // there by something other than a dependency.
+// One rule, its sentence, and what it looks like in a real project.
+function explainRule(id) {
+  const { RULES } = require('./rules.js');
+  let examples;
+  try { examples = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'examples.json'), 'utf8')).examples; }
+  catch (e) { examples = {}; }
+  if (!RULES[id]) {
+    process.stderr.write('slopcheck: no rule called "' + id + '"\n\n');
+    process.stderr.write('rules: ' + Object.keys(RULES).join(', ') + '\n');
+    return 2;
+  }
+  const example = examples[id];
+  const out = [];
+  out.push('');
+  out.push('  ' + id);
+  out.push('    ' + RULES[id]);
+  if (example) {
+    out.push('');
+    out.push('  what it looks like');
+    out.push('    ' + example.name + ' (' + example.ecosystem + ') -> ' + example.verdict.toUpperCase());
+    out.push('    ' + example.why);
+  }
+  out.push('');
+  process.stdout.write(out.join('\n') + '\n');
+  return 0;
+}
+
 function auditCommand(rootArg, flags) {
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
@@ -1117,6 +1146,7 @@ function init() {
 
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
+  if (flags.explainRule) { process.exitCode = explainRule(flags.explainRule); return; }
   if (flags.help || (!rest.length && !flags.version)) { process.stdout.write(help() + '\n'); return; }
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];

@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.9.0 - 2026-12-30
+
+Every rule can show what it looks like.
+
+### Added
+
+- `slopcheck --explain-rule <id>` prints one rule: its sentence, and a worked
+  example with the verdict it gives. An unknown id exits 2 and lists the real
+  ones, so a typo does not read as an empty answer.
+- `data/examples.json` holds one worked example per rule, next to the rules.
+- `npm run docs:rules` regenerates the worked-examples table in `docs/RULES.md`
+  from that file, and `test/rule-examples.js` fails if the two drift apart, so a
+  rule cannot ship without an example and the docs cannot fall behind the code.
+
+### Tests
+
+- New `test/rule-examples.js`: the examples and the rules are the same set, the
+  docs table matches the generated one, and `--explain-rule` answers for every
+  rule while refusing an unknown one. All forty-one suites green.
+
 ## 2.8.0 - 2026-12-30
 
 The cache grows up, and roots scan together.

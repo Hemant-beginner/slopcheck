@@ -91,6 +91,26 @@ folder, and prints which folder it read. With several `-r` files it scans each
 one and stops at the first that is not clean. With none, it scans where the
 command runs.
 
+## Read one rule out loud
+
+```bash
+slopcheck --explain-rule near-name
+```
+
+```
+  near-name
+    The name sits one edit from a popular package, and the name itself has no
+    audience of its own. That is the shape of a typosquat.
+
+  what it looks like
+    expresss (npm) -> BLOCK
+    One edit from express, and it has no audience of its own.
+```
+
+Every rule has one worked example in `data/examples.json`. The table in
+`docs/RULES.md` is generated from it (`npm run docs:rules`) and the test suite
+fails if the two drift apart, so a new rule cannot ship undocumented.
+
 ## Explain one name
 
 `slopcheck explain lodahs` prints everything the tool knows about one name, and
@@ -504,7 +524,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty suites, no network. `test/run.js` covers distance, extraction and
+Forty-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -522,7 +542,8 @@ transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
 a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audit.js` covers
 the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/refused.js` covers a
 registry that refuses, and `test/cache.js` covers the cache format and
-compaction. The rest cover one feature each -
+compaction, and `test/rule-examples.js` covers the worked examples and the docs
+table generated from them. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
