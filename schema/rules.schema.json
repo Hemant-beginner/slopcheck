@@ -58,7 +58,8 @@
                 "maven",
                 "nuget",
                 "pub",
-                "hex"
+                "hex",
+                "swift"
               ]
             }
           }

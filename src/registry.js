@@ -150,7 +150,8 @@ const DEFAULT_ENDPOINTS = {
   nuget: 'https://api.nuget.org/v3-flatcontainer/',
   go: 'https://proxy.golang.org/',
   pub: 'https://pub.dev/api/',
-  hex: 'https://hex.pm/api/'
+  hex: 'https://hex.pm/api/',
+  swift: 'https://api.github.com/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -166,8 +167,19 @@ const ECOSYSTEM_ENDPOINTS = {
   nuget: ['nuget'],
   go: ['go'],
   pub: ['pub'],
-  hex: ['hex']
+  hex: ['hex'],
+  swift: ['swift']
 };
+
+// The owner/repo pair a Swift package identity points at. A package is named by
+// its repository, so the URL is the identity and the identity is the URL.
+function githubRepo(value) {
+  const text = String(value || '');
+  const m = text.match(/github\.com[/:]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/);
+  if (m) return (m[1] + '/' + m[2]).replace(/\.git$/, '');
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(text)) return text;
+  return null;
+}
 
 class Registries {
   constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, feeds = null, tokens = null } = {}) {
@@ -615,6 +627,27 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.3.0: Swift Package Manager has no package registry. The repository is the
+  // registry, so the question "does this name exist" becomes "does this repository
+  // have tags", and a rate limit is a state of its own: it is reported as unchecked
+  // with the HTTP status in the evidence, never as clean.
+  async swift(name, location) {
+    const repo = githubRepo(location || name);
+    if (!repo) {
+      return { status: 0, body: null, refused: true, httpStatus: 0, endpoint: null, notARepository: true };
+    }
+    const base = this.baseFor('swift', 'swift', repo);
+    return this.cached(this.key('swift:' + repo.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + 'repos/' + repo + '/tags?per_page=100', {
+        headers: { accept: 'application/vnd.github+json', ...(this.authFor('swift', base) || {}) }
+      });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !Array.isArray(res.body)) return res;
+      const versions = res.body.map((tag) => String(tag.name || '')).map((v) => v.replace(/^v/, '')).filter(Boolean);
+      return { status: 200, body: { name: repo, latest: versions[0] || null, versions } };
+    });
+  }
+
   // 11.2.0: hex.pm answers in one request, the same shape as the others.
   async hex(name) {
     const base = this.baseFor('hex', 'hex', name);

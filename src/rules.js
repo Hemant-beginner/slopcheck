@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -523,6 +523,26 @@ function judgeMaven(name, info, ctx) {
 // 11.2.0: hex.pm judges an Elixir name the same way. The lock is Erlang term
 // syntax, so the reader takes a documented subset of it and the registry does the
 // rest of the work.
+// 11.3.0: a Swift package is a repository, and a repository is asked for its
+// tags. The identity is not a name anybody registers, so the only honest answer
+// to "does it exist" is whether the repository is there and has versions.
+function judgeSwift(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.notARepository) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'this pin is not a github repository, so nothing could be asked about it' };
+  }
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'github.com') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'no repository at that URL, so the pin cannot resolve' };
+  }
+  const versions = (info.body && info.body.versions) || [];
+  if (!versions.length) {
+    return { verdict: 'warn', rule: 'new-and-thin', reason: 'the repository exists and has no tags, so no version can be pinned' };
+  }
+  return { verdict: 'ok', rule: 'clean', reason: 'repository found, ' + versions.length + ' tag(s), latest ' + versions[0] };
+}
+
 function judgeHex(name, info, ctx) {
   const key = String(name).toLowerCase();
   if (ctx.topNames.has(key)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
@@ -690,7 +710,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -726,4 +746,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

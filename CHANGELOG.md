@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.3.0 - 2026-12-31
+
+Swift Package Manager: the repository is the registry.
+
+### Added
+
+- **`Package.resolved` is read**, both the v1 (`object.pins[].package` +
+  `repositoryURL`) and the v2/v3 (`pins[].identity` + `location`) shapes.
+- **The lookup asks the repository for its tags**, because there is no package
+  registry to ask. A pin whose repository is missing blocks; a repository with no
+  tags warns; and a host that refuses (a 403, a rate limit) is reported as
+  unchecked with the HTTP status in the reason, so a throttled scan can never
+  read as a clean one. A pin that is not a github repository is unknown and says
+  why, rather than being guessed at.
+- A Swift package joins the corpus (`fixtures/corpus/swift-cli`), and
+  `fixtures/swift-app` holds a real pin, an invented one and a rate-limited one.
+
 ## 11.2.0 - 2026-12-31
 
 Elixir and Hex.

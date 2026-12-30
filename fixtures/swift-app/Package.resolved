@@ -1,0 +1,23 @@
+{
+  "pins" : [
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "state" : { "revision" : "abc", "version" : "1.3.0" }
+    },
+    {
+      "identity" : "not-a-real-package-xyz",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/acme/not-a-real-package-xyz.git",
+      "state" : { "revision" : "def", "version" : "0.1.0" }
+    },
+    {
+      "identity" : "rate-limited-package",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/acme/rate-limited-package.git",
+      "state" : { "revision" : "ghi", "version" : "2.0.0" }
+    }
+  ],
+  "version" : 2
+}

@@ -837,6 +837,34 @@ function nugetId(raw) {
 // :name, "version", ...}. An entry whose source is :git or :path is a place and is
 // classified as one. A lock with no recognisable entries at all is refused rather
 // than read as empty, because an empty lock makes every name look unverified.
+// 11.3.0: Swift Package Manager. Package.resolved pins a package by repository,
+// not by a name a registry holds, so the URL travels with the finding: it is what
+// the lookup asks about. Two shapes exist, and both are read.
+function fromPackageResolved(file) {
+  const found = [];
+  let doc;
+  try { doc = JSON.parse(readFile(file)); } catch (e) { return found; }
+  const pins = Array.isArray(doc.pins) ? doc.pins
+    : doc.object && Array.isArray(doc.object.pins) ? doc.object.pins
+    : [];
+  const lines = readLines(file);
+  const lineOf = (needle) => {
+    for (let i = 0; i < lines.length; i++) if (lines[i].includes(needle)) return i + 1;
+    return null;
+  };
+  for (const pin of pins) {
+    const location = pin.location || pin.repositoryURL || null;
+    const identity = pin.identity || pin.package || (location ? location.split('/').pop().replace(/\.git$/, '') : null);
+    if (!identity) continue;
+    const state = pin.state || {};
+    found.push({
+      name: identity, ecosystem: 'swift', file, line: lineOf(identity), source: 'lock', kind: 'lock',
+      location, version: state.version || null, spec: state.version || null
+    });
+  }
+  return found;
+}
+
 function fromMixLock(file) {
   const found = [];
   const text = readFile(file);
@@ -1448,6 +1476,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'Package.resolved') found.push(...fromPackageResolved(file));
     else if (base === 'mix.lock') {
       const mix = fromMixLock(file);
       if (mix.entries && !mix.recognised) {

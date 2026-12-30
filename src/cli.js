@@ -15,7 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -849,6 +849,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'nuget') return registries.nuget(pkg.name);
       if (pkg.ecosystem === 'pub') return registries.pub(pkg.name);
       if (pkg.ecosystem === 'hex') return registries.hex(pkg.name);
+      if (pkg.ecosystem === 'swift') return registries.swift(pkg.name, pkg.location);
       return registries.goModule(pkg.name);
     });
 
@@ -1042,6 +1043,9 @@ async function check(rootArg, flags) {
           judgeHex(pkg.name, info, { popular: data.hexPopular, topNames: data.hexTop }),
           pinAnswer(info, pkg.version), pkg.version, 'hex.pm') });
       }
+      if (pkg.ecosystem === 'swift') {
+        return withInfo({ ...pkg, ...judgeSwift(pkg.name, info, { popular: [], topNames: new Set() }) });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -1065,7 +1069,7 @@ async function check(rootArg, flags) {
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
     rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop,
-    pub: data.pubTop, hex: data.hexTop
+    pub: data.pubTop, hex: data.hexTop, swift: new Set()
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });

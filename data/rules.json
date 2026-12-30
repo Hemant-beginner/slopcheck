@@ -16,7 +16,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     },
     {
@@ -94,7 +95,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     },
     {
@@ -119,7 +121,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     },
     {
@@ -172,7 +175,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     },
     {
@@ -200,7 +204,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     },
     {
@@ -217,7 +222,8 @@
         "maven",
         "nuget",
         "pub",
-        "hex"
+        "hex",
+        "swift"
       ]
     }
   ]
