@@ -1284,6 +1284,32 @@
 "go:github.com/gin-gonic/ginn": {
 "status": 404,
 "body": null
+},
+"go:github.com/gin-gonic/gin@v1.9.1": {
+"status": 200,
+"body": {
+"version": "v1.9.1"
+}
+},
+"go:github.com/gin-gonic/gin@v1.9.0": {
+"status": 200,
+"body": {
+"version": "v1.9.0"
+}
+},
+"go:github.com/spf13/cobra@v1.8.0": {
+"status": 200,
+"body": {
+"version": "v1.8.0"
+}
+},
+"go:github.com/spf13/cobra@v9.9.9": {
+"status": 404,
+"body": null
+},
+"go:github.com/gin-gonic/gin@v1.9.9": {
+"status": 404,
+"body": null
 }
 }
 }

@@ -81,8 +81,8 @@ async function bulkTest() {
   const got = await registries.npmDownloadsBulk(['lodahs', 'lodash', '@types/node']);
   assert.ok(got.has('lodahs'), 'lodahs should come from the cache');
   assert.strictEqual(typeof got.get('lodahs'), 'number');
-  assert.ok(!got.has('@types/node'), 'scoped names are skipped by the bulk endpoint');
-  console.log('  ok   bulk downloads read from the cache and skip scoped names');
+  assert.ok(got.has('@types/node'), 'scoped names are asked one at a time, not skipped');
+  console.log('  ok   bulk downloads read from the cache, scoped names included');
 }
 
 // 6. A project made of popular names needs no network at all.

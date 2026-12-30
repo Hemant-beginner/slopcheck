@@ -182,6 +182,20 @@ class Registries {
       }
       return out;
     }
+    // The bulk endpoint refuses scoped names, so they are asked one at a time.
+    const scoped = names.filter((name) => name.startsWith('@') && !out.has(name));
+    if (scoped.length) {
+      const fetched = await mapLimit(scoped, 4, async (name) => {
+        const res = await this.limiter.run(() => fetchJson('https://api.npmjs.org/downloads/point/last-week/' +
+          encodeURIComponent(name).replace('%40', '@')));
+        this.networkCalls++;
+        if (res.status !== 200 || !res.body || typeof res.body.downloads !== 'number') return null;
+        this.cache.set('dl:' + name, { status: 200, body: { weekly: res.body.downloads, start: res.body.start, end: res.body.end } });
+        return [name, res.body.downloads];
+      });
+      for (const pair of fetched) if (pair) out.set(pair[0], pair[1]);
+    }
+
     for (let i = 0; i < wanted.length; i += 100) {
       const chunk = wanted.slice(i, i + 100);
       const url = 'https://api.npmjs.org/downloads/point/last-week/' + chunk.map(encodeURIComponent).join(',');
@@ -237,6 +251,20 @@ class Registries {
       if (res.status !== 200) return res;
       const versions = (res.body || '').split('\n').filter((line) => line.trim().length);
       return { status: 200, body: { versions: versions.length } };
+    });
+  }
+
+  // A pinned version that was never published fails the build just as surely as
+  // a name that does not exist. Only released tags are asked about: a
+  // pseudo-version (v0.0.0-2024...) resolves from the repository, not from a tag.
+  async goVersion(path_, version) {
+    if (!/^v\d+\.\d+\.\d+$/.test(version || '')) return null;
+    return this.cached('go:' + path_ + '@' + version, async () => {
+      const encoded = path_.split('/').map(encodeURIComponent).join('/');
+      const res = await fetchText('https://proxy.golang.org/' + encoded + '/@v/' + version + '.info');
+      if (res.status === 404 || res.status === 410) return { status: 404, body: null };
+      if (res.status !== 200) return res;
+      return { status: 200, body: { version } };
     });
   }
 

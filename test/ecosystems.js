@@ -107,6 +107,38 @@ function project(files) {
   console.log('  ok   go: a missing module blocks, a real one passes, offline is unknown');
 }
 
+// 4b. A pinned version that was never published is its own finding.
+{
+  const missing = judgeGo('github.com/spf13/cobra', { status: 200, body: { versions: 27 } },
+    { status: 404, body: null, version: 'v9.9.9' }, 'v9.9.9');
+  assert.strictEqual(missing.verdict, 'block');
+  assert.match(missing.reason, /version v9\.9\.9 is not published/);
+
+  const published = judgeGo('github.com/spf13/cobra', { status: 200, body: { versions: 27 } },
+    { status: 200, body: { version: 'v1.8.0' }, version: 'v1.8.0' }, 'v1.8.0');
+  assert.strictEqual(published.verdict, 'ok');
+  assert.match(published.reason, /v1\.8\.0 published/);
+
+  const unchecked = judgeGo('github.com/spf13/cobra', { status: 200, body: { versions: 27 } }, null, 'v1.8.0');
+  assert.strictEqual(unchecked.verdict, 'unknown', 'a version nobody checked is not a pass');
+  assert.match(unchecked.reason, /was not checked/);
+  console.log('  ok   go versions: missing blocks, published passes, unchecked is unknown');
+}
+
+// 4c. A pseudo-version is not asked about, because it resolves from a commit.
+async function pseudoVersionTest() {
+  const dir = project({
+    'go.mod': 'module example.com/x\n\nrequire github.com/gin-gonic/gin v0.0.0-20240101120000-abcdefabcdef\n'
+  });
+  const pkg = extract(dir).packages.find((p) => p.ecosystem === 'go');
+  assert.strictEqual(pkg.version, 'v0.0.0-20240101120000-abcdefabcdef');
+  const { Registries, Cache } = require('../src/registry.js');
+  const registries = new Registries({ cache: new Cache(CACHE), offline: true });
+  assert.strictEqual(await registries.goVersion(pkg.name, pkg.version), null, 'a pseudo-version is not looked up');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   pseudo-versions are not version-checked');
+}
+
 // 5. End to end, offline, from the recorded answers.
 {
   const dir = project({
@@ -140,4 +172,9 @@ function project(files) {
   console.log('  ok   the demo app shows npm, PyPI, Cargo and Go');
 }
 
-console.log('  ecosystems suite passed');
+pseudoVersionTest().then(() => {
+  console.log('  ecosystems suite passed');
+}).catch((err) => {
+  console.log('  FAIL ' + err.message);
+  process.exitCode = 1;
+});

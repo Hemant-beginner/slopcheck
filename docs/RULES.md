@@ -96,6 +96,12 @@ Go is the one registry without a distance rule, on purpose. `github.com/gin-goni
 is not one keystroke from `gin` in any useful sense; it is a different path, and the
 proxy's 404 is the whole answer.
 
+Go does get one check the others do not: a pinned version. `require
+github.com/spf13/cobra v9.9.9` blocks when that tag was never published, because
+the build would fail at download time. Only released tags are asked about -
+`vX.Y.Z` - since a pseudo-version resolves from a commit rather than a tag. A
+version nobody could check is `unknown`, not a pass.
+
 ## What these rules do not do
 
 - They never read the package source. A real package that turns malicious is

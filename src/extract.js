@@ -389,7 +389,8 @@ function fromGoMod(file) {
     if (path_ === mainModule) return;
     // The standard library has no dot in its first segment: fmt, net/http.
     if (!path_.split('/')[0].includes('.')) return;
-    found.push({ name: path_, ecosystem: 'go', file, line: i + 1, source: 'manifest' });
+    const version = (trimmed.match(/\s(v\S+)/) || [])[1] || null;
+    found.push({ name: path_, ecosystem: 'go', version, file, line: i + 1, source: 'manifest' });
   });
   return found;
 }

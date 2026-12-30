@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.7.0 - 2026-12-30
+
+The same evidence everywhere, and two blind spots closed.
+
+### Added
+
+- Go: a pinned version is checked. `require github.com/spf13/cobra v9.9.9` blocks
+  when that tag was never published, because the build would fail at download
+  time. Only released tags (`vX.Y.Z`) are asked about; a pseudo-version resolves
+  from a commit, not a tag, so it is left alone.
+- A Go version that could not be checked is `unknown`, not `ok`, and says so:
+  "module exists, but v1.8.0 was not checked".
+
+### Fixed
+
+- Scoped npm packages had no download counts at all, because the bulk endpoint
+  refuses scoped names. They are now asked one at a time, so `@types/node` gets
+  its 703M/week instead of "downloads unknown".
+
+### Tests
+
+- Ecosystems suite: a missing version blocks, a published one passes, an
+  unchecked one is unknown, and a pseudo-version is never looked up. The offline
+  suite now expects scoped names to resolve. 140 checks across twenty-two suites.
+
 ## 1.6.0 - 2026-12-30
 
 A project with old problems can adopt it without fixing everything first.

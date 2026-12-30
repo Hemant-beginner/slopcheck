@@ -189,13 +189,33 @@ function judgeCargo(name, info, ctx) {
 
 // Go: a module path is a URL, so a typo in the host or the org simply does not
 // resolve. Existence is the check; there is no name-distance rule to apply.
-function judgeGo(path_, info) {
+function judgeGo(path_, info, versionInfo, version) {
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     return { verdict: 'block', rule: 'not-on-registry', reason: 'no such module on the Go module proxy' };
   }
   const versions = (info.body && info.body.versions) || 0;
-  return { verdict: 'ok', rule: 'clean', reason: 'module exists, ' + versions + ' tagged version(s)' };
+  const wanted = (versionInfo && versionInfo.version) || version || null;
+  if (versionInfo && versionInfo.status === 404) {
+    return {
+      verdict: 'block',
+      rule: 'not-on-registry',
+      reason: 'version ' + wanted + ' is not published on the Go module proxy'
+    };
+  }
+  // A version we could not check is not a version that passed.
+  if (versionInfo === null && wanted) {
+    return {
+      verdict: 'unknown',
+      rule: 'unknown',
+      reason: 'module exists, but ' + wanted + ' was not checked (offline or no recorded answer)'
+    };
+  }
+  return {
+    verdict: 'ok',
+    rule: 'clean',
+    reason: 'module exists, ' + versions + ' tagged version(s)' + (wanted ? ', ' + wanted + ' published' : '')
+  };
 }
 
 module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, fmtCount, daysSince, RULES };

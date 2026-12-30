@@ -265,6 +265,15 @@ async function check(rootArg, flags) {
   });
   const downloads = needDownloads.length ? await registries.npmDownloadsBulk(needDownloads) : new Map();
 
+  // Go: a pinned version that was never published is checked too, for released
+  // tags only. Everything else is a name question.
+  const goVersions = new Map();
+  const goChecks = queue.filter((pkg, i) => pkg.ecosystem === 'go' && pkg.version && infos[i] && infos[i].status === 200);
+  if (goChecks.length) {
+    const answers = await mapLimit(goChecks, CONCURRENCY, async (pkg) => registries.goVersion(pkg.name, pkg.version));
+    goChecks.forEach((pkg, i) => { if (answers[i]) goVersions.set(pkg.name + '@' + pkg.version, { ...answers[i], version: pkg.version }); });
+  }
+
   const results = queue.map((pkg, i) => {
     const info = infos[i];
     if (pkg.ecosystem === 'npm') {
@@ -279,7 +288,8 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'cargo') {
       return { ...pkg, ...judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }) };
     }
-    return { ...pkg, ...judgeGo(pkg.name, info) };
+    return { ...pkg, ...judgeGo(pkg.name, info,
+      goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) };
   });
   cache.save();
 

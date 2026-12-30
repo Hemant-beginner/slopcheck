@@ -214,7 +214,7 @@ beat the file, and `--no-config` ignores it for one run.
 | `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
 | `Pipfile` | `[packages]` and `[dev-packages]` |
 | `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames |
-| `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped |
+| `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped; a pinned `vX.Y.Z` is checked against the proxy |
 
 `node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
 its file and line number, so the report points at the line to change.
