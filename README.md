@@ -203,6 +203,12 @@ used. No scripts, no external assets, nothing fetched when it opens. It is the
 version to attach to an issue or show someone who is not going to run a
 terminal.
 
+The page carries the evidence, not just the verdict: under each finding is the
+range that was read and what it resolved to (`^20.0.0 → nothing published`,
+`tag latest → 7.1.2`), and a finding a rule policy changed says `policy: warn`.
+The footer counts the ranges checked, the ranges not checked and the findings the
+policy turned off.
+
 ## Config
 
 `.slopcheckrc.json` in the scanned folder, or in any folder above it. The

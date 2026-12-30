@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.19.0 - 2026-12-30
+
+The report you hand over carries the evidence, not just the verdict.
+
+### Added
+
+- The HTML report prints the range behind a version verdict under the finding:
+  `^20.0.0 -> nothing published`, `^6.0.0 -> 6.0.1`, `tag latest -> 7.1.2`, or
+  `not checked`. A finding a rule policy changed is marked `policy: warn` or
+  `policy: block`.
+- The footer counts the ranges checked, the ranges not checked, and the findings
+  the policy turned off, so the numbers in the report match the numbers in the
+  terminal and in `--json`.
+
+### Tests
+
+- `test/html.js` grows a case for the evidence: an impossible range shown as
+  such, a policy change visible, and the counts in the footer. All thirty-two
+  suites green.
+
 ## 1.18.0 - 2026-12-30
 
 In Go, a replaced module is never downloaded, so it is not the name to check.

@@ -70,4 +70,30 @@ function run(args) {
   console.log('  ok   the report names the config it used and what it ignored');
 }
 
+// 5. The report carries the evidence: the range behind a version verdict, the
+// policy that changed a finding, and the counts.
+{
+  const html = renderHtml({
+    root: process.cwd(),
+    version: '1.19.0',
+    configPath: null,
+    results: [
+      { name: 'react', ecosystem: 'npm', verdict: 'block', rule: 'unsatisfiable-range',
+        reason: 'no published version satisfies ^20.0.0 (latest is 19.3.1)',
+        range: { spec: '^20.0.0', status: 'unsatisfied' },
+        occurrences: [{ file: 'package.json', line: 5, source: 'dependencies' }] },
+      { name: 'lodahs', ecosystem: 'npm', verdict: 'warn', rule: 'security-holding',
+        reason: 'name is held by npm security (downgraded to warn by policy)', policy: 'warn',
+        occurrences: [{ file: 'package.json', line: 9, source: 'dependencies' }] }
+    ],
+    summary: { blocked: 1, warned: 1, ok: 0, unknown: 0, scanned: 1, ignored: 0, skipped: 0,
+      accepted: 0, rangesChecked: 1, rangesUnchecked: 0, silencedByPolicy: 0 }
+  });
+  assert.ok(/class="range unsatisfied"/.test(html), 'an impossible range should be shown as evidence');
+  assert.ok(/\^20\.0\.0 &rarr; nothing published/.test(html), 'and say what it found');
+  assert.ok(/policy: warn/.test(html), 'a policy change should be visible');
+  assert.ok(/1 range\(s\) checked against the published versions/.test(html), 'the counts should be in the footer');
+  console.log('  ok   the report carries the range evidence, the policy, and the counts');
+}
+
 console.log('  html suite passed');

@@ -22,11 +22,24 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
       const file = path.relative(process.cwd(), o.file) || path.basename(o.file);
       return esc(file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : '');
     }).join('  ');
+    // The range is the evidence behind a version verdict, so it is printed under
+    // the reason rather than folded away.
+    let range = '';
+    if (r.range) {
+      const label = r.range.tag ? 'tag ' + r.range.tag : r.range.spec;
+      const detail = r.range.status === 'satisfied'
+        ? esc(label) + ' &rarr; ' + esc(r.range.satisfiedBy)
+        : r.range.status === 'unsatisfied'
+          ? esc(label) + ' &rarr; nothing published'
+          : esc(label) + ' &rarr; not checked';
+      range = `<div class="range ${esc(r.range.status)}">${detail}</div>`;
+    }
+    const policy = r.policy ? `<div class="policy">policy: ${esc(r.policy)}</div>` : '';
     return `      <tr class="row ${LEVEL[r.verdict]}">
         <td><span class="tag">${esc(r.verdict === 'block' ? 'BLOCK' : r.verdict === 'warn' ? 'WARN' : r.verdict)}</span></td>
         <td class="name">${esc(r.name)}</td>
         <td class="eco">${esc(r.ecosystem)}</td>
-        <td>${esc(r.reason)}</td>
+        <td>${esc(r.reason)}${range}${policy}</td>
         <td class="where">${where}</td>
       </tr>`;
   }).join('\n');
@@ -36,6 +49,9 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   if (summary.ignored) notes.push(summary.ignored + ' name(s) ignored by config');
   if (summary.skipped) notes.push(summary.skipped + ' lockfile name(s) not checked');
   if (summary.snapshotHits) notes.push(summary.snapshotHits + ' answer(s) from the snapshot of ' + esc(summary.snapshotDate));
+  if (summary.rangesChecked) notes.push(summary.rangesChecked + ' range(s) checked against the published versions');
+  if (summary.rangesUnchecked) notes.push(summary.rangesUnchecked + ' range(s) not checked');
+  if (summary.silencedByPolicy) notes.push(summary.silencedByPolicy + ' finding(s) turned off by the rule policy');
 
   return `<!doctype html>
 <html lang="en">
@@ -74,6 +90,10 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   .row.ok .tag { background:#e6f5c8; color:#3c5a00; }
   .row.unknown .tag { background:#eceff3; color:#5a6b84; }
   .row.ok td { color:#4a5a70; }
+  .range { margin-top:6px; font-family: ui-monospace, monospace; font-size:12px; color:var(--muted); }
+  .range.unsatisfied { color:var(--red); }
+  .range.satisfied { color:#3c5a00; }
+  .policy { margin-top:4px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
   footer { max-width:1100px; margin:26px auto 0; color:var(--muted); font-size:12px; }
   .bar { height:6px; border-radius:3px; background:var(--line); max-width:1100px; margin:26px auto 0; overflow:hidden; display:flex; }
   .bar i { display:block; height:100%; }
