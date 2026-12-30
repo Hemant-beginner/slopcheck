@@ -582,6 +582,69 @@ function fromPom(file) {
   return found;
 }
 
+
+// Gradle. A build file names coordinates as "group:artifact:version" strings, in
+// Groovy's space form and Kotlin's call form. A version catalog does the same from
+// a TOML file. A coordinate with a variable in it is not a name this tool can read,
+// and it is not guessed at.
+const GRADLE_CONFIGS = new Set(['implementation', 'api', 'compileOnly', 'compileOnlyApi', 'runtimeOnly',
+  'testImplementation', 'testCompileOnly', 'testRuntimeOnly', 'annotationProcessor', 'kapt', 'ksp',
+  'classpath', 'developmentOnly', 'implementationOnly']);
+
+function gradleCoordinate(text) {
+  const parts = String(text).trim().split(':');
+  if (parts.length < 2) return null;
+  const [group, artifact] = parts;
+  if (!group || !artifact || group.includes('$') || artifact.includes('$')) return null;
+  return { name: group + ':' + artifact, version: parts[2] && !parts[2].includes('$') ? parts[2] : null };
+}
+
+function fromGradle(file) {
+  const found = [];
+  const lines = readLines(file);
+  lines.forEach((raw, i) => {
+    const line = raw.split('//')[0];
+    // implementation "g:a:v"  |  implementation("g:a:v")  |  kapt("g:a:v") { ... }
+    const m = /\b([A-Za-z][A-Za-z0-9]*)\s*\(?\s*['"]([^'"\s]+)['"]/.exec(line);
+    if (m && GRADLE_CONFIGS.has(m[1])) {
+      const coord = gradleCoordinate(m[2]);
+      if (coord) {
+        found.push({ name: coord.name, ecosystem: 'maven', file, line: i + 1, source: 'gradle',
+          dev: /^(test|kapt|ksp|annotationProcessor)/.test(m[1]), version: coord.version, spec: null });
+        return;
+      }
+    }
+    // Groovy's map form: implementation group: 'g', name: 'a', version: 'v'
+    const map = /\b([A-Za-z][A-Za-z0-9]*)\s+group\s*:\s*['"]([^'"]+)['"]\s*,\s*name\s*:\s*['"]([^'"]+)['"]/.exec(line);
+    if (!map || !GRADLE_CONFIGS.has(map[1])) return;
+    const version = /version\s*:\s*['"]([^'"]+)['"]/.exec(line);
+    found.push({ name: map[2] + ':' + map[3], ecosystem: 'maven', file, line: i + 1, source: 'gradle',
+      dev: /^(test|kapt|ksp|annotationProcessor)/.test(map[1]),
+      version: version && !version[1].includes('$') ? version[1] : null, spec: null });
+  });
+  return found;
+}
+
+// gradle/libs.versions.toml: "module = group:artifact" with the version by
+// reference, or the whole coordinate in one string.
+function fromVersionCatalog(file) {
+  const found = [];
+  const lines = readLines(file);
+  let inLibraries = false;
+  lines.forEach((raw, i) => {
+    const line = raw.split('#')[0].trim();
+    if (/^\[/.test(line)) { inLibraries = line === '[libraries]'; return; }
+    if (!inLibraries || !line) return;
+    const module = /module\s*=\s*['"]([^'"]+)['"]/.exec(line);
+    const whole = /=\s*['"]([A-Za-z0-9._-]+:[A-Za-z0-9._-]+(?::[^'"]+)?)['"]/.exec(line);
+    const coord = gradleCoordinate((module || whole || [])[1] || '');
+    if (!coord) return;
+    found.push({ name: coord.name, ecosystem: 'maven', file, line: i + 1, source: 'catalog',
+      dev: false, version: coord.version, spec: null });
+  });
+  return found;
+}
+
 function fromComposerJson(file) {
   const found = [];
   let doc;
@@ -871,6 +934,8 @@ function extract(root, { only = null } = {}) {
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
     else if (base === 'pom.xml') found.push(...fromPom(file));
+    else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
+    else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
     else if (base === 'composer.json') found.push(...fromComposerJson(file));
     else if (base === 'composer.lock') found.push(...fromComposerLock(file));
     else if (base === 'Gemfile') found.push(...fromGemfile(file));
@@ -889,7 +954,7 @@ function extract(root, { only = null } = {}) {
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
+  extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod
 };

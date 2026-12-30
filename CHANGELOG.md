@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.2.0 - 2026-12-30
+
+Gradle.
+
+### Added
+
+- `build.gradle` and `build.gradle.kts` are read: Groovy's quoted form, Groovy's
+  map form (`group: 'g', name: 'a', version: 'v'`) and Kotlin's call form. `test*`,
+  `kapt`, `ksp` and `annotationProcessor` configurations are marked dev.
+- `gradle/libs.versions.toml` version catalogs are read, in both the one-string and
+  the `module =` form. A plugin id is not a library and is not read as one.
+- A coordinate with a variable in its group or artifact is not guessed at; a
+  variable version keeps the name and claims no version.
+
+### Tests
+
+- New `test/gradle.js`: both build-file forms, a local project left alone, a Kotlin
+  call form, a variable refused, a catalog with a plugin section, and the fixture
+  scanning end to end offline. All seventy-one suites green.
+
 ## 6.1.0 - 2026-12-30
 
 Java.

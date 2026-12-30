@@ -15218,10 +15218,51 @@
 "status": 200,
 "body": {
 "name": "io.projectreactor:reactor-core",
-"latest": "3.6.0",
+"latest": "1.0.0",
 "versions": [
-"3.6.0",
-"3.5.0"
+"1.0.0"
+]
+}
+},
+"pinned": true
+},
+"maven:com.google.guava:guava": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "com.google.guava:guava",
+"latest": "1.0.0",
+"versions": [
+"1.0.0"
+]
+}
+},
+"pinned": true
+},
+"maven:com.fasterxml.jackson.core:jackson-databind": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "com.fasterxml.jackson.core:jackson-databind",
+"latest": "1.0.0",
+"versions": [
+"1.0.0"
+]
+}
+},
+"pinned": true
+},
+"maven:org.mockito:mockito-core": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "org.mockito:mockito-core",
+"latest": "1.0.0",
+"versions": [
+"1.0.0"
 ]
 }
 },

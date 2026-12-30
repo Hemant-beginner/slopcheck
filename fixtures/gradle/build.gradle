@@ -1,0 +1,12 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.2.0'
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework:spring-corre:6.1.0'
+    implementation project(':local-module')
+    testImplementation 'junit:junit:4.13.2'
+    runtimeOnly group: 'com.google.guava', name: 'guava', version: '32.1.0-jre'
+}

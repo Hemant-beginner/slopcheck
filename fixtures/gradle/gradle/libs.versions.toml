@@ -1,0 +1,6 @@
+[versions]
+jackson = "2.16.0"
+
+[libraries]
+guava = "com.google.guava:guava:32.1.0-jre"
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
