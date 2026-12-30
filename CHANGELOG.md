@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.3.0 - 2026-12-30
+
+Several scans, one verdict.
+
+### Added
+
+- `slopcheck report --merge a.json b.json ...`: reads reports written by
+  `check --json` (single-root or multi-root), merges them into one summary and one
+  exit code. A name found in two roots is one row naming both, and the worse
+  verdict wins. The exit code keeps its meaning: 1 for a block (or a warn with
+  `--fail-on warn`), 2 when a name nobody could verify is in the mix.
+- `--json` gives the merged document, `schemaVersion: 4`, with `sources` and each
+  package's `roots`.
+
+### Fixed
+
+- A file that is not a slopcheck report, a file that cannot be read, and a bare
+  `report` with no `--merge` all exit 2 with the reason, rather than merging
+  nothing and calling it clean.
+
+### Tests
+
+- New `test/report-merge.js`: two scans merged with the worse deciding, one name
+  in two roots as one row, three bad inputs exiting 2, a multi-root report
+  flattening with each package keeping its root, and an unchecked name keeping
+  the merge at exit 2. All fifty-five suites green.
+
 ## 4.2.0 - 2026-12-30
 
 What a name nobody could verify means is the CI's call.

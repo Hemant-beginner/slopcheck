@@ -18,6 +18,7 @@ const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit } = require('./junit.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
+const merge = require('./report-merge.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -82,6 +83,7 @@ const BOOLEAN = {
   '--ci': (f) => { f.ci = true; },
   '--no-config': (f) => { f.noConfig = true; },
   '--force': (f) => { f.force = true; },
+  '--merge': (f) => { f.merge = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
   '--no-fail-on-unknown': (f) => { f.failOnUnknown = false; },
   '--fix': (f) => { f.fix = true; },
@@ -141,6 +143,7 @@ function help() {
     '  slopcheck update-db [names]     refresh the offline snapshot',
     '  slopcheck doctor                is this install current? data, cache, config, registries',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
+    '  slopcheck report --merge a.json b.json   several scans, one verdict',
     '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
     '  slopcheck --version | --help',
     '',
@@ -1455,6 +1458,44 @@ function policyCommand(rootArg, flags) {
   return result.exitCode;
 }
 
+// Several scans, one verdict. The files are whatever `check --json` wrote, and
+// the exit code means exactly what it means on a scan: 1 for a block (or a warn
+// with --fail-on warn), 2 for a name nobody could verify.
+function reportCommand(files, flags) {
+  if (!flags.merge) {
+    process.stderr.write('slopcheck report: give --merge and the reports to merge\n');
+    return 2;
+  }
+  if (!files.length) {
+    process.stderr.write('slopcheck report --merge: give at least one report file\n');
+    return 2;
+  }
+  const read = merge.readReports(files);
+  if (read.error) { process.stderr.write('slopcheck: ' + read.error + '\n'); return 2; }
+  const result = merge.mergeDocs(read.docs);
+  if (result.error) { process.stderr.write('slopcheck: ' + result.error + '\n'); return 2; }
+  const failOn = flags.failOn || 'block';
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      sources: result.sources,
+      summary: result.summary,
+      packages: result.packages.map((p) => ({
+        name: p.name, ecosystem: p.ecosystem, verdict: p.verdict, rule: p.rule || null, reason: p.reason,
+        roots: p.roots, accepted: Boolean(p.accepted)
+      }))
+    }, null, 2) + '\n');
+  } else {
+    process.stdout.write(merge.renderMerged(result) + '\n');
+  }
+  const s = result.summary;
+  if (s.blocked > 0) return 1;
+  if (failOn === 'warn' && s.warned > 0) return 1;
+  if (s.unknown > 0) return 2;
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1476,6 +1517,7 @@ async function main(argv) {
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
+  else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
