@@ -118,6 +118,21 @@ slopcheck  explain  lodahs
 `--json` returns the same card as data. `explain` and `check` use the same rules,
 and a test fails if they ever disagree.
 
+`--range` answers the version question with the evidence behind it:
+
+```bash
+slopcheck explain react --range "^20.0.0"
+```
+
+```
+  the range ^20.0.0
+    nothing published satisfies it  (newest is 19.3.1, 3053 versions compared)
+```
+
+`--registry pypi` reads the range with PEP 440 instead of npm's rules. A shape
+the tool does not read says so: "not checked: this tool does not read that
+shape".
+
 ## Adopting it on a project that already has problems
 
 A repository with an old typo in it should not have to fix everything on day one.
@@ -389,7 +404,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-eight suites, no network. `test/run.js` covers distance, extraction and
+Twenty-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -398,7 +413,8 @@ refuses to, and the verdict for each. `test/hidden.js` covers the places a
 dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/more-locks.js` covers the five lockfiles added in 1.12.0, and
 `test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
-covers the per-rule policy. The rest cover one feature each -
+covers the per-rule policy, and `test/explain-range.js` covers explain's range
+evidence. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

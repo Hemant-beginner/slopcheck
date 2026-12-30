@@ -3,20 +3,58 @@
   "title": "slopcheck explain --json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "ecosystem", "verdict", "rule", "reason", "facts", "nearest", "ruleText"],
+  "required": [
+    "name",
+    "ecosystem",
+    "verdict",
+    "rule",
+    "reason",
+    "facts",
+    "nearest",
+    "ruleText"
+  ],
   "properties": {
-    "name": { "type": "string" },
-    "ecosystem": { "type": "string", "enum": ["npm", "pypi"] },
-    "verdict": { "type": "string", "enum": ["block", "warn", "ok", "unknown"] },
-    "rule": { "type": "string" },
-    "reason": { "type": "string" },
-    "ruleText": { "type": "string" },
-    "elsewhere": { "type": ["string", "null"] },
+    "name": {
+      "type": "string"
+    },
+    "ecosystem": {
+      "type": "string",
+      "enum": [
+        "npm",
+        "pypi"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "block",
+        "warn",
+        "ok",
+        "unknown"
+      ]
+    },
+    "rule": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "ruleText": {
+      "type": "string"
+    },
+    "elsewhere": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "facts": {
       "type": "array",
       "items": {
         "type": "array",
-        "items": { "type": "string" }
+        "items": {
+          "type": "string"
+        }
       }
     },
     "nearest": {
@@ -24,11 +62,70 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "weekly", "distance"],
+        "required": [
+          "name",
+          "weekly",
+          "distance"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "weekly": { "type": "number", "minimum": 0 },
-          "distance": { "type": "integer", "minimum": 1 }
+          "name": {
+            "type": "string"
+          },
+          "weekly": {
+            "type": "number",
+            "minimum": 0
+          },
+          "distance": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "range": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "spec",
+        "status",
+        "compared"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "satisfied",
+            "unsatisfied",
+            "unchecked"
+          ]
+        },
+        "satisfiedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "latest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "newest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compared": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

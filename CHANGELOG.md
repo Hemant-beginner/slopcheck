@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.15.0 - 2026-12-30
+
+The evidence behind a version verdict, on demand.
+
+### Added
+
+- `slopcheck explain <name> --range <spec>` answers the version question and
+  shows its working: which published version satisfies the range, or that none
+  does and which version is the newest, and how many versions were compared.
+  `--registry pypi` reads the spec with PEP 440 instead of npm's rules.
+- `--json` carries `range: {spec, status, satisfiedBy, latest, newest, compared}`,
+  and the schema allows it. Without `--range` the field is null and explain is
+  exactly what it was.
+- A shape the tool does not read is printed as "not checked: this tool does not
+  read that shape", rather than a verdict it cannot support.
+
+### Tests
+
+- New `test/explain-range.js`: a range that resolves, a range that cannot, an
+  unread shape, a run without `--range`, and a PyPI range judged with PEP 440.
+  All twenty-nine suites green.
+
 ## 1.14.0 - 2026-12-30
 
 A project can disagree with the defaults without forking the tool.

@@ -45,6 +45,7 @@ const VALUED = {
   '--cache': (f, v) => { f.cache = v; },
   '--fail-on': (f, v) => { f.failOn = v; },
   '--registry': (f, v) => { f.registry = v; },
+  '--range': (f, v) => { f.range = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -778,7 +779,7 @@ async function explainCommand(nameArg, flags) {
     : path.join(process.cwd(), '.slopcheck-cache.json');
   const cache = new Cache(cachePath);
   const registries = new Registries({ cache, offline: flags.offline || config.offline === true, refresh: flags.refresh });
-  const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry });
+  const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry, range: flags.range || null });
   cache.save();
   if (flags.json) {
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');

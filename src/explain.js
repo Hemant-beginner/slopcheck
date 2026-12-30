@@ -3,6 +3,8 @@ const { Registries } = require('./registry.js');
 const { judgeNpm, judgePypi, fmtCount, daysSince, RULES } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { COLORS } = require('./report.js');
+const semver = require('./semver.js');
+const pep440 = require('./pep440.js');
 
 const LABEL = { block: 'BLOCK', warn: 'WARN', ok: 'ok', unknown: 'unknown' };
 
@@ -44,6 +46,21 @@ function pypiFacts(info) {
   ];
 }
 
+// A range question, answered with the evidence: how many versions were compared,
+// which one fits, and which is the newest real one.
+function rangeEvidence(list, spec, ecosystem) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const picked = ecosystem === 'pypi' ? pep440.pick(list, spec) : semver.pick(list, spec);
+  return {
+    spec,
+    status: picked.status,
+    satisfiedBy: picked.satisfiedBy || null,
+    latest: picked.latest || semver.highest(list) || pep440.highest(list),
+    compared: list.length,
+    newest: (ecosystem === 'pypi' ? pep440 : semver).highest(list)
+  };
+}
+
 // One name, all the evidence the tool has, and the rule that decided it.
 async function explain(name, opts) {
   const { data, registries, ecosystem } = opts;
@@ -55,6 +72,7 @@ async function explain(name, opts) {
     rule: 'unknown',
     reason: 'not checked',
     facts: [],
+    range: null,
     nearest: [],
     ruleText: RULES.unknown,
     elsewhere: null
@@ -70,6 +88,7 @@ async function explain(name, opts) {
     const verdict = judgeNpm(name, info, { popular: data.npmPopular, topNames: data.npmTop });
     Object.assign(out, { verdict: verdict.verdict, rule: verdict.rule, reason: verdict.reason });
     out.facts = npmFacts(info, downloads) || [['on npm', 'no, this name is not on npm']];
+    if (opts.range && info && info.status === 200) out.range = rangeEvidence(info.body.versions, opts.range, 'npm');
     out.nearest = nearestN(name, data.npmPopular, 3);
     if (info && info.status === 404) {
       const other = await registries.pypi(name);
@@ -80,6 +99,7 @@ async function explain(name, opts) {
     const verdict = judgePypi(name, info, { popular: data.pypiPopular, topNames: data.pypiTop });
     Object.assign(out, { verdict: verdict.verdict, rule: verdict.rule, reason: verdict.reason });
     out.facts = pypiFacts(info) || [['on PyPI', 'no, this name is not on PyPI']];
+    if (opts.range && info && info.status === 200) out.range = rangeEvidence(info.body.versions, opts.range, 'pypi');
     out.nearest = nearestN(name, data.pypiPopular, 3);
     if (info && info.status === 404) {
       const other = await registries.npm(name);
@@ -101,6 +121,18 @@ function renderExplain(result, { colour = false } = {}) {
   out.push('');
   out.push(paint('dim', '  registry facts'));
   for (const [key, value] of result.facts) out.push('    ' + key.padEnd(pad) + '  ' + value);
+  if (result.range) {
+    out.push('');
+    out.push(paint('dim', '  the range ' + result.range.spec));
+    const r = result.range;
+    if (r.status === 'satisfied') {
+      out.push('    satisfied by ' + r.satisfiedBy + '  (' + r.compared + ' published versions compared)');
+    } else if (r.status === 'unsatisfied') {
+      out.push('    nothing published satisfies it  (newest is ' + r.newest + ', ' + r.compared + ' versions compared)');
+    } else {
+      out.push('    not checked: this tool does not read that shape');
+    }
+  }
   if (result.nearest.length) {
     out.push('');
     out.push(paint('dim', '  nearest popular names'));
