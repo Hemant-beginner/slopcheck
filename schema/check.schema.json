@@ -792,6 +792,39 @@
           ]
         }
       }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "live",
+        "cache",
+        "snapshot",
+        "refused"
+      ],
+      "properties": {
+        "live": {
+          "type": "integer"
+        },
+        "cache": {
+          "type": "integer"
+        },
+        "snapshot": {
+          "type": "integer"
+        },
+        "refused": {
+          "type": "integer"
+        },
+        "timedOut": {
+          "type": "integer"
+        },
+        "snapshotDate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
   }
 }

@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -50,6 +50,16 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   }
   if (summary.accepted > 0) {
     out.push('  ' + p('dim', summary.accepted + ' name(s) accepted by the baseline'));
+  }
+  // 9.8.0: where the answers came from, in one line. A scan that says how much of it was
+  // fresh is a scan a person can audit; one that only says "green" is not.
+  if (provenance && (provenance.live || provenance.cache || provenance.snapshot || provenance.refused)) {
+    const parts = [];
+    if (provenance.live) parts.push(provenance.live + ' live');
+    if (provenance.cache) parts.push(provenance.cache + ' from cache');
+    if (provenance.snapshot) parts.push(provenance.snapshot + ' from the snapshot' + (provenance.snapshotDate ? ' of ' + provenance.snapshotDate : ''));
+    if (provenance.refused) parts.push(provenance.refused + ' refused');
+    out.push('  ' + p('dim', 'answers: ' + parts.join(', ')));
   }
   if (summary.snapshotHits > 0) {
     out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));

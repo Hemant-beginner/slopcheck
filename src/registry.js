@@ -162,6 +162,9 @@ class Registries {
     this.snapshot = snapshot || null;
     this.networkCalls = 0;
     this.snapshotHits = 0;
+    // 9.8.0: where the answers came from. A green scan that cannot say how much of it was
+    // fresh is a green scan nobody can audit.
+    this.cacheHits = 0;
     // How many names the registry refused before we stop retrying them at all. Once the
     // budget is spent the scan stops waiting on a registry that is telling it to go away:
     // the names still get asked once, and a refusal is still reported as a refusal.
@@ -197,6 +200,18 @@ class Registries {
 
   // What this run is talking to, and where a credential came from. The token itself is
   // never part of this: a report has to be safe to paste into an issue.
+  // 9.8.0: the shape of the evidence behind a scan, counted rather than claimed.
+  provenance() {
+    return {
+      live: this.networkCalls,
+      cache: this.cacheHits,
+      snapshot: this.snapshotHits,
+      refused: this.refusals,
+      timedOut: this.timedOut || 0,
+      snapshotDate: (this.snapshot && (this.snapshot.generated || this.snapshot.doc.generated)) || null
+    };
+  }
+
   describe() {
     const moved = {};
     for (const name of [...this.mirrors].sort()) {
@@ -289,14 +304,15 @@ class Registries {
     // A cached answer costs nothing and is still good after the budget is spent.
     if (this.expired()) {
       const hit = this.cache.get(key);
-      if (hit) return { ...hit, fromCache: true };
+      if (hit) { this.cacheHits++; return { ...hit, fromCache: true }; }
       const snap = this.offline && this.snapshot ? this.snapshot.get(key) : null;
-      if (snap) return { ...snap, fromSnapshot: true };
+      if (snap) { this.snapshotHits++; return { ...snap, fromSnapshot: true }; }
       return { status: 0, body: null, timedOut: true };
     }
     if (!this.refresh) {
       const hit = this.cache.get(key);
       if (hit) {
+        this.cacheHits++;
         this.used.set(key, hit);
         return { ...hit, fromCache: true };
       }

@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.8.0 - 2026-12-30
+
+Where every answer came from.
+
+### Added
+
+- `check --json` carries `provenance`: how many answers came `live`, from the `cache`, from
+  the bundled `snapshot` (with its date), and how many were `refused` or timed out. A green
+  scan that cannot say how much of it was fresh is a green scan nobody can audit.
+- The text report says the same in one line: `answers: 12 live, 400 from cache, 3 from the
+  snapshot of 2026-12-20, 1 refused`.
+- `schema/check.schema.json` carries the block, so the counts are part of the contract
+  rather than a note.
+
+### Changed
+
+- The cache-hit counter is new: before this, a scan could say what came from the snapshot
+  and what was asked live, but not how much it reused from the cache, which on a warm run
+  is most of it.
+- `test/provenance-answers.js` covers a warm cache, the text line, a snapshot answer with
+  its date, and a live answer next to a refusal from a stand-in registry in the test
+  process.
+
 ## 9.7.0 - 2026-12-30
 
 Watch mode.

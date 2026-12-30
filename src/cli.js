@@ -1435,6 +1435,8 @@ async function check(rootArg, flags) {
       // What this run actually talked to, and where a credential came from - never the
       // credential itself. A report has to be safe to attach to an issue.
       registries: registries.describe(),
+      // 9.8.0: how many answers came live, from the cache, from the snapshot, or not at all.
+      provenance: registries.provenance(),
       sbom: flags.sbom ? path.resolve(flags.sbom) : null,
       history: historyReport,
       fix: {
@@ -1469,7 +1471,7 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
-    printReport({ root, results, summary, colour, configPath: cfg.path, changed });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance() });
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {
