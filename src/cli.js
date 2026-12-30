@@ -82,6 +82,8 @@ const BOOLEAN = {
   '--ci': (f) => { f.ci = true; },
   '--no-config': (f) => { f.noConfig = true; },
   '--force': (f) => { f.force = true; },
+  '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
+  '--no-fail-on-unknown': (f) => { f.failOnUnknown = false; },
   '--fix': (f) => { f.fix = true; },
   '--dry-run': (f) => { f.dryRun = true; },
   '--summary': (f) => { f.summary = true; },
@@ -98,7 +100,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  jobs: null, maxNames: null,
+                  jobs: null, maxNames: null, failOnUnknown: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
@@ -163,6 +165,8 @@ function help() {
     '  --baseline-until <date>         with --save-baseline: the acceptance lapses on this date',
     '  --baseline-reason <text>        with --save-baseline: why it was accepted',
     '  --fail-on block|warn            what counts as a failure (default block)',
+    '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
+    '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
@@ -215,6 +219,14 @@ async function check(rootArg, flags) {
   }
   const config = cfg.config || {};
   const failOn = flags.failOn || config.failOn || 'block';
+  // What a name nobody could verify means here: an incomplete scan (the default,
+  // exit 2), a failure (exit 1), or a note (exit 0). A CI that runs offline on
+  // purpose needs to say which one it wants, and the answer is never silent.
+  const unknownMode = flags.failOnUnknown === true ? 'fail'
+    : flags.failOnUnknown === false ? 'report'
+    : config.failOnUnknown === true ? 'fail'
+    : config.failOnUnknown === false ? 'report'
+    : 'error';
   // A replay is a run with the network off and the answers already in hand, so
   // the same input gives the same verdicts on a machine that has never seen it.
   let replay = null;
@@ -796,6 +808,7 @@ async function check(rootArg, flags) {
     diffSkipped,
     jobs,
     windows,
+    failOnUnknown: unknownMode,
     accepted,
     baselineExpired,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
@@ -813,8 +826,9 @@ async function check(rootArg, flags) {
 
   if (flags.collect) {
     return { root, results, summary, filesScanned: scan.filesScanned, ignored, skipped, cfg, exitCode: (
-      summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ? 1
-        : (summary.unknown > 0 || ageBlind ? 2 : 0)) };
+      summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ||
+        (unknownMode === 'fail' && summary.unknown > 0) ? 1
+        : (ageBlind || (unknownMode === 'error' && summary.unknown > 0) ? 2 : 0)) };
   }
 
   if (flags.summary) {
@@ -897,10 +911,12 @@ async function check(rootArg, flags) {
   const counted = results.filter((r) => !r.accepted);
   const blocked = counted.filter((r) => r.verdict === 'block').length;
   const warned = counted.filter((r) => r.verdict === 'warn').length;
-  if (failOn === 'warn') return blocked + warned > 0 ? 1 : 0;
+  if (failOn === 'warn' && blocked + warned > 0) return 1;
   if (blocked > 0) return 1;
-  // Nothing blocked, but some names were never verified: the scan is incomplete.
-  if (summary.unknown > 0) return 2;
+  // A name nobody could verify: the CI chose what that means, and the default is
+  // that the scan is incomplete rather than clean.
+  if (unknownMode === 'fail' && summary.unknown > 0) return 1;
+  if (unknownMode === 'error' && summary.unknown > 0) return 2;
   if (ageBlind) return 2;
   return 0;
 }

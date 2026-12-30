@@ -272,6 +272,20 @@ answers. Then one sentence: "This install is current", "This install is stale"
 with what is stale and how to fix it, or "This install is broken". Exit 0 is
 current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
 
+## What an unchecked name means
+
+The default is that a name nobody could verify is an incomplete scan: exit 2, never
+a pass. A CI that knows what it wants can say so:
+
+```bash
+slopcheck check . --fail-on-unknown      # a failure, exit 1
+slopcheck check . --no-fail-on-unknown   # reported, exit 0
+```
+
+`"failOnUnknown": true` or `false` in `.slopcheckrc.json` does the same, and the
+flag beats the file. Either way the name is reported: this changes what the exit
+code means, not what the report says.
+
 ## Reviewing a pull request
 
 ```bash
@@ -637,7 +651,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-three suites, no network. `test/run.js` covers distance, extraction and
+Fifty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -661,8 +675,8 @@ run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` co
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
-checks that JSON, SARIF, JUnit and HTML agree on the same findings, and
-`test/diff.js` covers `--diff`. The rest cover one feature each -
+checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, and `test/unknown-policy.js`
+covers what an unchecked name means. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

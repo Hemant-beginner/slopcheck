@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -91,6 +91,9 @@ function parse(text, file) {
   }
   if ('failOn' in config && config.failOn !== 'block' && config.failOn !== 'warn') {
     throw fail('bad config ' + file + ': "failOn" must be "block" or "warn"');
+  }
+  if ('failOnUnknown' in config && typeof config.failOnUnknown !== 'boolean') {
+    throw fail('bad config ' + file + ': "failOnUnknown" must be true or false');
   }
   if ('offline' in config && typeof config.offline !== 'boolean') {
     throw fail('bad config ' + file + ': "offline" must be true or false');
@@ -183,6 +186,10 @@ function starter() {
 
   // Refuse a version published more recently than this many days. 0 is off.
   "minAgeDays": 0,
+
+  // What a name nobody could verify means: null is "the scan is incomplete"
+  // (exit 2), true is "fail the build", false is "report it and carry on".
+  "failOnUnknown": null,
 
   // "block" stops on a blocked name, "warn" also stops on a warning.
   "failOn": "block",

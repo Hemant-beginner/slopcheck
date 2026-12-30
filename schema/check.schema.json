@@ -153,6 +153,14 @@
         "diffSkipped": {
           "type": "integer",
           "minimum": 0
+        },
+        "failOnUnknown": {
+          "type": "string",
+          "enum": [
+            "error",
+            "fail",
+            "report"
+          ]
         }
       }
     },

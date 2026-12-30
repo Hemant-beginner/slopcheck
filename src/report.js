@@ -87,6 +87,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.ignored > 0) {
     out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
   }
+  if (summary.unknown > 0 && summary.failOnUnknown === 'report') {
+    out.push('  ' + p('dim', 'unchecked names are reported, not failed: --no-fail-on-unknown'));
+  }
   if (summary.unknown > 0) {
     out.push('  ' + p('warn', summary.unknown + ' name(s) could not be checked: offline with a cold cache, or the registry refused'));
   }

@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.2.0 - 2026-12-30
+
+What a name nobody could verify means is the CI's call.
+
+### Added
+
+- `--fail-on-unknown` (a failure, exit 1) and `--no-fail-on-unknown` (reported,
+  exit 0), plus `"failOnUnknown": true|false` in the config. The default stays
+  exit 2: an incomplete scan is not a clean one. The flag beats the config.
+- `--json` carries `summary.failOnUnknown` (`error`, `fail` or `report`), so a
+  run records which meaning it was given.
+- With `report`, the text report says so: "unchecked names are reported, not
+  failed: --no-fail-on-unknown". The name is reported either way.
+
+### Fixed
+
+- A non-boolean `failOnUnknown` in the config is refused with exit 2 instead of
+  being read as truthy.
+
+### Tests
+
+- New `test/unknown-policy.js`: the default, both flags and what they print, the
+  config carrying the choice with a bad value refused, the flag beating the
+  config, and a blocked name still failing under `--no-fail-on-unknown`. All
+  fifty-four suites green.
+
 ## 4.1.0 - 2026-12-30
 
 A pull request is reviewed for what it added.
