@@ -518,7 +518,10 @@ slopcheck report --merge a.json b.json
 One summary, one exit code, and a name found in two roots is one row that names
 both. The exit code means what it means on a scan: 1 for a block (or a warn with
 `--fail-on warn`), 2 when a name nobody could verify is in the mix. `--json` gives
-the merged document with `schemaVersion: 4`.
+the merged document, and `--html merged.html` writes the same answer as one page:
+every source with its package count, every finding with its reason and the file and
+line it came from, and one file with no assets and no network, so it can be attached
+to an issue or opened from a download folder.
 
 ## What an unchecked name means
 

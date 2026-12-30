@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.9.0 - 2026-12-30
+
+The merged report gets a page.
+
+### Added
+
+- `slopcheck report --merge a.json b.json --html merged.html` writes the merged
+  answer as one self-contained page: every source with its package count, the four
+  counts, and every finding with its reason and the file and line it came from. A
+  name found in two roots is one row, as in the text report.
+- One file, no assets, no scripts, no network, like the single-scan page, so it can
+  be attached to an issue or opened from a download folder.
+- A merge with nothing to report says so on the page instead of writing an empty
+  table.
+
+### Tests
+
+- New `test/report-html.js`: two roots becoming one page with both verdicts, the
+  file and line, the source list, no `<script>`, no `<link>`, no URL; and a clean
+  merge saying so. All seventy-eight suites green.
+
 ## 6.8.0 - 2026-12-30
 
 One policy, many repositories.

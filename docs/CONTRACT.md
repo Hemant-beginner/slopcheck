@@ -130,6 +130,10 @@ Schema 5 said what the tool knows about a change and a group of scans. Schema 6
 says what it knows about six ecosystems, and what a run did when the network did
 not cooperate.
 
+- **The merged page.** `report --merge ... --html <file>` writes one self-contained
+  page for the whole merge: the sources with their package counts, the counts, and
+  every finding with its reason and location. It is the same data as the merged JSON,
+  in the form a person reads.
 - **The policy in force.** `check --json` reports `policyFile`: the shared policy that
   was read, or `null`. A policy file is the same shape as the config and is validated
   the same way, so a policy that parses is a policy the scanner will apply.

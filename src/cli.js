@@ -1796,6 +1796,12 @@ function reportCommand(files, flags) {
   const result = merge.mergeDocs(read.docs);
   if (result.error) { process.stderr.write('slopcheck: ' + result.error + '\n'); return 2; }
   const failOn = flags.failOn || 'block';
+  if (flags.html) {
+    // The merged answer as one page, written before the text report so a CI job
+    // gets both from one run.
+    fs.writeFileSync(flags.html, merge.renderMergedHtml(result, { version: VERSION }));
+    process.stderr.write('slopcheck: wrote ' + flags.html + '\n');
+  }
   if (flags.json) {
     process.stdout.write(JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
