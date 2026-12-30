@@ -125,6 +125,18 @@
         "privateScoped": {
           "type": "integer",
           "minimum": 0
+        },
+        "ageJudged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ageUnchecked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minAgeDays": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -321,6 +333,30 @@
                 "type": "string"
               },
               "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "age": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "days",
+              "min"
+            ],
+            "properties": {
+              "days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "published": {
                 "type": [
                   "string",
                   "null"

@@ -171,12 +171,13 @@ Each finding keeps the file, the line and the field it came from.
 | Rule | What it looks like | Verdict |
 | --- | --- | --- |
 | `not-on-registry` | `reqeusts` (pypi) - PyPI has no such project, and `requests` is one transposition away. | block |
+| `unsatisfiable-range` | `react` (npm) - The name is real, but ^20.0.0 has no published version while the newest is 19.3.1. | block |
 | `security-holding` | `lodahs` (npm) - The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before. | block |
-| `scope-typo` | `@tyeps/lodash` (npm) - The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs. | block |
 | `near-name` | `expresss` (npm) - One edit from express, and it has no audience of its own. | block |
+| `scope-typo` | `@tyeps/lodash` (npm) - The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs. | block |
 | `near-name-two-edits` | `expres` (npm) - Two edits from a package with millions of downloads a week. Not proof, worth a look. | warn |
 | `new-and-thin` | `react-helmet-async-helper` (npm) - Published days ago by one maintainer with almost no downloads. | warn |
-| `unsatisfiable-range` | `react` (npm) - The name is real, but ^20.0.0 has no published version while the newest is 19.3.1. | block |
+| `too-new` | `eslint@9.99.0` (npm) - The latest version went out two days ago, under a seven-day minimum age. | warn |
 | `clean` | `express` (npm) - On the registry, with a real audience, and not one edit from something else people mean. | ok |
 | `unknown` | `some-internal-package` (npm) - The registry was not asked, so nothing is known either way. This is not a pass. | unknown |
 

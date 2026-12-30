@@ -2,6 +2,36 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.3.0 - 2026-12-30
+
+A release published yesterday has had no time to be read.
+
+### Added
+
+- `"minAgeDays"` in `.slopcheckrc.json`, and `--min-age <days>` on the command
+  line. A package whose latest version went out more recently warns: "the latest
+  version was published 2 day(s) ago, under the 7-day minimum". `"rules":
+  {"too-new": "block"}` turns that into a block, and `"off"` turns it off.
+- The rule is `too-new`, documented in `docs/RULES.md` with a worked example.
+- Every registry answer now carries when its current version went out: npm's
+  `time[latest]`, PyPI's upload time for the latest release, crates.io's
+  `created_at` for `max_version`. A name's first-publish date is a different
+  question, and a ten-year-old package can ship a compromised release today.
+- `--json` carries `summary.minAgeDays`, `summary.ageJudged`,
+  `summary.ageUnchecked`, and each package's `age`.
+
+### Fixed
+
+- A policy that cannot judge a single name exits 2 with the reason on stderr,
+  instead of passing quietly. Names it could not judge are counted out loud.
+
+### Tests
+
+- New `test/age-policy.js`: young warns and old passes, a bigger finding keeps
+  its rule, the flag end to end with `--fail-on warn`, the config plus the rule
+  policy raising it to a block, no dates at all exiting 2, and a non-integer
+  config value and a negative flag both refused. All forty-five suites green.
+
 ## 3.2.0 - 2026-12-30
 
 Your own scope is not a typo.

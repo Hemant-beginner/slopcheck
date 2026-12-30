@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -126,6 +126,11 @@ function parse(text, file) {
       }
     });
   }
+  // A minimum age in days for the version in use. Whole days, never negative:
+  // a policy with a fraction of a day is a policy nobody can reason about.
+  if ('minAgeDays' in config && (!Number.isInteger(config.minAgeDays) || config.minAgeDays < 0)) {
+    throw fail('bad config ' + file + ': "minAgeDays" must be a whole number of days, 0 or more');
+  }
   if ('cache' in config && typeof config.cache !== 'string') {
     throw fail('bad config ' + file + ': "cache" must be a path');
   }
@@ -175,6 +180,9 @@ function starter() {
   // Scopes this project owns. Names inside them are yours, so they are never
   // reported as typos and never looked up on the public registry.
   "scopes": [],
+
+  // Refuse a version published more recently than this many days. 0 is off.
+  "minAgeDays": 0,
 
   // "block" stops on a blocked name, "warn" also stops on a warning.
   "failOn": "block",

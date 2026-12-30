@@ -60,6 +60,12 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.sinceSkipped > 0) {
     out.push('  ' + p('dim', summary.sinceSkipped + ' name(s) unchanged since the older lock, not re-checked'));
   }
+  if (summary.ageJudged > 0) {
+    out.push('  ' + p('dim', summary.ageJudged + ' name(s) judged against the ' + summary.minAgeDays + '-day minimum age'));
+  }
+  if (summary.ageUnchecked > 0) {
+    out.push('  ' + p('dim', summary.ageUnchecked + ' name(s) had no publish date, so the age policy could not judge them'));
+  }
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }

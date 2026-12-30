@@ -204,6 +204,32 @@ function applyRange(result, range) {
   return { ...result, range };
 }
 
+// Dependency age as policy. A package that went out yesterday has had no time
+// to be read by anyone, and that is a fact about the release, not about the name.
+// The policy is asked for explicitly, and when it is on, every name it cannot
+// judge is counted: a policy nobody could apply is not a pass.
+function applyAge(result, ctx) {
+  const days = ctx && ctx.minAgeDays;
+  if (!days || !(days > 0)) return result;
+  const body = result.info && result.info.status === 200 ? result.info.body : null;
+  const iso = body ? body.latestPublished : null;
+  const age = daysSince(iso);
+  if (age === null) return { ...result, ageUnchecked: true };
+  const found = { days: Math.max(0, Math.round(age)), min: days, published: iso };
+  if (age >= days) return { ...result, age: found };
+  // A name that is already a finding keeps the bigger finding: a missing package
+  // is not made worse by being new, and the reason line stays one line.
+  if (result.verdict !== 'ok') return { ...result, age: found };
+  return {
+    ...result,
+    verdict: 'warn',
+    rule: 'too-new',
+    reason: 'the latest version was published ' + Math.max(0, Math.round(age)) +
+      ' day(s) ago, under the ' + days + '-day minimum',
+    age: found
+  };
+}
+
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
@@ -211,6 +237,7 @@ const RULES = {
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
+  'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
   'new-and-thin': 'The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.',
   clean: 'The name is on the registry, has a real audience, and is not one edit from something else that people mean.',
@@ -285,4 +312,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange, fmtCount, daysSince, RULES };
+module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };

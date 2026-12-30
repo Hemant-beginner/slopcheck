@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange, applyAge } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -55,6 +55,7 @@ const VALUED = {
   '--record': (f, v) => { f.record = v; },
   '--replay': (f, v) => { f.replay = v; },
   '--since-lock': (f, v) => { f.sinceLock = v; },
+  '--min-age': (f, v) => { f.minAge = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -89,7 +90,7 @@ function parseArgs(argv) {
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, baseline: null, saveBaseline: null, config: null,
-                  record: null, replay: null, sinceLock: null };
+                  record: null, replay: null, sinceLock: null, minAge: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -138,6 +139,7 @@ function help() {
     '  --record <file>                 save the answers this run used, to replay later',
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
+    '  --min-age <days>                warn on a version published more recently',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --fail-on block|warn            what counts as a failure (default block)',
@@ -151,7 +153,8 @@ function help() {
     '',
     'CONFIG',
     '  .slopcheckrc.json in the scanned folder or above it: ignore, ignorePaths,',
-    '  failOn, offline, cache. Flags beat the file. `slopcheck init` writes one.',
+    '  failOn, offline, cache, rules, scopes, minAgeDays. Flags beat the file.',
+    '  `slopcheck init` writes one.',
     '',
     'EXIT CODES',
     '  0  every name is real',
@@ -477,6 +480,27 @@ async function check(rootArg, flags) {
     return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
       goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
   });
+  // Dependency age as policy: a release published yesterday has had no time to
+  // be read by anyone. The policy is off unless it is asked for, and every name
+  // it cannot judge is counted rather than passed.
+  const minAgeDays = flags.minAge !== null && flags.minAge !== undefined
+    ? flags.minAge
+    : (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0);
+  if (Number.isNaN(minAgeDays) || minAgeDays < 0) {
+    process.stderr.write('slopcheck: --min-age must be a whole number of days, 0 or more\n');
+    return 2;
+  }
+  if (minAgeDays > 0) {
+    const ageCtx = { minAgeDays };
+    for (const result of results) {
+      const aged = applyAge(result, ageCtx);
+      result.verdict = aged.verdict;
+      result.rule = aged.rule;
+      result.reason = aged.reason;
+      if (aged.age) result.age = aged.age;
+      if (aged.ageUnchecked) result.ageUnchecked = true;
+    }
+  }
   cache.save();
 
   // Why a name is here: the top-level dependency that pulled it in, when a lock
@@ -634,6 +658,9 @@ async function check(rootArg, flags) {
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
     privateScoped: privateNames.length,
+    ageJudged: results.filter((r) => r.age).length,
+    ageUnchecked: results.filter((r) => r.ageUnchecked).length,
+    minAgeDays,
     expiredIgnores: expired.size,
     skipped,
     sinceSkipped,
@@ -644,9 +671,17 @@ async function check(rootArg, flags) {
     silencedByPolicy: silenced
   };
 
+  // An age policy that could not judge a single name is a policy nobody applied,
+  // and a policy nobody applied is not a pass.
+  const ageBlind = minAgeDays > 0 && results.length > 0 && results.every((r) => r.ageUnchecked);
+  if (ageBlind) {
+    process.stderr.write('slopcheck: the age policy could not judge any name: no publish dates in the answers\n');
+  }
+
   if (flags.collect) {
     return { root, results, summary, filesScanned: scan.filesScanned, ignored, skipped, cfg, exitCode: (
-      summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ? 1 : (summary.unknown > 0 ? 2 : 0)) };
+      summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ? 1
+        : (summary.unknown > 0 || ageBlind ? 2 : 0)) };
   }
 
   if (flags.summary) {
@@ -671,6 +706,7 @@ async function check(rootArg, flags) {
         accepted: Boolean(r.accepted),
         policy: r.policy || null,
         parents: r.parents || [],
+        age: r.age || undefined,
         ignoreExpired: r.ignoreExpired || null,
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         evidence: evidenceFor(r),
@@ -723,6 +759,7 @@ async function check(rootArg, flags) {
   if (blocked > 0) return 1;
   // Nothing blocked, but some names were never verified: the scan is incomplete.
   if (summary.unknown > 0) return 2;
+  if (ageBlind) return 2;
   return 0;
 }
 

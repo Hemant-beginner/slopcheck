@@ -208,6 +208,10 @@ class Registries {
           created: doc.time && doc.time.created,
           modified: doc.time && doc.time.modified,
           latest: latest || null,
+          // When the latest version went out. `created` is when the name was
+          // first claimed, which is a different question: a ten-year-old package
+          // can publish a compromised release this morning.
+          latestPublished: (doc.time && latest && doc.time[latest]) || null,
           maintainers: (doc.maintainers || []).map((m) => (typeof m === 'string' ? m : m.name)),
           versionCount: doc.versions ? Object.keys(doc.versions).length : 0,
           // The whole list, so a range can be judged against what actually
@@ -292,6 +296,7 @@ class Registries {
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.crate) return res;
       const c = res.body.crate;
+      const newest = (res.body.versions || []).find((v) => v && v.num === c.max_version);
       return {
         status: 200,
         body: {
@@ -301,6 +306,7 @@ class Registries {
           created: c.created_at || null,
           updated: c.updated_at || null,
           maxVersion: c.max_version || null,
+          latestPublished: (newest && newest.created_at) || c.updated_at || null,
           repository: Boolean(c.repository),
           // A yanked version can still be installed when it is pinned, but a new
           // resolve will not choose it, so it is not part of what a range can use.
@@ -386,6 +392,13 @@ class Registries {
           if (t && (!firstUpload || t < firstUpload)) firstUpload = t;
         }
       }
+      // When the current release went out: the newest upload among its files.
+      const latestFiles = (releases[doc.info && doc.info.version] || []);
+      let latestPublished = null;
+      for (const f of latestFiles) {
+        const t = f.upload_time_iso_8601 || f.upload_time;
+        if (t && (!latestPublished || t > latestPublished)) latestPublished = t;
+      }
       return {
         status: 200,
         body: {
@@ -393,6 +406,7 @@ class Registries {
           latest: doc.info && doc.info.version,
           summary: (doc.info && doc.info.summary) || '',
           firstUpload,
+          latestPublished,
           fileCount,
           versions: Object.keys(releases),
           hasProjectUrls: Boolean(doc.info && doc.info.project_urls && Object.keys(doc.info.project_urls).length),

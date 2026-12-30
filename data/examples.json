@@ -1,42 +1,66 @@
 {
- "generated": "2026-12-30",
- "note": "One worked example per rule. Kept next to the rules so a reader can see what each one looks like, and checked against the rule list by test/rules-examples.js.",
- "examples": {
-  "not-on-registry": {
-   "name": "reqeusts", "ecosystem": "pypi", "verdict": "block",
-   "why": "PyPI has no such project, and `requests` is one transposition away."
-  },
-  "security-holding": {
-   "name": "lodahs", "ecosystem": "npm", "verdict": "block",
-   "why": "The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before."
-  },
-  "scope-typo": {
-   "name": "@tyeps/lodash", "ecosystem": "npm", "verdict": "block",
-   "why": "The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs."
-  },
-  "near-name": {
-   "name": "expresss", "ecosystem": "npm", "verdict": "block",
-   "why": "One edit from express, and it has no audience of its own."
-  },
-  "near-name-two-edits": {
-   "name": "expres", "ecosystem": "npm", "verdict": "warn",
-   "why": "Two edits from a package with millions of downloads a week. Not proof, worth a look."
-  },
-  "new-and-thin": {
-   "name": "react-helmet-async-helper", "ecosystem": "npm", "verdict": "warn",
-   "why": "Published days ago by one maintainer with almost no downloads."
-  },
-  "unsatisfiable-range": {
-   "name": "react", "ecosystem": "npm", "verdict": "block",
-   "why": "The name is real, but ^20.0.0 has no published version while the newest is 19.3.1."
-  },
-  "clean": {
-   "name": "express", "ecosystem": "npm", "verdict": "ok",
-   "why": "On the registry, with a real audience, and not one edit from something else people mean."
-  },
-  "unknown": {
-   "name": "some-internal-package", "ecosystem": "npm", "verdict": "unknown",
-   "why": "The registry was not asked, so nothing is known either way. This is not a pass."
+  "generated": "2026-12-30",
+  "note": "One worked example per rule. Kept next to the rules so a reader can see what each one looks like, and checked against the rule list by test/rules-examples.js.",
+  "examples": {
+    "not-on-registry": {
+      "name": "reqeusts",
+      "ecosystem": "pypi",
+      "verdict": "block",
+      "why": "PyPI has no such project, and `requests` is one transposition away."
+    },
+    "unsatisfiable-range": {
+      "name": "react",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "The name is real, but ^20.0.0 has no published version while the newest is 19.3.1."
+    },
+    "security-holding": {
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before."
+    },
+    "near-name": {
+      "name": "expresss",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "One edit from express, and it has no audience of its own."
+    },
+    "scope-typo": {
+      "name": "@tyeps/lodash",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs."
+    },
+    "near-name-two-edits": {
+      "name": "expres",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "Two edits from a package with millions of downloads a week. Not proof, worth a look."
+    },
+    "new-and-thin": {
+      "name": "react-helmet-async-helper",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "Published days ago by one maintainer with almost no downloads."
+    },
+    "too-new": {
+      "name": "eslint@9.99.0",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The latest version went out two days ago, under a seven-day minimum age."
+    },
+    "clean": {
+      "name": "express",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "why": "On the registry, with a real audience, and not one edit from something else people mean."
+    },
+    "unknown": {
+      "name": "some-internal-package",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "why": "The registry was not asked, so nothing is known either way. This is not a pass."
+    }
   }
- }
 }
