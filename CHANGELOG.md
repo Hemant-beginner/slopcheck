@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.5.0 - 2026-12-30
+
+The rule catalogue as data.
+
+### Added
+
+- `data/rules.json`: every rule with its sentence, the severity it carries unless a
+  policy says otherwise, and the ecosystems it can fire in. It is generated from
+  `src/rules.js` by `scripts/rule-catalogue.js`, so a policy is written against the same
+  list the scanner judges with.
+- `check --rules-json` prints the catalogue and returns: no scan, no network, no project
+  needed.
+- `schema/rules.schema.json` describes the catalogue, and the suite validates the shipped
+  file against it.
+
+### Tests
+
+- New `test/rule-catalogue.js`: every rule has a sentence and metadata, a rule with no
+  metadata is an error rather than a silent gap, the shipped `data/rules.json` is exactly
+  what the generator writes now (so it cannot go stale), and `--rules-json` prints the
+  same list with `security-holding` still npm's alone. All ninety test files green.
+
 ## 8.4.0 - 2026-12-30
 
 A scheduled run.

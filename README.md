@@ -455,6 +455,19 @@ nobody could ask about into `unknown`, so an unchecked release never reads as pr
 Only npm publishes this today. In another ecosystem the answer is `not-supported`,
 which is named rather than blamed: no mechanism is not a missing attestation.
 
+## The rules as data
+
+```bash
+slopcheck check --rules-json > rules.json
+```
+
+Every rule this tool can report, with its sentence, the severity it carries unless a
+policy says otherwise, and the ecosystems it can fire in. The same list ships as
+`data/rules.json`, generated from `src/rules.js` by `scripts/rule-catalogue.js` and
+validated against `schema/rules.schema.json`, so a policy written against the catalogue
+is written against the list the scanner judges with. The command prints and returns: no
+scan, no network, no project needed.
+
 ## The evidence for every finding
 
 ```bash
@@ -1026,7 +1039,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty-nine suites, no network. `test/run.js` covers distance, extraction and
+Ninety suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

@@ -232,6 +232,7 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
   '--provenance': (f) => { f.provenance = true; },
   '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
@@ -271,7 +272,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false, rulesJson: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -366,6 +367,7 @@ function help() {
     '  --history <file>                record this run, and say what changed since the last',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
+    '  --rules-json                    print the rule catalogue as data',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -508,6 +510,17 @@ async function check(rootArg, flags) {
     } else {
       process.stdout.write(history.renderTrend(rows, file));
     }
+    return 0;
+  }
+
+  // The rule catalogue is data, not a scan: it prints and returns.
+  if (flags.rulesJson) {
+    const catalogue = require('./rules.js').catalogue();
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION, version: VERSION,
+      note: 'Every rule this tool can report: its sentence, the severity it carries unless a policy says otherwise, and the ecosystems it can fire in.',
+      rules: catalogue
+    }, null, 2) + '\n');
     return 0;
   }
 

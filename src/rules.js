@@ -489,4 +489,35 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+// What each rule means in practice: the severity it carries unless a policy says
+// otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
+// prints and docs/RULES.md is checked against, so it lives beside the sentences rather
+// than in a second list that can drift.
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
+const RULE_META = {
+  'not-on-registry': { severity: 'block', ecosystems: ALL },
+  'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
+  'security-holding': { severity: 'block', ecosystems: ['npm'] },
+  'near-name': { severity: 'block', ecosystems: ALL },
+  'scope-typo': { severity: 'block', ecosystems: ['npm'] },
+  'wrong-ecosystem': { severity: 'block', ecosystems: ALL },
+  'too-new': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
+  'near-name-two-edits': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
+  'new-and-thin': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems'] },
+  'maintainer-changed': { severity: 'warn', ecosystems: ['npm'] },
+  'unattested-release': { severity: 'warn', ecosystems: ['npm'] },
+  clean: { severity: 'ok', ecosystems: ALL },
+  unknown: { severity: 'unknown', ecosystems: ALL }
+};
+
+// The catalogue, in one shape, from the two things that define a rule: its sentence and
+// its metadata. A rule with no metadata is a rule nobody described, and that is an error.
+function catalogue() {
+  return Object.keys(RULES).map((id) => {
+    const meta = RULE_META[id];
+    if (!meta) throw new Error('rule ' + id + ' has no metadata in RULE_META');
+    return { id, sentence: RULES[id], severity: meta.severity, ecosystems: meta.ecosystems.slice() };
+  });
+}
+
+module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
