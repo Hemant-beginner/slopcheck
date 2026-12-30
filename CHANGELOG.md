@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.0.0 - 2026-12-30
+
+The contract again, and this closes the 4.1.0 to 5.0.0 block.
+
+### Changed
+
+- **Schema 5** on every JSON output. It adds what the tool knows about a change
+  and about a group of scans: `check --json` carries `diff: {ref, added, checked}`
+  and `summary.diffSkipped`; `report --merge --json` has its own schema
+  (`schema/merge.schema.json`) with `sources`, one summary, and packages carrying
+  every root they were found in; and `doctor`, `policy lint`, `cache` and
+  `benchmark` are in the contract with their `checks` and `cases`.
+- **A written compatibility promise for 5.x** in `docs/CONTRACT.md`: nothing is
+  removed within the major, additions are allowed and readers ignore unknown keys,
+  the exit codes keep their meaning, a verdict never becomes quieter without the
+  changelog saying which findings change, and the replay promise holds.
+
+### Tests
+
+- `test/contract.js` gained the merged report: schema 5, validated against the new
+  schema, with every required key present. All sixty suites green.
+
 ## 4.9.0 - 2026-12-30
 
 The envelope, measured again wherever it runs.

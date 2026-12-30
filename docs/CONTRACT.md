@@ -17,9 +17,10 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 4`. The schemas are
-`schema/check.schema.json` and `schema/explain.schema.json`, and every JSON
-output is validated against them in the test suite.
+carries `schemaVersion: 5`. The schemas are
+`schema/check.schema.json`, `schema/explain.schema.json`,
+`schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
+and every JSON output is validated against them in the test suite.
 
 Within a major version:
 
@@ -88,3 +89,37 @@ about a project, in the shape a team reads it.
   XML (`--junit`) and HTML (`--html`) are all produced from the same findings, and
   the counts agree: `test/formats.js` checks that they do. On a multi-root run
   SARIF gets one run per root and JUnit one suite per root.
+
+## What schema 5 adds
+
+Schema 4 said what the scan knows about a project. Schema 5 says what the tool
+knows about a change and about a group of scans.
+
+- **A diff is part of the answer.** `check --json` carries `diff: {ref, added,
+  checked}` and `summary.diffSkipped`, so a scan that was limited to what a pull
+  request added says so in the data, not only in the text.
+- **A merge is a first-class report.** `report --merge --json` has its own schema
+  (`schema/merge.schema.json`): `sources`, one summary, and packages that carry
+  every root they were found in. Its exit code means what a scan's means.
+- **The diagnostics are in the contract too.** `doctor --json`,
+  `policy lint --json`, `cache --json` and `benchmark --json` all carry
+  `schemaVersion: 5` and a `checks`/`cases` list, so a CI can assert on them.
+
+## The compatibility promise for 5.x
+
+Within 5.x:
+
+- **Nothing is removed.** A field that exists in 5.0.0 stays, with the same name
+  and the same meaning, until 6.0.0.
+- **Additions are allowed**, and a reader must ignore keys it does not know. The
+  schemas say `additionalProperties: false` for writers, not for readers.
+- **The exit codes do not change.** 0 clean, 1 a finding at the level `--fail-on`
+  names, 2 something could not be checked. A new flag may add a way to choose
+  between them (`--fail-on-unknown`), never a third meaning.
+- **A verdict never becomes quieter.** A rule may be added or a threshold tuned in
+  a minor, and when that happens the changelog says which findings it changes.
+- **The replay promise holds.** A run recorded with `--record` replays with
+  `--replay` to the same verdicts, reasons, counts and exit code, with no network.
+
+6.0.0 is where a field may be removed or a meaning may change, and it says so in
+its changelog.

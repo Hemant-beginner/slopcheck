@@ -94,13 +94,13 @@ function validate(value, schema, at = '$') {
 {
   const res = run(['check', 'fixtures/pins', '--offline', '--cache', CACHE, '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 4, 'check --json carries schemaVersion 4');
+  assert.strictEqual(doc.schemaVersion, 5, 'check --json carries schemaVersion 5');
   const errors = validate(doc, CHECK_SCHEMA);
   assert.deepStrictEqual(errors, [], 'check --json must match its schema: ' + errors.slice(0, 3).join('; '));
 
   const explainRes = run(['explain', 'chalk', '--offline', '--cache', CACHE, '--json']);
   const explainDoc = JSON.parse(explainRes.stdout);
-  assert.strictEqual(explainDoc.schemaVersion, 4, 'explain --json carries schemaVersion 4');
+  assert.strictEqual(explainDoc.schemaVersion, 5, 'explain --json carries schemaVersion 5');
   const explainErrors = validate(explainDoc, EXPLAIN_SCHEMA);
   assert.deepStrictEqual(explainErrors, [], 'explain --json must match its schema: ' + explainErrors.slice(0, 3).join('; '));
   console.log('  ok   both JSON outputs carry schemaVersion 4 and match the shipped schema');
@@ -143,3 +143,21 @@ function validate(value, schema, at = '$') {
 }
 
 console.log('contract suite passed');
+
+// 5.0.0: the merged report is in the contract too, and every JSON command says
+// schemaVersion 5.
+{
+  const mergeSchema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'merge.schema.json'), 'utf8'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-contract-merge-'));
+  const one = path.join(dir, 'one.json');
+  spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', CACHE, '--json-file', one],
+    { cwd: ROOT, encoding: 'utf8' });
+  const merged = spawnSync(process.execPath, [CLI, 'report', '--merge', one, '--json'], { cwd: ROOT, encoding: 'utf8' });
+  const doc = JSON.parse(merged.stdout);
+  assert.strictEqual(doc.schemaVersion, 5);
+  assert.strictEqual(mergeSchema.title.includes('(v5)'), true);
+  assert.strictEqual(mergeSchema.properties.schemaVersion.const, 5);
+  for (const key of mergeSchema.required) assert.ok(key in doc, 'the merged report has ' + key);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   the merged report is schema 5 and carries what the schema requires');
+}

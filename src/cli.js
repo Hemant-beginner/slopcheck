@@ -28,7 +28,7 @@ const { doctor, renderDoctor } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
