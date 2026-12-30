@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.8.0 - 2026-12-30
+
+It catches the tricks that are not one keystroke.
+
+### Added
+
+- Lookalike characters are folded before distance is measured (`0`/`o`, `1`/`i`/`l`,
+  `5`/`s`, `3`/`e`), so `b0to3` is one step from `boto3` and `jeIlyfish` one from
+  `jellyfish`. Raw distance is still used when it is smaller.
+- A trailing plural is ignored, so `chalks` is one step from `chalk`.
+- A new rule, `scope-typo`: a scope one edit from a scope people actually use
+  (`@tyeps/lodash` against `@types`). Block, and suggest `@types/lodash` when the
+  package inside the scope is real. Scopes that are known are never flagged, so
+  `@babel/core` and `@types/node` stay clean.
+- `test/corpus.js`: fourteen real incidents replayed through the rules with the
+  registry shape each one had, plus five real packages next to them that must
+  stay clean.
+
+### Tests
+
+- 9 incidents blocked, 5 real packages left alone; every block names the package
+  it probably meant, and never itself. 74 checks total across eleven suites.
+
 ## 0.7.0 - 2026-12-30
 
 It runs without anyone remembering to run it.

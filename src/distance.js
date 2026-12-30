@@ -24,6 +24,30 @@ function normalise(name) {
   return String(name).toLowerCase().replace(/[._-]+/g, '-');
 }
 
+// Characters a typosquatter swaps because they look the same in a terminal.
+const CONFUSABLES = { '0': 'o', '1': 'l', 'i': 'l', '5': 's', '$': 's', '3': 'e' };
+
+function confusable(name) {
+  return name.replace(/[015i$3]/g, (ch) => CONFUSABLES[ch]);
+}
+
+// How far apart two names are once lookalike characters and a trailing plural
+// are taken into account. `b0to3` is one step from `boto3`, `jeIlyfish` one from
+// `jellyfish`, `chalks` one from `chalk`.
+function typoDistance(a, b) {
+  const x = normalise(a);
+  const y = normalise(b);
+  if (x === y) return 0;
+  let best = distance(x, y);
+  const cx = confusable(x);
+  const cy = confusable(y);
+  if (cx !== x || cy !== y) best = Math.min(best, cx === cy ? 1 : distance(cx, cy));
+  const px = cx.replace(/s$/, '');
+  const py = cy.replace(/s$/, '');
+  if (px !== cx || py !== cy) best = Math.min(best, px === py ? 1 : distance(px, py));
+  return best;
+}
+
 // Nearest known-popular name within maxDistance. Names are compared with
 // separators flattened so `cross_env` and `cross-env` count as the same word.
 function nearest(name, popular, maxDistance = 2) {
@@ -31,8 +55,8 @@ function nearest(name, popular, maxDistance = 2) {
   let best = null;
   for (const entry of popular) {
     const candidate = normalise(entry.name);
-    if (Math.abs(candidate.length - target.length) > maxDistance) continue;
-    const d = distance(target, candidate);
+    if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
+    const d = typoDistance(target, candidate);
     if (d === 0 || d > maxDistance) continue;
     if (!best || d < best.distance || (d === best.distance && entry.weekly > best.weekly)) {
       best = { name: entry.name, weekly: entry.weekly || 0, distance: d };
@@ -47,8 +71,8 @@ function nearestN(name, popular, n = 3, maxDistance = 3) {
   const found = [];
   for (const entry of popular) {
     const candidate = normalise(entry.name);
-    if (Math.abs(candidate.length - target.length) > maxDistance) continue;
-    const d = distance(target, candidate);
+    if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
+    const d = typoDistance(target, candidate);
     if (d === 0 || d > maxDistance) continue;
     found.push({ name: entry.name, weekly: entry.weekly || 0, distance: d });
   }
@@ -56,4 +80,4 @@ function nearestN(name, popular, n = 3, maxDistance = 3) {
   return found.slice(0, n);
 }
 
-module.exports = { distance, nearest, nearestN, normalise };
+module.exports = { distance, typoDistance, nearest, nearestN, normalise, confusable };

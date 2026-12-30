@@ -1,7 +1,32 @@
 'use strict';
-const { nearest } = require('./distance.js');
+const { nearest, distance } = require('./distance.js');
 
 const FRESH_DAYS = 30;
+
+// Scopes people actually mean. A scope one keystroke from one of these, on a
+// name that exists, is a typosquat of the scope rather than of the package.
+const KNOWN_SCOPES = [
+  '@types', '@babel', '@angular', '@aws-sdk', '@vue', '@sveltejs', '@testing-library',
+  '@eslint', '@typescript-eslint', '@jest', '@rollup', '@octokit', '@sentry', '@prisma',
+  '@nestjs', '@mui', '@emotion', '@reduxjs', '@tanstack', '@radix-ui', '@floating-ui',
+  '@storybook', '@next', '@vercel', '@google-cloud', '@azure', '@firebase', '@graphql',
+  '@apollo', '@electron', '@swc', '@vitejs', '@vitest', '@playwright', '@cypress',
+  '@tailwindcss', '@headlessui', '@fortawesome', '@stripe', '@supabase', '@clerk',
+  '@commitlint', '@semantic-release', '@changesets', '@yarnpkg', '@npmcli', '@sindresorhus'
+];
+const KNOWN_SCOPE_SET = new Set(KNOWN_SCOPES);
+
+function scopeTypo(name) {
+  if (!name.startsWith('@')) return null;
+  const scope = name.split('/')[0];
+  if (KNOWN_SCOPE_SET.has(scope)) return null;
+  let best = null;
+  for (const known of KNOWN_SCOPES) {
+    const d = distance(scope, known);
+    if (d > 0 && d <= 1 && (!best || d < best.distance)) best = { scope: known, distance: d };
+  }
+  return best;
+}
 const SMALL_WEEKLY = 100000;
 
 function daysSince(iso) {
@@ -42,6 +67,20 @@ function judgeNpm(name, info, ctx) {
       near
     };
   }
+  // A wrong scope is its own typosquat shape: @tyeps/lodash reads as @types/lodash.
+  const scope = scopeTypo(name);
+  if (scope) {
+    const bare = name.split('/')[1] || '';
+    const fixable = bare && ctx.topNames.has(bare) ? { name: scope.scope + '/' + bare, weekly: 0, distance: 1 } : null;
+    return {
+      verdict: 'block',
+      rule: 'scope-typo',
+      reason: 'the scope ' + name.split('/')[0] + ' is one keystroke from ' + scope.scope +
+        (fixable ? ' - did you mean ' + fixable.name + '?' : ''),
+      near: fixable
+    };
+  }
+
   const near = nearest(name, ctx.popular, 2);
   const weekly = info.downloads ? info.downloads.weekly : null;
   // A package with a real audience of its own is not a typo, even when the name
@@ -109,6 +148,7 @@ const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
+  'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
   'new-and-thin': 'The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.',
   clean: 'The name is on the registry, has a real audience, and is not one edit from something else that people mean.',

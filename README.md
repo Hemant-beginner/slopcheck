@@ -148,12 +148,24 @@ and `--max-lock 0` removes it.
 2. **Held by npm security** - the description is "security holding package" or the
    only version ends in `-security`. Block. npm takes over names that were
    typosquatted and leaves them empty.
-3. **One keystroke from a popular package** - Damerau-Levenshtein distance 1 (add,
-   drop, swap or replace one letter) from a package with a real audience, while
-   the suspect itself has under 100k downloads a week. Block.
-4. **Brand new and thin** - created in the last 30 days, one maintainer, under
+3. **One keystroke from a popular package** - distance 1 (add, drop, swap or
+   replace one character) from a package with a real audience, while the suspect
+   itself has under 100k downloads a week. Block. The distance is measured on
+   names with lookalike characters folded (`0`/`o`, `1`/`i`/`l`, `5`/`s`, `3`/`e`)
+   and a trailing plural ignored, so `b0to3`, `jeIlyfish` and `chalks` are each
+   one step from the name they are imitating.
+4. **A scope one keystroke from a real one** - `@tyeps/lodash` exists, installs,
+   and is not lodash. Block, and suggest `@types/lodash` when the package inside
+   the scope is a real one.
+5. **Brand new and thin** - created in the last 30 days, one maintainer, under
    1,000 downloads a week. Warn, and say so if it has an install script.
-5. **Everything else** - ok.
+6. **Everything else** - ok.
+
+`test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
+`@tyeps/lodash`, expres, chalkk, reqeusts, python3-dateutil, colourama, b0to3 -
+through these rules with the registry shape each one had, and checks that five
+real packages sitting next to them (express, safe-buffer, cross-spawn, requests,
+python-dateutil) are left alone.
 
 Popularity comes from `data/top-npm.json` (625 npm names above one million weekly
 downloads, from npm's downloads API) and `data/top-pypi.json` (top 1,000 PyPI
