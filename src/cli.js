@@ -54,6 +54,7 @@ const VALUED = {
   '--explain-rule': (f, v) => { f.explainRule = v; },
   '--record': (f, v) => { f.record = v; },
   '--replay': (f, v) => { f.replay = v; },
+  '--since-lock': (f, v) => { f.sinceLock = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -88,7 +89,7 @@ function parseArgs(argv) {
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, baseline: null, saveBaseline: null, config: null,
-                  record: null, replay: null };
+                  record: null, replay: null, sinceLock: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -136,6 +137,7 @@ function help() {
     '  --config <file>                 use this config instead of the nearest one',
     '  --record <file>                 save the answers this run used, to replay later',
     '  --replay <file>                 run again from a recorded file, no network',
+    '  --since-lock <file>             only names this lock gained since that one',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --fail-on block|warn            what counts as a failure (default block)',
@@ -271,6 +273,26 @@ async function check(rootArg, flags) {
     const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
     if (!occurrences.length) continue;
     work.push({ ...pkg, occurrences });
+  }
+
+  // --since-lock: a dependency bump is a review of what the lock gained, not a
+  // re-check of everything it already had.
+  let sinceSkipped = 0;
+  if (flags.sinceLock) {
+    const oldNames = parents.readNames(path.resolve(flags.sinceLock));
+    if (!oldNames) {
+      process.stderr.write('slopcheck: cannot read the old lockfile at ' + flags.sinceLock + '\n');
+      return 2;
+    }
+    const before = work.length;
+    for (let i = work.length - 1; i >= 0; i--) {
+      if (!oldNames.has(work[i].name)) continue;
+      work.splice(i, 1);
+      sinceSkipped++;
+    }
+    if (!work.length) {
+      process.stdout.write('  nothing new since ' + flags.sinceLock + ': ' + before + ' name(s) already there\n');
+    }
   }
 
   // A lockfile can carry thousands of names. Checking all of them on a cold
@@ -606,6 +628,7 @@ async function check(rootArg, flags) {
     ignored: ignored.length,
     expiredIgnores: expired.size,
     skipped,
+    sinceSkipped,
     accepted,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,

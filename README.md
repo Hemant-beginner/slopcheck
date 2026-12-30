@@ -202,6 +202,20 @@ and is validated against `schema/audit.schema.json`. A transitive package is not
 an orphan: something does ask for it, and `check` already asks whether that name
 is real.
 
+## Reviewing a dependency bump
+
+`--since-lock` checks only what the lock gained, so a pull request that bumps a
+dependency is reviewed for what it added rather than re-checking the whole tree:
+
+```bash
+git show HEAD~1:package-lock.json > /tmp/old-lock.json
+slopcheck check . --since-lock /tmp/old-lock.json
+```
+
+Names that were already in the old lock are counted, not re-checked: "2 name(s)
+unchanged since the older lock". A lock that cannot be read exits 2, because a
+comparison against nothing is not a clean run.
+
 ## In CI, on only what changed
 
 `slopcheck check . --changed` scans the files this branch or working tree
@@ -524,7 +538,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-two suites, no network. `test/run.js` covers distance, extraction and
+Forty-three suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -544,7 +558,7 @@ the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/re
 registry that refuses, and `test/cache.js` covers the cache format and
 compaction, and `test/rule-examples.js` covers the worked examples and the docs
 table generated from them, and `test/replay.js` covers recording and replaying a
-run. The rest cover one feature each -
+run, and `test/since-lock.js` covers `--since-lock`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

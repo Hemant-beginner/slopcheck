@@ -110,4 +110,12 @@ function build(root) {
   return null;
 }
 
-module.exports = { build };
+// The names in one lock file, for comparing a new lock with an older one.
+function readNames(file) {
+  const doc = readJson(file);
+  if (!doc) return null;
+  const graph = doc.packages ? fromPackagesMap(doc) : fromV1(doc);
+  return new Set(graph.entriesByName.keys());
+}
+
+module.exports = { build, readNames };

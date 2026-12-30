@@ -57,6 +57,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.rangesUnchecked > 0) {
     out.push('  ' + p('dim', summary.rangesUnchecked + ' range(s) not checked: a shape this tool does not read, or no recorded version list'));
   }
+  if (summary.sinceSkipped > 0) {
+    out.push('  ' + p('dim', summary.sinceSkipped + ' name(s) unchanged since the older lock, not re-checked'));
+  }
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }

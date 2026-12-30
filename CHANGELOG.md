@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.1.0 - 2026-12-30
+
+A dependency bump is a review of what changed.
+
+### Added
+
+- `--since-lock <file>` checks only the names the current lock gained over that
+  older lock. Everything already there is counted, not re-checked: "2 name(s)
+  unchanged since the older lock". When nothing is new it says so.
+- Both lock shapes are read for the comparison, v1 trees and v2/v3 `packages`.
+  A lock that cannot be read exits 2, because comparing against nothing is not a
+  clean run.
+- `--json` carries `summary.sinceSkipped`, so a caller can see what was left out.
+
+### Tests
+
+- New `test/since-lock.js`: reading a lock's names, only the new ones checked,
+  a new fake blocking while old ones stay quiet, nothing-new reported out loud,
+  and an unreadable old lock exiting 2. All forty-three suites green.
+
 ## 3.0.0 - 2026-12-30
 
 The evidence travels with the finding.
