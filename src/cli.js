@@ -86,6 +86,8 @@ const BOOLEAN = {
   '--ci': (f) => { f.ci = true; },
   '--no-config': (f) => { f.noConfig = true; },
   '--force': (f) => { f.force = true; },
+  '--staged': (f) => { f.staged = true; },
+  '--pre-push': (f) => { f.prePush = true; },
   '--merge': (f) => { f.merge = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
   '--no-fail-on-unknown': (f) => { f.failOnUnknown = false; },
@@ -142,6 +144,7 @@ function help() {
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
+    '  slopcheck hook install --pre-push   the same for pushing',
     '  slopcheck init                  write a starter .slopcheckrc.json',
     '  slopcheck update-db [names]     refresh the offline snapshot',
     '  slopcheck doctor                is this install current? data, cache, config, registries',
@@ -161,6 +164,7 @@ function help() {
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
+    '  --staged                        only scan the files staged for commit',
     '  --diff [ref]                    only check names this diff added (default HEAD)',
     '  --config <file>                 use this config instead of the nearest one',
     '  --record <file>                 save the answers this run used, to replay later',
@@ -249,6 +253,37 @@ async function check(rootArg, flags) {
   // --changed: only the files this branch or working tree actually touched.
   let changed = null;
   let only = null;
+  // --staged: exactly what the commit being made carries. A hook that looks at
+  // the whole tree fails a commit for a file the person did not touch.
+  if (flags.staged) {
+    if (flags.changed) {
+      process.stderr.write('slopcheck: --staged and --changed both narrow the scan; give one\n');
+      return 2;
+    }
+    const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+    if (top.status !== 0) {
+      process.stderr.write('slopcheck: --staged needs a git repository, and ' + root + ' is not one\n');
+      return 2;
+    }
+    const repoRoot = top.stdout.trim();
+    const staged = spawnSync('git', ['-C', root, 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], { encoding: 'utf8' });
+    if (staged.status !== 0) {
+      process.stderr.write('slopcheck: git could not list the staged files\n');
+      return 2;
+    }
+    const files = staged.stdout.split('\n').map((l) => l.trim()).filter(Boolean)
+      .map((file) => path.resolve(repoRoot, file))
+      .filter((file) => fs.existsSync(file));
+    only = new Set(files);
+    changed = { ref: 'staged', files: files.length };
+    // A scan that was asked for and found nothing to read is not a pass, the same
+    // way an empty folder is not one. The hook never gets here: it filters first.
+    if (!files.length) {
+      process.stderr.write('slopcheck: nothing staged, so nothing was checked\n');
+      return 2;
+    }
+  }
+
   if (flags.changed) {
     const ref = typeof flags.changed === 'string' ? flags.changed : 'HEAD';
     const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
@@ -1312,8 +1347,9 @@ function auditCommand(rootArg, flags) {
 
 function hookCommand(sub, flags) {
   const cli = path.join(__dirname, '..', 'bin', 'slopcheck.js');
+  const kind = flags.prePush ? 'pre-push' : 'pre-commit';
   if (sub === 'remove') {
-    const res = hook.remove(process.cwd());
+    const res = hook.remove(process.cwd(), kind);
     if (!res.ok) {
       process.stderr.write('slopcheck hook remove: ' + res.reason + '\n');
       return 2;
@@ -1321,7 +1357,7 @@ function hookCommand(sub, flags) {
     process.stdout.write((res.deleted ? 'removed ' : 'removed the slopcheck block from ') + res.file + '\n');
     return 0;
   }
-  const res = hook.install(process.cwd(), cli, { force: flags.force });
+  const res = hook.install(process.cwd(), cli, { force: flags.force, kind });
   if (!res.ok) {
     process.stderr.write('slopcheck hook install: ' + res.reason + '\n');
     if (res.needsForce) {
@@ -1331,7 +1367,9 @@ function hookCommand(sub, flags) {
     return 2;
   }
   process.stdout.write((res.appended ? 'appended the slopcheck check to ' : 'wrote ') + res.file + '\n');
-  process.stdout.write('it runs only when a commit touches a manifest or a source file\n');
+  process.stdout.write(kind === 'pre-push'
+    ? 'it scans the whole tree before a push\n'
+    : 'it scans the staged files, and only when the commit touches a manifest or a source file\n');
   return 0;
 }
 

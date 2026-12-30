@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.5.0 - 2026-12-30
+
+A hook that looks at the right thing.
+
+### Added
+
+- `slopcheck hook install --pre-push` writes a pre-push hook that scans the whole
+  tree, and `hook remove --pre-push` takes it away. Each hook carries its own
+  marked block, so installing or removing one leaves the other untouched.
+- `--staged`: scans exactly the files staged for commit. The pre-commit hook now
+  uses it, so a commit is never failed for a file the person did not touch.
+- `--staged` with nothing staged exits 2 with the reason: a scan that read nothing
+  is not a pass.
+
+### Changed
+
+- The hook blocks are marked with the hook's name (`slopcheck hook (pre-commit)`),
+  so the two hooks cannot mistake each other for themselves. A hook written by an
+  earlier version still contains its block, so `hook install` replaces it.
+
+### Tests
+
+- New `test/hooks-targets.js`: both hooks installed and different, removing one
+  leaving the other byte for byte, `--staged` reading the index and not the
+  working tree, no repository and two narrowing flags both refused, and the
+  installed commit hook run for real - blocking a staged fake and passing a clean
+  commit. All fifty-seven suites green.
+
 ## 4.4.0 - 2026-12-30
 
 A silence is a decision, so it is written as one.

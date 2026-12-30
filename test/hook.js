@@ -45,7 +45,7 @@ function newRepo() {
   const file = path.join(dir, '.git', 'hooks', 'pre-commit');
   assert.ok(fs.existsSync(file), 'the hook file should exist');
   const text = fs.readFileSync(file, 'utf8');
-  assert.ok(text.includes('# >>> slopcheck hook >>>'), 'the block should be marked');
+  assert.ok(text.includes('# >>> slopcheck hook (pre-commit) >>>'), 'the block should be marked');
   assert.ok((fs.statSync(file).mode & 0o111) !== 0, 'the hook must be executable');
   console.log('  ok   hook install writes an executable, marked hook');
 }
@@ -92,7 +92,7 @@ function newRepo() {
   slop(['hook', 'install'], dir);
   const file = path.join(dir, '.git', 'hooks', 'pre-commit');
   const text = fs.readFileSync(file, 'utf8');
-  assert.strictEqual(text.split('# >>> slopcheck hook >>>').length - 1, 1, 'only one block should exist');
+  assert.strictEqual(text.split('# >>> slopcheck hook (pre-commit) >>>').length - 1, 1, 'only one block should exist');
 
   const removed = slop(['hook', 'remove'], dir);
   assert.strictEqual(removed.status, 0, 'remove should work: ' + removed.stderr);
@@ -118,12 +118,12 @@ function newRepo() {
   assert.strictEqual(forced.status, 0, 'force should work: ' + forced.stderr);
   const text = fs.readFileSync(file, 'utf8');
   assert.ok(text.includes('echo their-hook-ran'), 'their hook must survive');
-  assert.ok(text.includes('# >>> slopcheck hook >>>'), 'ours is added');
+  assert.ok(text.includes('# >>> slopcheck hook (pre-commit) >>>'), 'ours is added');
 
   slop(['hook', 'remove'], dir);
   const after = fs.readFileSync(file, 'utf8');
   assert.ok(after.includes('echo their-hook-ran'), 'their hook is still there after remove');
-  assert.ok(!after.includes('# >>> slopcheck hook >>>'), 'and ours is gone');
+  assert.ok(!after.includes('# >>> slopcheck hook (pre-commit) >>>'), 'and ours is gone');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   an existing hook is kept, and only ours is removed');
 }

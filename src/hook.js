@@ -2,14 +2,39 @@
 const fs = require('fs');
 const path = require('path');
 
-const START = '# >>> slopcheck hook >>>';
-const END = '# <<< slopcheck hook <<<';
+// One block per hook, marked with the hook's own name, so installing a pre-push
+// check cannot eat the pre-commit one.
+const KINDS = { 'pre-commit': 'pre-commit', 'pre-push': 'pre-push' };
+const markers = (kind) => ({
+  start: '# >>> slopcheck hook (' + kind + ') >>>',
+  end: '# <<< slopcheck hook (' + kind + ') <<<'
+});
+const START = markers('pre-commit').start;
+const END = markers('pre-commit').end;
 
 // Only run when the staged change touches something that can carry a package
 // name. A hook that fires on every commit gets deleted by the second day.
-function script(cliPath) {
+function script(cliPath, kind = 'pre-commit') {
+  const { start, end } = markers(kind);
+  if (kind === 'pre-push') {
+    // A push is worth the whole tree: whatever a commit hook missed is still here.
+    return [
+      start,
+      '# Added by `slopcheck hook install --pre-push`. Remove with `slopcheck hook remove --pre-push`.',
+      'if command -v slopcheck >/dev/null 2>&1; then',
+      '  exec slopcheck check . --ci $SLOPCHECK_ARGS',
+      'fi',
+      'CLI="' + cliPath + '"',
+      'if [ -f "$CLI" ]; then',
+      '  exec node "$CLI" check . --ci $SLOPCHECK_ARGS',
+      'fi',
+      'echo "slopcheck hook: the tool is not installed any more, skipping this push" >&2',
+      'exit 0',
+      end
+    ].join('\n');
+  }
   return [
-    START,
+    start,
     '# Added by `slopcheck hook install`. Remove with `slopcheck hook remove`.',
     'files=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null)',
     '[ -z "$files" ] && exit 0',
@@ -17,15 +42,15 @@ function script(cliPath) {
     '  exit 0',
     'fi',
     'if command -v slopcheck >/dev/null 2>&1; then',
-    '  exec slopcheck check . --ci $SLOPCHECK_ARGS',
+    '  exec slopcheck check . --ci --staged $SLOPCHECK_ARGS',
     'fi',
     'CLI="' + cliPath + '"',
     'if [ -f "$CLI" ]; then',
-    '  exec node "$CLI" check . --ci $SLOPCHECK_ARGS',
+    '  exec node "$CLI" check . --ci --staged $SLOPCHECK_ARGS',
     'fi',
     'echo "slopcheck hook: the tool is not installed any more, skipping this commit" >&2',
     'exit 0',
-    END
+    end
   ].join('\n');
 }
 
@@ -41,7 +66,7 @@ function findGitDir(startDir) {
   return null;
 }
 
-function hookPath(startDir) {
+function hookPath(startDir, kind = 'pre-commit') {
   const git = findGitDir(startDir);
   if (!git) return null;
   // A .git file (worktree or submodule) points at the real directory.
@@ -54,42 +79,43 @@ function hookPath(startDir) {
       if (m) dir = path.resolve(path.dirname(git), m[1].trim());
     }
   } catch (e) { /* keep the plain path */ }
-  return path.join(dir, 'hooks', 'pre-commit');
+  return path.join(dir, 'hooks', kind);
 }
 
-function stripBlock(text) {
-  const start = text.indexOf(START);
+function stripBlock(text, kind = 'pre-commit') {
+  const { start: START_, end: END_ } = markers(kind);
+  const start = text.indexOf(START_);
   if (start < 0) return text;
-  const end = text.indexOf(END, start);
+  const end = text.indexOf(END_, start);
   if (end < 0) return text.slice(0, start);
-  return (text.slice(0, start) + text.slice(end + END.length)).replace(/\n{3,}/g, '\n\n');
+  return (text.slice(0, start) + text.slice(end + END_.length)).replace(/\n{3,}/g, '\n\n');
 }
 
-function install(startDir, cliPath, { force = false } = {}) {
-  const file = hookPath(startDir);
+function install(startDir, cliPath, { force = false, kind = 'pre-commit' } = {}) {
+  const file = hookPath(startDir, kind);
   if (!file) return { ok: false, reason: 'no .git folder here or above' };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let existing = '';
   try { existing = fs.readFileSync(file, 'utf8'); } catch (e) { existing = ''; }
-  const hadOwnHook = existing.trim().length > 0 && !existing.includes(START);
+  const hadOwnHook = existing.trim().length > 0 && !existing.includes(markers(kind).start);
   if (hadOwnHook && !force) {
-    return { ok: false, reason: 'a pre-commit hook already exists', file, needsForce: true };
+    return { ok: false, reason: 'a ' + kind + ' hook already exists', file, needsForce: true };
   }
-  const body = existing.includes(START)
-    ? stripBlock(existing).replace(/\s+$/, '') + '\n\n' + script(cliPath) + '\n'
-    : (existing ? existing.replace(/\s+$/, '') + '\n\n' : '#!/bin/sh\n') + script(cliPath) + '\n';
+  const body = existing.includes(markers(kind).start)
+    ? stripBlock(existing, kind).replace(/\s+$/, '') + '\n\n' + script(cliPath, kind) + '\n'
+    : (existing ? existing.replace(/\s+$/, '') + '\n\n' : '#!/bin/sh\n') + script(cliPath, kind) + '\n';
   fs.writeFileSync(file, body, { mode: 0o755 });
   fs.chmodSync(file, 0o755);
-  return { ok: true, file, appended: hadOwnHook, replaced: existing.includes(START) };
+  return { ok: true, file, appended: hadOwnHook, replaced: existing.includes(markers(kind).start), kind };
 }
 
-function remove(startDir) {
-  const file = hookPath(startDir);
+function remove(startDir, kind = 'pre-commit') {
+  const file = hookPath(startDir, kind);
   if (!file) return { ok: false, reason: 'no .git folder here or above' };
   let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return { ok: false, reason: 'no pre-commit hook here' }; }
-  if (!text.includes(START)) return { ok: false, reason: 'the hook was not added by slopcheck' };
-  const rest = stripBlock(text).replace(/\s+$/, '');
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return { ok: false, reason: 'no ' + kind + ' hook here' }; }
+  if (!text.includes(markers(kind).start)) return { ok: false, reason: 'the ' + kind + ' hook was not added by slopcheck' };
+  const rest = stripBlock(text, kind).replace(/\s+$/, '');
   const onlyShebang = rest === '' || rest === '#!/bin/sh' || rest === '#!/usr/bin/env sh';
   if (onlyShebang) {
     fs.unlinkSync(file);
@@ -99,4 +125,4 @@ function remove(startDir) {
   return { ok: true, file, deleted: false };
 }
 
-module.exports = { install, remove, script, hookPath, findGitDir, START, END };
+module.exports = { install, remove, script, hookPath, findGitDir, markers, START, END };

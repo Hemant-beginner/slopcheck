@@ -272,6 +272,23 @@ answers. Then one sentence: "This install is current", "This install is stale"
 with what is stale and how to fix it, or "This install is broken". Exit 0 is
 current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
 
+## A hook that looks at the right thing
+
+```bash
+slopcheck hook install              # pre-commit: the staged files
+slopcheck hook install --pre-push   # pre-push: the whole tree
+slopcheck hook remove [--pre-push]
+```
+
+The commit hook scans only the files staged for that commit, so it never fails a
+commit for a file the person did not touch, and it only fires when the commit
+touches a manifest or a source file. The push hook scans everything, because a
+push is the last moment to notice. Each hook is its own file with its own marked
+block, so removing one leaves the other exactly as it was.
+
+`--staged` is the same filter on its own. Asked for with nothing staged, it exits
+2: a scan that read nothing is not a pass.
+
 ## Silencing a name on purpose
 
 ```bash
@@ -675,7 +692,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-six suites, no network. `test/run.js` covers distance, extraction and
+Fifty-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -701,7 +718,8 @@ covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` cov
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, and `test/ignore-add.js` covers `ignore add`. The rest cover one feature each -
+`report --merge`, `test/ignore-add.js` covers `ignore add`, and
+`test/hooks-targets.js` covers the two hooks and `--staged`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
