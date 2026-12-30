@@ -97,3 +97,26 @@ function run(args) {
 }
 
 console.log('  html suite passed');
+
+// 4.7.0: the report grows the columns a reader needs to know why a line says what
+// it says - the version's age, the policy that moved the verdict, the baseline.
+{
+  const { renderHtml } = require('../src/html.js');
+  const results = [
+    { name: 'fresh-release', ecosystem: 'npm', verdict: 'warn', rule: 'too-new',
+      reason: 'published 2 day(s) ago, under the 7-day minimum', age: { days: 2, min: 7 },
+      policy: 'block', occurrences: [{ file: 'package.json', line: 3 }] },
+    { name: 'lodahs', ecosystem: 'npm', verdict: 'block', rule: 'not-on-registry', reason: 'not on npm',
+      accepted: true, occurrences: [{ file: 'package.json', line: 4 }] },
+    { name: 'old-thing', ecosystem: 'npm', verdict: 'block', rule: 'near-name', reason: 'one keystroke from old-thing-2',
+      baselineExpired: { until: '2026-01-01', reason: 'lapsed' }, occurrences: [{ file: 'package.json', line: 5 }] }
+  ];
+  const page = renderHtml({ root: '/tmp/x', results, summary: { blocked: 2, warned: 1, ok: 0, unknown: 0, scanned: 1 }, version: '4.7.0' });
+  assert.match(page, /<th>Age<\/th><th>Policy<\/th><th>Baseline<\/th>/);
+  assert.match(page, /class="age young">2d</, 'a young version is marked');
+  assert.match(page, /class="policycell">block</, 'the policy is a column of its own');
+  assert.match(page, /class="base accepted">accepted</, 'an accepted name says so');
+  assert.match(page, /class="base expired">lapsed 2026-01-01</, 'a lapsed acceptance says when');
+  assert.match(page, /<td class="agecell"><span class="none">-<\/span><\/td>/, 'a name with no age shows a dash');
+  console.log('  ok   the report carries age, policy and baseline columns');
+}

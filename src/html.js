@@ -36,11 +36,24 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
     }
     const policy = r.policy ? `<div class="policy">policy: ${esc(r.policy)}</div>` : '';
     const via = r.parents && r.parents.length ? `<div class="via">via ${esc(r.parents.join(', '))}</div>` : '';
+    // The columns a reader needs to know why a line says what it says: the
+    // version's age, the policy that moved the verdict, and whether a baseline
+    // accepted it or a baseline acceptance lapsed.
+    const age = r.age
+      ? `<span class="${r.age.days < r.age.min ? 'age young' : 'age'}">${r.age.days}d</span>`
+      : '<span class="none">-</span>';
+    const policyCell = r.policy ? esc(r.policy) : '<span class="none">-</span>';
+    const baseline = r.baselineExpired
+      ? `<span class="base expired">lapsed ${esc(r.baselineExpired.until)}</span>`
+      : r.accepted ? '<span class="base accepted">accepted</span>' : '<span class="none">-</span>';
     return `      <tr class="row ${LEVEL[r.verdict]}">
         <td><span class="tag">${esc(r.verdict === 'block' ? 'BLOCK' : r.verdict === 'warn' ? 'WARN' : r.verdict)}</span></td>
         <td class="name">${esc(r.name)}</td>
         <td class="eco">${esc(r.ecosystem)}</td>
         <td>${esc(r.reason)}${range}${via}${policy}</td>
+        <td class="agecell">${age}</td>
+        <td class="policycell">${policyCell}</td>
+        <td class="basecell">${baseline}</td>
         <td class="where">${where}</td>
       </tr>`;
   }).join('\n');
@@ -73,11 +86,16 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   .count.blocked { color:var(--red); } .count.warned { color:var(--amber); }
   table { width:100%; max-width:1100px; margin:0 auto; border-collapse:collapse; background:#fff;
           border:1px solid var(--line); border-radius:10px; overflow:hidden; table-layout:fixed; }
-  th:nth-child(1), td:nth-child(1) { width:92px; }
-  th:nth-child(2), td:nth-child(2) { width:24%; }
-  th:nth-child(3), td:nth-child(3) { width:86px; }
-  th:nth-child(5), td:nth-child(5) { width:29%; }
-  td.name, td.where { word-break:break-word; }
+  th:nth-child(1), td:nth-child(1) { width:84px; }
+  th:nth-child(2), td:nth-child(2) { width:16%; }
+  th:nth-child(3), td:nth-child(3) { width:68px; }
+  th:nth-child(4), td:nth-child(4) { width:25%; }
+  th:nth-child(5), td:nth-child(5) { width:5%; }
+  th:nth-child(6), td:nth-child(6) { width:7%; }
+  th:nth-child(7), td:nth-child(7) { width:8%; }
+  th:nth-child(8), td:nth-child(8) { width:22%; }
+  td.name { word-break:break-word; }
+  td.where { word-break:break-all; }
   th { text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
        padding:12px 14px; border-bottom:1px solid var(--line); background:#f4f7fa; }
   td { padding:12px 14px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
@@ -96,6 +114,14 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   .range.satisfied { color:#3c5a00; }
   .via { margin-top:4px; font-size:12px; color:var(--muted); }
   .policy { margin-top:4px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .agecell, .policycell { font-size:12px; color:var(--muted); white-space:nowrap; }
+  /* A lapsed date is longer than the column, so it wraps rather than running
+     into the file path beside it. */
+  .basecell { font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+  .age.young { color:var(--amber); font-weight:600; }
+  .base.accepted { color:#3c5a00; }
+  .base.expired { color:var(--red); font-weight:600; }
+  .none { color:#b6c0cf; }
   footer { max-width:1100px; margin:26px auto 0; color:var(--muted); font-size:12px; }
   .bar { height:6px; border-radius:3px; background:var(--line); max-width:1100px; margin:26px auto 0; overflow:hidden; display:flex; }
   .bar i { display:block; height:100%; }
@@ -115,8 +141,8 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   </div>
 </header>
 <table>
-  <tr><th>Verdict</th><th>Package</th><th>Registry</th><th>Why</th><th>Where</th></tr>
-${rows || '  <tr><td colspan="5">No package names found.</td></tr>'}
+  <tr><th>Verdict</th><th>Package</th><th>Registry</th><th>Why</th><th>Age</th><th>Policy</th><th>Baseline</th><th>Where</th></tr>
+${rows || '  <tr><td colspan="8">No package names found.</td></tr>'}
 </table>
 <footer>
   ${summary.blocked ? 'Do not install until these are fixed.' : 'Every name checked is real.'}

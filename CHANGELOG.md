@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.7.0 - 2026-12-30
+
+The report says why each line says what it says.
+
+### Added
+
+- The HTML report has three new columns: **Age** (the latest version's age against
+  the minimum, marked when it is young), **Policy** (the rule policy that moved
+  the verdict), and **Baseline** (`accepted`, or `lapsed <date>` for a baseline
+  acceptance that expired). A name with nothing to show gets a dash, not a blank.
+
+### Fixed
+
+- The Where column no longer wraps a path in the middle of a word, and a lapsed
+  date wraps inside its own cell instead of running into the file path beside it.
+
+### Tests
+
+- `test/html.js` gained a case for the three columns and their states. All
+  fifty-eight suites green.
+
 ## 4.6.0 - 2026-12-30
 
 The summary a GitHub job shows.
