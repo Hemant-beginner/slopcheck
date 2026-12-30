@@ -291,6 +291,18 @@ a mirror's answer is never read back as the public registry's answer, or the oth
 round. A setting that names an ecosystem this tool does not read, or a URL that is not
 http(s), is refused with exit 2 before anything is asked.
 
+A feed is a registry for some of the names rather than all of them:
+
+```bash
+slopcheck check . --feed @acme=https://npm.internal.example.com/
+slopcheck check . --feed pypi:internal-pkg=https://pypi.internal.example.com/
+```
+
+An npm scope (`@acme`) or one package in one ecosystem (`pypi:internal-pkg`) is sent
+to its own feed, and everything else still goes to the public registry or the mirror,
+so a private scope does not blind the scan to the rest of the tree. Each feed's answers
+are cached under that feed.
+
 ## One policy, many repositories
 
 ```bash
@@ -920,7 +932,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-six suites, no network. `test/run.js` covers distance, extraction and
+Seventy-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

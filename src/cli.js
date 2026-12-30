@@ -89,6 +89,13 @@ const VALUED = {
   '--fail-on': (f, v) => { f.failOn = v; },
   // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
   // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
+  // `--feed @scope=url` or `--feed ecosystem:name=url`: a registry for some of the
+  // names, with the public one still answering for everything else.
+  '--feed': (f, v) => {
+    const at = String(v).indexOf('=');
+    if (at < 1) { f.feedError = 'needs a selector and a URL, like @acme=https://npm.internal/'; return; }
+    f.feeds.push({ selector: String(v).slice(0, at).trim(), url: String(v).slice(at + 1).trim() });
+  },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -164,7 +171,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {} };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -250,6 +257,7 @@ function help() {
     '  --max-names <n>                 refuse a tree with more names than this (default 20000)',
     '  --registry npm|pypi             for explain (default npm)',
     '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
+    '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -406,7 +414,34 @@ async function check(rootArg, flags) {
     }
     endpoints[ecosystem] = url;
   }
-  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints });
+  // A feed is for some of the names: an npm scope, or one package in one ecosystem.
+  if (flags.feedError) {
+    process.stderr.write('slopcheck: --feed ' + flags.feedError + '\n');
+    return 2;
+  }
+  const feeds = { scopes: {}, names: {} };
+  for (const { selector, url } of flags.feeds || []) {
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      process.stderr.write('slopcheck: --feed ' + selector + '=' + url + ' is not an http(s) URL\n');
+      return 2;
+    }
+    const base = url.endsWith('/') ? url : url + '/';
+    if (selector.startsWith('@')) {
+      if (!/^@[a-z0-9][a-z0-9._-]*$/i.test(selector)) {
+        process.stderr.write('slopcheck: --feed ' + selector + ' is not a scope (it should look like @acme)\n');
+        return 2;
+      }
+      feeds.scopes[selector.toLowerCase()] = base;
+      continue;
+    }
+    const colon = selector.indexOf(':');
+    if (colon < 1 || !registryEndpoints[selector.slice(0, colon).toLowerCase()] || !selector.slice(colon + 1)) {
+      process.stderr.write('slopcheck: --feed ' + selector + ' is not a package: name one as ecosystem:name, like pypi:internal-pkg\n');
+      return 2;
+    }
+    feeds.names[selector.slice(0, colon).toLowerCase() + ':' + selector.slice(colon + 1).toLowerCase()] = base;
+  }
+  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints, feeds });
   // A budget for the whole run, not per request: the per-request timeout is what
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {

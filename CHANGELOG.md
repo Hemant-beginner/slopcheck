@@ -2,6 +2,38 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.2.0 - 2026-12-30
+
+Feeds by scope and by name.
+
+### Added
+
+- `--feed @scope=<url>` sends an npm scope to its own registry, and `--feed
+  ecosystem:name=<url>` sends one package in one ecosystem to its own. Everything else
+  still goes to the public registry or the mirror, so a private scope does not blind
+  the scan to the rest of the tree.
+- The registry lookup is chosen per name, so the packument and the version document for
+  a fed name both come from that name's feed.
+- Answers are cached under the endpoint that gave them, so a feed never answers for the
+  public registry, or for another feed.
+- A selector that is not a scope or an `ecosystem:name` pair, and a URL that is not
+  http(s), are refused with exit 2 before any request.
+
+### Fixed
+
+- `Registries` had two `npmVersion` methods: the provenance one added in 6.5.0 had
+  silently replaced the pin-check one, which left the first as dead code. Pin checks
+  worked, because the surviving method returns the version too, but the file said one
+  thing and did another. There is one method now, and it honours a feed.
+
+### Tests
+
+- New `test/feeds.js`: two stand-in registries that answer for different names, so
+  which one answered is visible. The public name comes from the public registry, the
+  scoped name and the named package come from their feed, a scope with no feed is still
+  asked of the public registry, each feed's answers are cached under its own endpoint,
+  and a bad selector is refused with exit 2. All seventy-seven suites green.
+
 ## 7.1.0 - 2026-12-30
 
 Your own registry.

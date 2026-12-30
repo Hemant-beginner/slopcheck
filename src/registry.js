@@ -154,7 +154,7 @@ const ECOSYSTEM_ENDPOINTS = {
 };
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {} } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {}, feeds = null } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -176,6 +176,7 @@ class Registries {
     // The endpoints in force, and which of them were moved by a setting.
     this.endpoints = { ...DEFAULT_ENDPOINTS };
     this.mirrors = new Set();
+    this.feeds = feeds ? { scopes: { ...(feeds.scopes || {}) }, names: { ...(feeds.names || {}) } } : null;
     for (const [ecosystem, url] of Object.entries(endpoints || {})) {
       for (const name of ECOSYSTEM_ENDPOINTS[ecosystem] || []) {
         const base = String(url).endsWith('/') ? String(url) : String(url) + '/';
@@ -189,12 +190,43 @@ class Registries {
     return this.endpoints[name];
   }
 
-  // A cache key carries the mirror it came from, so a mirror's answer is never read
-  // back as the public registry's answer, or the other way round.
-  key(base) {
+  // A feed is a registry for some of the names and not others: one npm scope, or one
+  // package in one ecosystem. The public (or mirrored) registry still answers for
+  // everything else, so a private scope does not blind the scan to the rest.
+  feedFor(ecosystem, name) {
+    if (!this.feeds) return null;
+    const key = String(name || '').toLowerCase();
+    const named = this.feeds.names && this.feeds.names[ecosystem + ':' + key];
+    if (named) return named;
+    if (ecosystem === 'npm' && key.startsWith('@')) {
+      const scope = key.split('/')[0];
+      const scoped = this.feeds.scopes && this.feeds.scopes[scope];
+      if (scoped) return scoped;
+    }
+    return null;
+  }
+
+  // The base URL a request for this name should use, and the key that goes with it.
+  baseFor(endpointName, ecosystem, name) {
+    const feed = this.feedFor(ecosystem, name);
+    return feed || this.endpoints[endpointName];
+  }
+
+  // A cache key carries the endpoint it came from, so a mirror's answer is never read
+  // back as the public registry's answer, or the other way round, and two feeds never
+  // answer for each other.
+  key(base, url = null) {
+    if (url && url !== DEFAULT_ENDPOINTS[this.nameOf(url)]) return base + '#' + url;
     const mirrored = [...this.mirrors];
     if (!mirrored.length) return base;
     return base + '#' + mirrored.sort().map((n) => n + '=' + this.endpoints[n]).join('|');
+  }
+
+  // Which endpoint name a URL belongs to, for the comparison above. A feed URL is not
+  // any of them, which is exactly what makes it a distinct key.
+  nameOf(url) {
+    for (const [name, value] of Object.entries(this.endpoints)) if (value === url) return name;
+    return null;
   }
 
   expired() {
@@ -265,8 +297,9 @@ class Registries {
   }
 
   async npm(name) {
-    return this.cached(this.key('npm:' + name), async () => {
-      const res = await fetchJson(this.endpoints.npm + encodeURIComponent(name).replace('%40', '@'));
+    const base = this.baseFor('npm', 'npm', name);
+    return this.cached(this.key('npm:' + name, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;
@@ -364,8 +397,9 @@ class Registries {
 
   // crates.io normalises - and _ to the same crate, and says so in the answer.
   async crates(name) {
-    return this.cached(this.key('cargo:' + name), async () => {
-      const res = await fetchJson(this.endpoints.cargo + encodeURIComponent(name));
+    const base = this.baseFor('cargo', 'cargo', name);
+    return this.cached(this.key('cargo:' + name, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.crate) return res;
       const c = res.body.crate;
@@ -416,19 +450,6 @@ class Registries {
     });
   }
 
-  // A pinned version that was never published fails an install just as surely
-  // as a name that does not exist, and the registry answers for one version at a
-  // time. Each of the three registries has its own version URL.
-  async npmVersion(name, version) {
-    return this.cached('npmv:' + name + '@' + version, async () => {
-      const res = await fetchJson(this.endpoints.npm +
-        encodeURIComponent(name).replace('%40', '@') + '/' + encodeURIComponent(version));
-      if (res.status === 404) return { status: 404, body: null };
-      if (res.status !== 200) return res;
-      return { status: 200, body: { version } };
-    });
-  }
-
   async pypiVersion(name, version) {
     return this.cached(this.key('pypiv:' + name.toLowerCase() + '@' + version), async () => {
       const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/' +
@@ -455,8 +476,9 @@ class Registries {
   // while the repository is fine.
   async maven(groupId, artifactId) {
     const path_ = groupId.split('.').join('/') + '/' + artifactId;
-    return this.cached(this.key('maven:' + groupId + ':' + artifactId), async () => {
-      const res = await fetchText(this.endpoints.maven + path_ + '/maven-metadata.xml');
+    const base = this.baseFor('maven', 'maven', groupId + ':' + artifactId);
+    return this.cached(this.key('maven:' + groupId + ':' + artifactId, base), async () => {
+      const res = await fetchText(base + path_ + '/maven-metadata.xml');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const versions = [...String(res.body).matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]);
@@ -470,8 +492,9 @@ class Registries {
   // release carries an attestation, and which predicate it proves: npm serves that
   // from its own registry, so it is evidence and not a claim the package makes.
   async npmVersion(name, version) {
-    return this.cached('npmv:' + name + '@' + version, async () => {
-      const res = await fetchJson(this.endpoints.npm + encodeURIComponent(name) + '/' + encodeURIComponent(version));
+    const base = this.baseFor('npm', 'npm', name);
+    return this.cached(this.key('npmv:' + name + '@' + version, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/' + encodeURIComponent(version));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const dist = res.body.dist || {};
@@ -493,8 +516,9 @@ class Registries {
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
   async nuget(name) {
-    return this.cached(this.key('nuget:' + name.toLowerCase()), async () => {
-      const res = await fetchJson(this.endpoints.nuget + encodeURIComponent(name.toLowerCase()) + '/index.json');
+    const base = this.baseFor('nuget', 'nuget', name);
+    return this.cached(this.key('nuget:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name.toLowerCase()) + '/index.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
       const versions = res.body.versions.map(String);
@@ -518,8 +542,9 @@ class Registries {
   // packagist.org serves a p2 document per package: every version, newest first.
   // A package that does not exist is a 404 from the CDN.
   async packagist(name) {
-    return this.cached(this.key('packagist:' + name.toLowerCase()), async () => {
-      const res = await fetchJson(this.endpoints.packagist + name.toLowerCase() + '.json');
+    const base = this.baseFor('packagist', 'packagist', name);
+    return this.cached(this.key('packagist:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + name.toLowerCase() + '.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.packages) return res;
       const versions = res.body.packages[name.toLowerCase()] || res.body.packages[Object.keys(res.body.packages)[0]] || [];
@@ -543,8 +568,9 @@ class Registries {
   // rubygems.org answers one JSON document per gem: the version, the download
   // count, and when it was first pushed. A gem that does not exist is a 404.
   async rubygems(name) {
-    return this.cached(this.key('rubygems:' + name), async () => {
-      const res = await fetchJson(this.endpoints.rubygems + encodeURIComponent(name) + '.json');
+    const base = this.baseFor('rubygems', 'rubygems', name);
+    return this.cached(this.key('rubygems:' + name, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const doc = res.body;
@@ -567,8 +593,9 @@ class Registries {
   }
 
   async pypi(name) {
-    return this.cached(this.key('pypi:' + name.toLowerCase()), async () => {
-      const res = await fetchJson(this.endpoints.pypi + encodeURIComponent(name) + '/json');
+    const base = this.baseFor('pypi', 'pypi', name);
+    return this.cached(this.key('pypi:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;
