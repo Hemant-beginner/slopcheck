@@ -518,6 +518,65 @@ function fromSetupPy(file) {
 }
 
 
+// NuGet. A project file names packages in <PackageReference Include="Name" Version="x" />
+// (the version as an attribute or a child element), an old packages.config names them
+// as <package id="Name" version="x" />, and central package management moves every
+// version into Directory.Packages.props, where the reference carries no version at
+// all. A reference marked PrivateAssets="all" is build-time only, the same as a dev
+// dependency. NuGet ids are case-insensitive, so a name is lowercased for lookup and
+// kept as written for the report.
+const NUGET_DEV_ASSETS = /^(all|compile;\s*runtime|runtime;\s*compile)$/i;
+
+function nugetId(raw) {
+  const id = String(raw || '').trim();
+  if (!id || id.includes('$(') || id.includes('@') || id.includes('*')) return null;
+  return id;
+}
+
+function fromCsproj(file) {
+  const found = [];
+  const text = (() => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { return ''; } })();
+  if (!text) return found;
+  const lines = text.split('\n');
+  const lineOf = (needle) => {
+    const idx = lines.findIndex((l) => l.includes(needle));
+    return idx === -1 ? null : idx + 1;
+  };
+  for (const block of text.split(/<PackageReference\b/i).slice(1)) {
+    const head = block.split('>')[0];
+    const body = block.split(/<\/PackageReference>/i)[0];
+    const id = nugetId((/\bInclude\s*=\s*"([^"]+)"/i.exec(head) || [])[1]);
+    if (!id) continue;
+    const version = (/\bVersion\s*=\s*"([^"]+)"/i.exec(head) || [])[1] ||
+      (/<Version>([^<]+)<\/Version>/i.exec(body) || [])[1] || null;
+    const privateAssets = (/\bPrivateAssets\s*=\s*"([^"]+)"/i.exec(head) || [])[1] || null;
+    found.push({
+      name: id, ecosystem: 'nuget', file, line: lineOf(id), source: 'csproj',
+      dev: Boolean(privateAssets && NUGET_DEV_ASSETS.test(privateAssets.trim())),
+      version: version && !version.includes('$') ? version.trim() : null, spec: null
+    });
+  }
+  return found;
+}
+
+// packages.config is the old form: one <package> per line, id and version as
+// attributes. There is no dev flag and no condition on it.
+function fromPackagesConfig(file) {
+  const found = [];
+  const text = (() => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { return ''; } })();
+  if (!text) return found;
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    if (!/<package\b/i.test(line)) return;
+    const id = nugetId((/\bid\s*=\s*"([^"]+)"/i.exec(line) || [])[1]);
+    if (!id) return;
+    const version = (/\bversion\s*=\s*"([^"]+)"/i.exec(line) || [])[1] || null;
+    found.push({ name: id, ecosystem: 'nuget', file, line: i + 1, source: 'packages.config',
+      dev: false, version: version && !version.includes('$') ? version : null, spec: null });
+  });
+  return found;
+}
+
 // Ruby. A Gemfile names gems, a Gemfile.lock lists what was resolved, and a
 // gemspec declares what the gem itself needs. A gem with a path: or git: is not
 // on rubygems.org by design, so it is not a name to check.
@@ -938,6 +997,9 @@ function extract(root, { only = null } = {}) {
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
     else if (base === 'composer.json') found.push(...fromComposerJson(file));
     else if (base === 'composer.lock') found.push(...fromComposerLock(file));
+    else if (/\.(cs|fs|vb)proj$/i.test(base)) found.push(...fromCsproj(file));
+    else if (base === 'packages.config') found.push(...fromPackagesConfig(file));
+    else if (base === 'Directory.Packages.props') found.push(...fromCsproj(file));
     else if (base === 'Gemfile') found.push(...fromGemfile(file));
     else if (base === 'Gemfile.lock') found.push(...fromGemfileLock(file));
     else if (/\.gemspec$/.test(base)) found.push(...fromGemspec(file));
@@ -956,5 +1018,5 @@ function extract(root, { only = null } = {}) {
 module.exports = {
   extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
-  fromCargoToml, fromGoMod
+  fromCargoToml, fromGoMod, fromCsproj, fromPackagesConfig
 };

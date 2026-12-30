@@ -192,7 +192,9 @@
               "cargo",
               "go",
               "rubygems",
-              "packagist"
+              "packagist",
+              "maven",
+              "nuget"
             ]
           },
           "verdict": {

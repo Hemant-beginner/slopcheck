@@ -413,6 +413,20 @@ class Registries {
     });
   }
 
+  // NuGet's flat container serves one small index per package id: every version,
+  // oldest first. A 404 means the id does not exist, which is the whole check. The
+  // registration and search services are not used: they are extra services that can
+  // be down while the packages themselves are fine.
+  async nuget(name) {
+    return this.cached('nuget:' + name.toLowerCase(), async () => {
+      const res = await fetchJson('https://api.nuget.org/v3-flatcontainer/' + encodeURIComponent(name.toLowerCase()) + '/index.json');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
+      const versions = res.body.versions.map(String);
+      return { status: 200, body: { name, latest: versions[versions.length - 1] || null, versions } };
+    });
+  }
+
   // Every version of a gem, newest first. A separate request because the gem
   // document carries only the current one, and it is only asked when a Gemfile
   // states a range.

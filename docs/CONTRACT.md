@@ -130,8 +130,11 @@ Schema 5 said what the tool knows about a change and a group of scans. Schema 6
 says what it knows about six ecosystems, and what a run did when the network did
 not cooperate.
 
-- **Six ecosystems.** `ecosystem` is one of `npm`, `pypi`, `cargo`, `go`,
-  `rubygems`, `packagist`, in `check --json` and in a merged report.
+- **The ecosystem list.** `ecosystem` is one of `npm`, `pypi`, `cargo`, `go`,
+  `rubygems`, `packagist`, `maven`, `nuget`, in `check --json` and in a merged
+  report. Schema 6 shipped with the first six; `maven` (6.1.0) and `nuget` (6.3.0)
+  were added to the same list, which is additive and does not change the shape of
+  any other field.
 - **Two new rules.** `too-new` (a release younger than the policy's minimum) and
   `wrong-ecosystem` (a name that is a package in another ecosystem). Every rule
   has a worked example in `docs/RULES.md`, generated from `data/examples.json`.

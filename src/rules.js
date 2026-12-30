@@ -263,7 +263,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', go: 'the Go module proxy' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy' };
 
 function applyWrongEcosystem(result, ctx) {
   if (result.verdict !== 'block' && result.verdict !== 'unknown') return result;
@@ -344,6 +344,29 @@ function judgeMaven(name, info, ctx) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
   return { verdict: 'ok', rule: 'clean', reason: 'real artifact' };
+}
+
+// NuGet ids are case-insensitive, and the flat container answers for the id itself.
+// It publishes no download count, so one keystroke from a popular id is a warning
+// rather than a block, the same shape Maven gets.
+function judgeNuget(name, info, ctx) {
+  const key = String(name).toLowerCase();
+  if (ctx.topNames.has(key)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'NuGet refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    const near = nearest(key, ctx.popular, 2);
+    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on NuGet' + hint, near };
+  }
+  const near = nearest(key, ctx.popular, 2);
+  if (near && near.distance === 1) {
+    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
+  }
+  return { verdict: 'ok', rule: 'clean', reason: 'real package' };
 }
 
 // rubygems.org publishes a download count, so the npm shape works here: a name
@@ -453,4 +476,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };

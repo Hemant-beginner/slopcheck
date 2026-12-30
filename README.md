@@ -209,6 +209,16 @@ read. A Gradle coordinate is read in Groovy's quoted form, Groovy's map form and
 Kotlin's call form; `testImplementation` and friends are marked dev, and a
 coordinate with a variable in the group or artifact is not guessed at.
 
+## .NET
+
+`*.csproj`, `*.fsproj`, `*.vbproj`, `packages.config` and
+`Directory.Packages.props` are read. A `PackageReference` version is read as an
+attribute or as a child element; `PrivateAssets="all"` is marked dev. Central
+package management is understood: a reference with no version in the project file
+and the same id in `Directory.Packages.props` is one package. NuGet ids are
+case-insensitive, so the popular list and the registry are both matched
+lowercased. A version that is a property (`$(Version)`) is not claimed.
+
 A pom: `dependencies`, the `parent` coordinate (a made-up parent breaks
 the build before any dependency resolves), and `dependencyManagement`. A dependency
 in the `system` scope is a jar on the machine, not an artifact, so it is not
@@ -828,7 +838,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-one suites, no network. `test/run.js` covers distance, extraction and
+Seventy-two suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -858,7 +868,7 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, and `test/gradle.js` covers Gradle. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

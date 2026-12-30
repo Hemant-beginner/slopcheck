@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -45,6 +45,8 @@ function loadData() {
   try { packagist = read('top-packagist.json'); } catch (e) { /* optional */ }
   let maven = { artifacts: [] };
   try { maven = read('top-maven.json'); } catch (e) { /* optional */ }
+  let nuget = { packages: [] };
+  try { nuget = read('top-nuget.json'); } catch (e) { /* optional */ }
   return {
     npmPopular: npm.packages,
     npmTop: new Set(npm.packages.map((p) => p.name)),
@@ -61,6 +63,8 @@ function loadData() {
     packagistTop: new Set(packagist.packages.map((name) => name.toLowerCase())),
     mavenPopular: maven.artifacts.map((name) => ({ name, weekly: 0 })),
     mavenTop: new Set(maven.artifacts),
+    nugetPopular: nuget.packages.map((p) => ({ name: p.name, weekly: p.downloads || 0 })),
+    nugetTop: new Set(nuget.packages.map((p) => p.name.toLowerCase())),
     generated: { npm: npm.generated, pypi: pypi.generated }
   };
 }
@@ -505,6 +509,7 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'rubygems') return data.rubygemsTop.has(pkg.name);
     if (pkg.ecosystem === 'packagist') return data.packagistTop.has(pkg.name.toLowerCase());
     if (pkg.ecosystem === 'maven') return data.mavenTop.has(pkg.name);
+    if (pkg.ecosystem === 'nuget') return data.nugetTop.has(pkg.name.toLowerCase());
     return false; // every Go module path is worth asking the proxy about
   };
   // A window of names at a time: the answers for a few hundred names are held,
@@ -523,6 +528,7 @@ async function check(rootArg, flags) {
         const [group, artifact] = String(pkg.name).split(':');
         return registries.maven(group, artifact);
       }
+      if (pkg.ecosystem === 'nuget') return registries.nuget(pkg.name);
       return registries.goModule(pkg.name);
     });
 
@@ -699,6 +705,9 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'maven') {
         return withInfo({ ...pkg, ...judgeMaven(pkg.name, info, { popular: data.mavenPopular, topNames: data.mavenTop }) });
       }
+      if (pkg.ecosystem === 'nuget') {
+        return withInfo({ ...pkg, ...judgeNuget(pkg.name, info, { popular: data.nugetPopular, topNames: data.nugetTop }) });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -721,7 +730,7 @@ async function check(rootArg, flags) {
   // a typo, so it is named for what it is.
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
-    rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop
+    rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });

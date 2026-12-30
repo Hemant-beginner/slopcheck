@@ -15267,5 +15267,27 @@
 }
 },
 "pinned": true
+},
+"nuget:microsoft.extensions.loggin": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"nuget:microsoft.net.test.sdk": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "Microsoft.NET.Test.Sdk",
+"latest": "17.9.0",
+"versions": [
+"17.9.0"
+]
+}
+},
+"pinned": true
 }
 }

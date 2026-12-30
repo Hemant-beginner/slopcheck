@@ -1,0 +1,4006 @@
+{
+ "generated": "2026-12-30",
+ "source": "NuGet.org search API, sorted by total downloads",
+ "packages": [
+  {
+   "name": "Newtonsoft.Json",
+   "downloads": 10360899283
+  },
+  {
+   "name": "Microsoft.Extensions.Logging",
+   "downloads": 9078245607
+  },
+  {
+   "name": "Microsoft.Extensions.DependencyInjection",
+   "downloads": 9038434602
+  },
+  {
+   "name": "System.Text.Json",
+   "downloads": 6909902502
+  },
+  {
+   "name": "Microsoft.Bcl.AsyncInterfaces",
+   "downloads": 5597514054
+  },
+  {
+   "name": "Azure.Core",
+   "downloads": 5325027703
+  },
+  {
+   "name": "Serilog",
+   "downloads": 3897857462
+  },
+  {
+   "name": "Microsoft.IdentityModel.Abstractions",
+   "downloads": 3880463391
+  },
+  {
+   "name": "Microsoft.Identity.Client",
+   "downloads": 3367729726
+  },
+  {
+   "name": "System.Diagnostics.EventLog",
+   "downloads": 3364982487
+  },
+  {
+   "name": "System.Drawing.Common",
+   "downloads": 3115735334
+  },
+  {
+   "name": "Microsoft.Extensions.Http",
+   "downloads": 3085027303
+  },
+  {
+   "name": "Microsoft.EntityFrameworkCore",
+   "downloads": 2944007226
+  },
+  {
+   "name": "System.Security.Cryptography.Pkcs",
+   "downloads": 2906122462
+  },
+  {
+   "name": "Microsoft.Win32.SystemEvents",
+   "downloads": 2852418263
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics.Abstractions",
+   "downloads": 2642744877
+  },
+  {
+   "name": "System.Memory.Data",
+   "downloads": 2589165301
+  },
+  {
+   "name": "Azure.Identity",
+   "downloads": 2419724339
+  },
+  {
+   "name": "System.Windows.Extensions",
+   "downloads": 2404497455
+  },
+  {
+   "name": "AWSSDK.Core",
+   "downloads": 2353778752
+  },
+  {
+   "name": "Microsoft.Identity.Client.Extensions.Msal",
+   "downloads": 2181499610
+  },
+  {
+   "name": "Castle.Core",
+   "downloads": 1964055319
+  },
+  {
+   "name": "Microsoft.OpenApi",
+   "downloads": 1946275371
+  },
+  {
+   "name": "Polly",
+   "downloads": 1918604601
+  },
+  {
+   "name": "Microsoft.Extensions.Hosting",
+   "downloads": 1905564685
+  },
+  {
+   "name": "Microsoft.Data.SqlClient",
+   "downloads": 1898782670
+  },
+  {
+   "name": "System.ClientModel",
+   "downloads": 1895549215
+  },
+  {
+   "name": "System.CodeDom",
+   "downloads": 1874469645
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.SwaggerGen",
+   "downloads": 1743639658
+  },
+  {
+   "name": "Google.Protobuf",
+   "downloads": 1739679051
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Swagger",
+   "downloads": 1713238246
+  },
+  {
+   "name": "System.Threading.Channels",
+   "downloads": 1707726626
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics",
+   "downloads": 1707067991
+  },
+  {
+   "name": "System.Formats.Asn1",
+   "downloads": 1650598758
+  },
+  {
+   "name": "System.Runtime.Caching",
+   "downloads": 1575726573
+  },
+  {
+   "name": "Microsoft.ApplicationInsights",
+   "downloads": 1555849294
+  },
+  {
+   "name": "Microsoft.Extensions.Logging.EventLog",
+   "downloads": 1550772346
+  },
+  {
+   "name": "Newtonsoft.Json.Bson",
+   "downloads": 1538615533
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.SwaggerUI",
+   "downloads": 1491604471
+  },
+  {
+   "name": "Microsoft.Data.SqlClient.SNI.runtime",
+   "downloads": 1449262752
+  },
+  {
+   "name": "StackExchange.Redis",
+   "downloads": 1448860837
+  },
+  {
+   "name": "Serilog.Sinks.File",
+   "downloads": 1405092443
+  },
+  {
+   "name": "Azure.Storage.Blobs",
+   "downloads": 963639364
+  },
+  {
+   "name": "System.Diagnostics.PerformanceCounter",
+   "downloads": 1399616735
+  },
+  {
+   "name": "Serilog.Sinks.Console",
+   "downloads": 1391709460
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics.HealthChecks",
+   "downloads": 1391390202
+  },
+  {
+   "name": "Swashbuckle.AspNetCore",
+   "downloads": 1381180737
+  },
+  {
+   "name": "Moq",
+   "downloads": 1379870300
+  },
+  {
+   "name": "Grpc.Core.Api",
+   "downloads": 1375271998
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions",
+   "downloads": 1370955736
+  },
+  {
+   "name": "Microsoft.Extensions.ApiDescription.Server",
+   "downloads": 1359295780
+  },
+  {
+   "name": "Humanizer.Core",
+   "downloads": 1346319447
+  },
+  {
+   "name": "Serilog.Extensions.Logging",
+   "downloads": 1299676298
+  },
+  {
+   "name": "Npgsql",
+   "downloads": 1238087807
+  },
+  {
+   "name": "coverlet.collector",
+   "downloads": 1235777531
+  },
+  {
+   "name": "xunit",
+   "downloads": 1234806206
+  },
+  {
+   "name": "AutoMapper",
+   "downloads": 1231338543
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Aspire.Manifest-8.0.100",
+   "downloads": 1226319390
+  },
+  {
+   "name": "FluentValidation",
+   "downloads": 1218563752
+  },
+  {
+   "name": "Serilog.Settings.Configuration",
+   "downloads": 1150662150
+  },
+  {
+   "name": "Serilog.Formatting.Compact",
+   "downloads": 1124776241
+  },
+  {
+   "name": "OpenTelemetry.Api",
+   "downloads": 1120073687
+  },
+  {
+   "name": "Azure.Security.KeyVault.Secrets",
+   "downloads": 871769026
+  },
+  {
+   "name": "System.IO.Hashing",
+   "downloads": 1101215985
+  },
+  {
+   "name": "Grpc.Net.Common",
+   "downloads": 1081307486
+  },
+  {
+   "name": "Grpc.Net.Client",
+   "downloads": 1077408324
+  },
+  {
+   "name": "Pipelines.Sockets.Unofficial",
+   "downloads": 1052189482
+  },
+  {
+   "name": "Azure.Storage.Common",
+   "downloads": 1024339359
+  },
+  {
+   "name": "Serilog.Extensions.Hosting",
+   "downloads": 1014069845
+  },
+  {
+   "name": "Serilog.AspNetCore",
+   "downloads": 931509077
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Current.Manifest-8.0.100",
+   "downloads": 930437993
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Current.Manifest-8.0.100",
+   "downloads": 930201562
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-8.0.100",
+   "downloads": 929814548
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-8.0.100",
+   "downloads": 929274498
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-8.0.100",
+   "downloads": 928978243
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-8.0.100",
+   "downloads": 928400340
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.NewtonsoftJson",
+   "downloads": 924229644
+  },
+  {
+   "name": "OpenTelemetry",
+   "downloads": 920512664
+  },
+  {
+   "name": "OpenTelemetry.Api.ProviderBuilderExtensions",
+   "downloads": 906225107
+  },
+  {
+   "name": "Serilog.Sinks.Debug",
+   "downloads": 893597440
+  },
+  {
+   "name": "Polly.Core",
+   "downloads": 890975163
+  },
+  {
+   "name": "Dapper",
+   "downloads": 887394747
+  },
+  {
+   "name": "Microsoft.NET.Sdk.iOS.Manifest-8.0.100",
+   "downloads": 879032530
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Android.Manifest-8.0.100",
+   "downloads": 877977245
+  },
+  {
+   "name": "Microsoft.NET.Sdk.macOS.Manifest-8.0.100",
+   "downloads": 877836553
+  },
+  {
+   "name": "Microsoft.NET.Sdk.MacCatalyst.Manifest-8.0.100",
+   "downloads": 877805385
+  },
+  {
+   "name": "Microsoft.NET.Sdk.tvOS.Manifest-8.0.100",
+   "downloads": 877448446
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Maui.Manifest-8.0.100",
+   "downloads": 877353628
+  },
+  {
+   "name": "FluentAssertions",
+   "downloads": 856394476
+  },
+  {
+   "name": "Microsoft.Azure.Amqp",
+   "downloads": 852084794
+  },
+  {
+   "name": "runtime.win-x64.runtime.native.System.Data.SqlClient.sni",
+   "downloads": 810932528
+  },
+  {
+   "name": "runtime.win-x86.runtime.native.System.Data.SqlClient.sni",
+   "downloads": 810926769
+  },
+  {
+   "name": "runtime.win-arm64.runtime.native.System.Data.SqlClient.sni",
+   "downloads": 810666707
+  },
+  {
+   "name": "Microsoft.SqlServer.Server",
+   "downloads": 809030481
+  },
+  {
+   "name": "NUnit",
+   "downloads": 778399585
+  },
+  {
+   "name": "CsvHelper",
+   "downloads": 774761832
+  },
+  {
+   "name": "AWSSDK.S3",
+   "downloads": 768383027
+  },
+  {
+   "name": "System.Management",
+   "downloads": 735678170
+  },
+  {
+   "name": "Mono.TextTemplating",
+   "downloads": 729147985
+  },
+  {
+   "name": "Google.Apis.Auth",
+   "downloads": 715940272
+  },
+  {
+   "name": "NLog",
+   "downloads": 694804544
+  },
+  {
+   "name": "YamlDotNet",
+   "downloads": 689137248
+  },
+  {
+   "name": "Microsoft.Extensions.Http.Polly",
+   "downloads": 688919766
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs",
+   "downloads": 687547667
+  },
+  {
+   "name": "Azure.Messaging.ServiceBus",
+   "downloads": 486705672
+  },
+  {
+   "name": "System.IO.Packaging",
+   "downloads": 673884181
+  },
+  {
+   "name": "Google.Apis",
+   "downloads": 667165052
+  },
+  {
+   "name": "Google.Apis.Core",
+   "downloads": 662949290
+  },
+  {
+   "name": "Microsoft.AspNetCore.App.Ref",
+   "downloads": 661262993
+  },
+  {
+   "name": "RestSharp",
+   "downloads": 649223848
+  },
+  {
+   "name": "OpenTelemetry.Extensions.Hosting",
+   "downloads": 644295973
+  },
+  {
+   "name": "Autofac",
+   "downloads": 644051627
+  },
+  {
+   "name": "Microsoft.AspNetCore.Metadata",
+   "downloads": 633915648
+  },
+  {
+   "name": "NUnit3TestAdapter",
+   "downloads": 633789042
+  },
+  {
+   "name": "Microsoft.NETCore.App.Ref",
+   "downloads": 628729667
+  },
+  {
+   "name": "Microsoft.IdentityModel.Clients.ActiveDirectory",
+   "downloads": 627926683
+  },
+  {
+   "name": "BouncyCastle.Cryptography",
+   "downloads": 626673487
+  },
+  {
+   "name": "Npgsql.EntityFrameworkCore.PostgreSQL",
+   "downloads": 624926230
+  },
+  {
+   "name": "Azure.Storage.Queues",
+   "downloads": 277216149
+  },
+  {
+   "name": "Microsoft.Bcl.HashCode",
+   "downloads": 618047657
+  },
+  {
+   "name": "SharpZipLib",
+   "downloads": 617550755
+  },
+  {
+   "name": "Microsoft.Extensions.Logging.ApplicationInsights",
+   "downloads": 600893606
+  },
+  {
+   "name": "Polly.Extensions.Http",
+   "downloads": 596693146
+  },
+  {
+   "name": "SQLitePCLRaw.core",
+   "downloads": 593631079
+  },
+  {
+   "name": "RabbitMQ.Client",
+   "downloads": 590624217
+  },
+  {
+   "name": "Azure.Security.KeyVault.Certificates",
+   "downloads": 341199571
+  },
+  {
+   "name": "DnsClient",
+   "downloads": 572437173
+  },
+  {
+   "name": "Microsoft.ApplicationInsights.EventCounterCollector",
+   "downloads": 570494926
+  },
+  {
+   "name": "FluentValidation.DependencyInjectionExtensions",
+   "downloads": 558409179
+  },
+  {
+   "name": "Microsoft.Bcl.Cryptography",
+   "downloads": 554977015
+  },
+  {
+   "name": "Portable.BouncyCastle",
+   "downloads": 554779954
+  },
+  {
+   "name": "JetBrains.Annotations",
+   "downloads": 553478156
+  },
+  {
+   "name": "MediatR",
+   "downloads": 549405270
+  },
+  {
+   "name": "MongoDB.Bson",
+   "downloads": 548476923
+  },
+  {
+   "name": "OpenTelemetry.Instrumentation.AspNetCore",
+   "downloads": 543493169
+  },
+  {
+   "name": "DocumentFormat.OpenXml",
+   "downloads": 536104993
+  },
+  {
+   "name": "OpenTelemetry.Instrumentation.Http",
+   "downloads": 528844845
+  },
+  {
+   "name": "Microsoft.IO.RecyclableMemoryStream",
+   "downloads": 525926859
+  },
+  {
+   "name": "Serilog.Sinks.PeriodicBatching",
+   "downloads": 520313096
+  },
+  {
+   "name": "Microsoft.VisualStudio.Azure.Containers.Tools.Targets",
+   "downloads": 520268251
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.Testing",
+   "downloads": 514499237
+  },
+  {
+   "name": "OpenTelemetry.Exporter.OpenTelemetryProtocol",
+   "downloads": 511668396
+  },
+  {
+   "name": "Grpc.Net.ClientFactory",
+   "downloads": 507785257
+  },
+  {
+   "name": "System.Reactive",
+   "downloads": 491579801
+  },
+  {
+   "name": "Microsoft.NET.StringTools",
+   "downloads": 484264971
+  },
+  {
+   "name": "Hangfire.Core",
+   "downloads": 479817577
+  },
+  {
+   "name": "MongoDB.Driver",
+   "downloads": 478074245
+  },
+  {
+   "name": "EntityFramework",
+   "downloads": 466289280
+  },
+  {
+   "name": "log4net",
+   "downloads": 463555795
+  },
+  {
+   "name": "NJsonSchema",
+   "downloads": 457784376
+  },
+  {
+   "name": "AWSSDK.Polly",
+   "downloads": 454380262
+  },
+  {
+   "name": "Grpc.Tools",
+   "downloads": 452545429
+  },
+  {
+   "name": "AWSSDK.SecurityToken",
+   "downloads": 450953995
+  },
+  {
+   "name": "Azure.Core.Amqp",
+   "downloads": 445687969
+  },
+  {
+   "name": "Microsoft.Extensions.Azure",
+   "downloads": 441692275
+  },
+  {
+   "name": "SkiaSharp",
+   "downloads": 436534720
+  },
+  {
+   "name": "SSH.NET",
+   "downloads": 435183862
+  },
+  {
+   "name": "SharpCompress",
+   "downloads": 435006430
+  },
+  {
+   "name": "Microsoft.Testing.Platform",
+   "downloads": 432996542
+  },
+  {
+   "name": "AngleSharp",
+   "downloads": 424232681
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.Workspaces.MSBuild",
+   "downloads": 421418507
+  },
+  {
+   "name": "Microsoft.NET.Workloads.10.0.400",
+   "downloads": 420506364
+  },
+  {
+   "name": "System.Linq.Async",
+   "downloads": 420043762
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.Web",
+   "downloads": 411222806
+  },
+  {
+   "name": "MongoDB.Driver.Core",
+   "downloads": 407980001
+  },
+  {
+   "name": "HtmlAgilityPack",
+   "downloads": 406323235
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components",
+   "downloads": 406016355
+  },
+  {
+   "name": "MessagePack",
+   "downloads": 405550797
+  },
+  {
+   "name": "SQLitePCLRaw.lib.e_sqlite3",
+   "downloads": 402259193
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Annotations",
+   "downloads": 400649944
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Manifest-6.0.400",
+   "downloads": 400443730
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Manifest-6.0.400",
+   "downloads": 400277763
+  },
+  {
+   "name": "SQLitePCLRaw.bundle_e_sqlite3",
+   "downloads": 399772710
+  },
+  {
+   "name": "AWSSDK.SQS",
+   "downloads": 395566784
+  },
+  {
+   "name": "Microsoft.Azure.Cosmos",
+   "downloads": 255564958
+  },
+  {
+   "name": "Azure.Security.KeyVault.Keys",
+   "downloads": 157942380
+  },
+  {
+   "name": "Google.Api.Gax",
+   "downloads": 389579189
+  },
+  {
+   "name": "Microsoft.Testing.Extensions.TrxReport.Abstractions",
+   "downloads": 388794301
+  },
+  {
+   "name": "Fare",
+   "downloads": 388006528
+  },
+  {
+   "name": "NodaTime",
+   "downloads": 383051710
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Core",
+   "downloads": 382866567
+  },
+  {
+   "name": "AutoMapper.Extensions.Microsoft.DependencyInjection",
+   "downloads": 381956730
+  },
+  {
+   "name": "Microsoft.Testing.Platform.MSBuild",
+   "downloads": 379926611
+  },
+  {
+   "name": "MimeKit",
+   "downloads": 379336700
+  },
+  {
+   "name": "TimeZoneConverter",
+   "downloads": 378369570
+  },
+  {
+   "name": "Namotion.Reflection",
+   "downloads": 372638143
+  },
+  {
+   "name": "System.Linq.Dynamic.Core",
+   "downloads": 370224846
+  },
+  {
+   "name": "prometheus-net",
+   "downloads": 368651801
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.Forms",
+   "downloads": 368040455
+  },
+  {
+   "name": "Elasticsearch.Net",
+   "downloads": 367934673
+  },
+  {
+   "name": "NSubstitute",
+   "downloads": 366638273
+  },
+  {
+   "name": "Microsoft.JSInterop",
+   "downloads": 363141956
+  },
+  {
+   "name": "AutoFixture",
+   "downloads": 362530297
+  },
+  {
+   "name": "Microsoft.Extensions.Caching.StackExchangeRedis",
+   "downloads": 360374056
+  },
+  {
+   "name": "MediatR.Contracts",
+   "downloads": 359932150
+  },
+  {
+   "name": "SixLabors.ImageSharp",
+   "downloads": 359494880
+  },
+  {
+   "name": "Microsoft.Testing.Extensions.Telemetry",
+   "downloads": 357942040
+  },
+  {
+   "name": "Serilog.Enrichers.Environment",
+   "downloads": 352954379
+  },
+  {
+   "name": "Scrutor",
+   "downloads": 351224375
+  },
+  {
+   "name": "Grpc.AspNetCore.Server",
+   "downloads": 348102010
+  },
+  {
+   "name": "System.Threading.RateLimiting",
+   "downloads": 346802418
+  },
+  {
+   "name": "System.ServiceProcess.ServiceController",
+   "downloads": 346280015
+  },
+  {
+   "name": "Microsoft.AspNetCore.OpenApi",
+   "downloads": 342275612
+  },
+  {
+   "name": "SixLabors.Fonts",
+   "downloads": 341308806
+  },
+  {
+   "name": "SQLitePCLRaw.provider.e_sqlite3",
+   "downloads": 340199604
+  },
+  {
+   "name": "MessagePack.Annotations",
+   "downloads": 339389831
+  },
+  {
+   "name": "Microsoft.IdentityModel.Validators",
+   "downloads": 337669459
+  },
+  {
+   "name": "NuGet.Versioning",
+   "downloads": 334107846
+  },
+  {
+   "name": "SkiaSharp.NativeAssets.Win32",
+   "downloads": 333677035
+  },
+  {
+   "name": "FluentValidation.AspNetCore",
+   "downloads": 332928986
+  },
+  {
+   "name": "SkiaSharp.NativeAssets.macOS",
+   "downloads": 331872204
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.Analyzers",
+   "downloads": 331602355
+  },
+  {
+   "name": "AWSSDK.Extensions.NETCore.Setup",
+   "downloads": 331559286
+  },
+  {
+   "name": "ZstdSharp.Port",
+   "downloads": 330811634
+  },
+  {
+   "name": "Microsoft.AspNet.Mvc",
+   "downloads": 325399122
+  },
+  {
+   "name": "Ecng.Collections",
+   "downloads": 322177317
+  },
+  {
+   "name": "System.Interactive.Async",
+   "downloads": 321517303
+  },
+  {
+   "name": "MailKit",
+   "downloads": 320117991
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc",
+   "downloads": 315095411
+  },
+  {
+   "name": "Confluent.Kafka",
+   "downloads": 312161260
+  },
+  {
+   "name": "Microsoft.Bcl.TimeProvider",
+   "downloads": 311870653
+  },
+  {
+   "name": "System.DirectoryServices.Protocols",
+   "downloads": 310652343
+  },
+  {
+   "name": "protobuf-net",
+   "downloads": 309741063
+  },
+  {
+   "name": "MongoDB.Libmongocrypt",
+   "downloads": 308485238
+  },
+  {
+   "name": "Bogus",
+   "downloads": 307901375
+  },
+  {
+   "name": "EO.WebBrowser",
+   "downloads": 305286741
+  },
+  {
+   "name": "StyleCop.Analyzers",
+   "downloads": 304865007
+  },
+  {
+   "name": "Microsoft.Extensions.Compliance.Abstractions",
+   "downloads": 303967250
+  },
+  {
+   "name": "Microsoft.Graph.Core",
+   "downloads": 302625380
+  },
+  {
+   "name": "librdkafka.redist",
+   "downloads": 301033086
+  },
+  {
+   "name": "Grpc.Core",
+   "downloads": 299477955
+  },
+  {
+   "name": "AWSSDK.SecretsManager",
+   "downloads": 298041232
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.Versioning",
+   "downloads": 295562668
+  },
+  {
+   "name": "System.Data.DataSetExtensions",
+   "downloads": 293909606
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Current.Manifest-9.0.100",
+   "downloads": 293714505
+  },
+  {
+   "name": "NetTopologySuite",
+   "downloads": 293614707
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Current.Manifest-9.0.100",
+   "downloads": 293507660
+  },
+  {
+   "name": "Microsoft.Extensions.Telemetry.Abstractions",
+   "downloads": 293416823
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net8.Manifest-9.0.100",
+   "downloads": 293280824
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net8.Manifest-9.0.100",
+   "downloads": 293170411
+  },
+  {
+   "name": "MySqlConnector",
+   "downloads": 292777313
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-9.0.100",
+   "downloads": 291986456
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-9.0.100",
+   "downloads": 291980591
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-9.0.100",
+   "downloads": 291931793
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-9.0.100",
+   "downloads": 291930786
+  },
+  {
+   "name": "Microsoft.Graph",
+   "downloads": 291439872
+  },
+  {
+   "name": "CommandLineParser",
+   "downloads": 290464571
+  },
+  {
+   "name": "coverlet.msbuild",
+   "downloads": 289275137
+  },
+  {
+   "name": "AWSSDK.DynamoDBv2",
+   "downloads": 288212621
+  },
+  {
+   "name": "NuGet.Packaging",
+   "downloads": 284648521
+  },
+  {
+   "name": "OpenTelemetry.Instrumentation.Runtime",
+   "downloads": 284601246
+  },
+  {
+   "name": "Autofac.Extensions.DependencyInjection",
+   "downloads": 282180248
+  },
+  {
+   "name": "MassTransit",
+   "downloads": 281550350
+  },
+  {
+   "name": "ClosedXML",
+   "downloads": 278535640
+  },
+  {
+   "name": "NLog.Extensions.Logging",
+   "downloads": 278333630
+  },
+  {
+   "name": "Google.Api.CommonProtos",
+   "downloads": 276712425
+  },
+  {
+   "name": "SendGrid",
+   "downloads": 275791206
+  },
+  {
+   "name": "NuGet.Configuration",
+   "downloads": 275770742
+  },
+  {
+   "name": "jQuery",
+   "downloads": 275353216
+  },
+  {
+   "name": "Microsoft.Identity.Web",
+   "downloads": 271133143
+  },
+  {
+   "name": "Microsoft.NETCore.App.Runtime.linux-x64",
+   "downloads": 270839042
+  },
+  {
+   "name": "System.DirectoryServices",
+   "downloads": 269340646
+  },
+  {
+   "name": "System.Net.Http.Json",
+   "downloads": 269095530
+  },
+  {
+   "name": "Grpc.AspNetCore.Server.ClientFactory",
+   "downloads": 267749246
+  },
+  {
+   "name": "Snappier",
+   "downloads": 267300946
+  },
+  {
+   "name": "Serilog.Enrichers.Thread",
+   "downloads": 267106885
+  },
+  {
+   "name": "Microsoft.OData.Edm",
+   "downloads": 266694785
+  },
+  {
+   "name": "Microsoft.AspNetCore.App.Runtime.linux-x64",
+   "downloads": 266645467
+  },
+  {
+   "name": "Microsoft.Extensions.Features",
+   "downloads": 266099252
+  },
+  {
+   "name": "Polly.Extensions",
+   "downloads": 265400168
+  },
+  {
+   "name": "Grpc.AspNetCore",
+   "downloads": 264946479
+  },
+  {
+   "name": "AWSSDK.SimpleNotificationService",
+   "downloads": 264790296
+  },
+  {
+   "name": "Microsoft.Extensions.DependencyInjection.AutoActivation",
+   "downloads": 262828295
+  },
+  {
+   "name": "ExcelNumberFormat",
+   "downloads": 258729371
+  },
+  {
+   "name": "AWSSDK.SimpleSystemsManagement",
+   "downloads": 256110278
+  },
+  {
+   "name": "Serilog.Sinks.Async",
+   "downloads": 255620793
+  },
+  {
+   "name": "Microsoft.Testing.Extensions.VSTestBridge",
+   "downloads": 253171416
+  },
+  {
+   "name": "Microsoft.Identity.Web.TokenCache",
+   "downloads": 252970714
+  },
+  {
+   "name": "Microsoft.Extensions.Telemetry",
+   "downloads": 249924022
+  },
+  {
+   "name": "Microsoft.Identity.Web.Certificate",
+   "downloads": 249562085
+  },
+  {
+   "name": "Microsoft.NETCore.App.Host.linux-x64",
+   "downloads": 247776003
+  },
+  {
+   "name": "Microsoft.Extensions.Http.Diagnostics",
+   "downloads": 247610020
+  },
+  {
+   "name": "Microsoft.Extensions.AmbientMetadata.Application",
+   "downloads": 246757768
+  },
+  {
+   "name": "Microsoft.Extensions.Resilience",
+   "downloads": 246744657
+  },
+  {
+   "name": "Microsoft.NET.Sdk.iOS.Manifest-9.0.100",
+   "downloads": 245572055
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics.ExceptionSummarization",
+   "downloads": 245557253
+  },
+  {
+   "name": "Google.Api.Gax.Rest",
+   "downloads": 245098493
+  },
+  {
+   "name": "NewRelic.Agent.Api",
+   "downloads": 244752842
+  },
+  {
+   "name": "NSwag.Core",
+   "downloads": 244536562
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Android.Manifest-9.0.100",
+   "downloads": 243951897
+  },
+  {
+   "name": "Microsoft.NET.Sdk.MacCatalyst.Manifest-9.0.100",
+   "downloads": 243882955
+  },
+  {
+   "name": "Microsoft.NET.Sdk.macOS.Manifest-9.0.100",
+   "downloads": 243832012
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Maui.Manifest-9.0.100",
+   "downloads": 243766549
+  },
+  {
+   "name": "Microsoft.NET.Sdk.tvOS.Manifest-9.0.100",
+   "downloads": 243758929
+  },
+  {
+   "name": "Microsoft.AspNet.WebApi",
+   "downloads": 242957872
+  },
+  {
+   "name": "Microsoft.Extensions.Http.Resilience",
+   "downloads": 242815898
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.WebApiCompatShim",
+   "downloads": 240736664
+  },
+  {
+   "name": "Microsoft.Identity.Web.Certificateless",
+   "downloads": 240712997
+  },
+  {
+   "name": "Azure.Data.Tables",
+   "downloads": 174231590
+  },
+  {
+   "name": "Microsoft.OData.Core",
+   "downloads": 237929798
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Extensions.Http",
+   "downloads": 237497803
+  },
+  {
+   "name": "Remotion.Linq",
+   "downloads": 235842699
+  },
+  {
+   "name": "Azure.Messaging.EventGrid",
+   "downloads": 213346503
+  },
+  {
+   "name": "NCrontab.Signed",
+   "downloads": 234812313
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Functions",
+   "downloads": 233216228
+  },
+  {
+   "name": "Polly.RateLimiting",
+   "downloads": 232685032
+  },
+  {
+   "name": "Nito.Disposables",
+   "downloads": 232230250
+  },
+  {
+   "name": "Azure.Extensions.AspNetCore.Configuration.Secrets",
+   "downloads": 231901183
+  },
+  {
+   "name": "OpenTelemetry.Exporter.Console",
+   "downloads": 230154161
+  },
+  {
+   "name": "Microsoft.IdentityModel.LoggingExtensions",
+   "downloads": 227869396
+  },
+  {
+   "name": "DocumentFormat.OpenXml.Framework",
+   "downloads": 227838546
+  },
+  {
+   "name": "EPPlus",
+   "downloads": 227675740
+  },
+  {
+   "name": "Hangfire.AspNetCore",
+   "downloads": 226517250
+  },
+  {
+   "name": "Microsoft.IdentityModel.Tokens.Saml",
+   "downloads": 224708492
+  },
+  {
+   "name": "Google.Api.Gax.Grpc",
+   "downloads": 223862037
+  },
+  {
+   "name": "Microsoft.IdentityModel.Xml",
+   "downloads": 223555983
+  },
+  {
+   "name": "Microsoft.NETCore.App.Runtime.win-x64",
+   "downloads": 223293188
+  },
+  {
+   "name": "Amazon.Lambda.Core",
+   "downloads": 223018652
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Newtonsoft",
+   "downloads": 222108883
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Host.Storage",
+   "downloads": 222014374
+  },
+  {
+   "name": "Refit",
+   "downloads": 221446038
+  },
+  {
+   "name": "System.ComponentModel.Composition",
+   "downloads": 220146818
+  },
+  {
+   "name": "Microsoft.NET.ILLink.Tasks",
+   "downloads": 220066895
+  },
+  {
+   "name": "Microsoft.Data.OData",
+   "downloads": 219096032
+  },
+  {
+   "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
+   "downloads": 218244571
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.Scripting.Common",
+   "downloads": 217461740
+  },
+  {
+   "name": "Nito.AsyncEx.Tasks",
+   "downloads": 214975116
+  },
+  {
+   "name": "Microsoft.Extensions.AI.Abstractions",
+   "downloads": 213754435
+  },
+  {
+   "name": "NuGet.Protocol",
+   "downloads": 213354024
+  },
+  {
+   "name": "AngleSharp.Css",
+   "downloads": 212122562
+  },
+  {
+   "name": "Quartz",
+   "downloads": 211326958
+  },
+  {
+   "name": "Serilog.Exceptions",
+   "downloads": 211322464
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.ProjectTemplates",
+   "downloads": 210941585
+  },
+  {
+   "name": "Azure.Data.AppConfiguration",
+   "downloads": 210395108
+  },
+  {
+   "name": "Microsoft.Identity.Web.TokenAcquisition",
+   "downloads": 209461148
+  },
+  {
+   "name": "Microsoft.Identity.Web.Diagnostics",
+   "downloads": 209179372
+  },
+  {
+   "name": "Microsoft.Identity.Abstractions",
+   "downloads": 208465766
+  },
+  {
+   "name": "Microsoft.FeatureManagement",
+   "downloads": 207909168
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Aspire.Manifest-8.0.100.Msi.x64",
+   "downloads": 207419285
+  },
+  {
+   "name": "Microsoft.Extensions.Configuration.AzureAppConfiguration",
+   "downloads": 206947474
+  },
+  {
+   "name": "Microsoft.Build.Locator",
+   "downloads": 206046614
+  },
+  {
+   "name": "starkbank-ecdsa",
+   "downloads": 205420958
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Script.ExtensionsMetadataGenerator",
+   "downloads": 204350746
+  },
+  {
+   "name": "Microsoft.NETCore.App.Host.win-x64",
+   "downloads": 204207950
+  },
+  {
+   "name": "Asp.Versioning.Http",
+   "downloads": 203297726
+  },
+  {
+   "name": "WebGrease",
+   "downloads": 203246897
+  },
+  {
+   "name": "Microsoft.Extensions.Options.DataAnnotations",
+   "downloads": 203194597
+  },
+  {
+   "name": "Asp.Versioning.Abstractions",
+   "downloads": 203008401
+  },
+  {
+   "name": "prometheus-net.AspNetCore",
+   "downloads": 202275549
+  },
+  {
+   "name": "System.Reflection.MetadataLoadContext",
+   "downloads": 202246877
+  },
+  {
+   "name": "NEST",
+   "downloads": 201167744
+  },
+  {
+   "name": "Microsoft.VisualStudio.SolutionPersistence",
+   "downloads": 201012092
+  },
+  {
+   "name": "NUnit.Analyzers",
+   "downloads": 200710829
+  },
+  {
+   "name": "MassTransit.Abstractions",
+   "downloads": 200585323
+  },
+  {
+   "name": "Microsoft.DiaSymReader",
+   "downloads": 200524773
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-7.0.100",
+   "downloads": 199168544
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-7.0.100",
+   "downloads": 199157703
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-7.0.100",
+   "downloads": 199050169
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-7.0.100",
+   "downloads": 198996262
+  },
+  {
+   "name": "Selenium.WebDriver",
+   "downloads": 198617458
+  },
+  {
+   "name": "System.Resources.Extensions",
+   "downloads": 198043436
+  },
+  {
+   "name": "Grpc.Auth",
+   "downloads": 197828553
+  },
+  {
+   "name": "Antlr",
+   "downloads": 197653971
+  },
+  {
+   "name": "KubernetesClient",
+   "downloads": 197486105
+  },
+  {
+   "name": "NLog.Web.AspNetCore",
+   "downloads": 197028199
+  },
+  {
+   "name": "DiffEngine",
+   "downloads": 196536796
+  },
+  {
+   "name": "Microsoft.Kiota.Abstractions",
+   "downloads": 195722088
+  },
+  {
+   "name": "Asp.Versioning.Mvc",
+   "downloads": 195242674
+  },
+  {
+   "name": "Azure.Messaging.EventHubs",
+   "downloads": 120871734
+  },
+  {
+   "name": "Flurl",
+   "downloads": 194631325
+  },
+  {
+   "name": "Polly.Contrib.WaitAndRetry",
+   "downloads": 194057850
+  },
+  {
+   "name": "System.Threading.AccessControl",
+   "downloads": 193227560
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.Versioning.ApiExplorer",
+   "downloads": 191605912
+  },
+  {
+   "name": "Microsoft.AspNetCore.Http.Connections.Client",
+   "downloads": 191504331
+  },
+  {
+   "name": "AspNetCore.HealthChecks.UI.Client",
+   "downloads": 191188503
+  },
+  {
+   "name": "EmptyFiles",
+   "downloads": 189903852
+  },
+  {
+   "name": "Humanizer",
+   "downloads": 189673011
+  },
+  {
+   "name": "protobuf-net.Core",
+   "downloads": 188577468
+  },
+  {
+   "name": "Humanizer.Core.uk",
+   "downloads": 188337021
+  },
+  {
+   "name": "Microsoft.WindowsDesktop.App.Ref",
+   "downloads": 187821225
+  },
+  {
+   "name": "AspNetCore.HealthChecks.UI.Core",
+   "downloads": 186552167
+  },
+  {
+   "name": "Humanizer.Core.fr",
+   "downloads": 186333109
+  },
+  {
+   "name": "Humanizer.Core.de",
+   "downloads": 186149200
+  },
+  {
+   "name": "Humanizer.Core.es",
+   "downloads": 185956244
+  },
+  {
+   "name": "Nito.Collections.Deque",
+   "downloads": 185520333
+  },
+  {
+   "name": "Humanizer.Core.ru",
+   "downloads": 185488970
+  },
+  {
+   "name": "Humanizer.Core.pt",
+   "downloads": 185211419
+  },
+  {
+   "name": "Testcontainers",
+   "downloads": 184924621
+  },
+  {
+   "name": "Humanizer.Core.zh-CN",
+   "downloads": 184904158
+  },
+  {
+   "name": "Humanizer.Core.it",
+   "downloads": 184828124
+  },
+  {
+   "name": "Humanizer.Core.nl",
+   "downloads": 184775525
+  },
+  {
+   "name": "Humanizer.Core.zh-Hans",
+   "downloads": 184626163
+  },
+  {
+   "name": "Humanizer.Core.zh-Hant",
+   "downloads": 184590308
+  },
+  {
+   "name": "Humanizer.Core.pl",
+   "downloads": 184549369
+  },
+  {
+   "name": "Humanizer.Core.ja",
+   "downloads": 184472212
+  },
+  {
+   "name": "Humanizer.Core.sv",
+   "downloads": 184413094
+  },
+  {
+   "name": "Humanizer.Core.cs",
+   "downloads": 184343863
+  },
+  {
+   "name": "Humanizer.Core.da",
+   "downloads": 184328761
+  },
+  {
+   "name": "Humanizer.Core.id",
+   "downloads": 184327043
+  },
+  {
+   "name": "Humanizer.Core.tr",
+   "downloads": 184324312
+  },
+  {
+   "name": "Humanizer.Core.hr",
+   "downloads": 184290991
+  },
+  {
+   "name": "Humanizer.Core.he",
+   "downloads": 184290462
+  },
+  {
+   "name": "Humanizer.Core.ro",
+   "downloads": 184275049
+  },
+  {
+   "name": "Humanizer.Core.el",
+   "downloads": 184268589
+  },
+  {
+   "name": "Humanizer.Core.ar",
+   "downloads": 184259742
+  },
+  {
+   "name": "Humanizer.Core.fa",
+   "downloads": 184254025
+  },
+  {
+   "name": "Humanizer.Core.hu",
+   "downloads": 184251564
+  },
+  {
+   "name": "Humanizer.Core.nb",
+   "downloads": 184227043
+  },
+  {
+   "name": "Humanizer.Core.sk",
+   "downloads": 184176029
+  },
+  {
+   "name": "Humanizer.Core.uz-Cyrl-UZ",
+   "downloads": 184160808
+  },
+  {
+   "name": "Humanizer.Core.sl",
+   "downloads": 184139082
+  },
+  {
+   "name": "Humanizer.Core.sr-Latn",
+   "downloads": 184123603
+  },
+  {
+   "name": "Humanizer.Core.bg",
+   "downloads": 184122494
+  },
+  {
+   "name": "Humanizer.Core.vi",
+   "downloads": 184118585
+  },
+  {
+   "name": "Humanizer.Core.sr",
+   "downloads": 184111944
+  },
+  {
+   "name": "Humanizer.Core.uz-Latn-UZ",
+   "downloads": 184108624
+  },
+  {
+   "name": "Humanizer.Core.af",
+   "downloads": 183983652
+  },
+  {
+   "name": "Humanizer.Core.lv",
+   "downloads": 183417877
+  },
+  {
+   "name": "Cake.Tool",
+   "downloads": 183305423
+  },
+  {
+   "name": "Serilog.Expressions",
+   "downloads": 183181141
+  },
+  {
+   "name": "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore",
+   "downloads": 180785982
+  },
+  {
+   "name": "Humanizer.Core.mt",
+   "downloads": 180662011
+  },
+  {
+   "name": "Nito.AsyncEx.Context",
+   "downloads": 180524427
+  },
+  {
+   "name": "Hangfire.SqlServer",
+   "downloads": 179363790
+  },
+  {
+   "name": "Serilog.Sinks.ApplicationInsights",
+   "downloads": 177587569
+  },
+  {
+   "name": "Humanizer.Core.hy",
+   "downloads": 176825123
+  },
+  {
+   "name": "Serilog.Sinks.Seq",
+   "downloads": 176721347
+  },
+  {
+   "name": "MediatR.Extensions.Microsoft.DependencyInjection",
+   "downloads": 176391835
+  },
+  {
+   "name": "Nito.AsyncEx.Coordination",
+   "downloads": 176136740
+  },
+  {
+   "name": "Humanizer.Core.az",
+   "downloads": 175725649
+  },
+  {
+   "name": "Humanizer.Core.nb-NO",
+   "downloads": 175287172
+  },
+  {
+   "name": "Humanizer.Core.fi-FI",
+   "downloads": 175237345
+  },
+  {
+   "name": "Humanizer.Core.fr-BE",
+   "downloads": 175216583
+  },
+  {
+   "name": "Humanizer.Core.bn-BD",
+   "downloads": 175105852
+  },
+  {
+   "name": "Fractions",
+   "downloads": 174142767
+  },
+  {
+   "name": "System.Data.OleDb",
+   "downloads": 173735877
+  },
+  {
+   "name": "Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation",
+   "downloads": 173201629
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.VisualBasic.Workspaces",
+   "downloads": 172949965
+  },
+  {
+   "name": "K4os.Compression.LZ4",
+   "downloads": 171688375
+  },
+  {
+   "name": "Humanizer.Core.ms-MY",
+   "downloads": 171656344
+  },
+  {
+   "name": "NSwag.Annotations",
+   "downloads": 171604047
+  },
+  {
+   "name": "Humanizer.Core.ku",
+   "downloads": 171566775
+  },
+  {
+   "name": "Microsoft.AspNetCore.SignalR.Client",
+   "downloads": 169769497
+  },
+  {
+   "name": "Microsoft.VisualStudio.Validation",
+   "downloads": 168935185
+  },
+  {
+   "name": "Microsoft.AspNetCore.SignalR.Client.Core",
+   "downloads": 168860317
+  },
+  {
+   "name": "System.IO.Abstractions",
+   "downloads": 168789661
+  },
+  {
+   "name": "Microsoft.NET.Workloads.10.0.100",
+   "downloads": 168546351
+  },
+  {
+   "name": "OpenTelemetry.Instrumentation.SqlClient",
+   "downloads": 168206638
+  },
+  {
+   "name": "Microsoft.NETFramework.ReferenceAssemblies",
+   "downloads": 167711345
+  },
+  {
+   "name": "Microsoft.Kiota.Http.HttpClientLibrary",
+   "downloads": 167416190
+  },
+  {
+   "name": "Microsoft.NET.Workloads.10.0.300",
+   "downloads": 167365853
+  },
+  {
+   "name": "JsonSubTypes",
+   "downloads": 167099139
+  },
+  {
+   "name": "HtmlSanitizer",
+   "downloads": 167065773
+  },
+  {
+   "name": "SshNet.Security.Cryptography",
+   "downloads": 166856236
+  },
+  {
+   "name": "Microsoft.Kiota.Serialization.Json",
+   "downloads": 166177143
+  },
+  {
+   "name": "MassTransit.RabbitMQ",
+   "downloads": 165587809
+  },
+  {
+   "name": "Asp.Versioning.Mvc.ApiExplorer",
+   "downloads": 164940620
+  },
+  {
+   "name": "Humanizer.Core.is",
+   "downloads": 164599797
+  },
+  {
+   "name": "MySql.Data",
+   "downloads": 164095411
+  },
+  {
+   "name": "Microsoft.Kiota.Serialization.Text",
+   "downloads": 163578890
+  },
+  {
+   "name": "NJsonSchema.Annotations",
+   "downloads": 163040328
+  },
+  {
+   "name": "Sentry",
+   "downloads": 163029214
+  },
+  {
+   "name": "Microsoft.Kiota.Serialization.Form",
+   "downloads": 162949663
+  },
+  {
+   "name": "Microsoft.Data.Sqlite",
+   "downloads": 162947052
+  },
+  {
+   "name": "Humanizer.Core.ko-KR",
+   "downloads": 162803451
+  },
+  {
+   "name": "FSharp.Core",
+   "downloads": 162704248
+  },
+  {
+   "name": "Humanizer.Core.th-TH",
+   "downloads": 162574591
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker",
+   "downloads": 162020879
+  },
+  {
+   "name": "NSwag.Generation",
+   "downloads": 161814617
+  },
+  {
+   "name": "Microsoft.VisualStudio.Threading.Analyzers",
+   "downloads": 161526249
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Analyzers",
+   "downloads": 159942141
+  },
+  {
+   "name": "Microsoft.ApplicationInsights.WorkerService",
+   "downloads": 159541182
+  },
+  {
+   "name": "Microsoft.Diagnostics.NETCore.Client",
+   "downloads": 157433387
+  },
+  {
+   "name": "NSwag.AspNetCore",
+   "downloads": 157068951
+  },
+  {
+   "name": "Microsoft.Kiota.Serialization.Multipart",
+   "downloads": 156662826
+  },
+  {
+   "name": "Twilio",
+   "downloads": 155908548
+  },
+  {
+   "name": "System.DirectoryServices.AccountManagement",
+   "downloads": 155897434
+  },
+  {
+   "name": "Microsoft.AspNetCore.SpaServices.Extensions",
+   "downloads": 155790889
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.ItemTemplates",
+   "downloads": 155270465
+  },
+  {
+   "name": "AspNetCore.HealthChecks.SqlServer",
+   "downloads": 154942260
+  },
+  {
+   "name": "Shouldly",
+   "downloads": 154754760
+  },
+  {
+   "name": "System.Reactive.Linq",
+   "downloads": 154711410
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.Abstractions",
+   "downloads": 154468130
+  },
+  {
+   "name": "Oracle.ManagedDataAccess.Core",
+   "downloads": 152968649
+  },
+  {
+   "name": "System.Data.Odbc",
+   "downloads": 152642132
+  },
+  {
+   "name": "Std.UriTemplate",
+   "downloads": 152628470
+  },
+  {
+   "name": "WebActivatorEx",
+   "downloads": 152465723
+  },
+  {
+   "name": "Azure.Storage.Files.Shares",
+   "downloads": 84055911
+  },
+  {
+   "name": "dotnet-ef",
+   "downloads": 152315885
+  },
+  {
+   "name": "AWSSDK.CloudWatchLogs",
+   "downloads": 151667237
+  },
+  {
+   "name": "NSwag.Generation.AspNetCore",
+   "downloads": 150349167
+  },
+  {
+   "name": "Pomelo.EntityFrameworkCore.MySql",
+   "downloads": 149789059
+  },
+  {
+   "name": "Google.Apis.Storage.v1",
+   "downloads": 149771347
+  },
+  {
+   "name": "Microsoft.Owin.Security.OAuth",
+   "downloads": 149391302
+  },
+  {
+   "name": "SkiaSharp.NativeAssets.Linux.NoDependencies",
+   "downloads": 149350950
+  },
+  {
+   "name": "Microsoft.TestPlatform",
+   "downloads": 147951331
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Grpc",
+   "downloads": 147548034
+  },
+  {
+   "name": "Serilog.Formatting.Elasticsearch",
+   "downloads": 147372023
+  },
+  {
+   "name": "NuGet.ProjectModel",
+   "downloads": 147120892
+  },
+  {
+   "name": "NuGet.DependencyResolver.Core",
+   "downloads": 146961755
+  },
+  {
+   "name": "Microsoft.Kiota.Authentication.Azure",
+   "downloads": 146899425
+  },
+  {
+   "name": "Json.More.Net",
+   "downloads": 146748363
+  },
+  {
+   "name": "NuGet.LibraryModel",
+   "downloads": 146690997
+  },
+  {
+   "name": "Microsoft.Build.Tasks.Git",
+   "downloads": 146482822
+  },
+  {
+   "name": "NJsonSchema.Yaml",
+   "downloads": 144934470
+  },
+  {
+   "name": "Microsoft.SourceLink.Common",
+   "downloads": 144688809
+  },
+  {
+   "name": "Handlebars.Net",
+   "downloads": 143585476
+  },
+  {
+   "name": "Mono.Cecil",
+   "downloads": 143570049
+  },
+  {
+   "name": "StyleCop.Analyzers.Unstable",
+   "downloads": 143175187
+  },
+  {
+   "name": "Azure.Search.Documents",
+   "downloads": 54887520
+  },
+  {
+   "name": "Refit.HttpClientFactory",
+   "downloads": 140824447
+  },
+  {
+   "name": "Modernizr",
+   "downloads": 140653438
+  },
+  {
+   "name": "Flurl.Http",
+   "downloads": 140419323
+  },
+  {
+   "name": "Azure.Monitor.OpenTelemetry.Exporter",
+   "downloads": 140378532
+  },
+  {
+   "name": "System.Net.WebSockets.WebSocketProtocol",
+   "downloads": 140365293
+  },
+  {
+   "name": "bootstrap",
+   "downloads": 140330146
+  },
+  {
+   "name": "Google.Cloud.Storage.V1",
+   "downloads": 140254320
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.Features",
+   "downloads": 140021464
+  },
+  {
+   "name": "Microsoft.Diagnostics.Tracing.TraceEvent",
+   "downloads": 139851898
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.ItemTemplates",
+   "downloads": 139489500
+  },
+  {
+   "name": "dotnet-reportgenerator-globaltool",
+   "downloads": 139266391
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.ProjectTemplates",
+   "downloads": 139082995
+  },
+  {
+   "name": "morelinq",
+   "downloads": 139012703
+  },
+  {
+   "name": "GitVersion.Tool",
+   "downloads": 138352894
+  },
+  {
+   "name": "Serilog.Sinks.RollingFile",
+   "downloads": 138284696
+  },
+  {
+   "name": "System.IO.Ports",
+   "downloads": 138219804
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Sdk",
+   "downloads": 138169831
+  },
+  {
+   "name": "xunit.v3.extensibility.core",
+   "downloads": 137280654
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.CSharp.Features",
+   "downloads": 136490889
+  },
+  {
+   "name": "AWSSDK.Lambda",
+   "downloads": 136434521
+  },
+  {
+   "name": "NPOI",
+   "downloads": 136133033
+  },
+  {
+   "name": "NSwag.Core.Yaml",
+   "downloads": 135835154
+  },
+  {
+   "name": "xunit.v3.common",
+   "downloads": 135327580
+  },
+  {
+   "name": "Hangfire.NetCore",
+   "downloads": 135244923
+  },
+  {
+   "name": "Selenium.Support",
+   "downloads": 135172963
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.CSharp.Scripting",
+   "downloads": 134838865
+  },
+  {
+   "name": "Serilog.Sinks.Elasticsearch",
+   "downloads": 134486326
+  },
+  {
+   "name": "ExcelDataReader",
+   "downloads": 134337626
+  },
+  {
+   "name": "jQuery.Validation",
+   "downloads": 134055233
+  },
+  {
+   "name": "Microsoft.Extensions.Hosting.WindowsServices",
+   "downloads": 133801511
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Filters",
+   "downloads": 132656907
+  },
+  {
+   "name": "SonarAnalyzer.CSharp",
+   "downloads": 131815957
+  },
+  {
+   "name": "OpenTelemetry.PersistentStorage.FileSystem",
+   "downloads": 131666424
+  },
+  {
+   "name": "ClosedXML.Parser",
+   "downloads": 131554291
+  },
+  {
+   "name": "Microsoft.AspNetCore.HostFiltering",
+   "downloads": 131464744
+  },
+  {
+   "name": "Serilog.Enrichers.Process",
+   "downloads": 130979895
+  },
+  {
+   "name": "OpenTelemetry.PersistentStorage.Abstractions",
+   "downloads": 130972416
+  },
+  {
+   "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
+   "downloads": 129978923
+  },
+  {
+   "name": "System.CommandLine",
+   "downloads": 129050565
+  },
+  {
+   "name": "HarfBuzzSharp",
+   "downloads": 128492659
+  },
+  {
+   "name": "JunitXml.TestLogger",
+   "downloads": 128476255
+  },
+  {
+   "name": "Docker.DotNet.Enhanced",
+   "downloads": 127443628
+  },
+  {
+   "name": "Unity",
+   "downloads": 127347393
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.X509",
+   "downloads": 126956126
+  },
+  {
+   "name": "Common.Logging",
+   "downloads": 126886104
+  },
+  {
+   "name": "JsonPointer.Net",
+   "downloads": 126757369
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Sdk.Generators",
+   "downloads": 126649773
+  },
+  {
+   "name": "Duende.IdentityModel.OidcClient",
+   "downloads": 5644081
+  },
+  {
+   "name": "Microsoft.DotNet.Scaffolding.Shared",
+   "downloads": 126334553
+  },
+  {
+   "name": "libphonenumber-csharp",
+   "downloads": 126295397
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.Http",
+   "downloads": 126200422
+  },
+  {
+   "name": "Microsoft.EntityFrameworkCore.Proxies",
+   "downloads": 125212392
+  },
+  {
+   "name": "Microsoft.Bcl.Memory",
+   "downloads": 124251985
+  },
+  {
+   "name": "SpecFlow",
+   "downloads": 123815580
+  },
+  {
+   "name": "Datadog.Trace",
+   "downloads": 123732500
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.AnalyzerUtilities",
+   "downloads": 122801260
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Sdk.Analyzers",
+   "downloads": 122632662
+  },
+  {
+   "name": "Duende.AccessTokenManagement",
+   "downloads": 30445595
+  },
+  {
+   "name": "Stripe.net",
+   "downloads": 121916869
+  },
+  {
+   "name": "AspNetCore.HealthChecks.Uris",
+   "downloads": 121885164
+  },
+  {
+   "name": "Microsoft.CodeAnalysis",
+   "downloads": 121720977
+  },
+  {
+   "name": "Validation",
+   "downloads": 121580764
+  },
+  {
+   "name": "System.ServiceModel.Syndication",
+   "downloads": 121241771
+  },
+  {
+   "name": "Amazon.Lambda.Serialization.SystemTextJson",
+   "downloads": 120813027
+  },
+  {
+   "name": "System.Reactive.Core",
+   "downloads": 120581250
+  },
+  {
+   "name": "Common.Logging.Core",
+   "downloads": 120527483
+  },
+  {
+   "name": "runtime.win.System.Console",
+   "downloads": 119443319
+  },
+  {
+   "name": "xunit.v3.assert",
+   "downloads": 119130425
+  },
+  {
+   "name": "runtime.osx-x64.runtime.native.System.IO.Ports",
+   "downloads": 119108021
+  },
+  {
+   "name": "runtime.native.System.IO.Ports",
+   "downloads": 119099791
+  },
+  {
+   "name": "runtime.linux-arm.runtime.native.System.IO.Ports",
+   "downloads": 119077130
+  },
+  {
+   "name": "runtime.linux-x64.runtime.native.System.IO.Ports",
+   "downloads": 119058219
+  },
+  {
+   "name": "runtime.linux-arm64.runtime.native.System.IO.Ports",
+   "downloads": 119036422
+  },
+  {
+   "name": "QRCoder",
+   "downloads": 118931128
+  },
+  {
+   "name": "Xamarin.AndroidX.Annotation",
+   "downloads": 118757035
+  },
+  {
+   "name": "NJsonSchema.NewtonsoftJson",
+   "downloads": 118409351
+  },
+  {
+   "name": "CommonServiceLocator",
+   "downloads": 118355182
+  },
+  {
+   "name": "System.Runtime.InteropServices.WindowsRuntime",
+   "downloads": 117960063
+  },
+  {
+   "name": "AspNetCore.HealthChecks.Redis",
+   "downloads": 117415545
+  },
+  {
+   "name": "Microsoft.FeatureManagement.AspNetCore",
+   "downloads": 117402481
+  },
+  {
+   "name": "NSwag.MSBuild",
+   "downloads": 117388449
+  },
+  {
+   "name": "LaunchDarkly.EventSource",
+   "downloads": 117079258
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Android.Manifest-8.0.100.Msi.x64",
+   "downloads": 116976691
+  },
+  {
+   "name": "AutoFixture.AutoMoq",
+   "downloads": 116837717
+  },
+  {
+   "name": "Microsoft.NET.Sdk.iOS.Manifest-8.0.100.Msi.x64",
+   "downloads": 116782066
+  },
+  {
+   "name": "Microsoft.NET.Sdk.MacCatalyst.Manifest-8.0.100.Msi.x64",
+   "downloads": 116718174
+  },
+  {
+   "name": "Grpc",
+   "downloads": 116643426
+  },
+  {
+   "name": "Microsoft.NET.Sdk.macOS.Manifest-8.0.100.Msi.x64",
+   "downloads": 116591599
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Current.Manifest-8.0.100.Msi.x64",
+   "downloads": 116589298
+  },
+  {
+   "name": "OpenAI",
+   "downloads": 116545155
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Current.Manifest-8.0.100.Msi.x64",
+   "downloads": 116465615
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Maui.Manifest-8.0.100.Msi.x64",
+   "downloads": 116448313
+  },
+  {
+   "name": "Microsoft.NET.Sdk.tvOS.Manifest-8.0.100.Msi.x64",
+   "downloads": 116433378
+  },
+  {
+   "name": "NewRelic.Agent",
+   "downloads": 116369656
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-8.0.100.Msi.x64",
+   "downloads": 116335439
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-8.0.100.Msi.x64",
+   "downloads": 116234954
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-8.0.100.Msi.x64",
+   "downloads": 116097382
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-8.0.100.Msi.x64",
+   "downloads": 115891340
+  },
+  {
+   "name": "Hangfire",
+   "downloads": 114934143
+  },
+  {
+   "name": "Azure.ResourceManager",
+   "downloads": 114367592
+  },
+  {
+   "name": "xunit.v3.runner.common",
+   "downloads": 114146057
+  },
+  {
+   "name": "Gherkin",
+   "downloads": 113710615
+  },
+  {
+   "name": "MessagePackAnalyzer",
+   "downloads": 113670945
+  },
+  {
+   "name": "SkiaSharp.NativeAssets.Linux",
+   "downloads": 113614522
+  },
+  {
+   "name": "xunit.v3.runner.inproc.console",
+   "downloads": 113472746
+  },
+  {
+   "name": "K4os.Hash.xxHash",
+   "downloads": 113249730
+  },
+  {
+   "name": "HarfBuzzSharp.NativeAssets.Win32",
+   "downloads": 113058536
+  },
+  {
+   "name": "Duende.AspNetCore.Authentication.OAuth2Introspection",
+   "downloads": 1560047
+  },
+  {
+   "name": "HarfBuzzSharp.NativeAssets.macOS",
+   "downloads": 112561910
+  },
+  {
+   "name": "Microsoft.SourceLink.GitHub",
+   "downloads": 112033342
+  },
+  {
+   "name": "Microsoft.Azure.AppConfiguration.AspNetCore",
+   "downloads": 111399054
+  },
+  {
+   "name": "LaunchDarkly.CommonSdk",
+   "downloads": 94538826
+  },
+  {
+   "name": "GraphQL-Parser",
+   "downloads": 110378829
+  },
+  {
+   "name": "Duende.IdentityServer",
+   "downloads": 31815960
+  },
+  {
+   "name": "LaunchDarkly.Logging",
+   "downloads": 109716762
+  },
+  {
+   "name": "Microsoft.Win32.Registry.AccessControl",
+   "downloads": 109356883
+  },
+  {
+   "name": "Microsoft.Diagnostics.Runtime",
+   "downloads": 108463243
+  },
+  {
+   "name": "GraphQL",
+   "downloads": 108415135
+  },
+  {
+   "name": "Ben.Demystifier",
+   "downloads": 107994087
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Android.Manifest-9.0.100.Msi.x64",
+   "downloads": 107913013
+  },
+  {
+   "name": "Microsoft.NET.Sdk.iOS.Manifest-9.0.100.Msi.x64",
+   "downloads": 107861109
+  },
+  {
+   "name": "Microsoft.NET.Sdk.MacCatalyst.Manifest-9.0.100.Msi.x64",
+   "downloads": 107816035
+  },
+  {
+   "name": "Microsoft.NET.Sdk.macOS.Manifest-9.0.100.Msi.x64",
+   "downloads": 107765930
+  },
+  {
+   "name": "Microsoft.NET.Sdk.tvOS.Manifest-9.0.100.Msi.x64",
+   "downloads": 107598610
+  },
+  {
+   "name": "Microsoft.SqlServer.Types",
+   "downloads": 107450653
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.Authorization",
+   "downloads": 107383683
+  },
+  {
+   "name": "K4os.Compression.LZ4.Streams",
+   "downloads": 107296178
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Current.Manifest-9.0.100.Msi.x64",
+   "downloads": 107286614
+  },
+  {
+   "name": "System.Reactive.Interfaces",
+   "downloads": 107280088
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Maui.Manifest-9.0.100.Msi.x64",
+   "downloads": 107235995
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Current.Manifest-9.0.100.Msi.x64",
+   "downloads": 107204397
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Filters.Abstractions",
+   "downloads": 107201436
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-9.0.100.Msi.x64",
+   "downloads": 107070602
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-9.0.100.Msi.x64",
+   "downloads": 107051658
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net8.Manifest-9.0.100.Msi.x64",
+   "downloads": 106867274
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-9.0.100.Msi.x64",
+   "downloads": 106684044
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-9.0.100.Msi.x64",
+   "downloads": 106625977
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net8.Manifest-9.0.100.Msi.x64",
+   "downloads": 106464120
+  },
+  {
+   "name": "Sentry.Extensions.Logging",
+   "downloads": 106416202
+  },
+  {
+   "name": "Google.Cloud.Iam.V1",
+   "downloads": 106184279
+  },
+  {
+   "name": "LaunchDarkly.ServerSdk",
+   "downloads": 99457480
+  },
+  {
+   "name": "Microsoft.Windows.Compatibility",
+   "downloads": 106007653
+  },
+  {
+   "name": "Newtonsoft.Json.Schema",
+   "downloads": 105682012
+  },
+  {
+   "name": "EFCore.NamingConventions",
+   "downloads": 105514300
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Extensions",
+   "downloads": 105176208
+  },
+  {
+   "name": "Markdig",
+   "downloads": 104496312
+  },
+  {
+   "name": "Quartz.Extensions.DependencyInjection",
+   "downloads": 104406113
+  },
+  {
+   "name": "Yarp.ReverseProxy",
+   "downloads": 104025947
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.NetAnalyzers",
+   "downloads": 103992568
+  },
+  {
+   "name": "BouncyCastle.NetCore",
+   "downloads": 103668517
+  },
+  {
+   "name": "Fody",
+   "downloads": 102567801
+  },
+  {
+   "name": "AWSSDK.KeyManagementService",
+   "downloads": 102420836
+  },
+  {
+   "name": "NetTopologySuite.IO.SqlServerBytes",
+   "downloads": 102283503
+  },
+  {
+   "name": "JWT",
+   "downloads": 102266872
+  },
+  {
+   "name": "Microsoft.AspNet.WebApi.Owin",
+   "downloads": 101913331
+  },
+  {
+   "name": "Semver",
+   "downloads": 101840144
+  },
+  {
+   "name": "AspNetCore.HealthChecks.NpgSql",
+   "downloads": 101725965
+  },
+  {
+   "name": "DevExpress.Xpo",
+   "downloads": 101459018
+  },
+  {
+   "name": "LinqKit.Core",
+   "downloads": 101425791
+  },
+  {
+   "name": "MSTest.Analyzers",
+   "downloads": 100092142
+  },
+  {
+   "name": "Microsoft.NET.Workloads.10.0.200",
+   "downloads": 99970525
+  },
+  {
+   "name": "Microsoft.AspNetCore.SignalR",
+   "downloads": 99323712
+  },
+  {
+   "name": "SQLitePCLRaw.provider.dynamic_cdecl",
+   "downloads": 99201049
+  },
+  {
+   "name": "Duende.IdentityServer.Storage",
+   "downloads": 33912947
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Extensions.ServiceBus",
+   "downloads": 98706727
+  },
+  {
+   "name": "Sentry.AspNetCore",
+   "downloads": 98665135
+  },
+  {
+   "name": "Mapster",
+   "downloads": 98350222
+  },
+  {
+   "name": "Microsoft.JSInterop.WebAssembly",
+   "downloads": 98172324
+  },
+  {
+   "name": "Sfa.Core.ServiceModel",
+   "downloads": 97715334
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.WebAssembly",
+   "downloads": 97510401
+  },
+  {
+   "name": "Syncfusion.Licensing",
+   "downloads": 97509250
+  },
+  {
+   "name": "BenchmarkDotNet",
+   "downloads": 96971423
+  },
+  {
+   "name": "PDFsharp",
+   "downloads": 96873064
+  },
+  {
+   "name": "Nito.AsyncEx",
+   "downloads": 96746724
+  },
+  {
+   "name": "Microsoft.AspNetCore.OData",
+   "downloads": 96563974
+  },
+  {
+   "name": "Xamarin.AndroidX.Collection",
+   "downloads": 96215700
+  },
+  {
+   "name": "NServiceBus",
+   "downloads": 96075051
+  },
+  {
+   "name": "Quartz.Extensions.Hosting",
+   "downloads": 95953157
+  },
+  {
+   "name": "SQLitePCLRaw.bundle_green",
+   "downloads": 95809773
+  },
+  {
+   "name": "Google.LongRunning",
+   "downloads": 95611875
+  },
+  {
+   "name": "Perfolizer",
+   "downloads": 95511044
+  },
+  {
+   "name": "System.Numerics.Tensors",
+   "downloads": 95275532
+  },
+  {
+   "name": "SpecFlow.Tools.MsBuild.Generation",
+   "downloads": 95177996
+  },
+  {
+   "name": "xunit.v3",
+   "downloads": 94488417
+  },
+  {
+   "name": "Xamarin.AndroidX.Lifecycle.Common",
+   "downloads": 94392055
+  },
+  {
+   "name": "Castle.Windsor",
+   "downloads": 94118968
+  },
+  {
+   "name": "AWSSDK.SSOOIDC",
+   "downloads": 93870897
+  },
+  {
+   "name": "AWSSDK.SSO",
+   "downloads": 93863203
+  },
+  {
+   "name": "DistributedLock.Core",
+   "downloads": 93701843
+  },
+  {
+   "name": "Cronos",
+   "downloads": 93515611
+  },
+  {
+   "name": "Microsoft.Data.SqlClient.Internal.Logging",
+   "downloads": 93298778
+  },
+  {
+   "name": "Microsoft.Data.SqlClient.Extensions.Abstractions",
+   "downloads": 93210260
+  },
+  {
+   "name": "HotChocolate.Utilities",
+   "downloads": 92944979
+  },
+  {
+   "name": "Xamarin.AndroidX.Lifecycle.Runtime",
+   "downloads": 92515277
+  },
+  {
+   "name": "ServiceStack.Text",
+   "downloads": 92513404
+  },
+  {
+   "name": "Xamarin.AndroidX.Core",
+   "downloads": 92490197
+  },
+  {
+   "name": "HotChocolate.Language.SyntaxTree",
+   "downloads": 92371642
+  },
+  {
+   "name": "Cake",
+   "downloads": 92184063
+  },
+  {
+   "name": "SharpYaml",
+   "downloads": 92053169
+  },
+  {
+   "name": "Microsoft.AspNet.Identity.Owin",
+   "downloads": 91784384
+  },
+  {
+   "name": "AutoFixture.Xunit2",
+   "downloads": 91771218
+  },
+  {
+   "name": "NHibernate",
+   "downloads": 91710003
+  },
+  {
+   "name": "Rebus",
+   "downloads": 91654234
+  },
+  {
+   "name": "System.ServiceModel.NetFramingBase",
+   "downloads": 91647628
+  },
+  {
+   "name": "Microsoft.UI.Xaml",
+   "downloads": 91472501
+  },
+  {
+   "name": "Swashbuckle.Core",
+   "downloads": 91209495
+  },
+  {
+   "name": "LaunchDarkly.Cache",
+   "downloads": 90873805
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Manifest-6.0.300",
+   "downloads": 90755495
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Manifest-6.0.300",
+   "downloads": 90732416
+  },
+  {
+   "name": "NUglify",
+   "downloads": 90492736
+  },
+  {
+   "name": "NewId",
+   "downloads": 90477994
+  },
+  {
+   "name": "Microsoft.AspNet.WebApi.Cors",
+   "downloads": 90289611
+  },
+  {
+   "name": "Docker.DotNet",
+   "downloads": 90231399
+  },
+  {
+   "name": "Stef.Validation",
+   "downloads": 90168257
+  },
+  {
+   "name": "Microsoft.Playwright",
+   "downloads": 90033540
+  },
+  {
+   "name": "LaunchDarkly.InternalSdk",
+   "downloads": 89990410
+  },
+  {
+   "name": "dbup-core",
+   "downloads": 89818774
+  },
+  {
+   "name": "Iesi.Collections",
+   "downloads": 89597456
+  },
+  {
+   "name": "Amazon.Lambda.SQSEvents",
+   "downloads": 89568269
+  },
+  {
+   "name": "Octokit",
+   "downloads": 89530351
+  },
+  {
+   "name": "Amazon.Lambda.APIGatewayEvents",
+   "downloads": 89313227
+  },
+  {
+   "name": "dotnet-sonarscanner",
+   "downloads": 89285768
+  },
+  {
+   "name": "FakeItEasy",
+   "downloads": 89127074
+  },
+  {
+   "name": "SimpleInjector",
+   "downloads": 88937373
+  },
+  {
+   "name": "HotChocolate.Abstractions",
+   "downloads": 88861396
+  },
+  {
+   "name": "OneOf",
+   "downloads": 88391300
+  },
+  {
+   "name": "ExcelDataReader.DataSet",
+   "downloads": 88113232
+  },
+  {
+   "name": "Mapster.Core",
+   "downloads": 88092397
+  },
+  {
+   "name": "Enums.NET",
+   "downloads": 87987109
+  },
+  {
+   "name": "Iced",
+   "downloads": 87973112
+  },
+  {
+   "name": "BenchmarkDotNet.Annotations",
+   "downloads": 87951991
+  },
+  {
+   "name": "System.Reflection.Context",
+   "downloads": 87870278
+  },
+  {
+   "name": "HotChocolate.Language",
+   "downloads": 87696671
+  },
+  {
+   "name": "BouncyCastle",
+   "downloads": 87589906
+  },
+  {
+   "name": "MathNet.Numerics",
+   "downloads": 87506436
+  },
+  {
+   "name": "Xamarin.Forms",
+   "downloads": 87215333
+  },
+  {
+   "name": "Microsoft.AspNetCore.Server.IIS",
+   "downloads": 87069940
+  },
+  {
+   "name": "Nito.AsyncEx.Interop.WaitHandles",
+   "downloads": 86982429
+  },
+  {
+   "name": "StackExchange.Redis.StrongName",
+   "downloads": 86893644
+  },
+  {
+   "name": "Nito.Cancellation",
+   "downloads": 86443731
+  },
+  {
+   "name": "DogStatsD-CSharp-Client",
+   "downloads": 86360582
+  },
+  {
+   "name": "Selenium.WebDriver.ChromeDriver",
+   "downloads": 86340542
+  },
+  {
+   "name": "Nito.AsyncEx.Oop",
+   "downloads": 86030913
+  },
+  {
+   "name": "HotChocolate.Types",
+   "downloads": 85930169
+  },
+  {
+   "name": "Microsoft.Extensions.TimeProvider.Testing",
+   "downloads": 85860320
+  },
+  {
+   "name": "Microsoft.TestPlatform.AdapterUtilities",
+   "downloads": 85148709
+  },
+  {
+   "name": "CompareNETObjects",
+   "downloads": 85100627
+  },
+  {
+   "name": "Microsoft.AspNetCore.DataProtection.StackExchangeRedis",
+   "downloads": 84413566
+  },
+  {
+   "name": "Elastic.Apm",
+   "downloads": 84332275
+  },
+  {
+   "name": "TestableIO.System.IO.Abstractions.Wrappers",
+   "downloads": 83943025
+  },
+  {
+   "name": "HotChocolate.Language.Utf8",
+   "downloads": 83809752
+  },
+  {
+   "name": "HotChocolate.Language.Visitors",
+   "downloads": 83748843
+  },
+  {
+   "name": "jose-jwt",
+   "downloads": 83646806
+  },
+  {
+   "name": "Microsoft.Azure.SignalR.Protocols",
+   "downloads": 83418420
+  },
+  {
+   "name": "NCrontab",
+   "downloads": 83364771
+  },
+  {
+   "name": "Spectre.Console",
+   "downloads": 83295668
+  },
+  {
+   "name": "Microsoft.Azure.SignalR",
+   "downloads": 83214462
+  },
+  {
+   "name": "Microsoft.Data.SqlClient.SNI",
+   "downloads": 83161356
+  },
+  {
+   "name": "BCrypt.Net-Next",
+   "downloads": 83152559
+  },
+  {
+   "name": "GreenDonut",
+   "downloads": 82976405
+  },
+  {
+   "name": "System.ComponentModel.Composition.Registration",
+   "downloads": 82174552
+  },
+  {
+   "name": "AWSSDK.SimpleEmail",
+   "downloads": 82141565
+  },
+  {
+   "name": "NUnit.ConsoleRunner",
+   "downloads": 81904573
+  },
+  {
+   "name": "Serilog.Sinks.OpenTelemetry",
+   "downloads": 81653188
+  },
+  {
+   "name": "Microsoft.IdentityModel.Protocols.WsFederation",
+   "downloads": 81454627
+  },
+  {
+   "name": "Microsoft.Identity.Client.NativeInterop",
+   "downloads": 81413521
+  },
+  {
+   "name": "Amazon.Extensions.Configuration.SystemsManager",
+   "downloads": 81364136
+  },
+  {
+   "name": "RBush.Signed",
+   "downloads": 81163752
+  },
+  {
+   "name": "ModelContextProtocol.Core",
+   "downloads": 80636274
+  },
+  {
+   "name": "Xamarin.AndroidX.Arch.Core.Common",
+   "downloads": 80633914
+  },
+  {
+   "name": "System.ServiceModel.Federation",
+   "downloads": 80572713
+  },
+  {
+   "name": "TestableIO.System.IO.Abstractions",
+   "downloads": 80524038
+  },
+  {
+   "name": "Xamarin.AndroidX.Lifecycle.LiveData.Core",
+   "downloads": 80188181
+  },
+  {
+   "name": "Apache.Avro",
+   "downloads": 80039352
+  },
+  {
+   "name": "Apache.Arrow",
+   "downloads": 80018414
+  },
+  {
+   "name": "Microsoft.EntityFrameworkCore.Relational.Design",
+   "downloads": 79895817
+  },
+  {
+   "name": "ModelContextProtocol",
+   "downloads": 79634093
+  },
+  {
+   "name": "Xunit.SkippableFact",
+   "downloads": 79045573
+  },
+  {
+   "name": "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore",
+   "downloads": 79024062
+  },
+  {
+   "name": "Microsoft.Identity.Client.Broker",
+   "downloads": 78920018
+  },
+  {
+   "name": "HotChocolate.Validation",
+   "downloads": 78867345
+  },
+  {
+   "name": "System.Data.SQLite.Core",
+   "downloads": 78725657
+  },
+  {
+   "name": "Scalar.AspNetCore",
+   "downloads": 78595041
+  },
+  {
+   "name": "Unity.Abstractions",
+   "downloads": 78482681
+  },
+  {
+   "name": "Testcontainers.PostgreSql",
+   "downloads": 78451567
+  },
+  {
+   "name": "MiniProfiler.Shared",
+   "downloads": 78365903
+  },
+  {
+   "name": "BoDi",
+   "downloads": 78208470
+  },
+  {
+   "name": "Xamarin.AndroidX.Lifecycle.ViewModel",
+   "downloads": 78127347
+  },
+  {
+   "name": "Ninject",
+   "downloads": 78057539
+  },
+  {
+   "name": "Confluent.SchemaRegistry",
+   "downloads": 77842715
+  },
+  {
+   "name": "Microsoft.CodeQuality.Analyzers",
+   "downloads": 77757201
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.BannedApiAnalyzers",
+   "downloads": 77643586
+  },
+  {
+   "name": "AWSSDK.CloudWatch",
+   "downloads": 77516815
+  },
+  {
+   "name": "DotNetZip",
+   "downloads": 77457627
+  },
+  {
+   "name": "Microsoft.VisualStudio.Threading.Only",
+   "downloads": 77379745
+  },
+  {
+   "name": "Microsoft.NetCore.Analyzers",
+   "downloads": 77350946
+  },
+  {
+   "name": "Z.EntityFramework.Extensions.EFCore",
+   "downloads": 77225235
+  },
+  {
+   "name": "JsonSchema.Net",
+   "downloads": 77048376
+  },
+  {
+   "name": "Xamarin.AndroidX.Fragment",
+   "downloads": 76893537
+  },
+  {
+   "name": "Microsoft.VisualStudio.Threading",
+   "downloads": 76867733
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.Timer",
+   "downloads": 76461466
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.FxCopAnalyzers",
+   "downloads": 76122221
+  },
+  {
+   "name": "HotChocolate",
+   "downloads": 75981604
+  },
+  {
+   "name": "Consul",
+   "downloads": 75698624
+  },
+  {
+   "name": "runtime.osx-arm64.runtime.native.System.IO.Ports",
+   "downloads": 75628334
+  },
+  {
+   "name": "Amazon.JSII.Runtime",
+   "downloads": 75282208
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.ApplicationInsights",
+   "downloads": 75246796
+  },
+  {
+   "name": "Microsoft.NetFramework.Analyzers",
+   "downloads": 75187740
+  },
+  {
+   "name": "Microsoft.NET.Workloads.11.0.100",
+   "downloads": 74981723
+  },
+  {
+   "name": "Microsoft.IdentityModel.Protocols.WsTrust",
+   "downloads": 74769853
+  },
+  {
+   "name": "Azure.AI.OpenAI",
+   "downloads": 74722413
+  },
+  {
+   "name": "Roslynator.Analyzers",
+   "downloads": 74661835
+  },
+  {
+   "name": "Npgsql.OpenTelemetry",
+   "downloads": 74625359
+  },
+  {
+   "name": "Magick.NET.Core",
+   "downloads": 74505339
+  },
+  {
+   "name": "HotChocolate.Subscriptions",
+   "downloads": 74292656
+  },
+  {
+   "name": "EPPlus.Interfaces",
+   "downloads": 74179076
+  },
+  {
+   "name": "DevExpress.Xpo.de",
+   "downloads": 73610520
+  },
+  {
+   "name": "Dapper.Contrib",
+   "downloads": 73609301
+  },
+  {
+   "name": "RandomDataGenerator.Net",
+   "downloads": 73568682
+  },
+  {
+   "name": "Xamarin.AndroidX.VersionedParcelable",
+   "downloads": 73520584
+  },
+  {
+   "name": "Azure.Monitor.OpenTelemetry.AspNetCore",
+   "downloads": 73385128
+  },
+  {
+   "name": "Handlebars.Net.Helpers.Core",
+   "downloads": 73273259
+  },
+  {
+   "name": "Microsoft.AspNetCore.Diagnostics.HealthChecks",
+   "downloads": 73234441
+  },
+  {
+   "name": "HotChocolate.Execution",
+   "downloads": 73234000
+  },
+  {
+   "name": "HarfBuzzSharp.NativeAssets.Linux",
+   "downloads": 73016379
+  },
+  {
+   "name": "DevExpress.Xpo.es",
+   "downloads": 72930044
+  },
+  {
+   "name": "DevExpress.Xpo.ja",
+   "downloads": 72909093
+  },
+  {
+   "name": "HotChocolate.Types.CursorPagination",
+   "downloads": 72811519
+  },
+  {
+   "name": "Z.Expressions.Eval",
+   "downloads": 72599251
+  },
+  {
+   "name": "HotChocolate.Fetching",
+   "downloads": 72487641
+  },
+  {
+   "name": "GraphQL.Client",
+   "downloads": 72334907
+  },
+  {
+   "name": "Xamarin.AndroidX.Activity",
+   "downloads": 72273395
+  },
+  {
+   "name": "Handlebars.Net.Helpers",
+   "downloads": 72165475
+  },
+  {
+   "name": "System.IO.Pipes.AccessControl",
+   "downloads": 72131379
+  },
+  {
+   "name": "Xamarin.Kotlin.StdLib",
+   "downloads": 71849276
+  },
+  {
+   "name": "EFCore.BulkExtensions",
+   "downloads": 71741026
+  },
+  {
+   "name": "Xamarin.AndroidX.Loader",
+   "downloads": 71596914
+  },
+  {
+   "name": "SkiaSharp.HarfBuzz",
+   "downloads": 71589541
+  },
+  {
+   "name": "System.Reactive.PlatformServices",
+   "downloads": 71584818
+  },
+  {
+   "name": "Xamarin.AndroidX.Arch.Core.Runtime",
+   "downloads": 71509804
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore",
+   "downloads": 71472965
+  },
+  {
+   "name": "Microsoft.NETCore.App.Host.linux-arm64",
+   "downloads": 71434957
+  },
+  {
+   "name": "Xamarin.AndroidX.CustomView",
+   "downloads": 71423546
+  },
+  {
+   "name": "OpenTracing",
+   "downloads": 71339771
+  },
+  {
+   "name": "dotnet-dump",
+   "downloads": 71262686
+  },
+  {
+   "name": "FastMember",
+   "downloads": 71142126
+  },
+  {
+   "name": "RedLock.net",
+   "downloads": 71072762
+  },
+  {
+   "name": "Microsoft.Extensions.ServiceDiscovery",
+   "downloads": 71063764
+  },
+  {
+   "name": "Microsoft.ClearScript",
+   "downloads": 70945483
+  },
+  {
+   "name": "Microsoft.Extensions.ServiceDiscovery.Abstractions",
+   "downloads": 70792830
+  },
+  {
+   "name": "AWSSDK.CognitoIdentityProvider",
+   "downloads": 70444385
+  },
+  {
+   "name": "GreenPipes",
+   "downloads": 70440077
+  },
+  {
+   "name": "Xamarin.AndroidX.SavedState",
+   "downloads": 69831039
+  },
+  {
+   "name": "GraphQL.Primitives",
+   "downloads": 69615897
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.Manifest-6.0.100",
+   "downloads": 69502492
+  },
+  {
+   "name": "App.Metrics.Abstractions",
+   "downloads": 69415818
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.Manifest-6.0.100",
+   "downloads": 69412261
+  },
+  {
+   "name": "Xamarin.AndroidX.ViewPager",
+   "downloads": 68738536
+  },
+  {
+   "name": "Xamarin.AndroidX.Interpolator",
+   "downloads": 68616965
+  },
+  {
+   "name": "FluentFTP",
+   "downloads": 68581861
+  },
+  {
+   "name": "ReportGenerator",
+   "downloads": 68485628
+  },
+  {
+   "name": "GraphQL.Client.Abstractions",
+   "downloads": 68331729
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore.Analyzers",
+   "downloads": 68255429
+  },
+  {
+   "name": "HotChocolate.AspNetCore",
+   "downloads": 68183029
+  },
+  {
+   "name": "Microsoft.NETCore.App.Crossgen2.linux-x64",
+   "downloads": 68172936
+  },
+  {
+   "name": "Microsoft.Web.WebView2",
+   "downloads": 68167650
+  },
+  {
+   "name": "iTextSharp",
+   "downloads": 68101171
+  },
+  {
+   "name": "GraphQL.Client.Abstractions.Websocket",
+   "downloads": 68027440
+  },
+  {
+   "name": "WireMock.Net.Abstractions",
+   "downloads": 67971584
+  },
+  {
+   "name": "Microsoft.Azure.DurableTask.Core",
+   "downloads": 67828396
+  },
+  {
+   "name": "Swashbuckle",
+   "downloads": 67828170
+  },
+  {
+   "name": "Respond",
+   "downloads": 67709878
+  },
+  {
+   "name": "System.Web.Services.Description",
+   "downloads": 67440957
+  },
+  {
+   "name": "Scriban",
+   "downloads": 67112635
+  },
+  {
+   "name": "Antlr3.Runtime",
+   "downloads": 67059316
+  },
+  {
+   "name": "HotChocolate.Subscriptions.InMemory",
+   "downloads": 66900446
+  },
+  {
+   "name": "LazyCache",
+   "downloads": 66810041
+  },
+  {
+   "name": "Cucumber.Messages",
+   "downloads": 66636158
+  },
+  {
+   "name": "App.Metrics.Core",
+   "downloads": 66479392
+  },
+  {
+   "name": "StreamJsonRpc",
+   "downloads": 66305625
+  },
+  {
+   "name": "Duende.IdentityModel",
+   "downloads": 66299085
+  },
+  {
+   "name": "Microsoft.AspNet.Identity.EntityFramework",
+   "downloads": 66250195
+  },
+  {
+   "name": "FirebaseAdmin",
+   "downloads": 66214996
+  },
+  {
+   "name": "xunit.runner.console",
+   "downloads": 66164582
+  },
+  {
+   "name": "Serilog.Sinks.EventLog",
+   "downloads": 66051073
+  },
+  {
+   "name": "CommunityToolkit.HighPerformance",
+   "downloads": 66046577
+  },
+  {
+   "name": "AspNetCore.HealthChecks.Rabbitmq",
+   "downloads": 66016570
+  },
+  {
+   "name": "WireMock.Net",
+   "downloads": 65885065
+  },
+  {
+   "name": "Azure.Extensions.AspNetCore.DataProtection.Blobs",
+   "downloads": 65832994
+  },
+  {
+   "name": "Xamarin.AndroidX.Annotation.Experimental",
+   "downloads": 65753757
+  },
+  {
+   "name": "Google.Cloud.PubSub.V1",
+   "downloads": 65724697
+  },
+  {
+   "name": "AWSSDK.Kinesis",
+   "downloads": 65689461
+  },
+  {
+   "name": "Gee.External.Capstone",
+   "downloads": 65607032
+  },
+  {
+   "name": "GraphQL.NewtonsoftJson",
+   "downloads": 65313255
+  },
+  {
+   "name": "Microsoft.OData.ModelBuilder",
+   "downloads": 65211685
+  },
+  {
+   "name": "App.Metrics.Formatters.Ascii",
+   "downloads": 65171600
+  },
+  {
+   "name": "HotChocolate.Types.Mutations",
+   "downloads": 65170766
+  },
+  {
+   "name": "Microsoft.AspNetCore.Components.WebAssembly.Authentication",
+   "downloads": 65092436
+  },
+  {
+   "name": "AWSSDK.AppConfigData",
+   "downloads": 64283220
+  },
+  {
+   "name": "jQuery.UI.Combined",
+   "downloads": 64184141
+  },
+  {
+   "name": "Microsoft.Rest.ClientRuntime.Azure.Authentication",
+   "downloads": 64079889
+  },
+  {
+   "name": "Microsoft.OpenApi.Readers",
+   "downloads": 63949761
+  },
+  {
+   "name": "Nerdbank.Streams",
+   "downloads": 63927486
+  },
+  {
+   "name": "dotnet-coverage",
+   "downloads": 63784085
+  },
+  {
+   "name": "Microsoft.Extensions.Configuration.KeyPerFile",
+   "downloads": 63754149
+  },
+  {
+   "name": "MassTransit.Azure.ServiceBus.Core",
+   "downloads": 63741676
+  },
+  {
+   "name": "XPath2",
+   "downloads": 63541430
+  },
+  {
+   "name": "Microsoft.CodeAnalysis.VersionCheckAnalyzer",
+   "downloads": 63499613
+  },
+  {
+   "name": "Azure.ResourceManager.Storage",
+   "downloads": 16117887
+  },
+  {
+   "name": "ZXing.Net",
+   "downloads": 63000666
+  },
+  {
+   "name": "Xamarin.AndroidX.Lifecycle.ViewModelSavedState",
+   "downloads": 62877686
+  },
+  {
+   "name": "HotChocolate.Types.Scalars.Upload",
+   "downloads": 62858705
+  },
+  {
+   "name": "JmesPath.Net",
+   "downloads": 62482864
+  },
+  {
+   "name": "Verify",
+   "downloads": 62428633
+  },
+  {
+   "name": "PdfPig",
+   "downloads": 62420091
+  },
+  {
+   "name": "SixLabors.ImageSharp.Drawing",
+   "downloads": 62395611
+  },
+  {
+   "name": "MathNet.Numerics.Signed",
+   "downloads": 62371222
+  },
+  {
+   "name": "Microsoft.AspNetCore.SignalR.StackExchangeRedis",
+   "downloads": 62365543
+  },
+  {
+   "name": "App.Metrics.Concurrency",
+   "downloads": 62104328
+  },
+  {
+   "name": "Microsoft.AspNetCore.Authentication.Negotiate",
+   "downloads": 62015297
+  },
+  {
+   "name": "Microsoft.Maui.Graphics",
+   "downloads": 61922410
+  },
+  {
+   "name": "EPPlus.System.Drawing",
+   "downloads": 61526371
+  },
+  {
+   "name": "Unity.Container",
+   "downloads": 61211333
+  },
+  {
+   "name": "Sitecore.FakeDb",
+   "downloads": 61150309
+  },
+  {
+   "name": "AspNetCore.HealthChecks.UI",
+   "downloads": 61139717
+  },
+  {
+   "name": "Hangfire.PostgreSql",
+   "downloads": 60878778
+  },
+  {
+   "name": "Scriban.Signed",
+   "downloads": 60775483
+  },
+  {
+   "name": "Parlot",
+   "downloads": 60742558
+  },
+  {
+   "name": "ZiggyCreatures.FusionCache",
+   "downloads": 60718098
+  },
+  {
+   "name": "Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite",
+   "downloads": 60688055
+  },
+  {
+   "name": "Aspire.Hosting",
+   "downloads": 60611362
+  },
+  {
+   "name": "Microsoft.NETFramework.ReferenceAssemblies.net472",
+   "downloads": 60491353
+  },
+  {
+   "name": "Azure.ResourceManager.KeyVault",
+   "downloads": 16498123
+  },
+  {
+   "name": "Microsoft.NET.Workloads.10.0.400.Msi.x64",
+   "downloads": 60313347
+  },
+  {
+   "name": "WireMock.Org.Abstractions",
+   "downloads": 60146612
+  },
+  {
+   "name": "HotChocolate.Language.Web",
+   "downloads": 60124906
+  },
+  {
+   "name": "Irony.NetCore",
+   "downloads": 60023068
+  },
+  {
+   "name": "FluentMigrator",
+   "downloads": 59844499
+  },
+  {
+   "name": "Microsoft.NETCore.App.Runtime.linux-arm64",
+   "downloads": 59794754
+  },
+  {
+   "name": "XPath2.Extensions",
+   "downloads": 59760045
+  },
+  {
+   "name": "itext7",
+   "downloads": 59731816
+  },
+  {
+   "name": "SimMetrics.Net",
+   "downloads": 59497755
+  },
+  {
+   "name": "Microsoft.AspNetCore.App.Runtime.linux-arm64",
+   "downloads": 59431319
+  },
+  {
+   "name": "SpecFlow.Internal.Json",
+   "downloads": 59350310
+  },
+  {
+   "name": "AWSSDK.EC2",
+   "downloads": 59091844
+  },
+  {
+   "name": "Z.EntityFramework.Plus.EFCore",
+   "downloads": 59073347
+  },
+  {
+   "name": "OpenIddict.Abstractions",
+   "downloads": 59067639
+  },
+  {
+   "name": "RichardSzalay.MockHttp",
+   "downloads": 59058344
+  },
+  {
+   "name": "FastExpressionCompiler",
+   "downloads": 58590681
+  },
+  {
+   "name": "AWSSDK.BedrockRuntime",
+   "downloads": 58589982
+  },
+  {
+   "name": "Microsoft.NET.Sdk.MacCatalyst.Manifest-7.0.100.Msi.x64",
+   "downloads": 58567880
+  },
+  {
+   "name": "Microsoft.NET.Sdk.iOS.Manifest-7.0.100.Msi.x64",
+   "downloads": 58526331
+  },
+  {
+   "name": "Microsoft.NET.Sdk.macOS.Manifest-7.0.100.Msi.x64",
+   "downloads": 58520595
+  },
+  {
+   "name": "ServiceStack.Common",
+   "downloads": 58501852
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Android.Manifest-7.0.100.Msi.x64",
+   "downloads": 58386000
+  },
+  {
+   "name": "Microsoft.NET.Sdk.tvOS.Manifest-7.0.100.Msi.x64",
+   "downloads": 58369395
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net6.Manifest-7.0.100.Msi.x64",
+   "downloads": 58360087
+  },
+  {
+   "name": "Microsoft.NET.Workload.Mono.ToolChain.net7.Manifest-7.0.100.Msi.x64",
+   "downloads": 58321870
+  },
+  {
+   "name": "Microsoft.Extensions.AI",
+   "downloads": 58280489
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.Handler.Abstractions",
+   "downloads": 58256970
+  },
+  {
+   "name": "Microsoft.NET.Sdk.Maui.Manifest-7.0.100.Msi.x64",
+   "downloads": 58250292
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net6.Manifest-7.0.100.Msi.x64",
+   "downloads": 58201051
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.LegacyHttp",
+   "downloads": 58187530
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.NPipe",
+   "downloads": 58186713
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.Unix",
+   "downloads": 58186691
+  },
+  {
+   "name": "Docker.DotNet.Enhanced.NativeHttp",
+   "downloads": 58185335
+  },
+  {
+   "name": "Grpc.Reflection",
+   "downloads": 58173701
+  },
+  {
+   "name": "Handlebars.Net.Helpers.XPath",
+   "downloads": 58137997
+  },
+  {
+   "name": "Microsoft.NETCore.App.Runtime.Mono.browser-wasm",
+   "downloads": 58135161
+  },
+  {
+   "name": "Microsoft.NET.Workload.Emscripten.net7.Manifest-7.0.100.Msi.x64",
+   "downloads": 58133128
+  },
+  {
+   "name": "Swashbuckle.AspNetCore.Cli",
+   "downloads": 58095476
+  },
+  {
+   "name": "Handlebars.Net.Helpers.Json",
+   "downloads": 57964485
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Extensions.Storage",
+   "downloads": 57881347
+  },
+  {
+   "name": "Microsoft.Extensions.Caching.Hybrid",
+   "downloads": 57825728
+  },
+  {
+   "name": "XLParser",
+   "downloads": 57791862
+  },
+  {
+   "name": "Ardalis.GuardClauses",
+   "downloads": 57636144
+  },
+  {
+   "name": "Handlebars.Net.Helpers.Xeger",
+   "downloads": 57548617
+  },
+  {
+   "name": "Handlebars.Net.Helpers.Random",
+   "downloads": 57515627
+  },
+  {
+   "name": "Castle.Core.AsyncInterceptor",
+   "downloads": 57483350
+  },
+  {
+   "name": "HotChocolate.Execution.Abstractions",
+   "downloads": 57447996
+  },
+  {
+   "name": "System.Net.ServerSentEvents",
+   "downloads": 57374536
+  },
+  {
+   "name": "Utf8Json",
+   "downloads": 57319193
+  },
+  {
+   "name": "Lucene.Net",
+   "downloads": 57207215
+  },
+  {
+   "name": "System.Formats.Nrbf",
+   "downloads": 57094163
+  },
+  {
+   "name": "App.Metrics",
+   "downloads": 57008632
+  },
+  {
+   "name": "MockQueryable.Core",
+   "downloads": 56948663
+  },
+  {
+   "name": "Microsoft.Extensions.ApiDescription.Client",
+   "downloads": 56921637
+  },
+  {
+   "name": "Microsoft.Azure.WebJobs.Extensions.Rpc",
+   "downloads": 56918734
+  },
+  {
+   "name": "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus",
+   "downloads": 56850490
+  },
+  {
+   "name": "System.Speech",
+   "downloads": 56760690
+  }
+ ]
+}

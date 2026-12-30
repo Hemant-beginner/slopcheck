@@ -11,6 +11,7 @@ const { fromGradle, fromVersionCatalog } = require('../src/extract.js');
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
 const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
+const CHECK_SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'check.schema.json'), 'utf8'));
 
 function write(name, body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-gradle-'));
@@ -93,6 +94,11 @@ function write(name, body) {
     assert.match(res.stdout, new RegExp('ok\\s+' + name.replace(/[.]/g, '\\.') + '\\s+maven'), name + ' is clean');
   }
   assert.doesNotMatch(res.stdout, /local-module/, 'a local project is not an artifact');
+  // The JSON must match the schema this version ships, ecosystem list included.
+  const { validate } = require('../src/schema.js');
+  const json = spawnSync(process.execPath, [CLI, 'check', 'fixtures/gradle', '--offline', '--cache', CACHE, '--ci', '--json'],
+    { cwd: ROOT, encoding: 'utf8' });
+  assert.deepStrictEqual(validate(CHECK_SCHEMA, JSON.parse(json.stdout)), [], 'the maven JSON matches the schema');
   console.log('  ok   the Gradle fixture scans: one blocked coordinate, the rest clean');
 }
 

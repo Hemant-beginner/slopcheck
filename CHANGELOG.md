@@ -2,6 +2,43 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.3.0 - 2026-12-30
+
+NuGet.
+
+### Added
+
+- `*.csproj`, `*.fsproj` and `*.vbproj` are read: `PackageReference` with the
+  version as an attribute or as a child element, and `PrivateAssets="all"` marked
+  dev. A version that is a property (`$(Version)`) is not claimed.
+- `packages.config` is read, one package per line.
+- `Directory.Packages.props` is read, so central package management is understood:
+  a reference with no version in the project file and the same id in the props file
+  is one package with both occurrences kept.
+- NuGet ids are case-insensitive, so the popular list and the registry are matched
+  lowercased. The popular list is 1,000 real package ids with their download counts,
+  taken from NuGet's own search API.
+- The registry check is the flat container's version index: a 404 is the whole
+  finding. The registration and search services are not used, so the check does not
+  depend on a second service being up.
+
+### Fixed
+
+- The published schemas listed six ecosystems: `maven` was missing from
+  `schema/check.schema.json` and `schema/merge.schema.json` since 6.1.0, so a Maven
+  run's JSON did not validate against the schema it shipped. `maven` and `nuget` are
+  both in the list now, and the Gradle and NuGet suites validate their JSON against
+  the shipped schema, so the next ecosystem cannot drift the same way.
+- `wrong-ecosystem` now names Maven Central and NuGet, so a name copied from the
+  wrong manifest in either of those ecosystems says where it does belong.
+
+### Tests
+
+- New `test/nuget.js`: both version forms, `PrivateAssets`, a property refused, a
+  `packages.config`, the fixture scanning end to end offline with a blocked id and a
+  suggestion, central package management merging two occurrences into one package,
+  and the JSON validated against the shipped schema. All seventy-two suites green.
+
 ## 6.2.0 - 2026-12-30
 
 Gradle.
