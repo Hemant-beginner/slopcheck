@@ -60,6 +60,7 @@ npx github:<owner>/slopcheck check .
 | `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
 | `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
 | `slopcheck check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
+| `slopcheck check . --changed` | only the files changed since a git ref (default `HEAD`) | 0 when nothing changed |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
@@ -72,7 +73,7 @@ Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
 [file]`, `--html <file>` (self-contained report), `--github-annotations`,
 `--offline`, `--refresh`, `--cache <path>`, `--fail-on warn`, `--max-lock <n>`,
 `--ci` (no colour), `--no-config`, `--dry-run` (with `--fix`),
-`--registry npm|pypi` (for `explain`).
+`--changed [ref]`, `--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -107,6 +108,21 @@ slopcheck  explain  lodahs
 
 `--json` returns the same card as data. `explain` and `check` use the same rules,
 and a test fails if they ever disagree.
+
+## In CI, on only what changed
+
+`slopcheck check . --changed` scans the files this branch or working tree
+touched, and nothing else: `git diff --name-only <ref>` plus anything untracked.
+That is what a pull request job wants, because the rest of the tree was checked
+when it landed.
+
+```bash
+slopcheck check . --changed origin/main   # a pull request
+slopcheck check . --changed               # HEAD, the default
+```
+
+An unchanged tree prints `nothing changed since HEAD, nothing to check` and
+exits 0. Outside a repository it exits 2 rather than pretending.
 
 ## Fixing, safely
 

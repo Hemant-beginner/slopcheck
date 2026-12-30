@@ -19,7 +19,7 @@ slopcheck --version | --help
 
 `--json`, `--json-file <path>`, `--summary`, `--sarif [file]`, `--html <file>`,
 `--github-annotations`, `--no-annotations`, `--fix`, `--dry-run`,
-`--fail-on block|warn`,
+`--fail-on block|warn`, `--changed [ref]`,
 `--offline`, `--refresh`, `--cache <path>`, `--max-lock <n>`,
 `--registry npm|pypi`, `--no-config`, `--ci`, `--color`, `--no-color`,
 `--force`, `--help`, `--version`.

@@ -3,29 +3,96 @@
   "title": "slopcheck check --json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "root", "filesScanned", "ignored", "skipped", "summary", "packages"],
+  "required": [
+    "version",
+    "root",
+    "filesScanned",
+    "ignored",
+    "skipped",
+    "summary",
+    "packages"
+  ],
   "properties": {
-    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
-    "root": { "type": "string" },
-    "filesScanned": { "type": "integer", "minimum": 0 },
-    "config": { "type": ["string", "null"] },
-    "ignored": { "type": "array", "items": { "type": "string" } },
-    "skipped": { "type": "integer", "minimum": 0 },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+"
+    },
+    "root": {
+      "type": "string"
+    },
+    "filesScanned": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "config": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "ignored": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "skipped": {
+      "type": "integer",
+      "minimum": 0
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["blocked", "warned", "ok", "unknown", "scanned"],
+      "required": [
+        "blocked",
+        "warned",
+        "ok",
+        "unknown",
+        "scanned"
+      ],
       "properties": {
-        "blocked": { "type": "integer", "minimum": 0 },
-        "warned": { "type": "integer", "minimum": 0 },
-        "ok": { "type": "integer", "minimum": 0 },
-        "unknown": { "type": "integer", "minimum": 0 },
-        "scanned": { "type": "integer", "minimum": 0 },
-        "networkCalls": { "type": "integer", "minimum": 0 },
-        "snapshotHits": { "type": "integer", "minimum": 0 },
-        "snapshotDate": { "type": ["string", "null"] },
-        "ignored": { "type": "integer", "minimum": 0 },
-        "skipped": { "type": "integer", "minimum": 0 }
+        "blocked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "networkCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshotHits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshotDate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ignored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "packages": {
@@ -33,26 +100,86 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "ecosystem", "verdict", "reason", "occurrences"],
+        "required": [
+          "name",
+          "ecosystem",
+          "verdict",
+          "reason",
+          "occurrences"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "ecosystem": { "type": "string", "enum": ["npm", "pypi", "cargo", "go"] },
-          "verdict": { "type": "string", "enum": ["block", "warn", "ok", "unknown"] },
-          "rule": { "type": "string" },
-          "reason": { "type": "string" },
+          "name": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "pypi",
+              "cargo",
+              "go"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "block",
+              "warn",
+              "ok",
+              "unknown"
+            ]
+          },
+          "rule": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
           "occurrences": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["file"],
+              "required": [
+                "file"
+              ],
               "properties": {
-                "file": { "type": "string" },
-                "line": { "type": ["integer", "null"], "minimum": 1 },
-                "source": { "type": "string" }
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "source": {
+                  "type": "string"
+                }
               }
             }
           }
+        }
+      }
+    },
+    "changed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "files"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

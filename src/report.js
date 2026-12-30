@@ -17,13 +17,14 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
   const label = rel(process.cwd(), root) || path.basename(root) || '.';
   const where = configPath ? p('dim', '  ·  config ' + rel(process.cwd(), configPath)) : '';
   out.push(p('bold', 'slopcheck') + p('dim', '  ' + label) + where);
+  if (changed) out.push(p('dim', '  changed since ' + changed.ref + ': ' + changed.files + ' file(s)'));
   out.push('');
   if (!results.length) out.push('  no package names found');
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);

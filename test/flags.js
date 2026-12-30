@@ -17,7 +17,7 @@ function run(args, opts = {}) {
 }
 
 // Every flag the tool accepts must be in the help text.
-const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--github-annotations',
+const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--changed', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version'];
 for (const flag of DOCUMENTED) {
@@ -28,7 +28,7 @@ for (const flag of DOCUMENTED) {
 const mentioned = [...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]);
 for (const flag of new Set(mentioned)) {
   assert.ok(DOCUMENTED.includes(flag) || ['--offline', '--refresh', '--fail-on', '--cache',
-    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--github-annotations', '--no-config',
+    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
     '--version'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
@@ -66,6 +66,16 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
   run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--html', file]);
   assert.ok(fs.existsSync(file), '--html should write the file');
   assert.ok(/<!doctype html>/i.test(fs.readFileSync(file, 'utf8')), 'and it should be a document');
+}
+
+{
+  // --changed outside a repository is an error, not a silent pass.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-flag-changed-'));
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{}}');
+  const res = run(['check', '.', '--changed', '--offline', '--cache', CACHE, '--ci'], dir);
+  assert.strictEqual(res.status, 2, '--changed outside git should exit 2');
+  assert.ok(/needs a git repository/.test(res.stderr));
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 
 {

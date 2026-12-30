@@ -34,51 +34,61 @@ function loadData() {
   };
 }
 
+// Flags that take a value. `--flag value` and `--flag=value` both work, and a
+// flag that takes a value never swallows the next flag.
+const VALUED = {
+  '--cache': (f, v) => { f.cache = v; },
+  '--fail-on': (f, v) => { f.failOn = v; },
+  '--registry': (f, v) => { f.registry = v; },
+  '--max-lock': (f, v) => { f.maxLock = Number(v); },
+  '--json-file': (f, v) => { f.jsonFile = v; },
+  '--html': (f, v) => { f.html = v; },
+  '--sarif': (f, v) => { f.sarif = v; },
+  '--changed': (f, v) => { f.changed = v; }
+};
+
+const BOOLEAN = {
+  '--json': (f) => { f.json = true; },
+  '--offline': (f) => { f.offline = true; },
+  '--refresh': (f) => { f.refresh = true; },
+  '--ci': (f) => { f.ci = true; },
+  '--no-config': (f) => { f.noConfig = true; },
+  '--force': (f) => { f.force = true; },
+  '--fix': (f) => { f.fix = true; },
+  '--dry-run': (f) => { f.dryRun = true; },
+  '--summary': (f) => { f.summary = true; },
+  '--github-annotations': (f) => { f.annotations = true; },
+  '--no-annotations': (f) => { f.annotations = false; },
+  '--no-color': (f) => { f.color = false; },
+  '--color': (f) => { f.color = true; },
+  '--help': (f) => { f.help = true; },
+  '-h': (f) => { f.help = true; },
+  '--version': (f) => { f.version = true; },
+  '-v': (f) => { f.version = true; }
+};
+
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false };
+                  sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
+                  changed: null };
   const rest = [];
-  for (const arg of argv) {
-    if (arg === '--json') flags.json = true;
-    else if (arg === '--offline') flags.offline = true;
-    else if (arg === '--refresh') flags.refresh = true;
-    else if (arg === '--ci') flags.ci = true;
-    else if (arg === '--no-config') flags.noConfig = true;
-    else if (arg === '--force') flags.force = true;
-    else if (arg.startsWith('--registry=')) flags.registry = arg.slice(11);
-    else if (arg === '--registry') { flags.registryPending = true; }
-    else if (flags.registryPending) { flags.registry = arg; flags.registryPending = false; }
-    else if (arg.startsWith('--max-lock=')) flags.maxLock = Number(arg.slice(11));
-    else if (arg === '--max-lock') { flags.maxLockPending = true; }
-    else if (flags.maxLockPending) { flags.maxLock = Number(arg); flags.maxLockPending = false; }
-    else if (arg === '--fix') flags.fix = true;
-    else if (arg === '--dry-run') flags.dryRun = true;
-    else if (arg === '--summary') flags.summary = true;
-    else if (arg.startsWith('--sarif=')) flags.sarif = arg.slice(8);
-    else if (arg === '--sarif') { flags.sarifPending = true; }
-    else if (flags.sarifPending && !arg.startsWith('--')) { flags.sarif = arg; flags.sarifPending = false; }
-    else if (arg.startsWith('--json-file=')) flags.jsonFile = arg.slice(12);
-    else if (arg === '--json-file') { flags.jsonFilePending = true; }
-    else if (flags.jsonFilePending) { flags.jsonFile = arg; flags.jsonFilePending = false; }
-    else if (arg.startsWith('--html=')) flags.html = arg.slice(7);
-    else if (arg === '--html') { flags.htmlPending = true; }
-    else if (flags.htmlPending && !arg.startsWith('--')) { flags.html = arg; flags.htmlPending = false; }
-    else if (arg === '--github-annotations') flags.annotations = true;
-    else if (arg === '--no-annotations') flags.annotations = false;
-    else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
-    else if (arg === '--cache') { flags.cachePending = true; }
-    else if (flags.cachePending) { flags.cache = arg; flags.cachePending = false; }
-    else if (arg.startsWith('--fail-on=')) flags.failOn = arg.slice(10);
-    else if (arg === '--fail-on') { flags.failOnPending = true; }
-    else if (flags.failOnPending) { flags.failOn = arg; flags.failOnPending = false; }
-    else if (arg === '--no-color') flags.color = false;
-    else if (arg === '--color') flags.color = true;
-    else if (arg === '--help' || arg === '-h') flags.help = true;
-    else if (arg === '--version' || arg === '-v') flags.version = true;
-    else rest.push(arg);
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const eq = arg.indexOf('=');
+    const name = eq > 0 ? arg.slice(0, eq) : arg;
+    if (eq > 0 && VALUED[name]) { VALUED[name](flags, arg.slice(eq + 1)); continue; }
+    if (BOOLEAN[arg]) { BOOLEAN[arg](flags); continue; }
+    if (VALUED[arg]) {
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith('--')) { VALUED[arg](flags, next); i++; continue; }
+      // A valued flag with nothing after it falls back to its default.
+      if (arg === '--sarif') { flags.sarif = 'slopcheck.sarif'; continue; }
+      if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
+      continue;
+    }
+    rest.push(arg);
   }
-  if (flags.sarifPending && !flags.sarif) flags.sarif = 'slopcheck.sarif';
   return { flags, rest };
 }
 
@@ -103,6 +113,7 @@ function help() {
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
+    '  --changed [ref]                 only scan files changed since ref (default HEAD)',
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
@@ -149,8 +160,39 @@ async function check(rootArg, flags) {
   const failOn = flags.failOn || config.failOn || 'block';
   const offline = flags.offline || config.offline === true;
 
+  // --changed: only the files this branch or working tree actually touched.
+  let changed = null;
+  let only = null;
+  if (flags.changed) {
+    const ref = typeof flags.changed === 'string' ? flags.changed : 'HEAD';
+    const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+    if (top.status !== 0) {
+      process.stderr.write('slopcheck: --changed needs a git repository, and ' + root + ' is not one\n');
+      return 2;
+    }
+    const repoRoot = top.stdout.trim();
+    const diff = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', ref], { encoding: 'utf8' });
+    if (diff.status !== 0) {
+      process.stderr.write('slopcheck: git could not compare against ' + ref + ': ' + String(diff.stderr || '').trim() + '\n');
+      return 2;
+    }
+    // A file nobody has added yet is still a file that changed.
+    const untracked = spawnSync('git', ['-C', root, 'ls-files', '--others', '--exclude-standard'],
+      { encoding: 'utf8' });
+    const listed = diff.stdout.split('\n').concat(untracked.status === 0 ? untracked.stdout.split('\n') : []);
+    const files = listed.map((line) => line.trim()).filter(Boolean)
+      .map((file) => path.resolve(repoRoot, file))
+      .filter((file) => fs.existsSync(file));
+    only = new Set(files);
+    changed = { ref, files: files.length };
+  }
+
   const data = loadData();
-  const scan = extract(root);
+  const scan = extract(root, { only });
+  if (changed && !only.size) {
+    process.stdout.write('\n  nothing changed since ' + changed.ref + ', nothing to check\n\n');
+    return 0;
+  }
   if (!scan.filesScanned) {
     // Never let an empty scan look like a pass.
     process.stderr.write('slopcheck: nothing to scan in ' + root + '\n' +
@@ -282,6 +324,7 @@ async function check(rootArg, flags) {
       version: VERSION,
       root,
       filesScanned: scan.filesScanned,
+      changed,
       config: cfg.path,
       ignored,
       skipped,
@@ -302,7 +345,7 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
-    printReport({ root, results, summary, colour, configPath: cfg.path });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed });
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {

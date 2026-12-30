@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.4.0 - 2026-12-30
+
+A pull request job can check the change, not the whole tree.
+
+### Added
+
+- `--changed [ref]`: scan only the files changed since `ref` (default `HEAD`),
+  using `git diff --name-only` plus untracked files. The header says what was
+  compared, and `--json` carries `changed: {ref, files}`.
+- An unchanged tree prints "nothing changed since HEAD, nothing to check" and
+  exits 0. Outside a repository, or with a ref git cannot resolve, it exits 2
+  with git's own message rather than pretending it checked something.
+
+### Changed
+
+- `filesScanned` now counts the files actually read. With `--changed` that is
+  the changed set, not the whole tree.
+- The argument parser was rewritten around a table of flags: a flag that takes a
+  value can no longer swallow the next flag, and `--flag=value` works everywhere.
+
+### Tests
+
+- A changed suite driving real git repositories: only the changed file is
+  scanned, a committed fake is not reported again, an unchanged tree passes, an
+  explicit ref works, a bad ref and a missing repository exit 2, and the JSON
+  carries the ref and the count. 126 checks across nineteen suites.
+
 ## 1.3.0 - 2026-12-30
 
 Fixing is something you can look at before you agree to it.

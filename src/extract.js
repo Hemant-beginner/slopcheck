@@ -404,7 +404,7 @@ function dedupe(items) {
   return [...seen.values()];
 }
 
-function extract(root) {
+function extract(root, { only = null } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
   let files;
@@ -414,8 +414,10 @@ function extract(root) {
     files = [];
   }
   const found = [];
+  // Local module names come from the whole tree; only the chosen files are read.
   const localNames = localModuleNames(files);
-  for (const file of files) {
+  const scanFiles = only ? files.filter((file) => only.has(path.resolve(file))) : files;
+  for (const file of scanFiles) {
     const base = path.basename(file);
     const ext = path.extname(file).toLowerCase();
     if (base === 'package.json') found.push(...fromPackageJson(file));
@@ -430,7 +432,7 @@ function extract(root) {
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file));
   }
-  return { root, filesScanned: files.length, packages: dedupe(found) };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found) };
 }
 
 module.exports = {
