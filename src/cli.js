@@ -15,6 +15,7 @@ const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
+const { buildJunit } = require('./junit.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -61,6 +62,7 @@ const VALUED = {
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
   '--sarif': (f, v) => { f.sarif = v; },
+  '--junit': (f, v) => { f.junit = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--baseline': (f, v) => { f.baseline = v; },
   '--save-baseline': (f, v) => { f.saveBaseline = v; }
@@ -89,7 +91,7 @@ const BOOLEAN = {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
+                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, baseline: null, saveBaseline: null, config: null,
                   record: null, replay: null, sinceLock: null, minAge: null };
   const rest = [];
@@ -104,6 +106,7 @@ function parseArgs(argv) {
       if (next !== undefined && !next.startsWith('--')) { VALUED[arg](flags, next); i++; continue; }
       // A valued flag with nothing after it falls back to its default.
       if (arg === '--sarif') { flags.sarif = 'slopcheck.sarif'; continue; }
+      if (arg === '--junit') { flags.junit = 'slopcheck-junit.xml'; continue; }
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
       continue;
     }
@@ -132,6 +135,7 @@ function help() {
     '  --json / --json-file <f>        machine readable output',
     '  --summary                       markdown table, for a pull request',
     '  --sarif [file]                  SARIF 2.1.0 (default slopcheck.sarif)',
+    '  --junit [file]                  JUnit XML, a case per finding (default slopcheck-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --fix                           rewrite blocked names to what they meant',
@@ -733,6 +737,13 @@ async function check(rootArg, flags) {
     process.stdout.write('  wrote ' + file + ' (' + doc.runs[0].results.length + ' finding(s))\n');
   }
 
+  if (flags.junit !== null && flags.junit !== undefined) {
+    const file = path.resolve(flags.junit || 'slopcheck-junit.xml');
+    const doc = buildJunit({ sections: [{ root, results, filesScanned: scan.filesScanned }], version: VERSION });
+    fs.writeFileSync(file, doc);
+    process.stdout.write('  wrote ' + file + ' (' + (doc.match(/<testcase /g) || []).length + ' test case(s))\n');
+  }
+
   if (flags.html) {
     const file = path.resolve(flags.html);
     fs.writeFileSync(file, renderHtml({ root, results, summary, version: VERSION, configPath: cfg.path }));
@@ -946,6 +957,12 @@ async function checkMany(roots, flags) {
   }
   process.stdout.write('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' + summary.ok +
     ' ok  ·  ' + summary.unknown + ' unchecked  across ' + sections.length + ' roots\n');
+  if (flags.junit !== null && flags.junit !== undefined) {
+    const file = path.resolve(flags.junit || 'slopcheck-junit.xml');
+    const doc = buildJunit({ sections: sections.map((s) => ({ root: s.root, results: s.results || [], filesScanned: s.filesScanned })), version: VERSION });
+    fs.writeFileSync(file, doc);
+    process.stdout.write('  wrote ' + file + ' (' + sections.length + ' suite(s))\n');
+  }
   if (summary.unknown > 0) process.stdout.write('  ' + summary.unknown + ' name(s) could not be checked\n');
   if (summary.blocked > 0) process.stdout.write('  do not install until these are fixed\n');
   process.stdout.write('\n');

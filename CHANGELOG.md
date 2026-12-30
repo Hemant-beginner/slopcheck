@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.5.0 - 2026-12-30
+
+The format most CI already reads.
+
+### Added
+
+- `--junit [file]` writes JUnit XML (default `slopcheck-junit.xml`): one test
+  case per finding per file, one suite per root, the reason as the failure
+  message, and `file:line` in the case name. `--junit` also works on the
+  multi-root paths, where it writes one suite per root.
+- A blocked or warned name is a `<failure>` with its verdict as the type; a name
+  the registry could not answer is an `<error type="unchecked">`, so unchecked
+  never reads as clean in a CI summary.
+- Every XML metacharacter is escaped and illegal control characters are dropped,
+  so a package name or reason can never make the document unreadable.
+
+### Fixed
+
+- The `testsuites` totals count test cases rather than findings: one finding in
+  two files is two cases, and the totals now agree with the cases underneath.
+
+### Tests
+
+- New `test/junit.js`: escaping, a suite per root with a case per finding per
+  file, totals that add up, an unchecked name as an error, and the command run
+  both with a file name and with the default. All forty-seven suites green.
+
 ## 3.4.0 - 2026-12-30
 
 One command that says whether to trust what the tool just told you.
