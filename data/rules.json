@@ -26,6 +26,14 @@
       ]
     },
     {
+      "id": "missing-integrity",
+      "sentence": "The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "unsatisfiable-peer",
       "sentence": "The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.",
       "severity": "block",

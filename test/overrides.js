@@ -23,7 +23,7 @@ function run(args, cwd = ROOT) {
   const sources = new Map(found.map((p) => [p.ecosystem + ':' + p.name, p.occurrences.map((o) => o.source).join(',')]));
   assert.match(sources.get('npm:lodahs') || '', /overrides/, 'npm overrides: ' + JSON.stringify([...sources]));
   assert.match(sources.get('npm:expresss') || '', /resolutions/, 'yarn resolutions: ' + JSON.stringify([...sources]));
-  assert.match(sources.get('npm:reqeusts') || '', /pnpm\.overrides/, 'pnpm overrides: ' + JSON.stringify([...sources]));
+  assert.match(sources.get('npm:prettier') || '', /pnpm\.overrides/, 'pnpm overrides: ' + JSON.stringify([...sources]));
   assert.match(sources.get('packagist:acme/legacy-core') || '', /replace/, 'composer replace: ' + JSON.stringify([...sources]));
   console.log('  ok   npm overrides, yarn resolutions, pnpm overrides and composer replace are all read');
 }
@@ -31,8 +31,9 @@ function run(args, cwd = ROOT) {
 // 2. An override nothing depends on is reported, and the report says why.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'overrides'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /WARN\s+reqeusts[\s\S]*nothing in this project depends on it/, res.stdout);
-  assert.match(res.stdout, /WARN\s+acme\/legacy-core[\s\S]*nothing in this project depends on it/, res.stdout);
+  assert.match(res.stdout, /WARN\s+prettier[\s\S]*nothing in this project depends on it/, res.stdout);
+  // A name nobody could check stays unchecked rather than becoming a stale-override note.
+  assert.ok(!/WARN\s+acme\/legacy-core/.test(res.stdout), 'an unchecked override name is not demoted:\n' + res.stdout);
   // A blocked name keeps its block: the dead override is the smaller fact.
   assert.match(res.stdout, /BLOCK\s+lodahs/, 'a blocked override name still blocks:\n' + res.stdout);
   assert.ok(!/WARN\s+lodahs/.test(res.stdout), 'and is not also reported as dead');

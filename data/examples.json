@@ -109,6 +109,12 @@
       "ecosystem": "npm",
       "verdict": "block",
       "why": "package.json requires react-dom ^18 as a peer, the lock contains no react-dom, and the install cannot satisfy it: the name is right and the tree is wrong."
+    },
+    "missing-integrity": {
+      "name": "lodash",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The lock entry for lodash has a version and nothing else: no integrity hash, no resolved URL. Something wrote that entry by hand."
     }
   }
 }

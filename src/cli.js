@@ -1388,6 +1388,23 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 10.8.0: a lock entry with no integrity and no resolved URL was written by
+  // hand, or by something that is not the package manager. That is evidence
+  // about the lock file and nothing more, and the sentence says so: it never
+  // claims the package is malicious, because that is not what was observed.
+  {
+    for (const result of results) {
+      // Only a name whose own answer was clean is judged on its lock entry. An
+      // unchecked name stays unchecked, and a blocked one keeps its block.
+      if (result.verdict !== 'ok') continue;
+      const bare = scan.packages.find((pkg) => pkg.ecosystem === result.ecosystem && pkg.name === result.name && pkg.noIntegrity);
+      if (!bare) continue;
+      result.verdict = 'warn';
+      result.rule = 'missing-integrity';
+      result.reason = 'the lock entry has no integrity and no resolved URL: this lock was written by hand, or by something that is not the package manager';
+    }
+  }
+
   // 10.4.0: a peer requirement is the one constraint that can make a correct name
   // unusable, and reporting it as a typo sends somebody hunting for a misspelling
   // that is not there. The name is right; the tree does not provide it.
@@ -1421,7 +1438,9 @@ async function check(rootArg, flags) {
       requested.add(pkg.ecosystem + ':' + pkg.name);
     }
     for (const result of results) {
-      if (result.verdict === 'block') continue;
+      // A name that is blocked keeps the block; a name nobody could check stays
+      // unchecked. Only a clean answer is worth demoting to "stale override".
+      if (result.verdict !== 'ok') continue;
       const source = scan.packages.find((pkg) => pkg.ecosystem === result.ecosystem && pkg.name === result.name && pkg.override);
       if (!source) continue;
       if (requested.has(result.ecosystem + ':' + result.name)) continue;

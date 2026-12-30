@@ -452,6 +452,7 @@ function applyWrongEcosystem(result, ctx) {
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
+  'missing-integrity': 'The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad.',
   'unsatisfiable-peer': 'The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.',
   'dead-override': 'An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.',
   'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
@@ -657,6 +658,7 @@ const RULE_META = {
   'low-adoption': { severity: 'warn', ecosystems: ['npm'] },
   'dead-override': { severity: 'warn', ecosystems: ['npm', 'packagist'] },
   'unsatisfiable-peer': { severity: 'block', ecosystems: ['npm'] },
+  'missing-integrity': { severity: 'warn', ecosystems: ['npm'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },

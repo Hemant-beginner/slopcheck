@@ -507,16 +507,23 @@ function fromPackageLock(file) {
   try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
   const lines = readLines(file);
   const seen = new Set();
-  const add = (name) => {
+  const add = (name, entry) => {
     if (!name || seen.has(name)) return;
     seen.add(name);
-    found.push({ name, ecosystem: 'npm', file, line: lockLineIndex(lines, name), source: 'lock' });
+    // 10.8.0: an entry with no integrity and no resolved was not written by the
+    // package manager. It is evidence about the lock file, not proof of anything
+    // worse, and the finding says exactly that.
+    const bare = entry && typeof entry === 'object' && !entry.link && !entry.integrity && !entry.resolved;
+    found.push({ name, ecosystem: 'npm', file, line: lockLineIndex(lines, name), source: 'lock',
+      noIntegrity: Boolean(bare) });
   };
   // v2 and v3: a flat map of install paths.
   if (doc.packages && typeof doc.packages === 'object') {
     for (const key of Object.keys(doc.packages)) {
       const at = key.lastIndexOf('node_modules/');
-      add(at >= 0 ? key.slice(at + 'node_modules/'.length) : key);
+      const name = at >= 0 ? key.slice(at + 'node_modules/'.length) : key;
+      if (!name) continue;
+      add(name, doc.packages[key]);
     }
   }
   // v1: a nested dependency tree.
@@ -578,13 +585,21 @@ function isBinaryLock(file) {
 function fromYarnLock(file) {
   const found = [];
   const lines = readLines(file);
-  lines.forEach((line, i) => {
-    if (!line || /^\s/.test(line) || !line.trim().endsWith(':')) return;
+  // A yarn entry is a header line and its indented fields, so the block is read
+  // whole: the header names the packages, the fields say whether it was resolved.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || /^\s/.test(line) || !line.trim().endsWith(':')) continue;
+    let end = i + 1;
+    const body = [];
+    while (end < lines.length && (/^\s/.test(lines[end]) || !lines[end].trim())) { body.push(lines[end]); end++; }
+    const resolved = body.some((l) => /^\s+(resolved|integrity):/.test(l));
     for (const spec of line.trim().slice(0, -1).split(',')) {
       const name = nameFromYarnSpec(spec);
-      if (name) found.push({ name, ecosystem: 'npm', file, line: i + 1, source: 'lock' });
+      if (name) found.push({ name, ecosystem: 'npm', file, line: i + 1, source: 'lock', noIntegrity: !resolved });
     }
-  });
+    i = end - 1;
+  }
   return found;
 }
 
@@ -1244,6 +1259,7 @@ function dedupe(items) {
       prev.file = item.file;
     }
     if (!prev.spec && item.spec) prev.spec = item.spec;
+    if (item.noIntegrity) prev.noIntegrity = true;
   }
   return [...seen.values()];
 }

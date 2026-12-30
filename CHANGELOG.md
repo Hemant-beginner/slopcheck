@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.8.0 - 2026-12-31
+
+A lock entry that records nothing about what was downloaded.
+
+### Added
+
+- **`missing-integrity`.** A `package-lock.json` entry or a `yarn.lock` block
+  with no `integrity` and no `resolved` is reported as a `warn`: the lock was
+  written by hand, or by something that is not the package manager. The sentence
+  says that and stops there, and a test fails if it ever grows a word like
+  "tampered", "malicious" or "compromised": what was observed is an incomplete
+  lock, not a bad package.
+
 ## 10.7.0 - 2026-12-31
 
 A dev dependency that is wrong is a different problem from one that ships.
