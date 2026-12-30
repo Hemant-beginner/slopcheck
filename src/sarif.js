@@ -30,7 +30,13 @@ function buildSarif({ results, version }) {
     if (result.verdict === 'ok') continue;
     const rule = result.rule || 'unknown';
     for (const occ of result.occurrences || []) {
-      findings.push({
+      const properties = { ecosystem: result.ecosystem, verdict: result.verdict, source: occ.source || 'source' };
+      // The policy that produced this verdict travels with it, so a reader can
+      // tell a default block from one a project raised or lowered.
+      if (result.policy) properties.policy = result.policy;
+      if (result.range) properties.range = result.range.status;
+      if (result.parents && result.parents.length) properties.via = result.parents.join(', ');
+      const finding = {
         ruleId: rule,
         level: result.verdict === 'block' ? 'error' : result.verdict === 'warn' ? 'warning' : 'note',
         message: { text: result.name + ': ' + result.reason },
@@ -40,8 +46,14 @@ function buildSarif({ results, version }) {
             region: { startLine: occ.line || 1 }
           }
         }],
-        properties: { ecosystem: result.ecosystem, verdict: result.verdict, source: occ.source || 'source' }
-      });
+        properties
+      };
+      // A finding a baseline accepted is silenced, not deleted: SARIF says so
+      // with a suppression, so the alert can still be seen and re-reviewed.
+      if (result.accepted) {
+        finding.suppressions = [{ kind: 'external', justification: 'accepted by the slopcheck baseline' }];
+      }
+      findings.push(finding);
     }
   }
 

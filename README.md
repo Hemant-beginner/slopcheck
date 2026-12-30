@@ -447,7 +447,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-five suites, no network. `test/run.js` covers distance, extraction and
+Thirty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -462,7 +462,7 @@ npm dist-tags, and `test/go-replace.js` covers go.mod `replace`, and `test/contr
 exit codes, the schema version, the evidence on every verdict, and a tree of every
 popular name scanned cold, and `test/parents.js` covers the parent of a
 transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
-a date. The rest cover one feature each -
+a date, and `test/sarif-policy.js` covers what the SARIF carries. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

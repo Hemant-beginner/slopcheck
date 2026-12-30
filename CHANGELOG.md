@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.3.0 - 2026-12-30
+
+The SARIF a reviewer sees carries what produced the verdict.
+
+### Added
+
+- The SARIF level follows the final verdict, not the rule, so a rule a policy
+  lowered to `warn` arrives as a `warning` and one it raised arrives as an
+  `error`. The rule's own default level stays in the rule definition.
+- `properties.policy` names the policy that changed a verdict, `properties.range`
+  the range status, and `properties.via` the top-level dependency that pulled a
+  transitive finding in.
+- A finding the baseline accepted is emitted with a `suppressions` entry rather
+  than dropped: the alert is still visible in code scanning and can be reviewed
+  again, which is the point of a baseline.
+
+### Tests
+
+- New `test/sarif-policy.js`: a blocked finding as an error with its location, a
+  policy that lowers the level and is recorded, a baseline-accepted finding as a
+  suppression, and a transitive alert carrying its parent. All thirty-six suites
+  green.
+
 ## 2.2.0 - 2026-12-30
 
 A silence is a decision, and a decision can have a date.
