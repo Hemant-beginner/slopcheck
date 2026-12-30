@@ -2,6 +2,39 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.2.0 - 2026-12-30
+
+PHP.
+
+### Added
+
+- `composer.json` (`require` and `require-dev`) and `composer.lock` (`packages`
+  and `packages-dev`) are read, and the `vendor/package` names are checked against
+  packagist.org's p2 endpoint. A `v` prefix on a locked version is dropped.
+- The `packagist` rules: a missing package blocks and names the package it probably
+  meant; one keystroke from a popular package warns; a name in the popular list is
+  clean without a request.
+- `data/top-packagist.json`, 134 packages in common use.
+
+### Fixed
+
+- A platform requirement is matched on its whole name: `php` is one,
+  `phpunit/phpunit` is a package. A prefix match would have skipped PHPUnit, which
+  is exactly the kind of quiet hole this tool exists to avoid.
+
+### Not yet
+
+- Composer version ranges are not checked. The p2 answer carries the versions, so
+  the next step is real; until then the run reports the ranges as unchecked rather
+  than implying they passed.
+
+### Tests
+
+- New `test/packagist.js`: both manifests, platform requirements skipped, the `v`
+  prefix dropped, a manifest that does not parse contributing nothing, the rules,
+  the fixture scanning end to end offline, and a package outside the popular list
+  judged on the registry's answer. All sixty-two suites green.
+
 ## 5.1.0 - 2026-12-30
 
 Ruby.

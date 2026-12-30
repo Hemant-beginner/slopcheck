@@ -1,0 +1,9 @@
+{
+  "packages": [
+    { "name": "laravel/framework", "version": "v10.48.0" },
+    { "name": "nesbot/carbon", "version": "v2.72.0" }
+  ],
+  "packages-dev": [
+    { "name": "phpunit/phpunit", "version": "v10.5.0" }
+  ]
+}

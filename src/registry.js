@@ -376,6 +376,31 @@ class Registries {
     });
   }
 
+  // packagist.org serves a p2 document per package: every version, newest first.
+  // A package that does not exist is a 404 from the CDN.
+  async packagist(name) {
+    return this.cached('packagist:' + name.toLowerCase(), async () => {
+      const res = await fetchJson('https://repo.packagist.org/p2/' + name.toLowerCase() + '.json');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !res.body.packages) return res;
+      const versions = res.body.packages[name.toLowerCase()] || res.body.packages[Object.keys(res.body.packages)[0]] || [];
+      const list = versions.map((v) => String(v.version || '').replace(/^v/, '')).filter(Boolean);
+      return {
+        status: 200,
+        body: {
+          name,
+          latest: list[0] || null,
+          versions: list,
+          versionCount: list.length,
+          // p2 carries no download count and no links; both are unknown here and
+          // the rules say so rather than inventing a number.
+          downloads: null,
+          hasProjectUrls: versions.some((v) => Boolean(v.source && v.source.url))
+        }
+      };
+    });
+  }
+
   // rubygems.org answers one JSON document per gem: the version, the download
   // count, and when it was first pushed. A gem that does not exist is a 404.
   async rubygems(name) {

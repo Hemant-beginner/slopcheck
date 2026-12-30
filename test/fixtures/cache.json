@@ -15092,5 +15092,39 @@
 }
 },
 "pinned": true
+},
+"packagist:guzzlehttp/guzzel": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"packagist:monolog/monologg": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"packagist:spatie/laravel-permission": {
+"t": 1751000000000,
+"v": {
+"status": 200,
+"body": {
+"name": "spatie/laravel-permission",
+"latest": "6.4.0",
+"versions": [
+"6.4.0",
+"6.3.0"
+],
+"versionCount": 2,
+"downloads": null,
+"hasProjectUrls": true
+}
+},
+"pinned": true
 }
 }

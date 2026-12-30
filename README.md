@@ -216,6 +216,17 @@ slopcheck check .          # a mixed repository is one run
 A gem one keystroke from a popular one with almost no downloads blocks; a gem
 that does not exist blocks and names the gem it probably meant.
 
+## PHP
+
+`composer.json` and `composer.lock` are read, and the `vendor/package` names are
+checked against packagist.org. A platform requirement - `php`, `ext-*`, `lib-*`,
+`composer-*` - is not a package on packagist, so it is not checked; the match is on
+the whole name, because `phpunit/phpunit` starts with `php` and is a package.
+
+A package that does not exist blocks and names the package it probably meant; one
+keystroke from a popular package warns. Composer version ranges are not checked
+yet, and the run says so rather than implying they are.
+
 ## Your own scopes
 
 If your packages live in your own scope, say so once in `.slopcheckrc.json`:
@@ -732,7 +743,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-one suites, no network. `test/run.js` covers distance, extraction and
+Sixty-two suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -758,8 +769,8 @@ covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` cov
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, and `test/rubygems.js`
-covers Ruby. The rest cover one feature each -
+`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
+covers Ruby, and `test/packagist.js` covers PHP. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

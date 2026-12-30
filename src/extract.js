@@ -522,6 +522,53 @@ function fromSetupPy(file) {
 // on rubygems.org by design, so it is not a name to check.
 const GEM_SPEC_LOCAL = /\b(path|git|github|branch|ref|tag)\s*:/;
 
+
+// PHP. A composer.json names vendor/package pairs; a composer.lock lists what was
+// resolved. Platform requirements - php, ext-*, lib-*, composer-* - are not
+// packages on packagist, so they are not names to check.
+// The whole name must be a platform requirement: "php" is one, "phpunit/phpunit"
+// is a package, and a prefix match would have swallowed it.
+const COMPOSER_PLATFORM = /^(php|hhvm|composer|composer-plugin-api|composer-runtime-api|ext-[a-z0-9_-]+|lib-[a-z0-9_-]+)$/i;
+
+function fromComposerJson(file) {
+  const found = [];
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
+  const lines = readLines(file);
+  const lineOf = (name) => {
+    const needle = '"' + name + '"';
+    const idx = lines.findIndex((l) => l.includes(needle));
+    return idx === -1 ? null : idx + 1;
+  };
+  for (const field of ['require', 'require-dev']) {
+    const deps = doc[field];
+    if (!deps || typeof deps !== 'object') continue;
+    for (const [name, spec] of Object.entries(deps)) {
+      if (COMPOSER_PLATFORM.test(name)) continue;
+      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'manifest',
+        version: null, spec: typeof spec === 'string' ? spec : null });
+    }
+  }
+  return found;
+}
+
+function fromComposerLock(file) {
+  const found = [];
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
+  const lines = readLines(file);
+  for (const field of ['packages', 'packages-dev']) {
+    for (const pkg of doc[field] || []) {
+      if (!pkg || typeof pkg.name !== 'string') continue;
+      const needle = '"name": "' + pkg.name + '"';
+      const idx = lines.findIndex((l) => l.includes(needle));
+      found.push({ name: pkg.name, ecosystem: 'packagist', file, line: idx === -1 ? null : idx + 1,
+        source: 'lock', version: pkg.version ? String(pkg.version).replace(/^v/, '') : null, spec: null });
+    }
+  }
+  return found;
+}
+
 function fromGemfile(file) {
   const found = [];
   const lines = readLines(file);
@@ -766,6 +813,8 @@ function extract(root, { only = null } = {}) {
     else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
+    else if (base === 'composer.json') found.push(...fromComposerJson(file));
+    else if (base === 'composer.lock') found.push(...fromComposerLock(file));
     else if (base === 'Gemfile') found.push(...fromGemfile(file));
     else if (base === 'Gemfile.lock') found.push(...fromGemfileLock(file));
     else if (/\.gemspec$/.test(base)) found.push(...fromGemspec(file));
@@ -782,7 +831,7 @@ function extract(root, { only = null } = {}) {
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier, fromGemfile, fromGemfileLock, fromGemspec,
+  extract, walk, packageNameFromSpecifier, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod
 };

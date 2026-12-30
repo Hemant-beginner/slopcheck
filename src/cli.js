@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, applyPin, applyRange, applyAge } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -39,6 +39,8 @@ function loadData() {
   try { crates = read('top-crates.json'); } catch (e) { /* optional */ }
   let gems = { gems: [] };
   try { gems = read('top-rubygems.json'); } catch (e) { /* optional */ }
+  let packagist = { packages: [] };
+  try { packagist = read('top-packagist.json'); } catch (e) { /* optional */ }
   return {
     npmPopular: npm.packages,
     npmTop: new Set(npm.packages.map((p) => p.name)),
@@ -51,6 +53,8 @@ function loadData() {
     cratesTop: new Set((crates.crates || []).map((c) => c.name)),
     rubygemsPopular: gems.gems.map((name) => ({ name, weekly: 0 })),
     rubygemsTop: new Set(gems.gems),
+    packagistPopular: packagist.packages.map((name) => ({ name, weekly: 0 })),
+    packagistTop: new Set(packagist.packages.map((name) => name.toLowerCase())),
     generated: { npm: npm.generated, pypi: pypi.generated }
   };
 }
@@ -467,6 +471,7 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'pypi') return data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-'));
     if (pkg.ecosystem === 'cargo') return data.cratesTop.has(pkg.name);
     if (pkg.ecosystem === 'rubygems') return data.rubygemsTop.has(pkg.name);
+    if (pkg.ecosystem === 'packagist') return data.packagistTop.has(pkg.name.toLowerCase());
     return false; // every Go module path is worth asking the proxy about
   };
   // A window of names at a time: the answers for a few hundred names are held,
@@ -480,6 +485,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
       if (pkg.ecosystem === 'cargo') return registries.crates(pkg.name);
       if (pkg.ecosystem === 'rubygems') return registries.rubygems(pkg.name);
+      if (pkg.ecosystem === 'packagist') return registries.packagist(pkg.name);
       return registries.goModule(pkg.name);
     });
 
@@ -626,6 +632,9 @@ async function check(rootArg, flags) {
       }
       if (pkg.ecosystem === 'rubygems') {
         return withInfo({ ...pkg, ...judgeRubygems(pkg.name, info, { popular: data.rubygemsPopular, topNames: data.rubygemsTop }) });
+      }
+      if (pkg.ecosystem === 'packagist') {
+        return withInfo({ ...pkg, ...judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }) });
       }
       return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
         goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
