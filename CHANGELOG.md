@@ -2,6 +2,37 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.7.0 - 2026-12-30
+
+The performance envelope, measured.
+
+### Added
+
+- `slopcheck benchmark` now measures a synthetic tree of 10,000 names as well as the
+  popular list and the repository itself, so the number a person reads is the one that
+  matters at scale.
+- `docs/PERFORMANCE.md` records the 8.7.0 envelope with its method: 2,000 names in 100 ms
+  (median, 100-108 ms, 74 MB) and 10,000 names in 630 ms (median, 628-633 ms, 117 MB), both
+  offline with a cold cache and `--max-lock 0`, both exit 2 because generated names are
+  names nobody could check.
+- `test/perf-guard.js` scans 2,000 names and fails past a 6-second ceiling, about sixty
+  times the measurement: it catches a change in the shape of the work (an accidental
+  quadratic loop, a file read per name), not a slow afternoon.
+
+### Said out loud
+
+- The large case measures the reader, the deduplication and the report path, not the
+  registry. A live scan of 10,000 names costs whatever the registry costs, which is what
+  `--jobs`, `--timeout` and the windowed scan are for.
+- The default `--max-lock 400` caps how many lockfile names are checked. The first version
+  of this measurement did not lift it, so the "10,000 names" case was really scanning 400;
+  the recorded numbers and the guard both pass `--max-lock 0` now, and the cap is named in
+  the document.
+
+### Tests
+
+- New `test/perf-guard.js`. All ninety-two test files green.
+
 ## 8.6.0 - 2026-12-30
 
 As a module.

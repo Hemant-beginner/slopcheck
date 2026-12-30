@@ -48,11 +48,12 @@ function run(args) {
 
   const json = JSON.parse(run(['benchmark', '--runs', '1', '--json']).stdout);
   assert.strictEqual(json.runs, 1);
-  assert.strictEqual(json.cases.length, 2);
+  assert.strictEqual(json.cases.length, 3, 'the popular list, this repository, and the 10,000-name tree');
   for (const c of json.cases) {
     assert.ok(c.ms >= 0 && c.rssMb > 0, 'each case carries its own numbers');
     assert.strictEqual(c.runs.length, 1);
   }
+  assert.ok(json.cases.some((c) => /10000 synthetic names/.test(c.case)), 'the large case is one of them');
   console.log('  ok   the command prints a table and the same numbers as JSON');
 }
 

@@ -45,7 +45,7 @@ async function run({ runs = 3, root, check, data }) {
   const popularRuns = [];
   for (let i = 0; i < runs; i++) {
     const cache = path.join(dir, 'cache-' + i + '.json');
-    popularRuns.push(await timeOnce(() => check(popularDir, { offline: true, cache, collect: true, jobs: 8 })));
+    popularRuns.push(await timeOnce(() => check(popularDir, { offline: true, cache, collect: true, jobs: 8, maxLock: 0 })));
   }
   results.push({ case: names.length + ' popular names, offline, cold cache', ...median(popularRuns), runs: popularRuns });
 
@@ -53,9 +53,25 @@ async function run({ runs = 3, root, check, data }) {
   const repoRuns = [];
   for (let i = 0; i < runs; i++) {
     const cache = path.join(dir, 'repo-cache-' + i + '.json');
-    repoRuns.push(await timeOnce(() => check(root, { offline: true, cache, collect: true, jobs: 8 })));
+    repoRuns.push(await timeOnce(() => check(root, { offline: true, cache, collect: true, jobs: 8, maxLock: 0 })));
   }
   results.push({ case: 'this repository, offline, cold cache', ...median(repoRuns), runs: repoRuns });
+
+  // 3. A synthetic tree large enough to matter: 10,000 names the tool has never seen,
+  //    so this measures the reader and the report path rather than the popular list. The
+  //    lock-name cap is lifted for this case: otherwise the case would measure 400 names
+  //    and call it 10,000.
+  const bigNames = [];
+  for (let i = 0; i < 10000; i++) bigNames.push('bench-pkg-' + i);
+  const bigDir = path.join(dir, 'big');
+  fs.mkdirSync(bigDir, { recursive: true });
+  fs.writeFileSync(path.join(bigDir, 'package-lock.json'), lockOf(bigNames));
+  const bigRuns = [];
+  for (let i = 0; i < runs; i++) {
+    const cache = path.join(dir, 'big-cache-' + i + '.json');
+    bigRuns.push(await timeOnce(() => check(bigDir, { offline: true, cache, collect: true, jobs: 8, maxLock: 0 })));
+  }
+  results.push({ case: bigNames.length + ' synthetic names, offline, cold cache', ...median(bigRuns), runs: bigRuns });
 
   fs.rmSync(dir, { recursive: true, force: true });
   return results;

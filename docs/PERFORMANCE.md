@@ -57,3 +57,31 @@ about.
 Under 200 ms offline for any tree up to the default ceiling on this machine, and
 bounded by registry latency online; memory is node's baseline plus a window of
 answers, and a tree too big for that is refused rather than attempted.
+
+## The 8.7.0 envelope
+
+Measured on 2026-12-30 with the release this ships in (8.7.0), three runs per case, the
+median reported, on the same machine as the numbers above. The method is the same python
+harness: wall time and the child's peak RSS from the shell, so node starting up is
+included here.
+
+| Case | Median | Range | Peak RSS | Exit |
+| --- | --- | --- | --- | --- |
+| 2,000 synthetic names, offline, cold cache | 100 ms | 100-108 ms | 74 MB | 2 |
+| 10,000 synthetic names, offline, cold cache | 630 ms | 628-633 ms | 117 MB | 2 |
+
+Both cases pass `--max-lock 0`. The default caps lockfile names at 400, which is right for
+a real lockfile with thousands of transitive entries and wrong for a measurement that says
+"10,000 names": with the cap in place the 10,000-name case scanned 400 of them.
+
+Exit 2 is correct for both: the names are generated, so nobody could check them, and a
+name nobody could check is never a pass. What the numbers measure is the reader, the
+deduplication and the report path at scale, not the registry: a live scan of 10,000 names
+costs whatever the registry costs, which is why the tool has `--jobs`, a `--timeout`
+budget and a windowed scan.
+
+`slopcheck benchmark` measures the same shape of case in-process on the machine it runs
+on: 10,000 synthetic names, three runs, the middle one reported, plus the popular list and
+the repository itself. `test/perf-guard.js` scans 2,000 names and fails past 6 seconds,
+about sixty times the measurement, so it catches a change in the shape of the work rather
+than a slow afternoon.
