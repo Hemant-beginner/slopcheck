@@ -1,6 +1,6 @@
 {
   "name": "slopcheck",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Catch package names an AI made up, before the install runs.",
   "license": "MIT",
   "bin": {
@@ -8,7 +8,7 @@
   },
   "main": "src/cli.js",
   "scripts": {
-    "test": "node test/run.js && node test/real-tree.js && node test/fix.js && node test/config.js && node test/explain.js && node test/lock.js",
+    "test": "node test/run.js && node test/real-tree.js && node test/fix.js && node test/config.js && node test/explain.js && node test/lock.js && node test/sarif.js && node test/action.js",
     "test:live": "node scripts/record-fixtures.js",
     "refresh-names": "node scripts/refresh-names.js",
     "demo": "node bin/slopcheck.js check demo-app"

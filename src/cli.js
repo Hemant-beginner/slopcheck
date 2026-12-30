@@ -9,6 +9,7 @@ const { judgeNpm, judgePypi } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
+const { buildSarif, buildAnnotations } = require('./sarif.js');
 
 const VERSION = require('../package.json').version;
 
@@ -28,7 +29,8 @@ function loadData() {
 
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
-                  cache: null, failOn: null, summary: false, noConfig: false, maxLock: null };
+                  cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
+                  sarif: null, jsonFile: null, annotations: null };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
@@ -44,6 +46,14 @@ function parseArgs(argv) {
     else if (flags.maxLockPending) { flags.maxLock = Number(arg); flags.maxLockPending = false; }
     else if (arg === '--fix') flags.fix = true;
     else if (arg === '--summary') flags.summary = true;
+    else if (arg.startsWith('--sarif=')) flags.sarif = arg.slice(8);
+    else if (arg === '--sarif') { flags.sarifPending = true; }
+    else if (flags.sarifPending && !arg.startsWith('--')) { flags.sarif = arg; flags.sarifPending = false; }
+    else if (arg.startsWith('--json-file=')) flags.jsonFile = arg.slice(12);
+    else if (arg === '--json-file') { flags.jsonFilePending = true; }
+    else if (flags.jsonFilePending) { flags.jsonFile = arg; flags.jsonFilePending = false; }
+    else if (arg === '--github-annotations') flags.annotations = true;
+    else if (arg === '--no-annotations') flags.annotations = false;
     else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
     else if (arg === '--cache') { flags.cachePending = true; }
     else if (flags.cachePending) { flags.cache = arg; flags.cachePending = false; }
@@ -56,6 +66,7 @@ function parseArgs(argv) {
     else if (arg === '--version' || arg === '-v') flags.version = true;
     else rest.push(arg);
   }
+  if (flags.sarifPending && !flags.sarif) flags.sarif = 'slopcheck.sarif';
   return { flags, rest };
 }
 
@@ -82,6 +93,9 @@ function help() {
     '  --no-config        ignore .slopcheckrc.json for this run',
     '  --registry <r>     for explain: npm (default) or pypi',
     '  --max-lock <n>     how many lockfile-only names to check (default 400, 0 = all)',
+    '  --sarif [file]     write SARIF 2.1.0 (default slopcheck.sarif)',
+    '  --json-file <f>    write the JSON report here as well as printing',
+    '  --github-annotations  emit ::error/::warning lines for Actions',
     '',
     'CONFIG',
     '  .slopcheckrc.json in the scanned folder or any folder above it:',
@@ -235,6 +249,28 @@ async function check(rootArg, flags) {
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
     printReport({ root, results, summary, colour, configPath: cfg.path });
+  }
+
+  if (flags.sarif !== null && flags.sarif !== undefined) {
+    const file = path.resolve(flags.sarif || 'slopcheck.sarif');
+    const doc = buildSarif({ results, version: VERSION });
+    fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+    process.stdout.write('  wrote ' + file + ' (' + doc.runs[0].results.length + ' finding(s))\n');
+  }
+
+  if (flags.jsonFile) {
+    const file = path.resolve(flags.jsonFile);
+    fs.writeFileSync(file, JSON.stringify({ version: VERSION, root, summary, ignored, skipped,
+      packages: results.map((r) => ({ name: r.name, ecosystem: r.ecosystem, verdict: r.verdict,
+        rule: r.rule, reason: r.reason,
+        occurrences: (r.occurrences || []).map((o) => ({ file: path.relative(root, o.file) || path.basename(o.file),
+          line: o.line, source: o.source })) })) }, null, 2) + '\n');
+  }
+
+  const wantAnnotations = flags.annotations === true ||
+    (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !flags.json);
+  if (wantAnnotations) {
+    for (const line of buildAnnotations(results)) process.stdout.write(line + '\n');
   }
   if (failOn === 'warn') return summary.blocked + summary.warned > 0 ? 1 : 0;
   if (summary.blocked > 0) return 1;

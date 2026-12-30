@@ -1,6 +1,7 @@
 name: self-test
 
-# Proves the action behaves: it must pass a clean project and fail a fake name.
+# Proves the action behaves: it must pass a clean project, fail a fake name,
+# and leave a SARIF file that a code scanning upload could read.
 on:
   push:
   pull_request:
@@ -16,8 +17,11 @@ jobs:
         uses: ./
         with:
           path: fixtures/clean
-      - name: report the verdict
-        run: echo "verdict=${{ steps.scan.outputs.verdict }} blocked=${{ steps.scan.outputs.blocked }}"
+      - name: the action must pass
+        if: steps.scan.outputs.verdict != 'ok'
+        run: |
+          echo "::error::fixtures/clean should pass, verdict was ${{ steps.scan.outputs.verdict }}"
+          exit 1
 
   blocked-project:
     name: action fails a fake package name
@@ -39,3 +43,31 @@ jobs:
         run: |
           echo "::error::expected 2 blocked names, got ${{ steps.scan.outputs.blocked }}"
           exit 1
+
+  sarif:
+    name: action leaves a readable SARIF file
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        continue-on-error: true
+        uses: ./
+        with:
+          path: fixtures/before
+          sarif-file: slopcheck.sarif
+      - name: the SARIF must parse and name the rule
+        run: |
+          node -e "
+            const doc = JSON.parse(require('fs').readFileSync('slopcheck.sarif', 'utf8'));
+            if (doc.version !== '2.1.0') throw new Error('not SARIF 2.1.0');
+            if (!doc.runs[0].results.length) throw new Error('no findings');
+            console.log('SARIF findings:', doc.runs[0].results.length);
+          "
+      # Uploading needs code scanning, which a new public repo has and a private
+      # one needs Advanced Security for. Turn it on when the repo is ready:
+      #
+      # - uses: github/codeql-action/upload-sarif@v3
+      #   with:
+      #     sarif_file: slopcheck.sarif
+      #   permissions:
+      #     security-events: write

@@ -22,6 +22,7 @@ const warned = packages.filter((p) => p.verdict === 'warn');
 if (mode === '--field') {
   const field = process.argv[4];
   if (field === 'blocked') process.stdout.write(String(blocked.length) + '\n');
+  else if (field === 'warned') process.stdout.write(String(warned.length) + '\n');
   else if (field === 'verdict') process.stdout.write((blocked.length ? 'block' : 'ok') + '\n');
   else process.stdout.write('\n');
   process.exit(0);

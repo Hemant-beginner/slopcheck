@@ -3,7 +3,7 @@ description: 'Fail the build when a package name does not exist, is one keystrok
 author: 'Hemant Choudhary'
 branding:
   icon: 'shield'
-  color: 'red'
+  color: 'purple'
 
 inputs:
   path:
@@ -14,6 +14,18 @@ inputs:
     description: 'block (default) or warn'
     required: false
     default: 'block'
+  max-lock:
+    description: 'How many lockfile-only names to check (0 = all)'
+    required: false
+    default: '400'
+  sarif-file:
+    description: 'Write SARIF 2.1.0 here; empty to skip'
+    required: false
+    default: 'slopcheck.sarif'
+  annotations:
+    description: 'Annotate the pull request with ::error / ::warning lines'
+    required: false
+    default: 'true'
   args:
     description: 'Extra arguments for slopcheck check, for example --offline'
     required: false
@@ -23,9 +35,15 @@ outputs:
   blocked:
     description: 'How many package names were blocked'
     value: ${{ steps.scan.outputs.blocked }}
+  warned:
+    description: 'How many package names were only a warning'
+    value: ${{ steps.scan.outputs.warned }}
   verdict:
     description: 'block when something was blocked, ok otherwise, error when the scan failed'
     value: ${{ steps.scan.outputs.verdict }}
+  sarif-file:
+    description: 'Where the SARIF file was written, empty when it was skipped'
+    value: ${{ steps.scan.outputs.sarif-file }}
 
 runs:
   using: 'composite'
@@ -35,23 +53,39 @@ runs:
       env:
         SLOPCHECK_PATH: ${{ inputs.path }}
         SLOPCHECK_FAIL_ON: ${{ inputs.fail-on }}
+        SLOPCHECK_MAX_LOCK: ${{ inputs.max-lock }}
+        SLOPCHECK_SARIF: ${{ inputs.sarif-file }}
+        SLOPCHECK_ANNOTATIONS: ${{ inputs.annotations }}
         SLOPCHECK_ARGS: ${{ inputs.args }}
       run: |
         set -uo pipefail
         json="$RUNNER_TEMP/slopcheck.json"
+        sarif_args=""
+        if [ -n "${SLOPCHECK_SARIF:-}" ]; then
+          sarif_args="--sarif $SLOPCHECK_SARIF"
+        fi
+        annotation_args=""
+        if [ "${SLOPCHECK_ANNOTATIONS:-true}" = "true" ]; then
+          annotation_args="--github-annotations"
+        fi
         node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check "$SLOPCHECK_PATH" \
-          --json --fail-on "$SLOPCHECK_FAIL_ON" $SLOPCHECK_ARGS > "$json"
+          --ci --fail-on "$SLOPCHECK_FAIL_ON" --max-lock "$SLOPCHECK_MAX_LOCK" \
+          --json-file "$json" $sarif_args $annotation_args $SLOPCHECK_ARGS
         code=$?
         if [ -s "$json" ]; then
           node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" >> "$GITHUB_STEP_SUMMARY"
           node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --text
           blocked=$(node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --field blocked)
+          warned=$(node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --field warned)
           verdict=$(node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --field verdict)
         else
           echo "Slopcheck could not scan \`$SLOPCHECK_PATH\`." >> "$GITHUB_STEP_SUMMARY"
           blocked=0
+          warned=0
           verdict=error
         fi
         echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
+        echo "warned=$warned" >> "$GITHUB_OUTPUT"
         echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "sarif-file=$SLOPCHECK_SARIF" >> "$GITHUB_OUTPUT"
         exit $code

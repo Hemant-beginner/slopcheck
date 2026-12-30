@@ -51,8 +51,9 @@ npx github:<owner>/slopcheck check .
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
 | `slopcheck --version`, `--help` | | 0 |
 
-Flags: `--json`, `--summary` (markdown table), `--offline`, `--refresh`,
-`--cache <path>`, `--fail-on warn`, `--ci` (no colour), `--no-config`,
+Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
+[file]`, `--github-annotations`, `--offline`, `--refresh`, `--cache <path>`,
+`--fail-on warn`, `--max-lock <n>`, `--ci` (no colour), `--no-config`,
 `--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
@@ -168,11 +169,15 @@ jobs:
       - uses: <owner>/slopcheck@v1
         with:
           path: .
+          fail-on: block          # or warn
+          sarif-file: slopcheck.sarif
+          annotations: true       # ::error lines on the diff
 ```
 
-The action writes a table into the job summary, exposes `blocked` and `verdict`
-outputs, and fails the job when a name is blocked. `docs/ACTION.md` lists what has
-been tested and what has not.
+The action fails the job when a name is blocked, writes a table into the job
+summary, annotates the diff, leaves a SARIF 2.1.0 file for code scanning, and
+exposes `blocked`, `warned`, `verdict` and `sarif-file` outputs. `docs/ACTION.md`
+lists what has been tested here and what can only be tested on the first push.
 
 ## Cache and rate limits
 

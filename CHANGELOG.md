@@ -2,6 +2,41 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.5.0 - 2026-12-30
+
+It shows up where the work happens: the pull request.
+
+### Added
+
+- `--sarif [file]`: writes SARIF 2.1.0 (default `slopcheck.sarif`) with one result
+  per finding, the rule id, the level and the exact file and line.
+- `--github-annotations`: emits `::error` / `::warning` workflow commands so the
+  diff carries the finding without code scanning being switched on. On by
+  default inside Actions, off elsewhere, `--no-annotations` turns it off.
+- `--json-file <path>`: the JSON report, written while the table still prints.
+- Action v2: inputs `path`, `fail-on`, `max-lock`, `sarif-file`, `annotations`,
+  `args`; outputs `blocked`, `warned`, `verdict`, `sarif-file`; the SARIF and the
+  annotations come from the same run.
+- The self-test workflow gains a job that proves the SARIF file parses, and a
+  commented code scanning upload step.
+
+### Tests
+
+- A SARIF suite: required fields, rule ids that exist, relative URIs, line
+  numbers, an empty document for a clean scan, the annotation format, and the
+  JSON file the action reads.
+- An action suite that extracts the composite action's own shell block from
+  `action.yml` and runs it with the environment GitHub gives it: a fake name
+  fails with `blocked=2`, a clean project passes with `verdict=ok`, a missing
+  path sets `verdict=error`. 44 checks total.
+
+### Honest limits
+
+- The SARIF is checked against the fields 2.1.0 requires, not through a full JSON
+  Schema validator. The schema itself is 55 KB and was not vendored.
+- The action has still never run on GitHub. `docs/ACTION.md` lists the five things
+  to check on the first push.
+
 ## 0.4.0 - 2026-12-30
 
 It checks the install now, not only the wish.

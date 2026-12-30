@@ -1,0 +1,106 @@
+'use strict';
+// Runs the composite action's own shell block, here, with the environment
+// GitHub would give it. This is not GitHub, but it is the script that runs there.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
+const yaml = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
+
+// 1. The parts of the YAML the runner depends on.
+{
+  assert.ok(/^runs:\s*$/m.test(yaml), 'action.yml needs a runs section');
+  assert.ok(/using:\s*'composite'/.test(yaml), 'it must be a composite action');
+  for (const input of ['path', 'fail-on', 'max-lock', 'sarif-file', 'annotations', 'args']) {
+    assert.ok(new RegExp('^  ' + input + ':', 'm').test(yaml), 'missing input ' + input);
+  }
+  for (const output of ['blocked', 'warned', 'verdict', 'sarif-file']) {
+    assert.ok(new RegExp('^  ' + output + ':', 'm').test(yaml), 'missing output ' + output);
+  }
+  assert.ok(/shell: bash/.test(yaml), 'every step needs a shell');
+  console.log('  ok   action.yml declares its inputs, outputs and shell');
+}
+
+// 2. Pull the run block out of the YAML and execute it.
+function runBlock() {
+  const lines = yaml.split('\n');
+  const start = lines.findIndex((l) => /^\s+run:\s*\|/.test(l));
+  assert.ok(start > 0, 'no run block found');
+  const indent = lines[start].match(/^\s*/)[0].length;
+  const body = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() && line.match(/^\s*/)[0].length <= indent) break;
+    body.push(line.slice(indent + 2));
+  }
+  return body.join('\n');
+}
+
+function simulate(env) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-action-'));
+  const script = path.join(dir, 'step.sh');
+  fs.writeFileSync(script, runBlock());
+  const out = path.join(dir, 'outputs.txt');
+  const summary = path.join(dir, 'summary.md');
+  fs.writeFileSync(out, '');
+  fs.writeFileSync(summary, '');
+  const res = spawnSync('bash', [script], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_ACTION_PATH: ROOT, RUNNER_TEMP: dir, GITHUB_OUTPUT: out,
+           GITHUB_STEP_SUMMARY: summary, ...env }
+  });
+  return { res, dir, out: fs.readFileSync(out, 'utf8'), summary: fs.readFileSync(summary, 'utf8') };
+}
+
+// 3. A project with fake names fails the step and sets the outputs.
+{
+  const { res, dir, out, summary } = simulate({
+    SLOPCHECK_PATH: 'fixtures/before', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
+    SLOPCHECK_SARIF: 'slopcheck.sarif', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+  });
+  assert.strictEqual(res.status, 1, 'the step must fail on a blocked name, got ' + res.status + '\n' + res.stdout + res.stderr);
+  assert.ok(/^blocked=2$/m.test(out), 'blocked output: ' + out);
+  assert.ok(/^verdict=block$/m.test(out), 'verdict output: ' + out);
+  assert.ok(/^warned=0$/m.test(out), 'warned output: ' + out);
+  assert.ok(/^sarif-file=slopcheck\.sarif$/m.test(out), 'sarif output: ' + out);
+  assert.ok(/## Slopcheck/.test(summary), 'the job summary should hold the table');
+  assert.ok(/lodahs/.test(summary), 'and name the blocked package');
+  const sarif = JSON.parse(fs.readFileSync(path.join(ROOT, 'slopcheck.sarif'), 'utf8'));
+  assert.strictEqual(sarif.version, '2.1.0');
+  fs.rmSync(path.join(ROOT, 'slopcheck.sarif'), { force: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   the action script fails on a fake name and sets its outputs');
+}
+
+// 4. A clean project passes, and an empty sarif-file skips the file.
+{
+  const { res, dir, out, summary } = simulate({
+    SLOPCHECK_PATH: 'fixtures/clean', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
+    SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+  });
+  assert.strictEqual(res.status, 0, 'a clean project must pass, got ' + res.status + '\n' + res.stdout + res.stderr);
+  assert.ok(/^blocked=0$/m.test(out), 'blocked output: ' + out);
+  assert.ok(/^verdict=ok$/m.test(out), 'verdict output: ' + out);
+  assert.ok(/Every package name/.test(summary), 'the summary should say it is clean: ' + summary);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   the action script passes a clean project');
+}
+
+// 5. A path that cannot be scanned reports error, not a pass.
+{
+  const { res, dir, out } = simulate({
+    SLOPCHECK_PATH: 'no-such-folder', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
+    SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+  });
+  assert.strictEqual(res.status, 2, 'a missing path must exit 2, got ' + res.status);
+  assert.ok(/^verdict=error$/m.test(out), 'verdict output should say error: ' + out);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   an unscannable path sets verdict=error');
+}
+
+console.log('  action suite passed');
