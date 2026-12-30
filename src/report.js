@@ -65,6 +65,14 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     if (provenance.refused) parts.push(provenance.refused + ' refused');
     out.push('  ' + p('dim', 'answers: ' + parts.join(', ')));
   }
+  // 15.4.0: the window each host settled on. A scan of a hundred thousand names is
+  // slow for a reason, and the reason is usually one registry.
+  if (summary.concurrency && summary.concurrency.length) {
+    const parts = summary.concurrency.map((host) => host.host + ' ' + host.gapMs + 'ms (' +
+      host.requests + ' request' + (host.requests === 1 ? '' : 's') +
+      (host.throttled ? ', ' + host.throttled + ' refused' : '') + ')');
+    out.push('  ' + p('dim', 'request spacing: ' + parts.join(', ')));
+  }
   // 15.2.0: which manifests were read and which were taken from the record, with
   // the hash of each, so "skipped" is something a person can check.
   if (manifests && manifests.files && manifests.files.length) {

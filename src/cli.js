@@ -1928,6 +1928,9 @@ async function check(rootArg, flags) {
     installScripts: installScript.counts(results),
     signatures: signatures.counts(results),
     maintainerChanges,
+    // 15.4.0: the request spacing each host settled on, so a slow scan says which
+    // registry was slow and what this run did about it.
+    concurrency: registries.limiter.describe(),
     // 15.2.0: the hash of every manifest this scan read, and whether it was read
     // at all. A person who does not believe "unchanged" can check the hash.
     manifests: {

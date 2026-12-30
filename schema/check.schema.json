@@ -321,6 +321,42 @@
               }
             }
           }
+        },
+        "concurrency": {
+          "type": "array",
+          "description": "15.4.0: the request spacing each host settled on, and what it cost.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "gapMs",
+              "requests",
+              "throttled",
+              "slow"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "gapMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "throttled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "slow": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         }
       }
     },

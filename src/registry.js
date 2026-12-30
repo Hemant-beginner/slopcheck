@@ -95,17 +95,67 @@ class Cache {
   }
 }
 
+// 15.4.0: the spacing is per host, and it learns. A registry that says 429 gets
+// more room, a host that answers quickly gets its room back, and the run prints
+// the spacing it settled on for each host, so a slow scan is diagnosable instead
+// of mysterious. Backing off was already here; knowing which host was slow, and
+// saying so, is the difference between a scan a person can fix and one they
+// cannot.
+const SLOW_MS = 1500;
+
 class Limiter {
-  constructor(gapMs = MIN_GAP_MS) { this.gapMs = gapMs; this.last = 0; this.chain = Promise.resolve(); }
-  run(fn) {
-    const next = this.chain.then(async () => {
-      const wait = this.gapMs - (Date.now() - this.last);
+  constructor(gapMs = MIN_GAP_MS) {
+    this.baseGapMs = gapMs;
+    this.maxGapMs = 2000;
+    this.hosts = new Map();
+  }
+
+  slot(host) {
+    const key = host || 'the registry';
+    let slot = this.hosts.get(key);
+    if (!slot) {
+      slot = { host: key, gapMs: this.baseGapMs, last: 0, chain: Promise.resolve(), requests: 0, throttled: 0, slow: 0 };
+      this.hosts.set(key, slot);
+    }
+    return slot;
+  }
+
+  run(host, fn) {
+    // A caller that passes a function is asking for the default host, which is
+    // what every call site did before the spacing was per host.
+    if (typeof host === 'function') { fn = host; host = null; }
+    const slot = this.slot(host);
+    const next = slot.chain.then(async () => {
+      const wait = slot.gapMs - (Date.now() - slot.last);
       if (wait > 0) await sleep(wait);
-      this.last = Date.now();
+      slot.last = Date.now();
+      slot.requests++;
       return fn();
     });
-    this.chain = next.catch(() => {});
+    slot.chain = next.catch(() => {});
     return next;
+  }
+
+  // The registry asked us to slow down: double this host's spacing, up to a cap.
+  throttled(host) {
+    const slot = this.slot(host);
+    slot.throttled++;
+    slot.gapMs = Math.min(this.maxGapMs, Math.max(this.baseGapMs, slot.gapMs * 2));
+  }
+
+  // A host that answers is a host that can have its room back, a little at a time.
+  answered(host, ms) {
+    const slot = this.slot(host);
+    if (ms > SLOW_MS) { slot.slow++; return; }
+    if (slot.gapMs > this.baseGapMs) slot.gapMs = Math.max(this.baseGapMs, Math.round(slot.gapMs * 0.9));
+  }
+
+  // The window each host settled on, for the report.
+  describe() {
+    return [...this.hosts.values()]
+      .filter((slot) => slot.requests > 0)
+      .map((slot) => ({ host: slot.host, gapMs: slot.gapMs, requests: slot.requests, throttled: slot.throttled, slow: slot.slow }))
+      .sort((a, b) => b.requests - a.requests);
   }
 }
 
@@ -366,6 +416,22 @@ class Registries {
     };
   }
 
+  // Which host a key's request goes to: the feed or mirror it names, or the
+  // endpoint its ecosystem normally uses. The spacing is kept per host, so a
+  // private feed that is slow cannot slow the public registry down with it.
+  hostFor(key) {
+    const text = String(key);
+    const hash = text.indexOf('#');
+    if (hash !== -1) {
+      try { return new URL(text.slice(hash + 1)).host; } catch (e) { /* not a URL */ }
+    }
+    const prefix = text.split(':')[0];
+    const name = KEY_ENDPOINT[prefix] || null;
+    const url = name ? this.endpoints[name] : null;
+    if (!url) return null;
+    try { return new URL(url).host; } catch (e) { return null; }
+  }
+
   async cached(key, fetcher) {
     // A cached answer costs nothing and is still good after the budget is spent.
     if (this.expired()) {
@@ -393,7 +459,9 @@ class Registries {
       }
       return null;
     }
-    const result = await this.limiter.run(fetcher);
+    const host = this.hostFor(key);
+    const startedAt = Date.now();
+    const result = await this.limiter.run(host, fetcher);
     this.networkCalls++;
     // A registry that says "not now" is a fact worth reporting, not a crash and
     // not a silent "unknown": the difference between "nobody asked" and "we
@@ -409,13 +477,14 @@ class Registries {
     // for is a name nobody checked.
     if (result.status === 429 || result.status === 503) {
       this.refusals++;
+      this.limiter.throttled(host);
       let attempt = result;
       let tries = 0;
       while (tries < this.maxRetries && this.refusals <= this.retryBudget) {
         const asked = Number(attempt.retryAfter);
         const wait = Math.min(this.maxRetryWaitMs, (Number.isFinite(asked) && asked > 0 ? asked : 1) * 1000);
         await sleep(wait);
-        attempt = await this.limiter.run(fetcher);
+        attempt = await this.limiter.run(host, fetcher);
         this.networkCalls++;
         tries++;
         if (attempt.status === 200 || attempt.status === 404) {
@@ -433,6 +502,7 @@ class Registries {
       this.used.set(key, throttled);
       return throttled;
     }
+    this.limiter.answered(host, Date.now() - startedAt);
     if (result.status >= 500) { this.refusals++; return refused(result); }
     if (result.status === 0) { this.refusals++; return refused(result); }
     if (result.status !== 200 && result.status !== 404) {

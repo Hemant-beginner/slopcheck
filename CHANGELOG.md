@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.4.0 - 2026-12-31
+
+Request spacing that learns, per host, and says what it settled on.
+
+### Added
+
+- **Per-host spacing in the limiter.** A host that answers 429 has its spacing
+  doubled, up to two seconds; a host that answers quickly gets it back, ten
+  percent at a time, down to the base. One registry refusing no longer slows the
+  registry that is answering.
+- **The report prints the window each host settled on**: the host, the spacing,
+  how many requests went to it and how many were refused. `--json` carries the
+  same numbers under `summary.concurrency`.
+- A slow answer (over 1.5 s) is counted as slow rather than treated as room to
+  speed up, so a host that is merely slow does not get its spacing cut.
+
 ## 15.3.0 - 2026-12-31
 
 A scan the budget stopped is continued, not started again.

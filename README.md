@@ -883,6 +883,19 @@ slopwright check . --changed               # HEAD, the default
 An unchanged tree prints `nothing changed since HEAD, nothing to check` and
 exits 0. Outside a repository it exits 2 rather than pretending.
 
+## When a registry asks you to slow down
+
+Spacing between requests is kept per host and it learns. A host that answers
+429 has its spacing doubled, up to two seconds; a host that answers quickly gets
+it back. The run prints what it settled on, so a slow scan names the registry
+that is slow:
+
+```
+  request spacing: registry.npmjs.org 25ms (812 requests), feed.acme.internal 400ms (41 requests, 3 refused)
+```
+
+A private feed that is throttling does not slow the public registry down with it.
+
 ## Finishing a scan the budget stopped
 
 `--timeout` is a budget for the whole run, and a scan that spends it reports
