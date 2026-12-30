@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.2.0 - 2026-12-30
+
+Your own scope is not a typo.
+
+### Added
+
+- `"scopes"` in `.slopcheckrc.json`. Names inside a declared scope are the
+  project's own name space: never reported as a typo of someone else's scope,
+  never looked up on a registry that has never heard of them, and counted out
+  loud ("1 name(s) in your private scopes, not checked"). `@acme` and `@acme/*`
+  read the same, case never matters, and only the declared scope goes quiet.
+- The starter config from `slopcheck init` carries the key with a comment.
+- `--json` carries `summary.privateScoped`.
+
+### Fixed
+
+- A malformed `"scopes"` value is a config error (exit 2), not a quiet pass:
+  `"scopes": ["acme"]` and `"scopes": "@acme"` are both refused with the reason.
+
+### Tests
+
+- New `test/private-scopes.js`: the three scope spellings, a private name
+  skipped and counted, an undeclared scope still checked, a private scope
+  silencing only itself, three malformed configs refused, and the starter key.
+  All forty-four suites green.
+
 ## 3.1.0 - 2026-12-30
 
 A dependency bump is a review of what changed.

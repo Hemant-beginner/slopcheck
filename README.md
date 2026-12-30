@@ -202,6 +202,20 @@ and is validated against `schema/audit.schema.json`. A transitive package is not
 an orphan: something does ask for it, and `check` already asks whether that name
 is real.
 
+## Your own scopes
+
+If your packages live in your own scope, say so once in `.slopcheckrc.json`:
+
+```json
+{ "scopes": ["@acme"] }
+```
+
+Names inside a declared scope are yours: never reported as a typo of someone
+else's scope, never looked up on a registry that has never heard of them, and
+counted out loud ("1 name(s) in your private scopes, not checked"). `@acme` and
+`@acme/*` mean the same thing, and case never matters. Only that scope goes
+quiet; a fake name next to it still blocks.
+
 ## Reviewing a dependency bump
 
 `--since-lock` checks only what the lock gained, so a pull request that bumps a
@@ -538,7 +552,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-three suites, no network. `test/run.js` covers distance, extraction and
+Forty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -558,7 +572,8 @@ the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/re
 registry that refuses, and `test/cache.js` covers the cache format and
 compaction, and `test/rule-examples.js` covers the worked examples and the docs
 table generated from them, and `test/replay.js` covers recording and replaying a
-run, and `test/since-lock.js` covers `--since-lock`. The rest cover one feature each -
+run, and `test/since-lock.js` covers `--since-lock`, and `test/private-scopes.js` covers
+your own scopes. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

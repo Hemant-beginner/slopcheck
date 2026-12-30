@@ -69,6 +69,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.expiredIgnores > 0) {
     out.push('  ' + p('warn', summary.expiredIgnores + ' ignore(s) expired and no longer apply'));
   }
+  if (summary.privateScoped > 0) {
+    out.push('  ' + p('dim', summary.privateScoped + ' name(s) in your private scopes, not checked'));
+  }
   if (summary.ignored > 0) {
     out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
   }

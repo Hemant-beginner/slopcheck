@@ -259,17 +259,24 @@ async function check(rootArg, flags) {
   const today = new Date().toISOString().slice(0, 10);
   const isExpired = (rule) => Boolean(rule && rule.until && rule.until < today);
   const ignoreKeys = new Set([...ignoreRules.entries()].filter(([, rule]) => !isExpired(rule)).map(([key]) => key));
+  const privateScopes = configFile.scopesOf(config);
   const ignoredRoots = (config.ignorePaths || []).map((p) => path.resolve(cfg.dir || root, String(p)));
   const isIgnored = (pkg) => ignoreKeys.has(pkg.name) || ignoreKeys.has(pkg.ecosystem + ':' + pkg.name);
   const underIgnored = (file) => ignoredRoots.some((base) => file === base || file.startsWith(base + path.sep));
   const ignored = [];
   const expired = new Map();
+  const privateNames = [];
   const work = [];
   for (const pkg of scan.packages) {
     const key = pkg.ecosystem + ':' + pkg.name;
     const rule = ignoreRules.get(key) || ignoreRules.get(pkg.name);
     if (isExpired(rule)) expired.set(key, rule);
     if (isIgnored(pkg)) { ignored.push(key); continue; }
+    // A declared private scope is the project's own name space. It is counted
+    // and named, never looked up: the registry has never heard of it, and a
+    // package with its own audience must not be reported as a typo.
+    const ownScope = configFile.scopeOfName(pkg.name);
+    if (ownScope && privateScopes.has(ownScope)) { privateNames.push(pkg.name); continue; }
     const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
     if (!occurrences.length) continue;
     work.push({ ...pkg, occurrences });
@@ -626,6 +633,7 @@ async function check(rootArg, flags) {
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
+    privateScoped: privateNames.length,
     expiredIgnores: expired.size,
     skipped,
     sinceSkipped,

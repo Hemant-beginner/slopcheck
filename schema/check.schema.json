@@ -121,6 +121,10 @@
         "sinceSkipped": {
           "type": "integer",
           "minimum": 0
+        },
+        "privateScoped": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

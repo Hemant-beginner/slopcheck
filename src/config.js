@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -112,6 +112,20 @@ function parse(text, file) {
       }
     }
   }
+  // Your own scopes. A package inside a scope this project declares is the
+  // project's own name space, not the public registry's: it is never a typo of
+  // someone else's scope, and it is never checked against a registry that has
+  // never heard of it.
+  if ('scopes' in config) {
+    if (!Array.isArray(config.scopes)) {
+      throw fail('bad config ' + file + ': "scopes" must be a list of scopes like "@acme"');
+    }
+    config.scopes.forEach((scope, i) => {
+      if (typeof scope !== 'string' || !/^@[a-z0-9][a-z0-9._-]*(\/\*)?$/i.test(scope.trim())) {
+        throw fail('bad config ' + file + ': scopes[' + i + '] must look like "@acme", not ' + JSON.stringify(scope));
+      }
+    });
+  }
   if ('cache' in config && typeof config.cache !== 'string') {
     throw fail('bad config ' + file + ': "cache" must be a path');
   }
@@ -158,6 +172,10 @@ function starter() {
   // Folders to skip, relative to this file. Generated code, fixtures, vendor.
   "ignorePaths": [],
 
+  // Scopes this project owns. Names inside them are yours, so they are never
+  // reported as typos and never looked up on the public registry.
+  "scopes": [],
+
   // "block" stops on a blocked name, "warn" also stops on a warning.
   "failOn": "block",
 
@@ -168,4 +186,20 @@ function starter() {
 `;
 }
 
-module.exports = { NAME, KEYS, parse, find, load, starter, stripComments };
+// "@acme" and "@acme/*" mean the same thing here, and case never matters in a
+// scope, so the comparison is lowercase.
+function scopesOf(config) {
+  const set = new Set();
+  for (const scope of (config && config.scopes) || []) {
+    set.add(String(scope).trim().replace(/\/\*$/, '').toLowerCase());
+  }
+  return set;
+}
+
+function scopeOfName(name) {
+  if (typeof name !== 'string' || !name.startsWith('@')) return null;
+  const scope = name.split('/')[0].toLowerCase();
+  return scope.length > 1 ? scope : null;
+}
+
+module.exports = { NAME, KEYS, parse, find, load, starter, stripComments, scopesOf, scopeOfName };
