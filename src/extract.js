@@ -112,6 +112,7 @@ function fromPackageJson(file) {
     for (const name of Object.keys(deps)) {
       found.push({
         name, ecosystem: 'npm', file, line: lineOf(name), source: field,
+        dev: field === 'devDependencies',
         version: exactNpm(deps[name]),
         spec: typeof deps[name] === 'string' ? deps[name] : null
       });
@@ -546,7 +547,7 @@ function fromComposerJson(file) {
     for (const [name, spec] of Object.entries(deps)) {
       if (COMPOSER_PLATFORM.test(name)) continue;
       found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'manifest',
-        version: null, spec: typeof spec === 'string' ? spec : null });
+        dev: field === 'require-dev', version: null, spec: typeof spec === 'string' ? spec : null });
     }
   }
   return found;
@@ -563,7 +564,8 @@ function fromComposerLock(file) {
       const needle = '"name": "' + pkg.name + '"';
       const idx = lines.findIndex((l) => l.includes(needle));
       found.push({ name: pkg.name, ecosystem: 'packagist', file, line: idx === -1 ? null : idx + 1,
-        source: 'lock', version: pkg.version ? String(pkg.version).replace(/^v/, '') : null, spec: null });
+        source: 'lock', dev: field === 'packages-dev',
+        version: pkg.version ? String(pkg.version).replace(/^v/, '') : null, spec: null });
     }
   }
   return found;
@@ -611,10 +613,10 @@ function fromGemspec(file) {
   const lines = readLines(file);
   lines.forEach((raw, i) => {
     const line = raw.split('#')[0];
-    const m = line.match(/add_(?:runtime_|development_)?dependency\s*\(?\s*['"]([^'"]+)['"]/);
+    const m = line.match(/add_(runtime_|development_)?dependency\s*\(?\s*['"]([^'"]+)['"]/);
     if (!m) return;
-    found.push({ name: m[1], ecosystem: 'rubygems', file, line: i + 1, source: 'gemspec',
-      version: null, spec: null });
+    found.push({ name: m[2], ecosystem: 'rubygems', file, line: i + 1, source: 'gemspec',
+      dev: m[1] === 'development_', version: null, spec: null });
   });
   return found;
 }

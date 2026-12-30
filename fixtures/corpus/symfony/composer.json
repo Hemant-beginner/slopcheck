@@ -1,0 +1,18 @@
+{
+  "name": "symfony/skeleton",
+  "require": {
+    "php": ">=8.2",
+    "ext-ctype": "*",
+    "ext-iconv": "*",
+    "doctrine/doctrine-bundle": "^2.11",
+    "symfony/console": "7.1.*",
+    "symfony/dotenv": "7.1.*",
+    "symfony/framework-bundle": "7.1.*",
+    "symfony/runtime": "7.1.*",
+    "symfony/yaml": "7.1.*"
+  },
+  "require-dev": {
+    "symfony/maker-bundle": "^1.55",
+    "symfony/phpunit-bridge": "^7.1"
+  }
+}

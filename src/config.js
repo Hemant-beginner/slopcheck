@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
@@ -91,6 +91,9 @@ function parse(text, file) {
   }
   if ('failOn' in config && config.failOn !== 'block' && config.failOn !== 'warn') {
     throw fail('bad config ' + file + ': "failOn" must be "block" or "warn"');
+  }
+  if ('ignoreDev' in config && typeof config.ignoreDev !== 'boolean') {
+    throw fail('bad config ' + file + ': "ignoreDev" must be true or false');
   }
   if ('failOnUnknown' in config && typeof config.failOnUnknown !== 'boolean') {
     throw fail('bad config ' + file + ': "failOnUnknown" must be true or false');
@@ -186,6 +189,9 @@ function starter() {
 
   // Refuse a version published more recently than this many days. 0 is off.
   "minAgeDays": 0,
+
+  // Skip dev dependencies entirely. They are counted and reported, never hidden.
+  // "ignoreDev": true,
 
   // What a name nobody could verify means. Leave it out for "the scan is
   // incomplete" (exit 2); true fails the build, false reports and carries on.

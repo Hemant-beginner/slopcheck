@@ -2,6 +2,39 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.3.0 - 2026-12-30
+
+The rules the two new ecosystems need.
+
+### Added
+
+- Dev dependencies are marked: npm `devDependencies`, composer `require-dev` and
+  `packages-dev`, and a gemspec's `add_development_dependency`. They are checked by
+  default, because they run on a developer's machine.
+- `--ignore-dev` and `"ignoreDev": true` skip them, and the run counts what it
+  skipped: "5 dev dependency(ies) not checked (--ignore-dev)". `--json` carries
+  `summary.devSkipped` and each package's `dev`.
+- A corpus of three real projects (`fixtures/corpus/rails`, `laravel`, `symfony`),
+  read by the suite with recorded answers, proving no false positive on manifests
+  nobody wrote to make the tool pass.
+
+### Fixed
+
+- An unset `--ignore-dev` is not the same as `--no-ignore-dev`: the flag now falls
+  through to the config when it was not given, and only an explicit
+  `--no-ignore-dev` overrides it.
+
+### Not yet
+
+- A gem inside a Gemfile `group` block is not marked as dev, so it is always
+  checked. That is the safe direction, and the README says so.
+
+### Tests
+
+- New `test/corpus-new-ecosystems.js`: three real projects with no false positive,
+  dev dependencies marked and skipped by count, and the config carrying the choice
+  with a bad value refused. All sixty-three suites green.
+
 ## 5.2.0 - 2026-12-30
 
 PHP.

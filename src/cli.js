@@ -99,6 +99,8 @@ const BOOLEAN = {
   '--no-config': (f) => { f.noConfig = true; },
   '--force': (f) => { f.force = true; },
   '--staged': (f) => { f.staged = true; },
+  '--ignore-dev': (f) => { f.ignoreDev = true; },
+  '--no-ignore-dev': (f) => { f.ignoreDev = false; },
   '--pre-push': (f) => { f.prePush = true; },
   '--merge': (f) => { f.merge = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
@@ -187,6 +189,7 @@ function help() {
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
     '  --min-age <days>                warn on a version published more recently',
+    '  --ignore-dev                    skip dev dependencies (counted, never hidden)',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --baseline-until <date>         with --save-baseline: the acceptance lapses on this date',
@@ -359,7 +362,12 @@ async function check(rootArg, flags) {
   const ignoredRoots = (config.ignorePaths || []).map((p) => path.resolve(cfg.dir || root, String(p)));
   const isIgnored = (pkg) => ignoreKeys.has(pkg.name) || ignoreKeys.has(pkg.ecosystem + ':' + pkg.name);
   const underIgnored = (file) => ignoredRoots.some((base) => file === base || file.startsWith(base + path.sep));
+  // The flag wins, then the config, then off. An unset flag is undefined here, so
+  // both "not given" and "null" fall through to the config.
+  const ignoreDev = flags.ignoreDev === true ||
+    (flags.ignoreDev !== false && config.ignoreDev === true);
   const ignored = [];
+  const devNames = [];
   const expired = new Map();
   const privateNames = [];
   const work = [];
@@ -368,6 +376,9 @@ async function check(rootArg, flags) {
     const rule = ignoreRules.get(key) || ignoreRules.get(pkg.name);
     if (isExpired(rule)) expired.set(key, rule);
     if (isIgnored(pkg)) { ignored.push(key); continue; }
+    // A dev dependency is still a dependency, so it is checked by default. Asked
+    // to skip them, the run counts what it skipped rather than going quiet.
+    if (ignoreDev && pkg.dev) { devNames.push(pkg.name); continue; }
     // A declared private scope is the project's own name space. It is counted
     // and named, never looked up: the registry has never heard of it, and a
     // package with its own audience must not be reported as a typo.
@@ -867,6 +878,7 @@ async function check(rootArg, flags) {
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
     privateScoped: privateNames.length,
+    devSkipped: devNames.length,
     ageJudged: results.filter((r) => r.age).length,
     ageUnchecked: results.filter((r) => r.ageUnchecked).length,
     minAgeDays,
@@ -920,6 +932,7 @@ async function check(rootArg, flags) {
         rule: r.rule,
         reason: r.reason,
         accepted: Boolean(r.accepted),
+        dev: Boolean(r.dev),
         baselineExpired: r.baselineExpired || null,
         policy: r.policy || null,
         parents: r.parents || [],

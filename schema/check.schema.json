@@ -161,6 +161,10 @@
             "fail",
             "report"
           ]
+        },
+        "devSkipped": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -408,6 +412,9 @@
                 ]
               }
             }
+          },
+          "dev": {
+            "type": "boolean"
           }
         }
       }

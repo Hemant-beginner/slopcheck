@@ -227,6 +227,21 @@ A package that does not exist blocks and names the package it probably meant; on
 keystroke from a popular package warns. Composer version ranges are not checked
 yet, and the run says so rather than implying they are.
 
+## Dev dependencies
+
+They are checked by default, because a dev dependency is installed on a
+developer's machine and runs there. To leave them out:
+
+```bash
+slopcheck check . --ignore-dev          # or "ignoreDev": true in the config
+```
+
+What was skipped is counted and printed - "5 dev dependency(ies) not checked" - so
+a run that skipped something never reads as a run that checked everything. Marked
+as dev today: npm `devDependencies`, composer `require-dev` and `packages-dev`, and
+a gemspec's `add_development_dependency`. A gem inside a Gemfile `group` is not
+marked yet, and is therefore always checked.
+
 ## Your own scopes
 
 If your packages live in your own scope, say so once in `.slopcheckrc.json`:
@@ -743,7 +758,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-two suites, no network. `test/run.js` covers distance, extraction and
+Sixty-three suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -770,7 +785,8 @@ size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.j
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
 `report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
-covers Ruby, and `test/packagist.js` covers PHP. The rest cover one feature each -
+covers Ruby, `test/packagist.js` covers PHP, and
+`test/corpus-new-ecosystems.js` checks three real projects for false positives. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
