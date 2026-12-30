@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.8.0 - 2026-12-30
+
+The cache grows up, and roots scan together.
+
+### Added
+
+- The cache file carries `version: 1`. A file written before the version existed
+  is read as version 0 and migrated on the next save, so an old checkout keeps its
+  answers.
+- Compaction on every save: an entry nobody has needed for a week is dropped, a
+  pinned entry never is, and the file is capped at 5,000 answers so a long-lived
+  checkout cannot grow without limit.
+- The cache merges on write. Two roots scanned at the same time share one file,
+  and the last save can no longer drop what the other learned.
+
+### Changed
+
+- Several roots are scanned at the same time instead of one after another. The
+  output, the order of the sections and the exit code are unchanged.
+
+### Tests
+
+- New `test/cache.js`: a version 0 file read and migrated, two caches on one file
+  merging instead of overwriting, compaction dropping stale entries while keeping
+  pinned ones and respecting the cap, and a two-root run that leaves the file
+  valid and does not rewrite it when it learned nothing new. All forty suites
+  green.
+
 ## 2.7.0 - 2026-12-30
 
 A registry that refuses is a fact, not a crash and not a silence.

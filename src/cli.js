@@ -755,18 +755,17 @@ function printPlan(plan, dryRun) {
 }
 
 async function checkMany(roots, flags) {
-  const sections = [];
-  let code = 0;
-  for (const root of roots) {
+  // Roots are scanned at the same time. They share one cache file, and the cache
+  // merges on write, so the last save cannot drop what another root learned.
+  const sections = await Promise.all(roots.map(async (root) => {
     const got = await check(root, { ...flags, collect: true });
-    if (!got || !got.results) {
-      // A root that could not be scanned is a failure of the run, not a pass.
-      code = Math.max(code, got === 2 ? 2 : 2);
-      sections.push({ root: path.resolve(root), error: true, results: [], summary: null });
-      continue;
-    }
-    code = Math.max(code, got.exitCode);
-    sections.push(got);
+    if (!got || !got.results) return { root: path.resolve(root), error: true, results: [], summary: null };
+    return got;
+  }));
+  let code = 0;
+  for (const section of sections) {
+    if (section.error) { code = Math.max(code, 2); continue; }
+    code = Math.max(code, section.exitCode);
   }
   const all = sections.flatMap((s) => s.results || []);
   const count = (verdict) => all.filter((r) => r.verdict === verdict).length;

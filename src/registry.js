@@ -9,12 +9,28 @@ const CONCURRENCY = 8;
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
+// The cache file carries a format version, so a future change can migrate rather
+// than guess. A file from before the version existed is a plain map, and is read
+// as version 0.
+const CACHE_VERSION = 1;
+const CACHE_MAX_ENTRIES = 5000;
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readCacheFile(file) {
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { version: CACHE_VERSION, entries: {} }; }
+  if (raw && typeof raw === 'object' && raw.entries && typeof raw.entries === 'object') {
+    return { version: raw.version || 0, entries: raw.entries };
+  }
+  return { version: 0, entries: raw && typeof raw === 'object' ? raw : {} };
+}
+
 class Cache {
   constructor(file, ttlMs = DEFAULT_TTL_MS) {
     this.file = file;
     this.ttlMs = ttlMs;
-    this.data = {};
-    try { this.data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { this.data = {}; }
+    const loaded = readCacheFile(file);
+    this.data = loaded.entries;
     this.dirty = false;
   }
   get(key) {
@@ -28,11 +44,31 @@ class Cache {
     this.data[key] = { t: Date.now(), v: value };
     this.dirty = true;
   }
+  // Compaction: an entry nobody has needed for a week is not worth carrying, and
+  // the file is capped so a long-lived checkout cannot grow without limit.
+  compact(now = Date.now()) {
+    let dropped = 0;
+    for (const [key, hit] of Object.entries(this.data)) {
+      if (hit && !hit.pinned && now - hit.t > CACHE_MAX_AGE_MS) { delete this.data[key]; dropped++; }
+    }
+    const keys = Object.keys(this.data);
+    if (keys.length > CACHE_MAX_ENTRIES) {
+      keys.sort((a, b) => (this.data[a].t || 0) - (this.data[b].t || 0));
+      for (const key of keys.slice(0, keys.length - CACHE_MAX_ENTRIES)) { delete this.data[key]; dropped++; }
+    }
+    return dropped;
+  }
+
+  // Merge on write: two roots scanned in parallel share one file, and whichever
+  // saves last must not drop what the other learned.
   save() {
     if (!this.dirty) return;
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify(this.data, null, 0));
+      const onDisk = readCacheFile(this.file).entries;
+      this.data = { ...onDisk, ...this.data };
+      this.compact();
+      fs.writeFileSync(this.file, JSON.stringify({ version: CACHE_VERSION, entries: this.data }, null, 0));
     } catch (e) { /* a read-only checkout should not break the run */ }
   }
 }
@@ -375,4 +411,4 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY };
+module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES };

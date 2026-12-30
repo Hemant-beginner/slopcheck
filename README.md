@@ -485,7 +485,10 @@ registries; a read-only install says so instead of failing with a stack trace.
 
 ## Cache and rate limits
 
-Every registry answer is cached for 24 hours in `.slopcheck-cache.json`. Requests
+Every registry answer is cached for 24 hours in `.slopcheck-cache.json`. The file
+carries a format version, drops entries nobody has needed for a week, caps itself
+at 5,000 answers, and merges on write - so several roots scanned at the same time
+cannot drop each other's answers. Requests
 go out one at a time, 120ms apart, with one retry on HTTP 429 that honours
 `Retry-After`. `--offline` reads the cache only, which is how the demo runs
 without depending on the network.
@@ -501,7 +504,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-nine suites, no network. `test/run.js` covers distance, extraction and
+Forty suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -518,7 +521,8 @@ popular name scanned cold, and `test/parents.js` covers the parent of a
 transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
 a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audit.js` covers
 the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/refused.js` covers a
-registry that refuses. The rest cover one feature each -
+registry that refuses, and `test/cache.js` covers the cache format and
+compaction. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
