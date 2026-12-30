@@ -73,6 +73,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The release carries no attestation, so nothing proves which source and build produced it. Only a finding under --require-provenance."
+    },
+    "maintainer-changed": {
+      "name": "event-stream",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The maintainers now are not the maintainers recorded when the snapshot was taken, so somebody else can publish this package's next release."
     }
   }
 }

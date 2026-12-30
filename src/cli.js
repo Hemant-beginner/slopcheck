@@ -6,6 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
+const maintainers = require('./maintainers.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -826,6 +827,26 @@ async function check(rootArg, flags) {
       }
     }
   }
+  // Who can publish this. The record compared against is the answer this tool
+  // shipped, so the comparison costs no request and is between two snapshots of the
+  // same fact. Offline the snapshot is the answer itself, so nothing has changed.
+  let maintainerChanges = 0;
+  for (const result of results) {
+    if (result.ecosystem !== 'npm') continue;
+    const info = result.info;
+    if (!info || info.status !== 200 || !info.body) continue;
+    const recorded = snapshot.peek('npm:' + result.name);
+    const before = recorded && recorded.body && recorded.body.maintainers;
+    const change = maintainers.diff(before, info.body.maintainers);
+    if (!change) continue;
+    maintainerChanges++;
+    result.maintainers = change;
+    if (result.verdict === 'ok') {
+      result.verdict = 'warn';
+      result.rule = 'maintainer-changed';
+      result.reason = maintainers.reason(change);
+    }
+  }
   cache.save();
 
   // Why a name is here: the top-level dependency that pulled it in, when a lock
@@ -1040,7 +1061,8 @@ async function check(rootArg, flags) {
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,
     rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length,
     silencedByPolicy: silenced,
-    provenance: provenanceCounts
+    provenance: provenanceCounts,
+    maintainerChanges
   };
 
   // An age policy that could not judge a single name is a policy nobody applied,
@@ -1185,6 +1207,10 @@ function evidenceFor(result) {
     provenance: result.provenance
       ? { status: result.provenance.status, version: result.provenance.version || null,
           predicateType: result.provenance.predicateType || null }
+      : null,
+    maintainers: result.maintainers
+      ? { recorded: result.maintainers.recorded, current: result.maintainers.current,
+          added: result.maintainers.added, removed: result.maintainers.removed }
       : null
   };
 }

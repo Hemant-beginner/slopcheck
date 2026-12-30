@@ -22,6 +22,12 @@ class Snapshot {
     }
   }
 
+  // The same lookup without counting a hit: a comparison against the record is not
+  // the record answering the question.
+  peek(key) {
+    return this.entries[key] || null;
+  }
+
   get(key) {
     const hit = this.entries[key];
     if (!hit) return null;

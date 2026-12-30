@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.6.0 - 2026-12-30
+
+Who can publish it.
+
+### Added
+
+- A package whose maintainers are not the maintainers recorded in the snapshot this
+  tool ships is a warning under the new `maintainer-changed` rule, with the added and
+  removed handles as evidence and a count in `summary.maintainerChanges`. The record
+  is the answer shipped with the tool, so the comparison costs no request, and an
+  offline scan compares the snapshot with itself and reports nothing.
+- A name the snapshot does not cover has no record to compare, so it is left alone:
+  no record is not the same as no change.
+- The change gates a build under `--fail-on warn`, and `slopcheck ignore add` already
+  silences a name whose maintainers are expected to move.
+
+### Tests
+
+- New `test/maintainers.js`: the comparison (added, removed, reordered, nothing
+  recorded), a changed set warning with the handles named, the same set staying
+  quiet, a name with no record staying quiet, the schema, and the gate. All
+  seventy-five suites green.
+
 ## 6.5.0 - 2026-12-30
 
 Provenance.

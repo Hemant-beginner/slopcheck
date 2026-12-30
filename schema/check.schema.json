@@ -196,6 +196,10 @@
               "minimum": 0
             }
           }
+        },
+        "maintainerChanges": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -404,6 +408,45 @@
                       "string",
                       "null"
                     ]
+                  }
+                }
+              },
+              "maintainers": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "recorded",
+                  "current",
+                  "added",
+                  "removed"
+                ],
+                "properties": {
+                  "recorded": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "current": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "added": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 }
               }
