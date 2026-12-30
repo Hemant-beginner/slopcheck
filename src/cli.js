@@ -17,6 +17,7 @@ const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
 const installScript = require('./installscript.js');
+const signatures = require('./signatures.js');
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
@@ -1160,6 +1161,28 @@ async function check(rootArg, flags) {
     if (look !== result) Object.assign(result, look);
   }
 
+  // 12.8.0: registry signatures. npm signs the releases it publishes and serves the
+  // keys to check them with, so a signature that verifies proves the release served
+  // is the release signed. The keys are one request for the whole scan and it is only
+  // spent when some release in the scan actually carries a signature.
+  const carriesSignature = (r) => r.ecosystem === 'npm' && r.info && r.info.status === 200 && r.info.body &&
+    Array.isArray(r.info.body.signatures) && r.info.body.signatures.length > 0;
+  let npmKeys = null;
+  if (results.some(carriesSignature)) {
+    const keysAnswer = await registries.npmKeys();
+    npmKeys = keysAnswer && keysAnswer.status === 200 && keysAnswer.body ? keysAnswer.body.keys : null;
+  }
+  for (const result of results) {
+    result.signature = signatures.answer({ ecosystem: result.ecosystem, name: result.name, info: result.info, keys: npmKeys });
+    // A signature that does not verify is the loudest thing this tool can find: the
+    // registry served bytes its own key does not vouch for.
+    if (result.signature.status === 'invalid' && (result.verdict === 'ok' || result.verdict === 'warn')) {
+      result.verdict = 'block';
+      result.rule = 'invalid-signature';
+      result.reason = result.signature.why;
+    }
+  }
+
   // 12.6.0: whether the release runs code at install time. This is information, so
   // it is attached to every name and changes no verdict: an install script is how
   // native modules are built, and calling that a fault would be wrong.
@@ -1723,6 +1746,7 @@ async function check(rootArg, flags) {
     silencedByPolicy: silenced,
     provenance: provenanceCounts,
     installScripts: installScript.counts(results),
+    signatures: signatures.counts(results),
     maintainerChanges
   };
 
@@ -2229,7 +2253,8 @@ function evidenceFor(result) {
       : null,
     // 12.5.0: what the other registries said about the same name, when the run asked.
     crossEcosystem: result.crossEcosystem || null,
-    installScript: result.installScript || null
+    installScript: result.installScript || null,
+    signature: result.signature || null
   };
 }
 

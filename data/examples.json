@@ -157,6 +157,12 @@
       "ecosystem": "cargo",
       "verdict": "warn",
       "why": "crates.io took this release out of circulation and records when: the pin still resolves, and what it resolves to is a version the registry has withdrawn."
+    },
+    "invalid-signature": {
+      "name": "acme-release",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "The registry served a release whose bytes its own published key does not vouch for. Unsigned is ordinary and reported as unsigned; a signature that does not verify is not."
     }
   }
 }

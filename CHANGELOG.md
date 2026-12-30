@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.8.0 - 2026-12-31
+
+Registry signatures, checked with Node's own crypto.
+
+### Added
+
+- **npm's `dist.signatures` are verified** against the keys npm publishes at
+  `/-/npm/v1/keys`, over the message npm signs (`name@version:integrity`). One key
+  request answers for the whole scan, and it is only spent when some release in
+  the scan actually carries a signature.
+- **Three answers, kept apart.** `verified`, `unsigned` and `unknown` are
+  different facts: unsigned is the normal state of most of the registry and is
+  never a finding; an unknown key id is a question nobody answered, not a bad
+  signature.
+- **`invalid-signature`** (block) is the one case where the bytes do not match
+  what was signed: the registry served a release its own key does not vouch for.
+- No dependency enters the tree: `crypto.verify` with the published SPKI key.
+
 ## 12.7.0 - 2026-12-31
 
 Deprecation and yanks: the name is right and the release is not.

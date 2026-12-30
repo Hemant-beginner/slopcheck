@@ -196,6 +196,7 @@ Each finding keeps the file, the line and the field it came from.
 | `cross-ecosystem-squat` | `acme-widget` (npm) - A name popular here was claimed on crates.io ten days ago by an account that does not publish it here. The dates and the two account sets are the finding; intent is not observable, so nothing is claimed about it. | warn |
 | `deprecated-version` | `acme-legacy` (npm) - The pinned version carries a deprecation message from its publisher. The name is right and the release is not, so the finding is about the version. | warn |
 | `yanked-release` | `acme-crate` (cargo) - crates.io took this release out of circulation and records when: the pin still resolves, and what it resolves to is a version the registry has withdrawn. | warn |
+| `invalid-signature` | `acme-release` (npm) - The registry served a release whose bytes its own published key does not vouch for. Unsigned is ordinary and reported as unsigned; a signature that does not verify is not. | block |
 
 <!-- examples:end -->
 

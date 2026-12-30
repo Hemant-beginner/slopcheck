@@ -448,7 +448,31 @@ class Registries {
           // The tags npm resolves a bare name like "next" or "beta" through.
           distTags: doc['dist-tags'] || {},
           hasInstallScript: Boolean(scripts.preinstall || scripts.install || scripts.postinstall),
+          // 12.8.0: the signature npm publishes over this release, and the integrity
+          // string it signs. Both come from the same answer, so asking whether a
+          // release is signed costs nothing extra.
+          signatures: (version && version.dist && Array.isArray(version.dist.signatures)) ? version.dist.signatures : [],
+          integrity: (version && version.dist && version.dist.integrity) || null,
           repository: version && version.repository ? true : Boolean(doc.repository)
+        }
+      };
+    });
+  }
+
+  // 12.8.0: npm publishes the keys it signs releases with. One request answers for
+  // every package in a scan, and it is asked for only when some release in the scan
+  // actually carries a signature: a scan of unsigned packages should not spend it.
+  async npmKeys() {
+    const base = this.endpoints.npm;
+    return this.cached(this.key('npm-keys', base), async () => {
+      const res = await fetchJson(base + '-/npm/v1/keys', { headers: this.authFor('npm', base) });
+      if (res.status !== 200 || !res.body || !Array.isArray(res.body.keys)) return res;
+      return {
+        status: 200,
+        body: {
+          keys: res.body.keys
+            .filter((k) => k && k.keyid && k.key)
+            .map((k) => ({ keyid: String(k.keyid), keytype: k.keytype || null, scheme: k.scheme || null, key: String(k.key) }))
         }
       };
     });

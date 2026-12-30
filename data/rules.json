@@ -181,6 +181,14 @@
       ]
     },
     {
+      "id": "invalid-signature",
+      "sentence": "The registry served a release its own published key does not vouch for. Unlike an unsigned package, which is the normal state of most of the registry, this is the one case where the bytes do not match what was signed.",
+      "severity": "block",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "deprecated-version",
       "sentence": "The name is right and the release is not: the publisher marked this exact version deprecated, and npm publishes the message with it.",
       "severity": "warn",

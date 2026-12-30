@@ -87,6 +87,16 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (scripts && scripts.unknown > 0) {
     out.push('  ' + p('dim', scripts.unknown + ' name(s): whether they run code at install time is unknown, because that registry publishes no flag for it'));
   }
+  // 12.8.0: a signature that verifies, and one that does not. Unsigned is the normal
+  // state of most of the registry, so it is counted in the summary and not printed as
+  // a line of its own.
+  const sigs = summary.signatures;
+  if (sigs && sigs.invalid > 0) {
+    out.push('  ' + p('block', sigs.invalid + ' release(s) failed their registry signature'));
+  }
+  if (sigs && sigs.verified > 0) {
+    out.push('  ' + p('dim', sigs.verified + ' release(s) carry a signature that verifies against the registry key'));
+  }
   if (summary.diffSkipped > 0) {
     out.push('  ' + p('dim', summary.diffSkipped + ' name(s) not added by this diff, not re-checked'));
   }

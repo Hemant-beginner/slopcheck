@@ -235,6 +235,39 @@
               "minimum": 0
             }
           }
+        },
+        "signatures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified",
+            "invalid",
+            "unsigned",
+            "unknown",
+            "notSupported"
+          ],
+          "properties": {
+            "verified": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invalid": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unsigned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notSupported": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -598,6 +631,37 @@
                     "type": "string"
                   },
                   "detail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "signature": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "verified",
+                      "invalid",
+                      "unsigned",
+                      "unknown",
+                      "not-supported"
+                    ]
+                  },
+                  "keyid": {
+                    "type": "string"
+                  },
+                  "why": {
                     "type": [
                       "string",
                       "null"
