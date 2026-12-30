@@ -108,6 +108,10 @@
         "rangesUnchecked": {
           "type": "integer",
           "minimum": 0
+        },
+        "silencedByPolicy": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -205,6 +209,17 @@
                 ]
               }
             }
+          },
+          "policy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "block",
+              "warn",
+              null
+            ]
           }
         }
       }

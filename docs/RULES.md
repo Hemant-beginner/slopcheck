@@ -142,6 +142,13 @@ versions, so a 404 on one of them would be a false positive waiting to happen.
 For Go only released tags are asked about, since a pseudo-version resolves from a
 commit rather than a tag. A version nobody could check is `unknown`, not a pass.
 
+## What a rule means in your project
+
+A rule id is also a setting. `.slopcheckrc.json` takes `rules`, mapping a rule id
+to `block`, `warn` or `off`. `off` still counts the finding and says so in the
+report; it never disappears silently. A misspelled rule id or an unknown severity
+is refused when the config loads.
+
 ## Where a name is read from
 
 The rules above only run on a name the tool actually found. A dependency hides

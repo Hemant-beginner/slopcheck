@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.14.0 - 2026-12-30
+
+A project can disagree with the defaults without forking the tool.
+
+### Added
+
+- `.slopcheckrc.json` takes `rules`: a rule id mapped to `block`, `warn` or
+  `off`. `block` fails the run, `warn` reports the finding and lets the run pass,
+  `off` turns the rule off for this project.
+- A finding changed by the policy says so in its reason ("downgraded to warn by
+  policy"), and `--json` carries `policy` on the package.
+- A rule that is off is still counted: `summary.silencedByPolicy`, and a line in
+  the report. A finding nobody can see is a finding nobody can revisit.
+- An unknown rule id or an unknown severity is refused when the config loads,
+  exit 2, because a typo in a policy would otherwise change nothing and say
+  nothing. `slopcheck init` documents the key in the file it writes.
+
+### Tests
+
+- New `test/policy.js`: the same finding blocks without a policy, becomes a
+  warning with `warn` and the run passes, disappears from the findings with `off`
+  while the summary counts it, and both a misspelled rule id and an unknown
+  severity exit 2. All twenty-eight suites green.
+
 ## 1.13.0 - 2026-12-30
 
 A finding is worth more when it comes with the fix.

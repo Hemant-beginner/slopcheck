@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 
 const NAME = '.slopcheckrc.json';
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules']);
+const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopcheck init` can explain itself in the file.
 // A config you cannot read is a config nobody edits.
@@ -75,6 +76,23 @@ function parse(text, file) {
   if ('offline' in config && typeof config.offline !== 'boolean') {
     throw fail('bad config ' + file + ': "offline" must be true or false');
   }
+  // A policy names a rule and what it should mean in this project. A typo in a
+  // rule id would silence nothing and say nothing, so it is refused here.
+  if ('rules' in config) {
+    const { RULES } = require('./rules.js');
+    const rules = config.rules;
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules)) {
+      throw fail('bad config ' + file + ': "rules" must be an object of rule id -> severity');
+    }
+    for (const [id, severity] of Object.entries(rules)) {
+      if (!RULES[id]) {
+        throw fail('bad config ' + file + ': unknown rule "' + id + '" in "rules"');
+      }
+      if (!SEVERITIES.has(severity)) {
+        throw fail('bad config ' + file + ': rule "' + id + '" must be "block", "warn" or "off"');
+      }
+    }
+  }
   if ('cache' in config && typeof config.cache !== 'string') {
     throw fail('bad config ' + file + ': "cache" must be a path');
   }
@@ -112,7 +130,11 @@ function starter() {
   "ignorePaths": [],
 
   // "block" stops on a blocked name, "warn" also stops on a warning.
-  "failOn": "block"
+  "failOn": "block",
+
+  // What each rule means in this project: "block", "warn" or "off".
+  // "off" still counts the finding and says so; it is never hidden silently.
+  "rules": {}
 }
 `;
 }

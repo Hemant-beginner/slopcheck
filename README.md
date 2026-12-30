@@ -200,6 +200,26 @@ beat the file, and `--no-config` ignores it for one run.
 
 `slopcheck init` writes a commented starter.
 
+### What a rule means here
+
+`rules` sets a severity per rule id, so a project can disagree with the defaults
+without forking the tool:
+
+```json
+{
+  "rules": {
+    "new-and-thin": "warn",
+    "near-name-two-edits": "off"
+  }
+}
+```
+
+`block` fails the run, `warn` reports it, `off` turns it off. A rule that is off
+is still counted and reported - "1 finding(s) turned off by the rule policy" -
+because a finding nobody can see is a finding nobody can revisit. An unknown rule
+id or an unknown severity is refused at load time, exit 2, since a typo there
+would silently change nothing.
+
 ## What it reads
 
 | File | What is taken |
@@ -369,7 +389,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-seven suites, no network. `test/run.js` covers distance, extraction and
+Twenty-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -377,7 +397,8 @@ covers ranges in all three ecosystems: every shape it judges, every shape it
 refuses to, and the verdict for each. `test/hidden.js` covers the places a
 dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/more-locks.js` covers the five lockfiles added in 1.12.0, and
-`test/range-fix.js` covers the repair of an impossible range. The rest cover one feature each -
+`test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
+covers the per-rule policy. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

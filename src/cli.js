@@ -389,6 +389,31 @@ async function check(rootArg, flags) {
   });
   cache.save();
 
+  // Per-rule policy: a project can decide that a rule blocks, warns, or is off.
+  // A rule that is off is counted and reported, never dropped in silence.
+  const policy = config.rules && typeof config.rules === 'object' ? config.rules : null;
+  let silenced = 0;
+  if (policy) {
+    const kept = [];
+    for (const result of results) {
+      const severity = policy[result.rule];
+      if (!severity) { kept.push(result); continue; }
+      if (severity === 'off') { silenced++; continue; }
+      if (severity === 'warn' && result.verdict === 'block') {
+        result.verdict = 'warn';
+        result.policy = 'warn';
+        result.reason = result.reason + ' (downgraded to warn by policy)';
+      } else if (severity === 'block' && result.verdict === 'warn') {
+        result.verdict = 'block';
+        result.policy = 'block';
+        result.reason = result.reason + ' (raised to block by policy)';
+      }
+      kept.push(result);
+    }
+    results.length = 0;
+    results.push(...kept);
+  }
+
   if (flags.fix || flags.dryRun) {
     const changed = applyFixes(results, { dryRun: flags.dryRun });
     if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
@@ -457,7 +482,8 @@ async function check(rootArg, flags) {
     accepted,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,
-    rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length
+    rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length,
+    silencedByPolicy: silenced
   };
 
   if (flags.summary) {
@@ -479,6 +505,7 @@ async function check(rootArg, flags) {
         rule: r.rule,
         reason: r.reason,
         accepted: Boolean(r.accepted),
+        policy: r.policy || null,
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         occurrences: (r.occurrences || []).map((o) => ({
           file: path.relative(root, o.file) || path.basename(o.file),

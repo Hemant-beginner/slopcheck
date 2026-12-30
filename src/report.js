@@ -59,6 +59,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }
+  if (summary.silencedByPolicy > 0) {
+    out.push('  ' + p('dim', summary.silencedByPolicy + ' finding(s) turned off by the rule policy'));
+  }
   if (summary.ignored > 0) {
     out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
   }
