@@ -9,6 +9,7 @@ const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
+const history = require('./history.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -191,6 +192,7 @@ const VALUED = {
   },
   '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
   '--sbom': (f, v) => { f.sbom = v; },
+  '--history': (f, v) => { f.history = v; },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -266,7 +268,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -355,6 +357,7 @@ function help() {
     '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
     '  --registry-token-file <file>    tokens for private feeds, never written anywhere',
     '  --sbom <file>                   write a CycloneDX 1.5 inventory of what was scanned',
+    '  --history <file>                record this run, and say what changed since the last',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -1212,6 +1215,37 @@ async function check(rootArg, flags) {
     process.stderr.write('slopcheck: the age policy could not judge any name: no publish dates in the answers\n');
   }
 
+  // The run's own record. The delta is against the last entry, and a history file
+  // nobody can read stops the run rather than being quietly replaced.
+  let historyReport = null;
+  if (flags.history) {
+    const prior = history.read(flags.history);
+    if (prior.error) {
+      process.stderr.write('slopcheck: ' + prior.error + '\n');
+      return 2;
+    }
+    const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
+    const entry = {
+      at: new Date().toISOString(),
+      version: VERSION,
+      root,
+      counts: { blocked: summary.blocked, warned: summary.warned, ok: summary.ok, unknown: summary.unknown }
+    };
+    historyReport = {
+      file: path.resolve(flags.history),
+      entry,
+      previous,
+      delta: previous ? history.delta(previous, entry) : null,
+      sentence: previous ? history.describe(history.delta(previous, entry)) : 'first recorded run'
+    };
+    try {
+      history.append(flags.history, entry);
+    } catch (err) {
+      process.stderr.write('slopcheck: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
+      return 2;
+    }
+    if (!flags.json && !flags.summary) process.stdout.write('  ' + historyReport.sentence + '\n\n');
+  }
   if (flags.collect) {
     return { root, results, summary, filesScanned: scan.filesScanned, ignored, skipped, cfg, exitCode: (
       summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ||
@@ -1235,6 +1269,7 @@ async function check(rootArg, flags) {
       // credential itself. A report has to be safe to attach to an issue.
       registries: registries.describe(),
       sbom: flags.sbom ? path.resolve(flags.sbom) : null,
+      history: historyReport,
       fix: {
         name: ['npm', 'pypi', 'rubygems', 'packagist', 'maven', 'nuget'],
         range: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist']

@@ -276,6 +276,18 @@ false positive, because every name in them is real. Names it could not judge off
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## What changed since last time
+
+```bash
+slopcheck check . --history .slopcheck-history.jsonl
+```
+
+Each run appends one JSON line (date, version, root, the four counts) and prints what
+moved: `3 blocked (+1), 0 warned (-2) since the last recorded run`. `check --json`
+carries the entry, the previous entry, the delta and that sentence. A history file that
+cannot be read, or that has a line which is not a history entry, stops the run with exit
+2 rather than being quietly replaced: a history nobody can read is not a history.
+
 ## The bill of materials
 
 ```bash
@@ -988,7 +1000,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty-four suites, no network. `test/run.js` covers distance, extraction and
+Eighty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

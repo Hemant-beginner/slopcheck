@@ -2,6 +2,35 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.1.0 - 2026-12-30
+
+A history of runs.
+
+### Added
+
+- `--history <file>`: each run appends one JSON line with the date, the version, the
+  root and the four counts, and prints what changed since the last entry
+  (`3 blocked (+1), 0 warned (-2) since the last recorded run`). `check --json` carries
+  the entry, the previous entry, the delta and that sentence.
+- A history file that cannot be read, or that has a line which is not a history entry,
+  stops the run with exit 2 rather than being quietly replaced: a history nobody can
+  read is not a history.
+- A history file that cannot be written is exit 2 as well, after the scan, so a run
+  never claims to have recorded something it did not.
+
+### Fixed
+
+- 8.0.0 shipped with `package.json` still saying 7.9.0, so `slopcheck --version` and the
+  release name disagreed. The version is 8.1.0 here, and a new
+  `test/version-consistency.js` pins `--version`, `package.json`, the newest changelog
+  entry, the version in `check --json` and the schema number together, so the next
+  release cannot drift the same way. The 8.0.0 zip should be treated as superseded.
+
+### Tests
+
+- New `test/history.js` and `test/version-consistency.js`. All eighty-six test files
+  green.
+
 ## 8.0.0 - 2026-12-30
 
 The contract again.
