@@ -63,7 +63,7 @@ scan('fixtures/clean', clean);
   fs.writeFileSync(junk, JSON.stringify({ hello: 'world' }));
   const notReport = merge([junk]);
   assert.strictEqual(notReport.status, 2);
-  assert.match(notReport.stderr, /not a slopwright report/);
+  assert.match(notReport.stderr, /not a report this reads/, 'the refusal names what it could not read');
 
   const missing = merge([path.join(dir, 'nope.json')]);
   assert.strictEqual(missing.status, 2);

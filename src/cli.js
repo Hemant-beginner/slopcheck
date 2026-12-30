@@ -270,6 +270,7 @@ const VALUED = {
   '--junit': (f, v) => { f.junit = v; },
   '--junit-rules': (f, v) => { f.junitRules = v; },
   '--sarif-baseline': (f, v) => { f.sarifBaseline = v; },
+  '--gitlab': (f, v) => { f.gitlab = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
   '--reason': (f, v) => { f.reason = v; },
@@ -3599,7 +3600,16 @@ function reportCommand(files, flags) {
   // document's own findings, and the merge says which documents it had to fill in.
   const upgraded = [];
   const docs = [];
-  for (const { file, doc } of read.docs) {
+  for (const { file, doc, format, raw } of read.docs) {
+    // 15.0.0: a SARIF, a GitLab report and a JUnit document are normalised into the
+    // same package shape here, so a CI matrix can merge whatever its jobs wrote.
+    if (format !== 'json') {
+      const packages = format === 'sarif' ? merge.sarifPackages(doc, file)
+        : format === 'gitlab' ? merge.gitlabPackages(doc, file)
+        : merge.junitPackages(raw, file);
+      docs.push({ file, format, packages });
+      continue;
+    }
     const up = runRecord.upgrade(doc);
     if (!up) {
       const version = doc && doc.schemaVersion;
@@ -3615,7 +3625,7 @@ function reportCommand(files, flags) {
       return 2;
     }
     if (up.upgraded) upgraded.push({ file, from: up.from });
-    docs.push({ file, doc: up.doc });
+    docs.push({ file, format: 'json', doc: up.doc });
   }
   const result = merge.mergeDocs(docs);
   if (result.error) { process.stderr.write('slopwright: ' + result.error + '\n'); return 2; }
@@ -3625,6 +3635,36 @@ function reportCommand(files, flags) {
     // gets both from one run.
     fs.writeFileSync(flags.html, merge.renderMergedHtml(result, { version: VERSION }));
     process.stderr.write('slopwright: wrote ' + flags.html + '\n');
+  }
+  // 15.0.0: every surface, written from the merged answer rather than from one job's
+  // file. The writers are the ones the scan uses, so a merged SARIF and a scanned SARIF
+  // are the same document shape.
+  if (flags.sarif !== null && flags.sarif !== undefined) {
+    const file = path.resolve(flags.sarif || 'slopwright.sarif');
+    fs.writeFileSync(file, JSON.stringify(buildSarif({ results: result.packages, version: VERSION }), null, 2) + '\n');
+    process.stderr.write('slopwright: wrote ' + file + '\n');
+  }
+  if (flags.junit !== null && flags.junit !== undefined) {
+    const file = path.resolve(flags.junit || 'slopwright-junit.xml');
+    // A merged answer has no single root, so the document is written from the working
+    // directory: the paths in it are already relative to where the merge was run.
+    fs.writeFileSync(file, buildJunit({ sections: [{ root: process.cwd(), results: result.packages, filesScanned: 0 }], version: VERSION }));
+    process.stderr.write('slopwright: wrote ' + file + '\n');
+  }
+  if (flags.junitRules !== null && flags.junitRules !== undefined) {
+    const file = path.resolve(flags.junitRules || 'slopwright-rules.xml');
+    fs.writeFileSync(file, buildRuleJunit({ sections: [{ root: process.cwd(), results: result.packages, filesScanned: 0 }], version: VERSION, catalogue: ruleCatalogue() }));
+    process.stderr.write('slopwright: wrote ' + file + '\n');
+  }
+  if (flags.gitlab) {
+    fs.writeFileSync(path.resolve(flags.gitlab), JSON.stringify(gitlab.build(result.packages, { root: process.cwd() }), null, 2) + '\n');
+    process.stderr.write('slopwright: wrote ' + path.resolve(flags.gitlab) + '\n');
+  }
+  if (flags.summary) {
+    process.stdout.write(renderMarkdown({ results: result.packages, summary: {
+      blocked: result.summary.blocked, warned: result.summary.warned, ok: result.summary.ok,
+      unknown: result.summary.unknown, scanned: result.summary.roots, ignored: 0, skipped: 0, notFromRegistry: 0
+    } }));
   }
   if (flags.json) {
     process.stdout.write(JSON.stringify({

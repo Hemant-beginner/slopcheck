@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.0.0 - 2026-12-31
+
+`report --merge` is the CI-matrix report command, and block 5 is done.
+
+### Added
+
+- **Any mix of formats merged.** Each input is read by its content rather than its
+  name: a slopwright JSON report, a SARIF document, a GitLab Code Quality report or a
+  JUnit XML document. Every source is normalised into the same finding shape, and the
+  merge says which format each file was read as.
+- **Every surface written from the merged answer**: `--json`, `--html`, `--sarif`,
+  `--junit`, `--junit-rules`, `--gitlab` and `--summary`, using the writers the scan
+  uses rather than a second set that could drift.
+- **Findings are deduplicated across roots** and the worst verdict is the one that
+  survives, which is what a matrix of six jobs needs to say.
+- A file that is not a report is refused by name instead of being merged as an empty
+  one, and `test/report-merge-formats.js` merges three projects times two formats and
+  checks that the GitLab fingerprints are the ones the single runs produced.
+
 ## 14.7.0 - 2026-12-31
 
 The HTML page answers what is blocked in one file.

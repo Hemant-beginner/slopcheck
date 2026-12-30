@@ -25,10 +25,13 @@ function flatten(doc, file) {
 function mergeDocs(docs) {
   const packages = [];
   const sources = [];
-  for (const { file, doc } of docs) {
-    const flat = flatten(doc, file);
+  for (const { file, doc, format, packages: ready } of docs) {
+    // A caller that already normalised a format hands over packages; a JSON report is
+    // flattened here, because that is the shape it already has.
+    const flat = ready || flatten(doc, file);
     if (!flat) return { error: 'not a slopwright report: ' + file };
-    sources.push({ file, root: doc.root || (doc.roots || []).map((r) => r.root).join(', ') || null, packages: flat.length });
+    const root = ready ? null : (doc.root || (doc.roots || []).map((r) => r.root).join(', ') || null);
+    sources.push({ file, format: format || 'json', root, packages: flat.length });
     packages.push(...flat);
   }
   // The same name can be found in two roots. It is one finding, with both roots
@@ -61,13 +64,115 @@ function mergeDocs(docs) {
   return { packages: merged, summary, sources, error: null };
 }
 
+// 15.0.0: a CI matrix does not produce one format. Three jobs write three different
+// files, and the person reading the result needs one answer. Each reader below turns a
+// document into the same package shape the JSON report already uses, and says what its
+// format could not carry, so nothing is lost silently.
+const LEVEL_TO_VERDICT = { error: 'block', warning: 'warn', note: 'unknown' };
+const GITLAB_TO_VERDICT = { blocker: 'block', critical: 'block', major: 'block', minor: 'warn', info: 'unknown' };
+
+function sarifPackages(doc, file) {
+  const packages = [];
+  for (const run of doc.runs || []) {
+    for (const result of run.results || []) {
+      const props = result.properties || {};
+      const text = (result.message && result.message.text) || '';
+      const at = text.indexOf(': ');
+      const name = at > -1 ? text.slice(0, at) : text;
+      const where = ((result.locations || [])[0] || {}).physicalLocation || null;
+      const uri = where && where.artifactLocation ? where.artifactLocation.uri : null;
+      packages.push({
+        name,
+        ecosystem: props.ecosystem || (result.ruleId === 'not-on-registry' ? 'unknown' : 'unknown'),
+        verdict: props.verdict || LEVEL_TO_VERDICT[result.level] || 'unknown',
+        rule: result.ruleId || null,
+        reason: at > -1 ? text.slice(at + 2) : text,
+        occurrences: uri ? [{ file: uri, line: (where.region && where.region.startLine) || null, source: 'source' }] : [],
+        accepted: Boolean(result.suppressions && result.suppressions.length),
+        root: file
+      });
+    }
+  }
+  return packages;
+}
+
+function gitlabPackages(doc, file) {
+  return doc.map((entry) => {
+    const description = String(entry.description || '');
+    const open = description.indexOf(' (');
+    const close = description.indexOf('): ');
+    return {
+      name: open > -1 ? description.slice(0, open) : description,
+      ecosystem: open > -1 && close > open ? description.slice(open + 2, close) : 'unknown',
+      verdict: GITLAB_TO_VERDICT[entry.severity] || 'unknown',
+      rule: entry.check_name || null,
+      reason: close > -1 ? description.slice(close + 3) : description,
+      occurrences: entry.location ? [{ file: entry.location.path, line: (entry.location.lines || {}).begin || null, source: 'source' }] : [],
+      accepted: false,
+      root: file
+    };
+  });
+}
+
+function junitPackages(text, file) {
+  const packages = [];
+  for (const match of text.matchAll(/<testcase classname="([^"]*)" name="([^"]*)"[^>]*>([\s\S]*?)<\/testcase>|<testcase classname="([^"]*)" name="([^"]*)"[^>]*\/>/g)) {
+    const classname = match[1] || match[4] || '';
+    const name = match[2] || match[5] || '';
+    const inner = match[3] || '';
+    const ecosystem = classname.startsWith('slopwright.') ? classname.slice('slopwright.'.length) : 'unknown';
+    if (ecosystem === 'rules') continue; // the per-rule view is a summary of the per-finding one
+    const failure = /<(failure|error) type="([^"]*)" message="([^"]*)"/.exec(inner);
+    const bare = name.replace(/ \(.*\)$/, '');
+    packages.push({
+      name: bare,
+      ecosystem,
+      verdict: !failure ? 'ok' : failure[1] === 'error' ? 'unknown' : (failure[2] === 'warn' ? 'warn' : 'block'),
+      rule: null,
+      reason: failure ? unescapeXml(failure[3]) : 'passed',
+      occurrences: [],
+      accepted: false,
+      root: file
+    });
+  }
+  return packages;
+}
+
+function unescapeXml(value) {
+  return String(value).replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+// What each format is, read from the document rather than from its file extension: a
+// report saved as .txt is still a report, and a file named .json that is not JSON is
+// still refused.
+function detect(raw) {
+  const text = String(raw).trim();
+  if (text.startsWith('<')) {
+    if (/<testsuites|<testsuite/.test(text)) return { format: 'junit' };
+    return { error: 'not a report this reads: XML that is not a JUnit document' };
+  }
+  let doc;
+  try { doc = JSON.parse(text); }
+  catch (err) { return { error: 'not a report this reads: ' + err.message }; }
+  if (doc && Array.isArray(doc.runs)) return { format: 'sarif', doc };
+  if (Array.isArray(doc)) {
+    if (doc.every((entry) => entry && (entry.fingerprint || entry.check_name))) return { format: 'gitlab', doc };
+    return { error: 'not a report this reads: a JSON list that is neither a GitLab report nor a scan' };
+  }
+  if (doc && (Array.isArray(doc.packages) || Array.isArray(doc.roots))) return { format: 'json', doc };
+  return { error: 'not a report this reads: JSON without packages or runs' };
+}
+
 function readReports(files) {
   const docs = [];
   for (const file of files) {
-    let doc;
-    try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    let raw;
+    try { raw = fs.readFileSync(file, 'utf8'); }
     catch (err) { return { error: 'cannot read ' + file + ': ' + (err.code || err.message) }; }
-    docs.push({ file, doc });
+    const seen = detect(raw);
+    if (seen.error) return { error: file + ': ' + seen.error };
+    docs.push({ file, format: seen.format, doc: seen.doc, raw });
   }
   return { docs };
 }
@@ -186,4 +291,4 @@ ${rows}
 `;
 }
 
-module.exports = { mergeDocs, readReports, renderMerged, renderMergedHtml, flatten };
+module.exports = { detect, sarifPackages, gitlabPackages, junitPackages, unescapeXml, mergeDocs, readReports, renderMerged, renderMergedHtml, flatten };

@@ -40,6 +40,15 @@
           "packages": {
             "type": "integer",
             "minimum": 0
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "sarif",
+              "gitlab",
+              "junit"
+            ]
           }
         }
       }
