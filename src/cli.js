@@ -382,6 +382,7 @@ function help() {
     '  slopwright policy bundle <file> --out <dir>   a policy with its files, and a checksum each',
     '  slopwright report --merge a.json b.json   several scans, one verdict',
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
+    '  slopwright demo                  check the bundled app, so a first run shows a real finding',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
     '  slopwright --version | --help',
     '',
@@ -404,6 +405,15 @@ function help() {
     '  --diff [ref]                    only check names this diff added (default HEAD)',
     '  --config <file>                 use this config instead of the nearest one',
     '  --policy-file <file>            one policy shared across repositories',
+    '  --policy-bundle <dir>           apply a policy bundle, verified against its manifest',
+    '  --policy-key <file>             check the signature beside the policy with this key',
+    '  --family <name>                 with explain: every fact about a name, on one page',
+    '  --azure-summary [file]          with --format azure: the build-page summary',
+    '  --owner <name>                  who took this waiver (ignore add, policy init)',
+    '  --ticket <ref>                  where it was taken (ignore add)',
+    '  --from-baseline <file>          with policy init: turn a baseline into waivers',
+    '  --against-baseline <file>       with policy diff: what a change does to accepted names',
+    '  --with <file>                   with policy bundle: a file to travel with the policy',
     '  --record <file>                 save the answers this run used, to replay later',
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
@@ -3770,10 +3780,52 @@ function init() {
   return 0;
 }
 
+// 14.3.2: the first run. A stranger who types the tool's name gets what it does, the
+// three commands worth knowing first, and where the rest is written down. The full flag
+// list is --help, and this is not it: a wall of flags on a first run is not orientation.
+function orientation() {
+  return [
+    '',
+    'slopwright  ' + VERSION,
+    '',
+    '  Catch the package name your AI made up, before the install runs.',
+    '',
+    '  slopwright check <path>      check every name a project asks for, and block the',
+    '                               ones that are missing, one keystroke from a real',
+    '                               package, or published last week by a new account',
+    '  slopwright explain <name>    every fact the tool holds about one name',
+    '  slopwright demo              run the check on the bundled demo app, so you see',
+    '                               a real finding without setting anything up',
+    '',
+    '  slopwright --help            every command and every flag',
+    '  README.md                    what the rules mean and what this tool does not do',
+    ''
+  ].join('\n');
+}
+
+// The demo: the bundled app, checked against the answers shipped with the tool, from
+// whatever directory the person happens to be in. Nothing is written next to them.
+async function demoCommand(flags) {
+  const root = path.join(__dirname, '..', 'demo-app');
+  if (!fs.existsSync(root)) {
+    process.stderr.write('slopwright demo: the bundled demo app is not in this install (' + root + ')\n');
+    return 2;
+  }
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'slopwright-demo-'));
+  process.stdout.write('  demo: checking the bundled app in ' + root + '\n');
+  process.stdout.write('  (answers come from the snapshot shipped with the tool; no network)\n');
+  const code = await check(root, { ...flags, offline: true, cache: path.join(dir, '.slopwright-cache.json'), quiet: false });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return code;
+}
+
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
   if (flags.explainRule) { process.exitCode = explainRule(flags.explainRule); return; }
-  if (flags.help || (!rest.length && !flags.version)) { process.stdout.write(help() + '\n'); return; }
+  if (flags.help) { process.stdout.write(help() + '\n'); return; }
+  // 14.3.2: no arguments is a first run, not a mistake. It gets the three commands
+  // that matter and one line about what the tool is for; --help is the full list.
+  if (!rest.length && !flags.version) { process.stdout.write(orientation() + '\n'); return; }
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];
   if (command === 'init') process.exitCode = init();
@@ -3794,6 +3846,7 @@ async function main(argv) {
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
+  else if (command === 'demo') process.exitCode = await demoCommand(flags);
   else if (command === 'ecosystems') process.exitCode = ecosystemsCommand(flags);
   else if (command === 'resolve') process.exitCode = await resolveCommand(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);

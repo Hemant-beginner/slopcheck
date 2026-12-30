@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.3.2 - 2026-12-31
+
+A first run says something, and `slopwright demo` shows a finding.
+
+### Added
+
+- **`slopwright` with no arguments** prints an orientation instead of the whole help
+  page: what the tool does, the three commands worth knowing first (`check`,
+  `explain`, `demo`), and where the rest is written down. `--help` is unchanged and
+  still the full list.
+- **`slopwright demo`** checks the bundled demo app with the answers shipped with
+  the tool: four blocked names across four ecosystems, no network, no setup, and
+  nothing written in the directory it was run from.
+- The help page now documents the flags the last few versions added
+  (`--policy-bundle`, `--policy-key`, `--family`, `--azure-summary`, `--owner`,
+  `--ticket`, `--from-baseline`, `--against-baseline`, `--with`).
+
 ## 14.3.1 - 2026-12-31
 
 The front page stops contradicting the tool.
