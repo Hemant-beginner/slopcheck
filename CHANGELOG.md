@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.3.0 - 2026-12-30
+
+Fixing is something you can look at before you agree to it.
+
+### Added
+
+- `--dry-run`: with `--fix`, prints every change it would make - the file, the
+  line, and the line before and after - and writes nothing. Exit code stays 1
+  while anything is blocked.
+- `--fix` now prints that same list while it works, instead of a bare
+  "fixed lodahs -> lodash". You see the line that changed, not just the name.
+- The fix plan is worked out completely before any file is written, so a run
+  that fails halfway cannot leave a project half-rewritten.
+
+### Tests
+
+- The fix suite now runs a dry run first and asserts the files are untouched,
+  then the real fix, then the clean re-scan. The flags suite covers `--dry-run`
+  like every other flag. 121 checks across eighteen suites.
+
 ## 1.2.0 - 2026-12-30
 
 A report you can hand to someone who is not going to run a terminal.

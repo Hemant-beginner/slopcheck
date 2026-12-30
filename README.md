@@ -59,6 +59,7 @@ npx github:<owner>/slopcheck check .
 | --- | --- | --- |
 | `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
 | `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
+| `slopcheck check . --fix --dry-run` | show every change and write nothing | 1 while anything is blocked |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
@@ -70,7 +71,8 @@ npx github:<owner>/slopcheck check .
 Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
 [file]`, `--html <file>` (self-contained report), `--github-annotations`,
 `--offline`, `--refresh`, `--cache <path>`, `--fail-on warn`, `--max-lock <n>`,
-`--ci` (no colour), `--no-config`, `--registry npm|pypi` (for `explain`).
+`--ci` (no colour), `--no-config`, `--dry-run` (with `--fix`),
+`--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -105,6 +107,26 @@ slopcheck  explain  lodahs
 
 `--json` returns the same card as data. `explain` and `check` use the same rules,
 and a test fails if they ever disagree.
+
+## Fixing, safely
+
+`--fix` rewrites a blocked name to the package it probably meant, then re-scans.
+It prints every change it makes, with the line before and after:
+
+```
+$ slopcheck check . --fix --dry-run
+
+  would fix  index.js:4  lodahs -> lodash
+           - const { chunk } = require('lodahs');
+           + const { chunk } = require('lodash');
+  would fix  requirements.txt:2  reqeusts -> requests
+           - reqeusts==2.31.0
+           + requests==2.31.0
+  2 change(s) in 2 file(s), nothing written (--dry-run)
+```
+
+`--dry-run` shows that list and writes nothing. It is the one to run first on a
+project you care about, and the one to put in front of a reviewer.
 
 ## A report you can hand over
 

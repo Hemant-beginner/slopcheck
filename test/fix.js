@@ -24,6 +24,15 @@ const before = run(['check', tmp, '--offline', '--cache', CACHE, '--ci']);
 assert.strictEqual(before.status, 1, 'the unmodified copy must fail, got ' + before.status);
 assert.ok(/lodahs/.test(before.stdout) && /reqeusts/.test(before.stdout), 'both fakes should be reported');
 
+// The dry run comes first: it must show every change and write nothing.
+const untouched = fs.readFileSync(path.join(tmp, 'src', 'app.js'), 'utf8');
+const dry = run(['check', tmp, '--fix', '--dry-run', '--offline', '--cache', CACHE, '--ci']);
+assert.strictEqual(dry.status, 1, 'a dry run still exits 1 while something is blocked, got ' + dry.status);
+assert.ok(/would fix\s+\S*app\.js:\d+\s+lodahs -> lodash/.test(dry.stdout), 'the plan should name the file, line and change: ' + dry.stdout);
+assert.ok(/\+ const \{ chunk \} = require\('lodash'\);/.test(dry.stdout), 'and show the line before and after');
+assert.ok(/nothing written/.test(dry.stdout), 'and say nothing was written');
+assert.strictEqual(fs.readFileSync(path.join(tmp, 'src', 'app.js'), 'utf8'), untouched, 'a dry run must not touch a file');
+
 const fixed = run(['check', tmp, '--fix', '--offline', '--cache', CACHE, '--ci']);
 assert.strictEqual(fixed.status, 0, 'after --fix the copy must pass, got ' + fixed.status);
 

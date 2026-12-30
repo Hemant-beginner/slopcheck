@@ -37,7 +37,7 @@ function loadData() {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  sarif: null, jsonFile: null, annotations: null, html: null };
+                  sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
@@ -53,6 +53,7 @@ function parseArgs(argv) {
     else if (arg === '--max-lock') { flags.maxLockPending = true; }
     else if (flags.maxLockPending) { flags.maxLock = Number(arg); flags.maxLockPending = false; }
     else if (arg === '--fix') flags.fix = true;
+    else if (arg === '--dry-run') flags.dryRun = true;
     else if (arg === '--summary') flags.summary = true;
     else if (arg.startsWith('--sarif=')) flags.sarif = arg.slice(8);
     else if (arg === '--sarif') { flags.sarifPending = true; }
@@ -101,6 +102,7 @@ function help() {
     '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --fix                           rewrite blocked names to what they meant',
+    '  --dry-run                       with --fix: show the changes, write nothing',
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
@@ -235,9 +237,10 @@ async function check(rootArg, flags) {
   });
   cache.save();
 
-  if (flags.fix) {
-    const changed = applyFixes(results);
-    if (changed) return check(rootArg, { ...flags, fix: false });
+  if (flags.fix || flags.dryRun) {
+    const changed = applyFixes(results, { dryRun: flags.dryRun });
+    if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
+    if (flags.dryRun) return results.some((r) => r.verdict === 'block') ? 1 : 0;
   }
 
   // An import in a test file that is not on the registry is more often a local
@@ -337,35 +340,81 @@ async function check(rootArg, flags) {
 }
 
 // Rewrites the recorded lines in place. Only names with a suggestion are touched.
-function applyFixes(results) {
+// Every change the fixer would make, worked out before anything is written.
+// --dry-run prints this list and stops there.
+function planFixes(results) {
   const fixes = results.filter((r) => r.verdict === 'block' && r.near && r.near.name);
-  if (!fixes.length) return 0;
-  const touched = new Map();
+  const plan = [];
   for (const fix of fixes) {
+    const files = new Map();
     for (const occ of fix.occurrences || []) {
       let text;
       try { text = fs.readFileSync(occ.file, 'utf8'); } catch (e) { continue; }
-      const before = text;
+      if (!files.has(occ.file)) files.set(occ.file, text);
+      const current = files.get(occ.file);
       const escaped = fix.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      text = text.replace(new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'), '$1' + fix.near.name);
-      if (text !== before) {
-        if (/requirements.*\.txt$/i.test(occ.file)) {
-          const seen = new Set();
-          text = text.split(/\r?\n/).filter((line) => {
-            const key = line.trim();
-            if (!key || key.startsWith('#')) return true;
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          }).join('\n');
-        }
-        fs.writeFileSync(occ.file, text);
-        touched.set(occ.file, (touched.get(occ.file) || 0) + 1);
-      }
+      const next = current.replace(
+        new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'),
+        '$1' + fix.near.name);
+      if (next === current) continue;
+      const line = text.slice(0, text.indexOf(current)).length;
+      const lineNumber = occ.line || (line + 1);
+      const before = (text.split(/\r?\n/)[lineNumber - 1] || '').trim();
+      const after = before.split(fix.name).join(fix.near.name);
+      files.set(occ.file, next);
+      plan.push({ file: occ.file, line: lineNumber, from: fix.name, to: fix.near.name, before, after });
     }
-    process.stdout.write('  fixed  ' + fix.name + ' -> ' + fix.near.name + '\n');
   }
-  process.stdout.write('  ' + touched.size + ' file(s) rewritten\n\n');
+  return plan;
+}
+
+function printPlan(plan, dryRun) {
+  const rel = (file) => path.relative(process.cwd(), file) || path.basename(file);
+  if (!plan.length) {
+    process.stdout.write('  nothing to fix\n\n');
+    return 0;
+  }
+  for (const change of plan) {
+    process.stdout.write('  ' + (dryRun ? 'would fix' : 'fix') + '  ' + rel(change.file) + ':' + change.line +
+      '  ' + change.from + ' -> ' + change.to + '\n');
+    if (change.before) {
+      process.stdout.write('           - ' + change.before + '\n');
+      process.stdout.write('           + ' + change.after + '\n');
+    }
+  }
+  const files = new Set(plan.map((p) => p.file)).size;
+  process.stdout.write('  ' + plan.length + ' change(s) in ' + files + ' file(s)' +
+    (dryRun ? ', nothing written (--dry-run)\n\n' : '\n\n'));
+  return files;
+}
+
+function applyFixes(results, { dryRun = false } = {}) {
+  const plan = planFixes(results);
+  printPlan(plan, dryRun);
+  if (dryRun || !plan.length) return 0;
+  const touched = new Map();
+  for (const change of plan) {
+    let text;
+    try { text = fs.readFileSync(change.file, 'utf8'); } catch (e) { continue; }
+    const escaped = change.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let next = text.replace(
+      new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'),
+      '$1' + change.to);
+    if (/requirements.*\.txt$/i.test(change.file)) {
+      const seen = new Set();
+      next = next.split(/\r?\n/).filter((line) => {
+        const key = line.trim();
+        if (!key || key.startsWith('#')) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).join('\n');
+    }
+    if (next !== text) {
+      fs.writeFileSync(change.file, next);
+      touched.set(change.file, (touched.get(change.file) || 0) + 1);
+    }
+  }
   return touched.size;
 }
 

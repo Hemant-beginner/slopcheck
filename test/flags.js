@@ -17,7 +17,7 @@ function run(args, opts = {}) {
 }
 
 // Every flag the tool accepts must be in the help text.
-const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--github-annotations',
+const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version'];
 for (const flag of DOCUMENTED) {
@@ -28,7 +28,7 @@ for (const flag of DOCUMENTED) {
 const mentioned = [...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]);
 for (const flag of new Set(mentioned)) {
   assert.ok(DOCUMENTED.includes(flag) || ['--offline', '--refresh', '--fail-on', '--cache',
-    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--github-annotations', '--no-config',
+    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
     '--version'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
