@@ -234,6 +234,23 @@ beat the file, and `--no-config` ignores it for one run.
 
 `slopcheck init` writes a commented starter.
 
+### A silence with a date
+
+An ignore can be a decision rather than a hole:
+
+```json
+{
+  "ignore": [
+    { "name": "npm:lodahs", "reason": "fixture, not a dependency", "until": "2026-12-31" }
+  ]
+}
+```
+
+When the date passes the ignore stops applying, the finding comes back, and it
+says why it lapsed: "an ignore for this expired on 2026-12-31: fixture, not a
+dependency". The run also counts them: "1 ignore(s) expired and no longer apply".
+A bare name still works, and a malformed entry is refused when the config loads.
+
 ### What a rule means here
 
 `rules` sets a severity per rule id, so a project can disagree with the defaults
@@ -430,7 +447,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-four suites, no network. `test/run.js` covers distance, extraction and
+Thirty-five suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -444,7 +461,8 @@ evidence, and `test/multi-root.js` covers several roots in one run, and `test/ta
 npm dist-tags, and `test/go-replace.js` covers go.mod `replace`, and `test/contract.js` covers the
 exit codes, the schema version, the evidence on every verdict, and a tree of every
 popular name scanned cold, and `test/parents.js` covers the parent of a
-transitive finding. The rest cover one feature each -
+transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
+a date. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

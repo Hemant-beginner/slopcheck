@@ -225,14 +225,27 @@ async function check(rootArg, flags) {
 
   // Names the config silences are counted, never hidden: a run that ignored
   // something says so, or the next person reads it as a clean pass.
-  const ignoreKeys = new Set((config.ignore || []).map(String));
+  // An ignore is a decision, and a decision can have a date. An expired one stops
+  // applying: the finding comes back, with the reason and the date it lapsed.
+  const ignoreRules = new Map();
+  for (const entry of config.ignore || []) {
+    if (typeof entry === 'string') { ignoreRules.set(entry, { reason: null, until: null }); continue; }
+    ignoreRules.set(entry.name, { reason: entry.reason || null, until: entry.until || null });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const isExpired = (rule) => Boolean(rule && rule.until && rule.until < today);
+  const ignoreKeys = new Set([...ignoreRules.entries()].filter(([, rule]) => !isExpired(rule)).map(([key]) => key));
   const ignoredRoots = (config.ignorePaths || []).map((p) => path.resolve(cfg.dir || root, String(p)));
   const isIgnored = (pkg) => ignoreKeys.has(pkg.name) || ignoreKeys.has(pkg.ecosystem + ':' + pkg.name);
   const underIgnored = (file) => ignoredRoots.some((base) => file === base || file.startsWith(base + path.sep));
   const ignored = [];
+  const expired = new Map();
   const work = [];
   for (const pkg of scan.packages) {
-    if (isIgnored(pkg)) { ignored.push(pkg.ecosystem + ':' + pkg.name); continue; }
+    const key = pkg.ecosystem + ':' + pkg.name;
+    const rule = ignoreRules.get(key) || ignoreRules.get(pkg.name);
+    if (isExpired(rule)) expired.set(key, rule);
+    if (isIgnored(pkg)) { ignored.push(key); continue; }
     const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
     if (!occurrences.length) continue;
     work.push({ ...pkg, occurrences });
@@ -426,6 +439,17 @@ async function check(rootArg, flags) {
     }
   }
 
+  // A silence that lapsed is worth saying out loud on the finding itself.
+  for (const result of results) {
+    // Only a finding needs the note: on a clean name it would read as noise.
+    if (result.verdict !== 'block' && result.verdict !== 'warn') continue;
+    const rule = expired.get(result.ecosystem + ':' + result.name);
+    if (!rule) continue;
+    result.ignoreExpired = { until: rule.until, reason: rule.reason };
+    result.reason = result.reason + ' (an ignore for this expired on ' + rule.until +
+      (rule.reason ? ': ' + rule.reason : '') + ')';
+  }
+
   // Per-rule policy: a project can decide that a rule blocks, warns, or is off.
   // A rule that is off is counted and reported, never dropped in silence.
   const policy = config.rules && typeof config.rules === 'object' ? config.rules : null;
@@ -515,6 +539,7 @@ async function check(rootArg, flags) {
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
+    expiredIgnores: expired.size,
     skipped,
     accepted,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
@@ -550,6 +575,7 @@ async function check(rootArg, flags) {
         accepted: Boolean(r.accepted),
         policy: r.policy || null,
         parents: r.parents || [],
+        ignoreExpired: r.ignoreExpired || null,
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         evidence: evidenceFor(r),
         occurrences: (r.occurrences || []).map((o) => ({

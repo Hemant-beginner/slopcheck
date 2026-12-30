@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.2.0 - 2026-12-30
+
+A silence is a decision, and a decision can have a date.
+
+### Added
+
+- An entry in `ignore` can be an object: `{ "name": "npm:lodahs", "reason":
+  "fixture, not a dependency", "until": "2026-12-31" }`. When the date passes the
+  ignore stops applying, the finding comes back, and the reason says whose
+  silence lapsed and when: "an ignore for this expired on 2026-12-31: fixture,
+  not a dependency".
+- The report counts them: "1 ignore(s) expired and no longer apply", and `--json`
+  carries `summary.expiredIgnores` and `ignoreExpired` on the finding.
+- A bare name in `ignore` still works, so an old config keeps its meaning. A
+  malformed entry - a missing name, a bad date, the wrong type - is refused when
+  the config loads, exit 2, rather than silently silencing nothing.
+- The starter config written by `slopcheck init` shows the shape.
+
+### Tests
+
+- New `test/ignore-expiry.js`: a future ignore silences, an expired one does not
+  and says why, a bare name still works, both malformed shapes exit 2, and the
+  starter config documents the key. All thirty-five suites green.
+
 ## 2.1.0 - 2026-12-30
 
 A finding in a lockfile now says which dependency pulled it in.

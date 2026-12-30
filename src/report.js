@@ -63,6 +63,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.silencedByPolicy > 0) {
     out.push('  ' + p('dim', summary.silencedByPolicy + ' finding(s) turned off by the rule policy'));
   }
+  if (summary.expiredIgnores > 0) {
+    out.push('  ' + p('warn', summary.expiredIgnores + ' ignore(s) expired and no longer apply'));
+  }
   if (summary.ignored > 0) {
     out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
   }

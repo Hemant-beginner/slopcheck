@@ -65,10 +65,29 @@ function parse(text, file) {
       throw fail('bad config ' + file + ': unknown key "' + key + '" (known keys: ' + [...KEYS].join(', ') + ')');
     }
   }
-  for (const key of ['ignore', 'ignorePaths']) {
+  for (const key of ['ignorePaths']) {
     if (key in config && (!Array.isArray(config[key]) || config[key].some((v) => typeof v !== 'string'))) {
       throw fail('bad config ' + file + ': "' + key + '" must be a list of strings');
     }
+  }
+  // An ignore is either a bare name, or a decision with a reason and a date.
+  if ('ignore' in config) {
+    if (!Array.isArray(config.ignore)) throw fail('bad config ' + file + ': "ignore" must be a list');
+    config.ignore.forEach((entry, i) => {
+      if (typeof entry === 'string') return;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw fail('bad config ' + file + ': ignore[' + i + '] must be a name or an object');
+      }
+      if (typeof entry.name !== 'string' || !entry.name) {
+        throw fail('bad config ' + file + ': ignore[' + i + '] needs a "name"');
+      }
+      if ('reason' in entry && typeof entry.reason !== 'string') {
+        throw fail('bad config ' + file + ': ignore[' + i + '] "reason" must be text');
+      }
+      if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) {
+        throw fail('bad config ' + file + ': ignore[' + i + '] "until" must be a date, YYYY-MM-DD');
+      }
+    });
   }
   if ('failOn' in config && config.failOn !== 'block' && config.failOn !== 'warn') {
     throw fail('bad config ' + file + ': "failOn" must be "block" or "warn"');
@@ -124,6 +143,8 @@ function starter() {
 // Every name listed here is never reported. Keep the list short and say why.
 {
   // Names to leave alone, for npm or PyPI. Use "npm:name" to be exact.
+  // An entry can also be a decision with a date, so a silence can expire:
+  // { "name": "npm:lodahs", "reason": "test fixture", "until": "2026-12-31" }
   "ignore": [],
 
   // Folders to skip, relative to this file. Generated code, fixtures, vendor.
