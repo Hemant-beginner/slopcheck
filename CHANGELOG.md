@@ -2,6 +2,36 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.7.0 - 2026-12-30
+
+A baseline is a decision, so it can say who and until when.
+
+### Added
+
+- A baseline entry can be an object: `{"name": "npm:lodahs", "reason": "known
+  fixture", "until": "2026-12-31"}`, the same shape an ignore has, because it is
+  the same kind of decision. A plain string still works.
+- An expired acceptance stops applying: the finding comes back with "a baseline
+  acceptance for this expired on 2026-12-31" on the line, and the run counts it
+  ("1 baseline acceptance(s) expired and no longer apply").
+- `--save-baseline` with `--baseline-until <date>` and `--baseline-reason <text>`
+  writes those decisions down. Without either flag it still writes a plain list
+  of names.
+- `--json` carries `summary.baselineExpired` and each package's `baselineExpired`.
+
+### Fixed
+
+- A baseline that cannot be read is refused with exit 2 and the exact reason: a
+  malformed entry used to be able to silence nothing while looking like a
+  baseline. Five shapes are refused, each with its own message.
+
+### Tests
+
+- New `test/baseline-dates.js`: a future-dated entry accepting, an expired entry
+  returning the finding with the date, five malformed baselines refused, saving
+  with a reason and date, saving plain, and a bad `--baseline-until` refused. All
+  forty-nine suites green.
+
 ## 3.6.0 - 2026-12-30
 
 Two knobs for a tree too big for the defaults.

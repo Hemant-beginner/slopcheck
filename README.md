@@ -605,7 +605,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-eight suites, no network. `test/run.js` covers distance, extraction and
+Forty-nine suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -627,8 +627,8 @@ compaction, and `test/rule-examples.js` covers the worked examples and the docs
 table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
-covers `slopcheck doctor`, `test/junit.js` covers `--junit`, and `test/scale.js` covers the
-size knobs. The rest cover one feature each -
+covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
+size knobs, and `test/baseline-dates.js` covers dated baselines. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

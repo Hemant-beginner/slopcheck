@@ -45,6 +45,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   const count = (verdict) => live.filter((r) => r.verdict === verdict).length;
   out.push('  ' + count('block') + ' blocked  ·  ' + count('warn') + ' warned  ·  ' +
     count('ok') + ' ok  ·  ' + count('unknown') + ' unchecked');
+  if (summary.baselineExpired > 0) {
+    out.push('  ' + p('warn', summary.baselineExpired + ' baseline acceptance(s) expired and no longer apply'));
+  }
   if (summary.accepted > 0) {
     out.push('  ' + p('dim', summary.accepted + ' name(s) accepted by the baseline'));
   }

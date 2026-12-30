@@ -141,6 +141,10 @@
         "jobs": {
           "type": "integer",
           "minimum": 1
+        },
+        "baselineExpired": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -361,6 +365,27 @@
                 "minimum": 0
               },
               "published": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "baselineExpired": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "until"
+            ],
+            "properties": {
+              "until": {
+                "type": "string"
+              },
+              "reason": {
                 "type": [
                   "string",
                   "null"

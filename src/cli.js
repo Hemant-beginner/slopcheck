@@ -67,7 +67,9 @@ const VALUED = {
   '--junit': (f, v) => { f.junit = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--baseline': (f, v) => { f.baseline = v; },
-  '--save-baseline': (f, v) => { f.saveBaseline = v; }
+  '--save-baseline': (f, v) => { f.saveBaseline = v; },
+  '--baseline-until': (f, v) => { f.baselineUntil = v; },
+  '--baseline-reason': (f, v) => { f.baselineReason = v; }
 };
 
 const BOOLEAN = {
@@ -96,6 +98,7 @@ function parseArgs(argv) {
                   jobs: null, maxNames: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, baseline: null, saveBaseline: null, config: null,
+                  baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -151,6 +154,8 @@ function help() {
     '  --min-age <days>                warn on a version published more recently',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
+    '  --baseline-until <date>         with --save-baseline: the acceptance lapses on this date',
+    '  --baseline-reason <text>        with --save-baseline: why it was accepted',
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopcheck-cache.json)',
@@ -639,6 +644,7 @@ async function check(rootArg, flags) {
   // new still does.
   const key = (r) => r.ecosystem + ':' + r.name;
   let accepted = 0;
+  let baselineExpired = 0;
   if (flags.baseline) {
     const file = path.resolve(flags.baseline);
     let doc = { names: [] };
@@ -647,20 +653,59 @@ async function check(rootArg, flags) {
       process.stderr.write('slopcheck: cannot read the baseline at ' + file + ': ' + err.message + '\n');
       return 2;
     }
-    const known = new Set((doc.names || []).map(String));
+    // A baseline entry is a name, or a decision with a reason and a date - the
+    // same shape an ignore has, because it is the same kind of decision. A
+    // malformed entry is refused: a baseline nobody can read silences nothing.
+    const entries = new Map();
+    const bad = (i, why) => {
+      process.stderr.write('slopcheck: bad baseline ' + file + ': names[' + i + '] ' + why + '\n');
+      return false;
+    };
+    const list = Array.isArray(doc.names) ? doc.names : null;
+    if (!list) {
+      process.stderr.write('slopcheck: bad baseline ' + file + ': "names" must be a list\n');
+      return 2;
+    }
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (typeof entry === 'string') { entries.set(entry, { reason: null, until: null }); continue; }
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { bad(i, 'must be a name or an object'); return 2; }
+      if (typeof entry.name !== 'string' || !entry.name) { bad(i, 'needs a "name"'); return 2; }
+      if ('reason' in entry && typeof entry.reason !== 'string') { bad(i, '"reason" must be text'); return 2; }
+      if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) { bad(i, '"until" must be a date, YYYY-MM-DD'); return 2; }
+      entries.set(entry.name, { reason: entry.reason || null, until: entry.until || null });
+    }
     for (const result of results) {
       if (result.verdict === 'ok') continue;
-      if (!known.has(key(result))) continue;
+      const entry = entries.get(key(result));
+      if (!entry) continue;
+      // An acceptance is a decision, and a decision can have a date. An expired
+      // one stops applying: the finding comes back and says why.
+      if (entry.until && entry.until < today) {
+        result.baselineExpired = { until: entry.until, reason: entry.reason };
+        result.reason = result.reason + ' (a baseline acceptance for this expired on ' + entry.until + ')';
+        baselineExpired++;
+        continue;
+      }
       result.accepted = true;
       accepted++;
     }
   }
   if (flags.saveBaseline) {
     const file = path.resolve(flags.saveBaseline);
+    const until = flags.baselineUntil || null;
+    if (until && !/^\d{4}-\d{2}-\d{2}$/.test(String(until))) {
+      process.stderr.write('slopcheck: --baseline-until must be a date, YYYY-MM-DD\n');
+      return 2;
+    }
     const names = results.filter((r) => r.verdict === 'block' || r.verdict === 'warn').map(key).sort();
-    const doc = { version: VERSION, saved: new Date().toISOString().slice(0, 10), names };
+    const entries = until || flags.baselineReason
+      ? names.map((name) => ({ name, reason: flags.baselineReason || null, until }))
+      : names;
+    const doc = { version: VERSION, saved: today, names: entries };
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
-    process.stdout.write('  baseline written: ' + file + ' (' + names.length + ' name(s))\n');
+    process.stdout.write('  baseline written: ' + file + ' (' + names.length + ' name(s)' +
+      (until ? ', lapses on ' + until : '') + ')\n');
   }
 
   if (flags.record) {
@@ -700,6 +745,7 @@ async function check(rootArg, flags) {
     sinceSkipped,
     jobs,
     accepted,
+    baselineExpired,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,
     rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length,
@@ -739,6 +785,7 @@ async function check(rootArg, flags) {
         rule: r.rule,
         reason: r.reason,
         accepted: Boolean(r.accepted),
+        baselineExpired: r.baselineExpired || null,
         policy: r.policy || null,
         parents: r.parents || [],
         age: r.age || undefined,
