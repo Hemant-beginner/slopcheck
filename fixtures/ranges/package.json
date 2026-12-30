@@ -7,6 +7,7 @@
     "lodash": "~4.17.0",
     "express": "^5.0.0",
     "prettier": "^2.0.0 || ^3.0.0",
-    "typescript": "latest"
+    "typescript": "latest",
+    "uuid": "next"
   }
 }

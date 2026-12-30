@@ -143,8 +143,8 @@ function holds(version, spec) {
   assert.match(res.stdout, /no published version satisfies >=3\.0 \(latest is 2\./);
   assert.match(res.stdout, /no published version satisfies 99\.0 \(latest is 1\./);
   assert.match(res.stdout, /\^6\.0\.0 satisfied by 6\.0\.1/);
-  assert.match(res.stdout, /3 blocked/);
-  assert.match(res.stdout, /2 range\(s\) not checked/, 'the union and the tag are reported as not checked');
+  assert.match(res.stdout, /4 blocked/, 'three impossible ranges and one missing tag');
+  assert.match(res.stdout, /1 range\(s\) not checked/, 'the union is reported as not checked');
   console.log('  ok   offline: an impossible range blocks in npm, PyPI and Cargo; a real one passes');
 }
 
@@ -157,9 +157,9 @@ function holds(version, spec) {
   const chalk = doc.packages.find((p) => p.name === 'chalk');
   assert.strictEqual(chalk.range.status, 'satisfied');
   assert.strictEqual(chalk.range.satisfiedBy, '6.0.1');
-  assert.strictEqual(doc.summary.rangesChecked, 10);
-  assert.strictEqual(doc.summary.rangesUnsatisfiable, 3);
-  assert.strictEqual(doc.summary.rangesUnchecked, 2);
+  assert.strictEqual(doc.summary.rangesChecked, 12);
+  assert.strictEqual(doc.summary.rangesUnsatisfiable, 4);
+  assert.strictEqual(doc.summary.rangesUnchecked, 1);
   const requests = doc.packages.find((p) => p.name === 'requests');
   assert.deepStrictEqual(requests.range, { spec: '>=3.0', status: 'unsatisfied', satisfiedBy: null });
   const tokio = doc.packages.find((p) => p.name === 'tokio');

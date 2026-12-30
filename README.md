@@ -313,7 +313,8 @@ and `--max-lock 0` removes it.
    x-ranges, PEP 440's `==`, `!=`, `>=`, `~=` and `==1.2.*`, and Cargo's rules,
    where a bare `"1.2"` means `^1.2` rather than `1.2.x`. A union, a tag, an
    alias, `git+`, `file:` and `workspace:` are reported as not checked, never as
-   wrong.
+   wrong. A bare word is a dist-tag: `"uuid": "next"` blocks when the package has
+   no such tag, and the block lists the tags it does have.
 9. **Everything else** - ok.
 
 `test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
@@ -394,8 +395,9 @@ Three things keep a scan short:
   published version.
 
 `--offline` never touches the network and answers from the cache, then from
-`data/snapshot.json`: recorded registry answers shipped with the tool (177 names,
-their published version lists, and the pinned-version answers, 251 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+`data/snapshot.json`: recorded registry answers shipped with the tool (188 names,
+their published version lists, dist-tags and the pinned-version answers, 256 KB,
+dated). A name nobody recorded stays `unknown` and the run exits 2 rather
 than guessing. `slopcheck update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
@@ -417,7 +419,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty suites, no network. `test/run.js` covers distance, extraction and
+Thirty-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -427,7 +429,8 @@ dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/more-locks.js` covers the five lockfiles added in 1.12.0, and
 `test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
 covers the per-rule policy, and `test/explain-range.js` covers explain's range
-evidence, and `test/multi-root.js` covers several roots in one run. The rest cover one feature each -
+evidence, and `test/multi-root.js` covers several roots in one run, and `test/tags.js` covers
+npm dist-tags. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

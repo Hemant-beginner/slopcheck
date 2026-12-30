@@ -152,6 +152,8 @@ class Registries {
           // The whole list, so a range can be judged against what actually
           // exists. It costs nothing extra: this response already carried it.
           versions: doc.versions ? Object.keys(doc.versions) : [],
+          // The tags npm resolves a bare name like "next" or "beta" through.
+          distTags: doc['dist-tags'] || {},
           hasInstallScript: Boolean(scripts.preinstall || scripts.install || scripts.postinstall),
           repository: version && version.repository ? true : Boolean(doc.repository)
         }

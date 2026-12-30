@@ -177,18 +177,21 @@ function applyRange(result, range) {
   if (!range) return result;
   // A name that is already wrong is the finding; its range does not matter.
   if (range.status === 'unsatisfied' && result.verdict !== 'block') {
-    return {
-      verdict: 'block',
-      rule: 'unsatisfiable-range',
-      reason: 'no published version satisfies ' + range.spec +
-        (range.latest ? ' (latest is ' + range.latest + ')' : ''),
-      near: result.near,
-      range
-    };
+    // A dist-tag is a different question: the tag either exists on the package
+    // or npm cannot resolve the install at all.
+    const reason = range.tag
+      ? 'no tag "' + range.tag + '" on this package' +
+        (range.tags && range.tags.length ? ' (tags: ' + range.tags.join(', ') + ')' : '')
+      : 'no published version satisfies ' + range.spec +
+        (range.latest ? ' (latest is ' + range.latest + ')' : '');
+    return { verdict: 'block', rule: 'unsatisfiable-range', reason, near: result.near, range };
   }
   if (range.status === 'satisfied') {
     if (result.verdict === 'block') return { ...result, range };
-    return { ...result, reason: result.reason + ', ' + range.spec + ' satisfied by ' + range.satisfiedBy, range };
+    const tail = range.tag
+      ? ', tag ' + range.tag + ' is ' + range.satisfiedBy
+      : ', ' + range.spec + ' satisfied by ' + range.satisfiedBy;
+    return { ...result, reason: result.reason + tail, range };
   }
   // A shape this tool does not read is reported as not checked, and the name
   // verdict it already had stands.

@@ -342,6 +342,23 @@ async function check(rootArg, flags) {
 
       // A union, a tag, or any other shape this tool does not read is reported
       // as not checked. Nothing is asked about it, and nothing is claimed.
+      // A bare word is a dist-tag, and npm resolves it through the package's
+      // tags rather than through its versions.
+      if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(spec.trim())) {
+        const tag = spec.trim();
+        const tags = info && info.status === 200 && info.body ? info.body.distTags : null;
+        const known = tags && tags[tag];
+        if (known) return { status: 'satisfied', spec, satisfiedBy: known, tag, tags: Object.keys(tags) };
+        // "latest" is the one tag the bundled list already answers.
+        const bundled = tag === 'latest' ? data.npmLatest.get(entry.pkg.name) : null;
+        if (bundled) return { status: 'satisfied', spec, satisfiedBy: bundled, tag, tags: ['latest'] };
+        const fetched = await registries.npm(entry.pkg.name);
+        if (!infos[entry.i]) infos[entry.i] = fetched;
+        const live = fetched && fetched.status === 200 && fetched.body ? fetched.body.distTags : null;
+        if (live && live[tag]) return { status: 'satisfied', spec, satisfiedBy: live[tag], tag, tags: Object.keys(live) };
+        if (live) return { status: 'unsatisfied', spec, tag, tags: Object.keys(live) };
+        return { status: 'unchecked', spec };
+      }
       if (!parseRange(spec)) return { status: 'unchecked', spec };
       const list = info && info.status === 200 && info.body ? info.body.versions : null;
       if (Array.isArray(list) && list.length) return pick(list, spec);

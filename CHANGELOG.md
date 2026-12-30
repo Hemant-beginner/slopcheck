@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.17.0 - 2026-12-30
+
+A bare word in a version field is a tag, and a tag can be missing.
+
+### Added
+
+- npm dist-tags are resolved. `"typescript": "latest"` now says which version
+  that is; `"uuid": "next"` blocks because the package has no such tag, and the
+  reason lists the tags it does have: "no tag \"next\" on this package (tags:
+  legacy-12, legacy-11, legacy-13, latest)".
+- `latest` is answered from the bundled popular list when there is one, so the
+  common case still costs no request. Any other tag costs one, and only for a
+  name on that list.
+- The registry's `dist-tags` are now kept in the cache and the snapshot, so an
+  offline run answers the same question from the recorded answer.
+
+### Tests
+
+- New `test/tags.js`: a tag that exists resolves to its version, a tag that does
+  not exist blocks and names the real ones, the ranges fixture carries the tag
+  case as a fourth block, and a union is still not mistaken for a tag. All
+  thirty-one suites green.
+
 ## 1.16.0 - 2026-12-30
 
 A monorepo is several projects, and one run should cover them.
