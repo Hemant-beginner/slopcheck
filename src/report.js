@@ -32,13 +32,16 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     out.push('  ' + p(r.verdict, LABEL[r.verdict]) + '  ' + r.name + pad + '  ' +
       p('dim', r.ecosystem.padEnd(4)) + '  ' + r.reason);
     const where = (r.occurrences || []).slice(0, 3)
-      .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : ''))
+      .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');
     if (where) out.push('         ' + p('dim', where));
   }
   out.push('');
   out.push('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' +
     summary.ok + ' ok  ·  ' + summary.unknown + ' unchecked');
+  if (summary.skipped > 0) {
+    out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
+  }
   if (summary.ignored > 0) {
     out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
   }
@@ -71,6 +74,7 @@ function renderMarkdown({ results, summary }) {
   lines.push('**' + summary.blocked + ' blocked, ' + summary.warned + ' warned, ' + summary.ok +
     ' ok, ' + summary.unknown + ' unchecked** across ' + summary.scanned + ' files.');
   if (summary.ignored) lines.push('');
+  if (summary.skipped) lines.push(summary.skipped + ' lockfile name(s) not checked (raise `--max-lock`).');
   if (summary.ignored) lines.push(summary.ignored + ' name(s) ignored by config.');
   if (summary.blocked > 0) lines.push('');
   if (summary.blocked > 0) lines.push('Do not install until these are fixed.');

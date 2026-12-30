@@ -122,9 +122,20 @@ beat the file, and `--no-config` ignores it for one run.
 | `requirements*.txt`, `constraints*.txt` | one package per line, version specifiers stripped |
 | `*.py` | `import x` / `from x import y`; the Python standard library is skipped |
 | `*.js .mjs .cjs .jsx .ts .tsx` | `import ... from`, `export ... from`, `require()`, `import()`; Node built-ins are skipped |
+| `package-lock.json`, `npm-shrinkwrap.json` | every installed name, v1 trees and v2/v3 `packages` maps |
+| `yarn.lock` | the specifier lines, v1 and berry |
+| `pnpm-lock.yaml` | the `packages` and `snapshots` entries |
+| `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
+| `Pipfile` | `[packages]` and `[dev-packages]` |
 
 `node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
 its file and line number, so the report points at the line to change.
+
+Lockfile names are marked `(lock)` in the report, because that is the one that
+actually gets installed. A lockfile can carry thousands of names, so by default
+the first 400 lockfile-only names are checked and the rest are counted as
+"not checked" rather than dropped in silence; `--max-lock <n>` raises the limit
+and `--max-lock 0` removes it.
 
 ## The rules
 

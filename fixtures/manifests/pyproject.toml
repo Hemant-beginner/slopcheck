@@ -1,0 +1,14 @@
+[project]
+name = "manifest-fixture"
+version = "0.0.0"
+dependencies = [
+  "requests>=2.31.0",
+  "reqeusts==2.31.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+flask = "^3.0.0"

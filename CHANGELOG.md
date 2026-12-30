@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.4.0 - 2026-12-30
+
+It checks the install now, not only the wish.
+
+### Added
+
+- `package-lock.json` and `npm-shrinkwrap.json`, both the v1 dependency tree and
+  the v2/v3 `packages` map.
+- `yarn.lock` (v1 and berry specifier lines) and `pnpm-lock.yaml` (`packages`
+  and `snapshots`).
+- `pyproject.toml` (`[project] dependencies`, optional dependency arrays,
+  `[tool.poetry.dependencies]`) and `Pipfile` (`[packages]`, `[dev-packages]`).
+- Lockfile hits are labelled `(lock)` in the report, and `--json` carries the
+  source of every occurrence.
+- `--max-lock <n>`: how many lockfile-only names to check, default 400, `0` for
+  all. The skipped tail is counted in the summary, never dropped quietly.
+
+### Changed
+
+- One name found in three files is still one row, and the row now shows where
+  each occurrence came from.
+
+### Tests
+
+- A lockfile suite: a typo that exists only in the lockfile blocks with the lock
+  line, every new format is read, and a 2,000-entry lockfile is read in about
+  15ms with its tail counted. 32 checks total.
+
 ## 0.3.0 - 2026-12-30
 
 The tool can now show its work.

@@ -28,7 +28,7 @@ function loadData() {
 
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
-                  cache: null, failOn: null, summary: false, noConfig: false };
+                  cache: null, failOn: null, summary: false, noConfig: false, maxLock: null };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
@@ -39,6 +39,9 @@ function parseArgs(argv) {
     else if (arg.startsWith('--registry=')) flags.registry = arg.slice(11);
     else if (arg === '--registry') { flags.registryPending = true; }
     else if (flags.registryPending) { flags.registry = arg; flags.registryPending = false; }
+    else if (arg.startsWith('--max-lock=')) flags.maxLock = Number(arg.slice(11));
+    else if (arg === '--max-lock') { flags.maxLockPending = true; }
+    else if (flags.maxLockPending) { flags.maxLock = Number(arg); flags.maxLockPending = false; }
     else if (arg === '--fix') flags.fix = true;
     else if (arg === '--summary') flags.summary = true;
     else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
@@ -78,6 +81,7 @@ function help() {
     '  --ci               plain output, no colour',
     '  --no-config        ignore .slopcheckrc.json for this run',
     '  --registry <r>     for explain: npm (default) or pypi',
+    '  --max-lock <n>     how many lockfile-only names to check (default 400, 0 = all)',
     '',
     'CONFIG',
     '  .slopcheckrc.json in the scanned folder or any folder above it:',
@@ -151,9 +155,23 @@ async function check(rootArg, flags) {
     work.push({ ...pkg, occurrences });
   }
 
+  // A lockfile can carry thousands of names. Checking all of them on a cold
+  // cache is minutes of requests, so the tail is skipped and counted, never
+  // dropped quietly.
+  const lockOnly = work.filter((p) => (p.occurrences || []).every((o) => o.source === 'lock'))
+    .slice().sort((a, b) => (a.ecosystem + a.name).localeCompare(b.ecosystem + b.name));
+  const maxLock = flags.maxLock === null || Number.isNaN(flags.maxLock) ? 400 : flags.maxLock;
+  let skipped = 0;
+  let queue = work;
+  if (maxLock > 0 && lockOnly.length > maxLock) {
+    const drop = new Set(lockOnly.slice(maxLock).map((p) => p.ecosystem + ':' + p.name));
+    queue = work.filter((p) => !drop.has(p.ecosystem + ':' + p.name));
+    skipped = drop.size;
+  }
+
   const results = [];
   let downloadLookups = 0;
-  for (const pkg of work) {
+  for (const pkg of queue) {
     let info;
     if (pkg.ecosystem === 'npm') {
       info = await registries.npm(pkg.name);
@@ -187,7 +205,8 @@ async function check(rootArg, flags) {
     unknown: results.filter((r) => r.verdict === 'unknown').length,
     scanned: scan.filesScanned,
     networkCalls: registries.networkCalls,
-    ignored: ignored.length
+    ignored: ignored.length,
+    skipped
   };
 
   if (flags.summary) {
@@ -199,6 +218,7 @@ async function check(rootArg, flags) {
       filesScanned: scan.filesScanned,
       config: cfg.path,
       ignored,
+      skipped,
       summary,
       packages: results.map((r) => ({
         name: r.name,
