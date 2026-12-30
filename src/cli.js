@@ -287,6 +287,7 @@ const BOOLEAN = {
   '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
   '--cross-ecosystem': (f) => { f.crossEcosystem = true; },
+  '--json-stream': (f) => { f.jsonStream = true; },
   '--family': (f) => { f.family = true; },
   '--provenance': (f) => { f.provenance = true; },
   '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
@@ -327,7 +328,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  crossEcosystem: false, provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false, rulesJson: false };
+                  crossEcosystem: false, jsonStream: false, provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false, rulesJson: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -393,6 +394,7 @@ function help() {
     '',
     'FLAGS',
     '  --json / --json-file <f>        machine readable output',
+    '  --json-stream                   one JSON document per package, written as it is judged',
     '  --summary                       markdown table, for a pull request',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
     '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
@@ -708,6 +710,15 @@ async function check(rootArg, flags) {
   // 9.1.0: one output at a time, and a format this tool actually writes. A flag that
   // names a format nobody implements would otherwise print the default table and look
   // like it worked.
+  // 15.1.0: the stream is a machine output, so it is the only one. A second document on
+  // the same stream would be a package line a reader cannot tell from a header.
+  if (flags.jsonStream) {
+    const clash = ['json', 'jsonFile', 'summary', 'sarif', 'junit', 'junitRules', 'html', 'gitlab'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
+    if (clash.length) {
+      process.stderr.write('slopwright: --json-stream is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
+      return 2;
+    }
+  }
   if (flags.format !== null && flags.format !== undefined) {
     if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'gitlab' && flags.format !== 'azure' && flags.format !== 'bitbucket') {
       process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, gitlab, azure, bitbucket)\n');
@@ -1918,6 +1929,19 @@ async function check(rootArg, flags) {
     // 14.1.0: the report GitLab reads, and nothing else on stdout. The fingerprint is
     // derived from the finding, so a rerun of the same tree is byte for byte the same.
     process.stdout.write(JSON.stringify(gitlab.build(results, { root, version: VERSION }), null, 2) + '\n');
+  } else if (flags.jsonStream) {
+    // 15.1.0: one document per package, written as each is judged, so the whole report
+    // is never assembled as a single string. The header and the summary are the same
+    // shape the one-document output carries, so a reader can treat the stream as that
+    // document in pieces.
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION, version: VERSION, root, stream: true,
+      run: runRecord.record({ root, version: VERSION, results })
+    }) + '\n');
+    for (const result of results) {
+      process.stdout.write(JSON.stringify(packageRecord(result, root)) + '\n');
+    }
+    process.stdout.write(JSON.stringify({ summary }) + '\n');
   } else if (flags.summary) {
     process.stdout.write(renderMarkdown({ results, summary }));
   } else if (flags.json) {
@@ -1946,29 +1970,7 @@ async function check(rootArg, flags) {
       ignored,
       skipped,
       summary,
-      packages: results.map((r) => ({
-        name: r.name,
-        ecosystem: r.ecosystem,
-        verdict: r.verdict,
-        rule: r.rule,
-        reason: r.reason,
-        accepted: Boolean(r.accepted),
-        dev: Boolean(r.dev),
-        baselineExpired: r.baselineExpired || null,
-        policy: r.policy || null,
-        parents: r.parents || [],
-        age: r.age || undefined,
-        ignoreExpired: r.ignoreExpired || null,
-        range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
-        evidence: evidenceFor(r),
-        kinds: r.kinds || [],
-        occurrences: (r.occurrences || []).map((o) => ({
-          kind: o.kind || null,
-          file: path.relative(root, o.file) || path.basename(o.file),
-          line: o.line,
-          source: o.source || 'source'
-        }))
-      }))
+      packages: results.map((r) => packageRecord(r, root))
     };
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
@@ -2358,6 +2360,34 @@ function scanDiffCommand(args, flags) {
   }
   process.stdout.write(scandiff.render(result));
   return 0;
+}
+
+// 15.1.0: one package, as every machine output writes it. Defined once so the streamed
+// document and the assembled one cannot describe the same finding two ways.
+function packageRecord(r, root) {
+  return {
+    name: r.name,
+    ecosystem: r.ecosystem,
+    verdict: r.verdict,
+    rule: r.rule,
+    reason: r.reason,
+    accepted: Boolean(r.accepted),
+    dev: Boolean(r.dev),
+    baselineExpired: r.baselineExpired || null,
+    policy: r.policy || null,
+    parents: r.parents || [],
+    age: r.age || undefined,
+    ignoreExpired: r.ignoreExpired || null,
+    range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+    evidence: evidenceFor(r),
+    kinds: r.kinds || [],
+    occurrences: (r.occurrences || []).map((o) => ({
+      kind: o.kind || null,
+      file: path.relative(root, o.file) || path.basename(o.file),
+      line: o.line,
+      source: o.source || 'source'
+    }))
+  };
 }
 
 function evidenceFor(result) {

@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.1.0 - 2026-12-31
+
+Streaming output.
+
+### Added
+
+- **`--json-stream`** writes one JSON document per package as it is judged, with a
+  header line and a summary line around them, so a large scan never has to assemble
+  the whole report document before it says anything.
+- The per-package record is now one function used by both outputs, so the streamed
+  document and the assembled one cannot describe the same finding two ways;
+  `test/json-stream.js` compares them field for field on the same tree.
+- The stream is a machine output and the only one: asking for `--json`, `--sarif`,
+  `--junit`, `--html`, `--gitlab` or `--summary` beside it is a refusal rather than
+  two documents interleaved on one stream.
+
 ## 15.0.0 - 2026-12-31
 
 `report --merge` is the CI-matrix report command, and block 5 is done.
