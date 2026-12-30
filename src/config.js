@@ -4,8 +4,11 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends', 'policyVersion']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
+
+// 13.2.0: the policy document version this build reads. One, until a shape changes.
+const POLICY_VERSION = 1;
 
 // Comments are allowed so that `slopwright init` can explain itself in the file.
 // A config you cannot read is a config nobody edits.
@@ -147,6 +150,9 @@ function parse(text, file) {
   }
   // A minimum age in days for the version in use. Whole days, never negative:
   // a policy with a fraction of a day is a policy nobody can reason about.
+  if ('policyVersion' in config && (!Number.isInteger(config.policyVersion) || config.policyVersion < 1)) {
+    throw fail('bad config ' + file + ': "policyVersion" must be a whole number, 1 or more');
+  }
   if ('crossEcosystem' in config && typeof config.crossEcosystem !== 'boolean') {
     throw fail('bad config ' + file + ': "crossEcosystem" must be true or false');
   }
@@ -280,6 +286,15 @@ function loadPolicyChain(file, from, seen = [], root = null) {
       : 'no policy file at ' + resolved);
   }
   const policy = parse(fs.readFileSync(resolved, 'utf8'), resolved);
+  // 13.2.0: the document says which shape it is. A version this tool does not know
+  // is a refusal rather than a best guess: unknown keys are already an error, and
+  // this is the same promise for the document as a whole. A file that says nothing is
+  // read as version 1, which is the only version this tool knows, and the linter says
+  // that it was read that way rather than that it was written that way.
+  if ('policyVersion' in policy && policy.policyVersion > POLICY_VERSION) {
+    throw fail('policy ' + resolved + ' is version ' + policy.policyVersion + ', and this tool reads version ' +
+      POLICY_VERSION + ': upgrade slopwright rather than having it guess at a shape it does not know');
+  }
   if ('policyFile' in policy) {
     throw fail('bad policy ' + resolved + ': a policy file cannot point at another policy file; use "extends" for a chain');
   }
@@ -353,4 +368,4 @@ function scopeOfName(name) {
   return scope.length > 1 ? scope : null;
 }
 
-module.exports = { NAME, KEYS, ECOSYSTEMS, parse, find, load, loadWithPolicy, loadPolicy, loadPolicyChain, flattenPolicy, starter, stripComments, scopesOf, scopeOfName };
+module.exports = { NAME, KEYS, ECOSYSTEMS, parse, find, load, loadWithPolicy, loadPolicy, loadPolicyChain, flattenPolicy, POLICY_VERSION, starter, stripComments, scopesOf, scopeOfName };

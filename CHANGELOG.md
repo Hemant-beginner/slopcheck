@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.2.0 - 2026-12-31
+
+Policy versions: the document says which shape it is.
+
+### Added
+
+- **`policyVersion`** in a policy file, and in `schema/policy.schema.json`. A
+  version this tool does not know is a refusal, in the linter and in a scan:
+  `policy x.json is version 2, and this tool reads version 1: upgrade slopwright
+  rather than having it guess at a shape it does not know`.
+- **A file that says nothing is read as version 1**, the only shape this tool
+  knows, and both the linter and a policy linted on its own say that it was read
+  that way rather than written that way.
+- `policy lint` reports the document version as its own check, next to the
+  extends chain.
+
 ## 13.1.0 - 2026-12-31
 
 Policy inheritance: one policy, many repositories.

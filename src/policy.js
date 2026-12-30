@@ -62,6 +62,11 @@ function lint({ root, flags }) {
       return { checks: checks.concat([check('extends', 'fail', detail)]), errors: [detail], warnings: [], exitCode: 2 };
     }
     const short = (file) => path.relative(process.cwd(), file) || path.basename(file);
+    // 13.2.0: which shape the document says it is. A file that says nothing is read as
+    // the only version this tool knows, and this line says so in those words.
+    checks.push(check('version', 'ok', 'policyVersion' in loadedPolicy.policy
+      ? 'policyVersion ' + loadedPolicy.policy.policyVersion + ' (as written)'
+      : 'no policyVersion: read as version ' + configFile.POLICY_VERSION + ', the only shape this tool knows'));
     const chain = loadedPolicy.chain;
     checks.push(check('extends', 'ok', chain.length === 1
       ? short(chain[0]) + ' (no extends: one file)'

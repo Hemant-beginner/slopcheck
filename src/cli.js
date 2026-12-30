@@ -3270,14 +3270,19 @@ function policyCommand(rootArg, flags) {
     // 13.1.0: a policy that extends others is reported as the chain it is, because
     // the file a reviewer opens is the last link and not the whole instruction.
     const chain = loaded.chain || [loaded.path];
+    // 13.2.0: the document version, and what it means when the file does not say.
+    const versionLine = 'policyVersion' in loaded.policy
+      ? 'policyVersion  ' + loaded.policy.policyVersion + ' (as written)'
+      : 'policyVersion  none written: read as ' + configFile.POLICY_VERSION + ', the only shape this tool knows';
     const extendsLine = chain.length > 1
       ? 'extends  ' + chain.join(' -> ') + ' (' + chain.length + ' files, flattened; a child wins on every key it sets)'
       : 'extends  none (one file)';
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
-        policyFile: loaded.path, keys, chain, summary: sentence, extends: extendsLine, exitCode: 0 }, null, 2) + '\n');
+        policyFile: loaded.path, keys, chain, policyVersion: loaded.policy.policyVersion || null, summary: sentence, extends: extendsLine, exitCode: 0 }, null, 2) + '\n');
     } else {
       process.stdout.write(sentence + '\n');
+      process.stdout.write(versionLine + '\n');
       process.stdout.write(extendsLine + '\n');
     }
     return 0;
