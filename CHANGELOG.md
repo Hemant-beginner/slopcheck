@@ -2,6 +2,43 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.7.0 - 2026-12-30
+
+It runs without anyone remembering to run it.
+
+### Added
+
+- `slopcheck hook install`: writes a marked block into `.git/hooks/pre-commit`.
+  It only scans when the staged change touches a manifest or a source file.
+- `slopcheck hook remove`: takes only the slopcheck block out, leaving a hook
+  someone else wrote untouched.
+- `--force` for `hook install`: appends the slopcheck block to an existing hook
+  instead of replacing it. Without `--force`, install refuses and says why.
+- The hook falls back to the path it was installed from, and if the tool has
+  disappeared since, it says so and lets the commit through.
+
+### Changed
+
+- `guard` now passes its own flags to the scan (`slopcheck guard --offline --
+  npm install`), prints the exact command it refused, and passes the command's
+  exit code through unchanged. A command that cannot start exits 2.
+
+### Tests
+
+- A hook suite driving real git repositories: install writes an executable
+  marked hook; a staged typo fails the hook and the fix passes; an unrelated
+  commit skips the scan entirely and prints nothing; install is idempotent;
+  remove deletes a hook it created and preserves one it did not; outside a
+  repository it fails cleanly; guard blocks, then passes exit code 3 through.
+  59 checks total.
+
+### Honest limit
+
+- This machine sets `core.hooksPath=/dev/null`, which disables git hooks, so the
+  tests run the hook script directly against a staged index instead of through
+  `git commit`. The untested part is git calling the file, which is git's
+  contract, not our code.
+
 ## 0.6.0 - 2026-12-30
 
 Fast enough to leave on, and honest with no network.

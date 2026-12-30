@@ -49,6 +49,8 @@ npx github:<owner>/slopcheck check .
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
+| `slopcheck hook install` | add a git pre-commit check to this repository | 0, 2 if a hook already exists |
+| `slopcheck hook remove` | take the slopcheck block out again | 0, 2 if it was not ours |
 | `slopcheck update-db [names]` | refresh the offline snapshot from the registries | 0, 2 if some could not be refreshed |
 | `slopcheck --version`, `--help` | | 0 |
 
@@ -179,6 +181,25 @@ The action fails the job when a name is blocked, writes a table into the job
 summary, annotates the diff, leaves a SARIF 2.1.0 file for code scanning, and
 exposes `blocked`, `warned`, `verdict` and `sarif-file` outputs. `docs/ACTION.md`
 lists what has been tested here and what can only be tested on the first push.
+
+## Run it without remembering
+
+```bash
+slopcheck hook install     # in the repository you want protected
+```
+
+It writes `.git/hooks/pre-commit` with a marked block, and it only scans when
+the staged change touches a manifest or a source file, so an unrelated commit is
+not slowed down at all. A blocked name makes the commit fail with the file and
+line to fix.
+
+- `slopcheck hook remove` takes only the slopcheck block out. A hook you wrote
+  yourself is left exactly as it was.
+- If a pre-commit hook already exists, install refuses and says so. `--force`
+  appends the slopcheck block and keeps yours.
+- The hook uses `slopcheck` from your PATH if it is there, otherwise the path it
+  was installed from. If neither exists later, it says so and lets the commit
+  through rather than blocking you for a tool that is gone.
 
 ## Speed, and working offline
 

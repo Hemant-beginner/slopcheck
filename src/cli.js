@@ -11,6 +11,7 @@ const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
+const hook = require('./hook.js');
 
 const VERSION = require('../package.json').version;
 
@@ -39,6 +40,7 @@ function parseArgs(argv) {
     else if (arg === '--refresh') flags.refresh = true;
     else if (arg === '--ci') flags.ci = true;
     else if (arg === '--no-config') flags.noConfig = true;
+    else if (arg === '--force') flags.force = true;
     else if (arg.startsWith('--registry=')) flags.registry = arg.slice(11);
     else if (arg === '--registry') { flags.registryPending = true; }
     else if (flags.registryPending) { flags.registry = arg; flags.registryPending = false; }
@@ -80,6 +82,8 @@ function help() {
     '  slopcheck guard -- <command>   scan first, run the command only if clean',
     '  slopcheck explain <name>       show the evidence for one package name',
     '  slopcheck init                 write a starter .slopcheckrc.json here',
+    '  slopcheck hook install         add a git pre-commit check here',
+    '  slopcheck hook remove          take it away again',
     '  slopcheck update-db [names]    refresh the offline snapshot from the registries',
     '  slopcheck --version | --help',
     '',
@@ -93,6 +97,7 @@ function help() {
     '  --fail-on <level>  block (default) or warn',
     '  --ci               plain output, no colour',
     '  --no-config        ignore .slopcheckrc.json for this run',
+    '  --force            for hook install: add to an existing pre-commit hook',
     '  --registry <r>     for explain: npm (default) or pypi',
     '  --max-lock <n>     how many lockfile-only names to check (default 400, 0 = all)',
     '  --sarif [file]     write SARIF 2.1.0 (default slopcheck.sarif)',
@@ -325,22 +330,56 @@ function applyFixes(results) {
   return touched.size;
 }
 
-function guard(argv) {
+function guard(argv, flags) {
   const sep = argv.indexOf('--');
   const command = sep >= 0 ? argv.slice(sep + 1) : argv;
   if (!command.length) {
     process.stderr.write('slopcheck guard: give a command after --\n');
     return 2;
   }
-  return check('.', { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
-    cache: null, failOn: null, summary: false, noConfig: false }).then((code) => {
+  // The guard's own flags apply to the scan; the command after -- is untouched.
+  return check('.', { ...flags, fix: false, json: false, summary: false, sarif: null,
+    jsonFile: null, annotations: false }).then((code) => {
     if (code !== 0) {
-      process.stderr.write('slopcheck: install blocked, nothing was run\n');
+      process.stderr.write('slopcheck: refusing to run: ' + command.join(' ') + '\n');
+      process.stderr.write('slopcheck: fix the names above, then run it yourself\n');
       return code;
     }
-    const res = spawnSync(command[0], command.slice(1), { stdio: 'inherit', shell: process.platform === 'win32' });
+    const res = spawnSync(command[0], command.slice(1), {
+      stdio: 'inherit',
+      shell: process.platform === 'win32'
+    });
+    if (res.error) {
+      process.stderr.write('slopcheck: could not run ' + command[0] + ': ' + res.error.message + '\n');
+      return 2;
+    }
     return res.status === null ? 1 : res.status;
   });
+}
+
+function hookCommand(sub, flags) {
+  const cli = path.join(__dirname, '..', 'bin', 'slopcheck.js');
+  if (sub === 'remove') {
+    const res = hook.remove(process.cwd());
+    if (!res.ok) {
+      process.stderr.write('slopcheck hook remove: ' + res.reason + '\n');
+      return 2;
+    }
+    process.stdout.write((res.deleted ? 'removed ' : 'removed the slopcheck block from ') + res.file + '\n');
+    return 0;
+  }
+  const res = hook.install(process.cwd(), cli, { force: flags.force });
+  if (!res.ok) {
+    process.stderr.write('slopcheck hook install: ' + res.reason + '\n');
+    if (res.needsForce) {
+      process.stderr.write('  run again with --force to append the slopcheck check to your hook\n');
+      process.stderr.write('  your existing hook is kept; only the slopcheck block is added\n');
+    }
+    return 2;
+  }
+  process.stdout.write((res.appended ? 'appended the slopcheck check to ' : 'wrote ') + res.file + '\n');
+  process.stdout.write('it runs only when a commit touches a manifest or a source file\n');
+  return 0;
 }
 
 async function explainCommand(nameArg, flags) {
@@ -440,7 +479,8 @@ async function main(argv) {
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest[1], flags);
-  else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1));
+  else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
+  else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;
