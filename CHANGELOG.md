@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.8.0 - 2026-12-30
+
+The policy, judged before it is trusted.
+
+### Added
+
+- `slopcheck policy lint [path] [--baseline file]`: reads the config, the
+  ignores, the rule policy and the baseline, and judges them without scanning a
+  file or asking a registry. Reports unknown keys and bad severities, malformed
+  baseline entries, names listed twice, and decisions that have lapsed. Exit 0
+  reads clean, 1 has something to fix, 2 cannot be read. `--json` for CI.
+
+### Changed
+
+- One baseline reader (`src/policy.js`) now serves both the scan and the linter,
+  so the two can never disagree about what a baseline says.
+
+### Tests
+
+- New `test/policy-lint.js`: a clean policy, an expired ignore and an expired
+  acceptance both named, a duplicate reported, an unreadable config and a missing
+  baseline failing, the shared reader's five shapes, and a folder with a broken
+  dependency linting clean because the linter does not scan. All fifty suites
+  green.
+
 ## 3.7.0 - 2026-12-30
 
 A baseline is a decision, so it can say who and until when.

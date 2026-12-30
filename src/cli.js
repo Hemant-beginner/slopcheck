@@ -16,6 +16,7 @@ const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit } = require('./junit.js');
+const policy = require('./policy.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -134,6 +135,7 @@ function help() {
     '  slopcheck init                  write a starter .slopcheckrc.json',
     '  slopcheck update-db [names]     refresh the offline snapshot',
     '  slopcheck doctor                is this install current? data, cache, config, registries',
+    '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
     '  slopcheck --version | --help',
     '',
@@ -1354,6 +1356,28 @@ async function doctorCommand(flags) {
   return result.exitCode;
 }
 
+// The linter reads what the tool would believe, and touches nothing else: no
+// scan, no registry, no cache.
+function policyCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  const result = policy.lint({ root, flags });
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      checks: result.checks,
+      warnings: result.warnings,
+      errors: result.errors,
+      summary: result.sentence,
+      exitCode: result.exitCode
+    }, null, 2) + '\n');
+  } else {
+    process.stdout.write(policy.renderLint(result));
+  }
+  return result.exitCode;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1374,6 +1398,7 @@ async function main(argv) {
   if (command === 'init') process.exitCode = init();
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
+  else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);

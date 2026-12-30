@@ -240,6 +240,18 @@ root, the reason as the failure message, and the file and line in the case name.
 A blocked or warned name is a failure; a name the registry could not answer is an
 error, so "unchecked" never reads as clean. `--junit <file>` picks the name.
 
+## Check the policy without scanning
+
+```bash
+slopcheck policy lint --baseline slopcheck-baseline.json
+```
+
+Reads the config, the ignores, the rule policy and the baseline, and judges them
+without scanning a file or asking a registry: unknown keys, bad severities,
+malformed entries, names listed twice, and decisions that have lapsed. Exit 0
+reads clean, 1 has something to fix, 2 cannot be read at all. It belongs in CI
+next to the scan, so a policy error is caught before it silences anything.
+
 ## Is this install current?
 
 ```bash
@@ -605,7 +617,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-nine suites, no network. `test/run.js` covers distance, extraction and
+Fifty suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -628,7 +640,8 @@ table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
-size knobs, and `test/baseline-dates.js` covers dated baselines. The rest cover one feature each -
+size knobs, `test/baseline-dates.js` covers dated baselines, and
+`test/policy-lint.js` covers `slopcheck policy lint`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
