@@ -245,6 +245,7 @@ const VALUED = {
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--owner': (f, v) => { f.owner = v; },
   '--from-baseline': (f, v) => { f.fromBaseline = v; },
+  '--against-baseline': (f, v) => { f.againstBaseline = v; },
   '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
@@ -3165,6 +3166,34 @@ function policyDiffCommand(rest, flags) {
       process.stderr.write('slopwright: ' + err.message + '\n');
       return 2;
     }
+  }
+  // 13.7.0: the same diff, asked about the names a reviewer already signed off.
+  if (flags.againstBaseline) {
+    const baselinePath = path.resolve(flags.againstBaseline);
+    let doc;
+    try { doc = JSON.parse(fs.readFileSync(baselinePath, 'utf8')); }
+    catch (err) {
+      process.stderr.write('slopwright: cannot read the baseline at ' + baselinePath + ': ' + (err.code || err.message) + '\n');
+      return 2;
+    }
+    const parsed = policy.parseBaseline(doc, baselinePath);
+    if (parsed.error) {
+      process.stderr.write('slopwright: ' + parsed.error + '\n');
+      return 2;
+    }
+    const against = policy.diffAgainstBaseline(loaded[0].policy, loaded[1].policy, [...parsed.entries.values()]);
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({
+        schemaVersion: SCHEMA_VERSION, version: VERSION,
+        from: loaded[0].path, to: loaded[1].path, baseline: baselinePath,
+        accepted: against.counts, unaccepted: against.unaccepted,
+        stillAccepted: against.stillAccepted, newlyAccepted: against.newlyAccepted,
+        summary: against.sentence
+      }, null, 2) + '\n');
+    } else {
+      process.stdout.write(policy.renderAgainstBaseline(against, loaded[0].path, loaded[1].path, baselinePath));
+    }
+    return 0;
   }
   const result = policy.diffPolicies(loaded[0].policy, loaded[1].policy);
   if (flags.json) {

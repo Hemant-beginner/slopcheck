@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.7.0 - 2026-12-31
+
+What a policy change does to the names already accepted.
+
+### Added
+
+- **`policy diff a.json b.json --against-baseline <file>`**: the diff a reviewer
+  actually needs, which is whether the names they signed off last month are still
+  accepted after this change. It names the ones that would no longer be accepted,
+  and says so plainly when none would.
+- **A lapsed waiver is not an acceptance.** An entry whose date has passed was not
+  protecting the name before the change either, so the diff does not report it as
+  something the change lost.
+- The same answer as JSON (`accepted`, `unaccepted`, `stillAccepted`,
+  `newlyAccepted`), and `test/policy-diff-baseline.js` checks a baseline of ten
+  accepted names against a change that un-accepts two.
+
 ## 13.6.0 - 2026-12-31
 
 A rule can say it has a replacement.

@@ -1,0 +1,65 @@
+{
+  "policyVersion": 1,
+  "ignore": [
+    {
+      "name": "npm:alpha",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:bravo",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:charlie",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:delta",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:echo",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:foxtrot",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:golf",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:hotel",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:india",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    },
+    {
+      "name": "npm:juliet",
+      "reason": "accepted while the dependency is replaced",
+      "until": "2027-06-30",
+      "owner": "ops-team"
+    }
+  ]
+}

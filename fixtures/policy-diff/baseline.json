@@ -1,0 +1,55 @@
+{
+  "saved": "2026-12-01",
+  "names": [
+    {
+      "name": "npm:alpha",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:bravo",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:charlie",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:delta",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:echo",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:foxtrot",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:golf",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:hotel",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:india",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    },
+    {
+      "name": "npm:juliet",
+      "reason": "accepted",
+      "until": "2027-06-30"
+    }
+  ]
+}

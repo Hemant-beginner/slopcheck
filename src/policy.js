@@ -574,6 +574,69 @@ function diffPolicies(before, after) {
   return { changes, sentence, counts: { changes: changes.length, stricter: strict, looser: loose, silenced, unsilenced } };
 }
 
+// 13.7.0: what a policy change does to the names a reviewer already signed off. The
+// rule table is the smaller half of that question: the half that matters is whether the
+// names somebody accepted last month are still accepted after this change, and a diff
+// of two files does not answer it.
+function acceptedUnder(policy, name, day) {
+  const ignores = policy && Array.isArray(policy.ignore) ? policy.ignore : [];
+  for (const entry of ignores) {
+    const value = typeof entry === 'string' ? entry : entry && entry.name;
+    if (!value) continue;
+    const bare = String(value).includes(':') ? String(value).slice(String(value).indexOf(':') + 1) : String(value);
+    if (value !== name && bare !== name && value !== name.split(':').slice(1).join(':')) continue;
+    const until = typeof entry === 'string' ? null : entry.until || null;
+    if (until && until < day) continue; // a waiver whose date has passed is not an acceptance
+    return true;
+  }
+  return false;
+}
+
+function diffAgainstBaseline(before, after, baseline, day = today()) {
+  const names = baseline.map((entry) => entry.name);
+  const unaccepted = [];
+  const stillAccepted = [];
+  const newlyAccepted = [];
+  for (const name of names) {
+    const was = acceptedUnder(before, name, day);
+    const now = acceptedUnder(after, name, day);
+    if (was && !now) unaccepted.push(name);
+    else if (was && now) stillAccepted.push(name);
+    else if (!was && now) newlyAccepted.push(name);
+  }
+  const sentence = !names.length
+    ? 'the baseline accepts nothing, so a policy change cannot un-accept anything'
+    : unaccepted.length
+      ? unaccepted.length + ' of the ' + names.length + ' accepted name(s) would no longer be accepted: ' + unaccepted.join(', ')
+      : 'all ' + stillAccepted.length + ' accepted name(s) stay accepted';
+  return { baselineSize: names.length, unaccepted, stillAccepted, newlyAccepted, sentence, counts: {
+    accepted: names.length, unaccepted: unaccepted.length, stillAccepted: stillAccepted.length, newlyAccepted: newlyAccepted.length
+  } };
+}
+
+function renderAgainstBaseline(result, beforePath, afterPath, baselinePath) {
+  const lines = [];
+  lines.push('');
+  lines.push('  policy diff  ' + beforePath + ' -> ' + afterPath);
+  lines.push('  against the accepted set in ' + baselinePath);
+  lines.push('');
+  if (result.unaccepted.length) {
+    lines.push('  ' + result.unaccepted.length + ' accepted name(s) would no longer be accepted:');
+    for (const name of result.unaccepted) lines.push('    ' + name);
+  } else {
+    lines.push('  every accepted name stays accepted');
+  }
+  if (result.newlyAccepted.length) {
+    lines.push('');
+    lines.push('  ' + result.newlyAccepted.length + ' name(s) would become accepted by this change:');
+    for (const name of result.newlyAccepted) lines.push('    ' + name);
+  }
+  lines.push('');
+  lines.push('  ' + result.sentence);
+  lines.push('');
+  return lines.join('\n') + '\n';
+}
+
 function renderDiff(result, beforePath, afterPath) {
   const lines = [];
   lines.push('slopwright policy diff');
@@ -596,4 +659,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, diffAgainstBaseline, renderAgainstBaseline, acceptedUnder, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
