@@ -1,0 +1,92 @@
+# The rules
+
+Every verdict slopcheck gives comes from one of these rules. Each has an id,
+which appears in `--json`, in `--sarif` and in `explain`.
+
+The tool is deliberately shy. A name it cannot judge is `unknown`, never `ok`,
+and an `unknown` makes the run exit 2, because "not verified" and "clean" are
+different answers and only one of them is safe to act on.
+
+## `not-on-registry`
+
+The registry has no package by this name. Either it is a typo, or it is a name
+an AI made up, and in both cases `npm install` will fail after the rest of the
+install has run.
+
+- Example: `reqeusts` on PyPI returns 404; `requests` is one transposition away.
+- Verdict: **block**, with the nearest popular name as the suggestion.
+- `--fix` rewrites the name when there is a suggestion.
+
+## `security-holding`
+
+npm has taken the name over and serves an empty placeholder from it. The package
+exists, installs, and does nothing: it is the wreckage of a name someone
+typosquatted before.
+
+- Example: `lodahs` (latest `0.0.1-security`, description "security holding package").
+- Verdict: **block**.
+
+## `scope-typo`
+
+The scope is one edit from a scope people actually use, and the package inside it
+may be the real name, which is exactly why the install succeeds and nobody
+notices.
+
+- Example: `@tyeps/lodash` against `@types/lodash`.
+- Verdict: **block**, and the suggestion is the corrected scope when the package
+  inside it is a real one.
+- Scopes on the known list are never flagged, so `@babel/core`, `@types/node`
+  and `@sveltejs/kit` stay clean.
+
+## `near-name`
+
+The name is one edit from a popular package, and the name itself has no audience
+of its own. That is the shape of a typosquat.
+
+- One edit means add, drop, swap or replace one character, measured after
+  folding lookalike characters (`0`/`o`, `1`/`i`/`l`, `5`/`s`, `3`/`e`) and
+  ignoring a trailing plural. So `lodahs`, `b0to3`, `jeIlyfish`, `crossenv` and
+  `chalks` are each one step from the name they imitate.
+- On npm the second condition is concrete: under 100,000 downloads a week.
+- On PyPI there are no download counts, so the second condition is a thin
+  package: under five files and no project links. With a real package behind it,
+  the same distance is only a warning.
+- Verdict: **block**, or **warn** when the audience cannot be established.
+
+## `near-name-two-edits`
+
+Two edits from a very popular package (5 million downloads a week or more). Not
+proof of anything, but worth a look.
+
+- Example: `exprsss` against `express`.
+- Verdict: **warn**.
+
+## `new-and-thin`
+
+Published in the last 30 days, one maintainer, under 1,000 downloads a week. Not
+a crime, but it is how a malicious package starts, and the report says so when
+there is an install script.
+
+- Verdict: **warn**.
+
+## `clean`
+
+On the registry, with a real audience, and not one edit from something people
+mean. A name on the popular list is clean without asking the registry at all.
+
+- Verdict: **ok**.
+
+## `unknown`
+
+The registry could not be asked: offline with no recorded answer, or the registry
+refused. Nothing is known either way, and nothing is claimed.
+
+- Verdict: **unknown**, and the run exits 2.
+
+## What these rules do not do
+
+- They never read the package source. A real package that turns malicious is
+  invisible here; this catches names, not code.
+- They do not judge whether a package is any good, only whether the name is the
+  one someone meant.
+- They do not replace a lockfile review, an audit, or `npm audit`.

@@ -25,6 +25,10 @@ $ slopcheck check demo-app
   do not install until these are fixed
 ```
 
+Where the details are: [docs/RULES.md](docs/RULES.md) for every rule and what it
+means, [docs/ACTION.md](docs/ACTION.md) for the GitHub Action, `schema/` for the
+JSON contract, `PROMPTS.md` for changes worth asking a coding agent for.
+
 ## Install
 
 Node 18 or newer. No dependencies, nothing to build.
@@ -271,6 +275,17 @@ Three suites, no network:
 - Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
   does not cover them, so they fall back to the warning path.
 - `--fix` only touches names it has a suggestion for. It never guesses.
+
+## Docs and contract
+
+| Path | What is in it |
+| --- | --- |
+| `docs/RULES.md` | every rule, its id, an example, and what it does not catch |
+| `docs/ACTION.md` | the Action's inputs, outputs, annotations, SARIF, and what is untested |
+| `schema/check.schema.json` | the shape of `check --json` |
+| `schema/explain.schema.json` | the shape of `explain --json` |
+| `test/flags.js` | every flag in `--help`, exercised |
+| `test/schema.js` | the JSON output checked against those schemas |
 
 ## Layout
 

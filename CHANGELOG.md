@@ -2,6 +2,44 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.9.0 - 2026-12-30
+
+Someone else can use it without asking.
+
+### Added
+
+- `docs/RULES.md`: every rule with its id, an example, and a plain sentence about
+  what it does not catch. A test fails if a rule exists that the page does not
+  describe.
+- `schema/check.schema.json` and `schema/explain.schema.json`: the JSON contract,
+  written down.
+- `src/schema.js`: a small validator for the subset of JSON Schema those two use
+  (type, required, properties, additionalProperties, items, enum, minimum,
+  pattern, anyOf, $ref). It is not a general validator, and it says so.
+- `--json` output now carries `rule` on every package and `source` on every
+  occurrence, so `check --json` and `--json-file` are the same shape.
+- `test/flags.js`: every flag in `--help` is exercised, and every flag the tool
+  accepts appears in `--help`. Neither list can drift.
+- `test/paths.js`: spaces and unicode in a path, a trailing slash, `..`, a single
+  relative file, a missing path, and forty levels of nesting.
+- `test/schema.js`: the real output checked against the schemas, and the
+  validator proved to reject a bad verdict and a missing field.
+
+### Changed
+
+- `--help` fits one screen and is grouped: usage, flags, config, exit codes,
+  examples.
+
+### Tests
+
+- Four new suites. 96 checks total across fifteen suites.
+
+### Honest limit
+
+- Windows is still untested. The path suite covers the portability cases that can
+  be tested on Linux (spaces, unicode, separators in reports, deep nesting), but
+  nothing here has run on a Windows machine.
+
 ## 0.8.0 - 2026-12-30
 
 It catches the tricks that are not one keystroke.

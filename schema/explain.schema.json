@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopcheck explain --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "ecosystem", "verdict", "rule", "reason", "facts", "nearest", "ruleText"],
+  "properties": {
+    "name": { "type": "string" },
+    "ecosystem": { "type": "string", "enum": ["npm", "pypi"] },
+    "verdict": { "type": "string", "enum": ["block", "warn", "ok", "unknown"] },
+    "rule": { "type": "string" },
+    "reason": { "type": "string" },
+    "ruleText": { "type": "string" },
+    "elsewhere": { "type": ["string", "null"] },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "nearest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "weekly", "distance"],
+        "properties": {
+          "name": { "type": "string" },
+          "weekly": { "type": "number", "minimum": 0 },
+          "distance": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}
