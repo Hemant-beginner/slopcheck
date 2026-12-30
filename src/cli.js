@@ -15,7 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -162,6 +162,8 @@ function loadData() {
   try { nuget = read('top-nuget.json'); } catch (e) { /* optional */ }
   let pub = { packages: [] };
   try { pub = read('top-pub.json'); } catch (e) { /* optional */ }
+  let hex = { packages: [] };
+  try { hex = read('top-hex.json'); } catch (e) { /* optional */ }
   return {
     npmPopular: npm.packages,
     npmTop: new Set(npm.packages.map((p) => p.name)),
@@ -181,6 +183,8 @@ function loadData() {
     // pub.dev publishes likes rather than downloads, so the like count is the audience proxy.
     pubPopular: (pub.packages || []).map((p) => ({ name: p.name, weekly: p.likes || 0 })),
     pubTop: new Set((pub.packages || []).map((p) => p.name.toLowerCase())),
+    hexPopular: (hex.packages || []).map((p) => ({ name: p.name, weekly: p.downloads || 0 })),
+    hexTop: new Set((hex.packages || []).map((p) => p.name.toLowerCase())),
     nugetPopular: nuget.packages.map((p) => ({ name: p.name, weekly: p.downloads || 0 })),
     nugetTop: new Set(nuget.packages.map((p) => p.name.toLowerCase())),
     generated: { npm: npm.generated, pypi: pypi.generated }
@@ -813,7 +817,7 @@ async function check(rootArg, flags) {
   // A name on the popular list needs no request, except when a version is pinned and
   // the ecosystem has no recorded version list: then the version is the question, and
   // it is asked. npm carries its latest versions offline, so it stays a no-request case.
-  const PIN_CHECKED = new Set(['maven', 'nuget', 'pub']);
+  const PIN_CHECKED = new Set(['maven', 'nuget', 'pub', 'hex']);
   const known = (pkg) => {
     if (pkg.ecosystem === 'npm') return data.npmTop.has(pkg.name);
     if (pkg.ecosystem === 'pypi') return data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-'));
@@ -823,6 +827,7 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'maven') return data.mavenTop.has(pkg.name);
     if (pkg.ecosystem === 'nuget') return data.nugetTop.has(pkg.name.toLowerCase());
     if (pkg.ecosystem === 'pub') return data.pubTop.has(pkg.name.toLowerCase());
+    if (pkg.ecosystem === 'hex') return data.hexTop.has(pkg.name.toLowerCase());
     return false; // every Go module path is worth asking the proxy about
   };
   // A window of names at a time: the answers for a few hundred names are held,
@@ -843,6 +848,7 @@ async function check(rootArg, flags) {
       }
       if (pkg.ecosystem === 'nuget') return registries.nuget(pkg.name);
       if (pkg.ecosystem === 'pub') return registries.pub(pkg.name);
+      if (pkg.ecosystem === 'hex') return registries.hex(pkg.name);
       return registries.goModule(pkg.name);
     });
 
@@ -1031,6 +1037,11 @@ async function check(rootArg, flags) {
           judgePub(pkg.name, info, { popular: data.pubPopular, topNames: data.pubTop }),
           pinAnswer(info, pkg.version), pkg.version, 'pub.dev') });
       }
+      if (pkg.ecosystem === 'hex') {
+        return withInfo({ ...pkg, ...applyPin(
+          judgeHex(pkg.name, info, { popular: data.hexPopular, topNames: data.hexTop }),
+          pinAnswer(info, pkg.version), pkg.version, 'hex.pm') });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -1054,7 +1065,7 @@ async function check(rootArg, flags) {
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
     rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop,
-    pub: data.pubTop
+    pub: data.pubTop, hex: data.hexTop
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });

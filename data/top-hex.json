@@ -1,0 +1,21 @@
+{
+ "generated": "2026-12-31",
+ "source": "the packages a Phoenix or Ecto project almost always depends on, hand-picked; hex.pm's API exposes no download count, so every entry carries 0 and this file does not claim a ranking",
+ "count": 40,
+ "packages": [
+  {"name": "plug", "downloads": 0}, {"name": "phoenix", "downloads": 0}, {"name": "ecto", "downloads": 0},
+  {"name": "ecto_sql", "downloads": 0}, {"name": "postgrex", "downloads": 0}, {"name": "phoenix_html", "downloads": 0},
+  {"name": "phoenix_live_view", "downloads": 0}, {"name": "phoenix_pubsub", "downloads": 0}, {"name": "jason", "downloads": 0},
+  {"name": "decimal", "downloads": 0}, {"name": "telemetry", "downloads": 0}, {"name": "plug_cowboy", "downloads": 0},
+  {"name": "cowboy", "downloads": 0}, {"name": "mime", "downloads": 0}, {"name": "nimble_csv", "downloads": 0},
+  {"name": "timex", "downloads": 0}, {"name": "credo", "downloads": 0}, {"name": "dialyxir", "downloads": 0},
+  {"name": "ex_doc", "downloads": 0}, {"name": "bypass", "downloads": 0}, {"name": "mox", "downloads": 0},
+  {"name": "floki", "downloads": 0}, {"name": "finch", "downloads": 0}, {"name": "req", "downloads": 0},
+  {"name": "tesla", "downloads": 0}, {"name": "httpoison", "downloads": 0}, {"name": "castore", "downloads": 0},
+  {"name": "ssl_verify_fun", "downloads": 0}, {"name": "hackney", "downloads": 0}, {"name": "exjsx", "downloads": 0},
+  {"name": "poison", "downloads": 0}, {"name": "guardian", "downloads": 0}, {"name": "comeonin", "downloads": 0},
+  {"name": "bcrypt_elixir", "downloads": 0}, {"name": "oban", "downloads": 0}, {"name": "broadway", "downloads": 0},
+  {"name": "swoosh", "downloads": 0}, {"name": "bamboo", "downloads": 0}, {"name": "ex_aws", "downloads": 0},
+  {"name": "sentry", "downloads": 0}
+ ]
+}

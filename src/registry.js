@@ -149,7 +149,8 @@ const DEFAULT_ENDPOINTS = {
   maven: 'https://repo1.maven.org/maven2/',
   nuget: 'https://api.nuget.org/v3-flatcontainer/',
   go: 'https://proxy.golang.org/',
-  pub: 'https://pub.dev/api/'
+  pub: 'https://pub.dev/api/',
+  hex: 'https://hex.pm/api/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -164,7 +165,8 @@ const ECOSYSTEM_ENDPOINTS = {
   maven: ['maven'],
   nuget: ['nuget'],
   go: ['go'],
-  pub: ['pub']
+  pub: ['pub'],
+  hex: ['hex']
 };
 
 class Registries {
@@ -613,6 +615,26 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.2.0: hex.pm answers in one request, the same shape as the others.
+  async hex(name) {
+    const base = this.baseFor('hex', 'hex', name);
+    return this.cached(this.key('hex:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + 'packages/' + encodeURIComponent(name.toLowerCase()), { headers: this.authFor('hex', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !res.body.name) return res;
+      const versions = (res.body.releases || []).map((r) => String(r.version || '')).filter(Boolean);
+      return {
+        status: 200,
+        body: {
+          name: res.body.name,
+          latest: versions[0] || null,
+          versions,
+          description: res.body.meta && res.body.meta.description
+        }
+      };
+    });
+  }
+
   // 11.1.0: pub.dev. Dart's names are global and its typos install silently, so
   // the same one-request answer the other ecosystems get works here.
   async pub(name) {

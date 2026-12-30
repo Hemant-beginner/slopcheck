@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.2.0 - 2026-12-31
+
+Elixir and Hex.
+
+### Added
+
+- **hex.pm is the tenth registry.** `mix.lock` is read as a documented subset of
+  Erlang term syntax (`{:hex, :name, "version", ...}`), a `:git` or `:path`
+  dependency is a place rather than a package, and a lock with no entry the
+  reader recognises is refused with exit 2 instead of being read as empty.
+  `mix.exs` declarations are read too, including `only: :test` ones.
+- A Phoenix app joins the corpus (`fixtures/corpus/phoenix-app`), and
+  `fixtures/hex-app` proves a missing name blocks while a real one passes with
+  its pinned version.
+- `data/top-hex.json` lists the packages a Phoenix or Ecto project usually
+  depends on. hex.pm's API exposes no download count, so every entry carries 0
+  and the file does not claim a ranking.
+
 ## 11.1.0 - 2026-12-31
 
 Dart and Flutter.

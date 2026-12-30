@@ -1,0 +1,5 @@
+%{
+  "phoenix" => {:hex, :phoenix, "1.7.10", "abc", [:mix], [], "hexpm", "def"},
+  "plug" => {:hex, :plug, "1.15.3", "abc", [:mix], [], "hexpm", "def"},
+  "jason" => {:hex, :jason, "1.4.1", "abc", [:mix], [], "hexpm", "def"},
+}

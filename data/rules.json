@@ -15,7 +15,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     },
     {
@@ -92,7 +93,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     },
     {
@@ -116,7 +118,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     },
     {
@@ -168,7 +171,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     },
     {
@@ -195,7 +199,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     },
     {
@@ -211,7 +216,8 @@
         "packagist",
         "maven",
         "nuget",
-        "pub"
+        "pub",
+        "hex"
       ]
     }
   ]

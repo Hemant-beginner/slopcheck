@@ -832,6 +832,46 @@ function nugetId(raw) {
 // keys, and pubspec.lock records what was actually resolved. Both are read with
 // the same small YAML reader the rest of this file uses: line by line, key by
 // key, and a line it does not understand is skipped rather than guessed at.
+// 11.2.0: Elixir. mix.lock is Erlang term syntax, which is not JSON and not YAML,
+// so the reader takes the documented subset it needs: a map of name => {:hex,
+// :name, "version", ...}. An entry whose source is :git or :path is a place and is
+// classified as one. A lock with no recognisable entries at all is refused rather
+// than read as empty, because an empty lock makes every name look unverified.
+function fromMixLock(file) {
+  const found = [];
+  const text = readFile(file);
+  if (!text) return found;
+  const lines = text.split(/\r?\n/);
+  let entries = 0;
+  let recognised = 0;
+  lines.forEach((line, i) => {
+    const entry = line.match(/^\s*"([A-Za-z0-9_]+)"\s*=>\s*\{:(\w+)/);
+    if (!entry) return;
+    entries++;
+    const [, name, source] = entry;
+    if (source !== 'hex') return;             // a git or path dependency
+    recognised++;
+    const version = line.match(/\{:(?:hex|git|path),\s*:[A-Za-z0-9_]+,\s*"([^"]+)"/);
+    found.push({ name, ecosystem: 'hex', file, line: i + 1, source: 'lock', kind: 'lock',
+      version: version ? version[1] : null });
+  });
+  return { found, entries, recognised };
+}
+
+// The dependencies a mix.exs declares, in the shape `{:name, "~> 1.15"}` or
+// `{:name, "~> 1.15", only: :test}`.
+function fromMixExs(file) {
+  const found = [];
+  const lines = readLines(file);
+  lines.forEach((line, i) => {
+    const m = line.match(/\{:([A-Za-z0-9_]+),\s*"([^"]+)"/);
+    if (!m) return;
+    found.push({ name: m[1], ecosystem: 'hex', file, line: i + 1, source: 'manifest', kind: 'dependencies',
+      dev: /only:\s*:test/.test(line), version: null, spec: m[2] });
+  });
+  return found;
+}
+
 function fromPubspec(file) {
   const found = [];
   const lines = readLines(file);
@@ -1408,6 +1448,14 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'mix.lock') {
+      const mix = fromMixLock(file);
+      if (mix.entries && !mix.recognised) {
+        refusedLocks.push({ file, why: 'mix.lock has no entry this tool recognises: it is Erlang term syntax, and the reader takes only the {:hex, :name, "version"} form' });
+      }
+      found.push(...mix.found);
+    }
+    else if (base === 'mix.exs') found.push(...fromMixExs(file));
     else if (base === 'pubspec.yaml' || base === 'pubspec.yml') found.push(...fromPubspec(file));
     else if (base === 'pubspec.lock') found.push(...fromPubspecLock(file));
     else if (base === 'composer.json') found.push(...fromComposerJson(file));

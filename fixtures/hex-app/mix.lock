@@ -1,0 +1,5 @@
+%{
+  "plug" => {:hex, :plug, "1.15.3", "abc", [:mix], [], "hexpm", "def"},
+  "plugg" => {:hex, :plugg, "1.0.0", "abc", [:mix], [], "hexpm", "def"},
+  "local_dep" => {:path, "../local"},
+}
