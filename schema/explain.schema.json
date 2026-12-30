@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck explain --json",
+  "title": "slopcheck explain --json (v2)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,8 @@
     "reason",
     "facts",
     "nearest",
-    "ruleText"
+    "ruleText",
+    "schemaVersion"
   ],
   "properties": {
     "name": {
@@ -128,6 +129,10 @@
           "minimum": 0
         }
       }
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 2
     }
   }
 }

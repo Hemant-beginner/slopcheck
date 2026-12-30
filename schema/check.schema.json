@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck check --json",
+  "title": "slopcheck check --json (v2)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,8 @@
     "ignored",
     "skipped",
     "summary",
-    "packages"
+    "packages",
+    "schemaVersion"
   ],
   "properties": {
     "version": {
@@ -220,6 +221,72 @@
               "warn",
               null
             ]
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "registry",
+              "name"
+            ],
+            "properties": {
+              "registry": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "enum": [
+                  "found",
+                  "missing",
+                  "not-checked",
+                  "bundled"
+                ]
+              },
+              "latest": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "downloadsWeekly": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "range": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "spec",
+                  "status"
+                ],
+                "properties": {
+                  "spec": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "satisfiedBy": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "policy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       }
@@ -243,6 +310,10 @@
           "minimum": 0
         }
       }
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 2
     }
   }
 }

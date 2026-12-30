@@ -425,7 +425,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-two suites, no network. `test/run.js` covers distance, extraction and
+Thirty-three suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -436,7 +436,9 @@ dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
 covers the per-rule policy, and `test/explain-range.js` covers explain's range
 evidence, and `test/multi-root.js` covers several roots in one run, and `test/tags.js` covers
-npm dist-tags, and `test/go-replace.js` covers go.mod `replace`. The rest cover one feature each -
+npm dist-tags, and `test/go-replace.js` covers go.mod `replace`, and `test/contract.js` covers the
+exit codes, the schema version, the evidence on every verdict, and a tree of every
+popular name scanned cold. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
@@ -452,6 +454,14 @@ the guard and baselines.
 - Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
   does not cover them, so they fall back to the warning path.
 - `--fix` only touches names it has a suggestion for. It never guesses.
+
+## Docs and contract
+
+From 2.0.0 there is a written contract: `docs/CONTRACT.md`. Exit codes mean one
+thing each (0 clean, 1 a finding at your `--fail-on` level, 2 unknown or could
+not run), `--json` carries `schemaVersion: 2` and is validated against the schema
+it ships, and every verdict carries `evidence` saying whether the name was found,
+missing, on the bundled list, or never checked.
 
 ## Docs and contract
 

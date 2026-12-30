@@ -17,6 +17,8 @@ const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 
 const VERSION = require('../package.json').version;
+// The JSON contract. Bumping this is a promise about the shape, not the wording.
+const SCHEMA_VERSION = 2;
 
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
@@ -382,32 +384,33 @@ async function check(rootArg, flags) {
 
   const results = queue.map((pkg, i) => {
     const info = infos[i];
+    const withInfo = (result) => ({ ...result, info: info || null, knownPopular: known(pkg) });
     if (pkg.ecosystem === 'npm') {
       if (info && info.status === 200 && downloads.has(pkg.name)) {
         info.downloads = { weekly: downloads.get(pkg.name) };
       }
-      return {
+      return withInfo({
         ...pkg,
         ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
           pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name))
-      };
+      });
     }
     if (pkg.ecosystem === 'pypi') {
-      return {
+      return withInfo({
         ...pkg,
         ...applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
           pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name))
-      };
+      });
     }
     if (pkg.ecosystem === 'cargo') {
-      return {
+      return withInfo({
         ...pkg,
         ...applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
           pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name))
-      };
+      });
     }
-    return { ...pkg, ...judgeGo(pkg.name, info,
-      goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) };
+    return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
+      goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
   });
   cache.save();
 
@@ -517,6 +520,7 @@ async function check(rootArg, flags) {
     process.stdout.write(renderMarkdown({ results, summary }));
   } else if (flags.json) {
     const out = {
+      schemaVersion: SCHEMA_VERSION,
       version: VERSION,
       root,
       filesScanned: scan.filesScanned,
@@ -534,6 +538,7 @@ async function check(rootArg, flags) {
         accepted: Boolean(r.accepted),
         policy: r.policy || null,
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+        evidence: evidenceFor(r),
         occurrences: (r.occurrences || []).map((o) => ({
           file: path.relative(root, o.file) || path.basename(o.file),
           line: o.line,
@@ -587,6 +592,26 @@ async function check(rootArg, flags) {
 // Rewrites the recorded lines in place. Only names with a suggestion are touched.
 // Every change the fixer would make, worked out before anything is written.
 // --dry-run prints this list and stops there.
+// Every verdict says what it was built from, so a reader can tell "checked and
+// clean" from "nothing was asked".
+function evidenceFor(result) {
+  const info = result.info || null;
+  // A name on the bundled popular list is known without a request, and the
+  // evidence should say that rather than "not checked".
+  const found = info
+    ? (info.status === 200 ? 'found' : info.status === 404 ? 'missing' : 'not-checked')
+    : (result.knownPopular ? 'bundled' : 'not-checked');
+  const body = (info && info.body) || {};
+  return {
+    registry: result.ecosystem,
+    name: found,
+    latest: body.latest || body.maxVersion || null,
+    downloadsWeekly: body.downloads && typeof body.downloads.weekly === 'number' ? body.downloads.weekly : null,
+    range: result.range ? { spec: result.range.spec, status: result.range.status, satisfiedBy: result.range.satisfiedBy || null } : null,
+    policy: result.policy || null
+  };
+}
+
 function planFixes(results) {
   const fixes = results.filter((r) => r.verdict === 'block' && r.near && r.near.name);
   const plan = [];
@@ -689,6 +714,7 @@ async function checkMany(roots, flags) {
 
   if (flags.json) {
     const out = {
+      schemaVersion: SCHEMA_VERSION,
       version: VERSION,
       roots: sections.map((s) => ({
         root: s.root,
@@ -698,6 +724,7 @@ async function checkMany(roots, flags) {
           name: r.name, ecosystem: r.ecosystem, verdict: r.verdict, rule: r.rule, reason: r.reason,
           accepted: Boolean(r.accepted), policy: r.policy || null,
           range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+          evidence: evidenceFor(r),
           occurrences: (r.occurrences || []).map((o) => ({
             file: path.relative(s.root, o.file) || path.basename(o.file), line: o.line, source: o.source || 'source'
           }))
@@ -875,6 +902,7 @@ async function explainCommand(nameArg, flags) {
   const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry, range: flags.range || null });
   cache.save();
   if (flags.json) {
+    result.schemaVersion = SCHEMA_VERSION;
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);

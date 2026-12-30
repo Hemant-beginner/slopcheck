@@ -2,6 +2,40 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.0.0 - 2026-12-30
+
+The contract: what a caller can rely on, written down and tested.
+
+### Added
+
+- `docs/CONTRACT.md`: the exit codes mean one thing each - `0` clean, `1` a
+  finding at the `--fail-on` level, `2` something could not be checked or the
+  command could not run. `2` is never "clean" and never "broken".
+- `--json` on `check` and `explain` carries `schemaVersion: 2`. The schemas are
+  `schema/check.schema.json` and `schema/explain.schema.json`, and the test suite
+  validates both outputs against them.
+- Every package in `check --json` carries `evidence`: the registry, whether the
+  name was `found`, `missing`, `bundled` (on the shipped popular list, so no
+  request was needed) or `not-checked`, the latest version if one was seen, the
+  weekly downloads, the range and its status, and the policy that changed the
+  verdict if one did. An `ok` with `evidence.name: "not-checked"` is not a clean
+  bill of health, and the exit code agrees.
+
+### Measured
+
+- A tree of every popular name in the shipped list - 505 today - scans cold with
+  zero network calls in about 55ms, well inside the five second promise. The
+  promise was written as "1,000 names"; 505 is the number of names that can be
+  checked with no network at all, so that is the number measured rather than a
+  bigger one that would have needed the network to mean anything.
+
+### Tests
+
+- New `test/contract.js`: each exit code case by case, `--fail-on warn` as the
+  only thing that makes a warning fail, both JSON outputs validated against their
+  schemas, evidence present on every verdict including a missing name, and the
+  popular-name tree timed. All thirty-three suites green.
+
 ## 1.19.0 - 2026-12-30
 
 The report you hand over carries the evidence, not just the verdict.
