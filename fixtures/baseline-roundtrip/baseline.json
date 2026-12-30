@@ -1,0 +1,8 @@
+{
+  "saved": "2026-12-01",
+  "names": [
+    { "name": "npm:lodahs", "reason": "typo kept on purpose in a fixture", "until": "2027-06-30" },
+    { "name": "npm:expresss", "reason": "accepted while the dependency is removed" },
+    "npm:left-pad"
+  ]
+}

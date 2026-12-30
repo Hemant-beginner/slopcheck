@@ -244,6 +244,7 @@ const VALUED = {
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--owner': (f, v) => { f.owner = v; },
+  '--from-baseline': (f, v) => { f.fromBaseline = v; },
   '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
@@ -3232,6 +3233,29 @@ function historyCommand(rootArg, flags) {
 // reads manifests only: no registry, no cache, no scan of the network.
 function policyInitCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
+  // 13.5.0: from a baseline, so the names a project already accepts become dated
+  // waivers with reasons and an owner instead of a permanent silence.
+  if (flags.fromBaseline) {
+    const result = policy.initFromBaseline({
+      root,
+      baseline: flags.fromBaseline,
+      owner: flags.owner || null,
+      until: flags.until || null,
+      out: flags.out || null,
+      force: Boolean(flags.force)
+    });
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, root,
+        path: result.path, wrote: result.wrote, findings: result.findings, settings: result.settings,
+        warnings: result.warnings, errors: result.errors,
+        summary: result.sentence || result.errors.join('; '), exitCode: result.exitCode }, null, 2) + '\n');
+    } else if (result.wrote) {
+      process.stdout.write('  ' + result.sentence + '\n');
+    } else {
+      process.stderr.write('slopwright: ' + result.errors.join('; ') + '\n');
+    }
+    return result.exitCode;
+  }
   const result = policy.init({ root, out: flags.out || null, force: Boolean(flags.force), configPath: flags.config || null });
   if (flags.json) {
     process.stdout.write(JSON.stringify({

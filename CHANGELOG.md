@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.5.0 - 2026-12-31
+
+A baseline becomes dated waivers.
+
+### Added
+
+- **`policy init --from-baseline <file> --owner <name>`** turns a baseline into a
+  policy whose `ignore` list carries every name the baseline accepted, each with a
+  reason, an owner and a date. The baseline's own reason and date are kept; a name
+  with neither gets a reason that says where it came from and a date 90 days out
+  (`--until` overrides).
+- **No owner is a refusal**, not a blank field: a waiver with nobody's name on it
+  is the failure this command exists to fix, so it exits 2 and writes nothing.
+- The file it writes is validated against the policy schema before it exists, and
+  `test/policy-baseline.js` round-trips it: the names the baseline accepted are the
+  names the policy waives, and the linter reads the result clean.
+
 ## 13.4.0 - 2026-12-31
 
 Waiver budgets: a cap on how much a policy tolerates being ignored.

@@ -400,6 +400,84 @@ function init({ root, out = null, force = false, configPath = null }) {
   return result;
 }
 
+// 13.5.0: a baseline is how a project gets started, and it becomes a set of permanent
+// silences when nothing converts it. This turns one into dated waivers with reasons
+// and an owner: the names stay the same, and every one of them now has somebody's
+// name on it and a date it lapses.
+const BASELINE_DAYS = 90;
+
+function addDays(date, days) {
+  const at = new Date(date + 'T00:00:00Z');
+  at.setUTCDate(at.getUTCDate() + days);
+  return at.toISOString().slice(0, 10);
+}
+
+function initFromBaseline({ root, baseline, owner, until = null, out = null, force = false }) {
+  const file = path.resolve(root, out || POLICY_NAME);
+  const result = { path: file, wrote: false, settings: null, findings: [], skipped: [], warnings: [], errors: [], exitCode: 0 };
+  if (!owner || !String(owner).trim()) {
+    result.errors.push('give --owner <name>: a waiver with no owner is nobody\'s decision, which is the thing this command exists to fix');
+    result.exitCode = 2;
+    return result;
+  }
+  const baselinePath = path.resolve(root, baseline);
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(baselinePath, 'utf8')); }
+  catch (err) {
+    result.errors.push('cannot read the baseline at ' + baselinePath + ': ' + (err.code || err.message));
+    result.exitCode = 2;
+    return result;
+  }
+  const parsed = parseBaseline(doc, baselinePath);
+  if (parsed.error) {
+    result.errors.push(parsed.error);
+    result.exitCode = 2;
+    return result;
+  }
+  if (fs.existsSync(file) && !force) {
+    result.errors.push(file + ' already exists; --force overwrites it');
+    result.exitCode = 2;
+    return result;
+  }
+  const fallbackUntil = until || addDays(today(), BASELINE_DAYS);
+  const ignores = [];
+  for (const entry of parsed.entries.values()) {
+    const reason = entry.reason || 'accepted in the baseline saved ' + (parsed.saved || 'at an unknown date') +
+      '; converted to a waiver by policy init --from-baseline';
+    ignores.push({
+      name: entry.name,
+      reason,
+      // The baseline's own date wins: a date somebody chose is not replaced by ours.
+      until: entry.until || fallbackUntil,
+      owner: String(owner).trim()
+    });
+    result.findings.push(entry.name);
+  }
+  const settings = { policyVersion: 1, ignore: ignores, failOn: 'block' };
+  const header = '// ' + POLICY_NAME + ' - drafted by `slopwright policy init --from-baseline` from\n' +
+    '// ' + path.relative(root, baselinePath) + (parsed.saved ? ' (saved ' + parsed.saved + ')' : '') + '.\n' +
+    '// Every name below was accepted by that baseline. Each one now has a reason, an\n' +
+    '// owner and a date, so a silence is a decision that lapses rather than a default.\n';
+  const text = header + JSON.stringify(settings, null, 2) + '\n';
+  const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'policy.schema.json'), 'utf8'));
+  let validated;
+  try { validated = configFile.parse(text, file); }
+  catch (err) { result.errors.push(err.message); result.exitCode = 2; return result; }
+  const problems = require('./schema.js').validate(schema, validated);
+  if (problems.length) {
+    for (const problem of problems) result.errors.push(file + ': ' + problem);
+    result.exitCode = 2;
+    return result;
+  }
+  try { fs.writeFileSync(file, text); }
+  catch (err) { result.errors.push('cannot write ' + file + ': ' + (err.code || err.message)); result.exitCode = 2; return result; }
+  result.wrote = true;
+  result.settings = validated;
+  result.sentence = 'wrote ' + file + ': ' + ignores.length + ' waiver(s) from ' + path.relative(root, baselinePath) +
+    ', owner ' + String(owner).trim() + ', ' + (until ? 'until ' + until : 'lapsing within ' + BASELINE_DAYS + ' days');
+  return result;
+}
+
 function renderInit(result) {
   if (!result.wrote) return result.errors.map((e) => 'slopwright: ' + e + '\n').join('');
   const lines = [];
@@ -499,4 +577,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, waiverReport, budgetReport, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
