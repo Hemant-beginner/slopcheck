@@ -193,6 +193,7 @@ const VALUED = {
   '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
   '--sbom': (f, v) => { f.sbom = v; },
   '--history': (f, v) => { f.history = v; },
+  '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -268,7 +269,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -285,6 +286,7 @@ function parseArgs(argv) {
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
       if (arg === '--diff') { flags.diff = 'HEAD'; continue; }
       if (arg === '--github-summary') { flags.githubSummary = 'env'; continue; }
+      if (arg === '--trend') { flags.trend = 10; continue; }
       continue;
     }
     rest.push(arg);
@@ -358,6 +360,7 @@ function help() {
     '  --registry-token-file <file>    tokens for private feeds, never written anywhere',
     '  --sbom <file>                   write a CycloneDX 1.5 inventory of what was scanned',
     '  --history <file>                record this run, and say what changed since the last',
+    '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -480,6 +483,27 @@ async function check(rootArg, flags) {
       .filter((file) => fs.existsSync(file));
     only = new Set(files);
     changed = { ref, files: files.length };
+  }
+
+  // The trend is a reading of the history, not a scan: it prints and returns.
+  if (flags.trend !== null && flags.trend !== undefined) {
+    const file = flags.history ? path.resolve(flags.history) : path.join(process.cwd(), '.slopcheck-history.jsonl');
+    const read = history.read(file);
+    if (read.error) {
+      process.stderr.write('slopcheck: ' + read.error + '\n');
+      return 2;
+    }
+    if (!read.entries.length) {
+      process.stderr.write('slopcheck: no recorded runs in ' + file + '; run a scan with --history first\n');
+      return 2;
+    }
+    const rows = history.trend(read.entries, Number.isFinite(flags.trend) ? flags.trend : 10);
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file, rows }, null, 2) + '\n');
+    } else {
+      process.stdout.write(history.renderTrend(rows, file));
+    }
+    return 0;
   }
 
   const data = loadData();

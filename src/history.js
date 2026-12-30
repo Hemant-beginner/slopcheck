@@ -59,4 +59,47 @@ function describe(deltaCounts) {
   return parts.join(', ') + ' since the last recorded run';
 }
 
-module.exports = { read, append, delta, describe, COUNTS };
+// The last `limit` entries, oldest first, each with the change since the entry before
+// it: a table a person can read down, and the rows a JSON reader gets.
+function trend(entries, limit = 10) {
+  const rows = [];
+  const start = Math.max(0, entries.length - limit);
+  for (let i = start; i < entries.length; i++) {
+    const entry = entries[i];
+    const previous = i > 0 ? entries[i - 1] : null;
+    const change = previous ? delta(previous, entry) : null;
+    rows.push({
+      at: entry.at,
+      version: entry.version || null,
+      counts: entry.counts,
+      change: change ? COUNTS.reduce((acc, key) => { acc[key] = change[key].change; return acc; }, {}) : null
+    });
+  }
+  return rows;
+}
+
+function renderTrend(rows, file) {
+  if (!rows.length) return '  no recorded runs in ' + file + ' yet\n';
+  const cell = (value, change) => {
+    const mark = change === null || change === undefined ? '   ' : change > 0 ? '+' + change : String(change);
+    return String(value).padStart(6) + mark.padStart(5);
+  };
+  const lines = [];
+  lines.push('slopcheck  trend');
+  lines.push('');
+  lines.push('  ' + 'when'.padEnd(21) + 'blocked'.padStart(11) + 'warned'.padStart(11) + 'ok'.padStart(10) + 'unchecked'.padStart(14));
+  for (const row of rows) {
+    const when = String(row.at).replace('T', ' ').slice(0, 19);
+    const change = row.change || {};
+    lines.push('  ' + when.padEnd(21) +
+      cell(row.counts.blocked, change.blocked) +
+      cell(row.counts.warned, change.warned) +
+      cell(row.counts.ok, change.ok) +
+      cell(row.counts.unknown, change.unknown));
+  }
+  lines.push('');
+  lines.push('  ' + rows.length + ' run(s) from ' + file + '; the mark after each count is the change since the run above');
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { read, append, delta, describe, trend, renderTrend, COUNTS };

@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.2.0 - 2026-12-30
+
+The history read back.
+
+### Added
+
+- `--trend [n]` prints the last n recorded runs (default 10) as a table: the date, the
+  four counts, and beside each count the change since the run above, so a person reads
+  down the column and sees whether the tree is getting better.
+- `--trend --json` carries the same rows as data, each with its counts and its change.
+- With no `--history` path it reads `.slopcheck-history.jsonl` in the scanned folder, and
+  with no recorded runs it says so and exits 2 rather than printing an empty table.
+- `--trend` reads the history and returns: it needs nothing to scan, so it works in a
+  folder that is not a project.
+
+### Tests
+
+- New `test/trend.js`: the rows (the last n, oldest first, each with its change), the
+  table's header and its sign marks, the JSON, and the refusal with a sentence when
+  there is no history. All eighty-seven test files green.
+
 ## 8.1.0 - 2026-12-30
 
 A history of runs.
