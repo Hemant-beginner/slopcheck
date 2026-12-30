@@ -272,6 +272,18 @@ answers. Then one sentence: "This install is current", "This install is stale"
 with what is stale and how to fix it, or "This install is broken". Exit 0 is
 current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
 
+## Reviewing a pull request
+
+```bash
+slopcheck check . --diff origin/main
+```
+
+Only the names that sit on a line this diff added are checked; everything that
+was already there is counted ("3 name(s) not added by this diff, not re-checked").
+It needs no lockfile, and it reads a new file as entirely added. A diff it cannot
+compute - no repository, an unknown ref - exits 2 rather than scanning everything
+and calling it a pass.
+
 ## A minimum age for the version in use
 
 A release published yesterday has had no time to be read by anyone. Set a floor
@@ -625,7 +637,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-two suites, no network. `test/run.js` covers distance, extraction and
+Fifty-three suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -648,8 +660,9 @@ table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
-size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, and `test/formats.js`
-checks that JSON, SARIF, JUnit and HTML agree on the same findings. The rest cover one feature each -
+size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
+checks that JSON, SARIF, JUnit and HTML agree on the same findings, and
+`test/diff.js` covers `--diff`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

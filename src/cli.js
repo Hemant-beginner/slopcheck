@@ -17,6 +17,7 @@ const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit } = require('./junit.js');
 const policy = require('./policy.js');
+const diffLines = require('./diff.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -67,6 +68,7 @@ const VALUED = {
   '--sarif': (f, v) => { f.sarif = v; },
   '--junit': (f, v) => { f.junit = v; },
   '--changed': (f, v) => { f.changed = v; },
+  '--diff': (f, v) => { f.diff = v; },
   '--baseline': (f, v) => { f.baseline = v; },
   '--save-baseline': (f, v) => { f.saveBaseline = v; },
   '--baseline-until': (f, v) => { f.baselineUntil = v; },
@@ -98,7 +100,7 @@ function parseArgs(argv) {
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   jobs: null, maxNames: null,
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
-                  changed: null, baseline: null, saveBaseline: null, config: null,
+                  changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null };
   const rest = [];
@@ -115,6 +117,7 @@ function parseArgs(argv) {
       if (arg === '--sarif') { flags.sarif = 'slopcheck.sarif'; continue; }
       if (arg === '--junit') { flags.junit = 'slopcheck-junit.xml'; continue; }
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
+      if (arg === '--diff') { flags.diff = 'HEAD'; continue; }
       continue;
     }
     rest.push(arg);
@@ -149,6 +152,7 @@ function help() {
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
+    '  --diff [ref]                    only check names this diff added (default HEAD)',
     '  --config <file>                 use this config instead of the nearest one',
     '  --record <file>                 save the answers this run used, to replay later',
     '  --replay <file>                 run again from a recorded file, no network',
@@ -302,6 +306,35 @@ async function check(rootArg, flags) {
     const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
     if (!occurrences.length) continue;
     work.push({ ...pkg, occurrences });
+  }
+
+  // --diff: a pull request is reviewed for what it added. Names that were already
+  // there on unchanged lines are counted and left alone; a name whose only
+  // occurrence is an added line is checked, in a lockfile or in a source file.
+  let diffSkipped = 0;
+  let diffInfo = null;
+  if (flags.diff) {
+    const ref = typeof flags.diff === 'string' && flags.diff ? flags.diff : 'HEAD';
+    const got = diffLines.addedLines(root, ref);
+    if (got.error) {
+      process.stderr.write('slopcheck: --diff ' + got.error + '\n');
+      return 2;
+    }
+    const kept = [];
+    for (const pkg of work) {
+      const occurrences = (pkg.occurrences || []).filter((o) => {
+        const lines = got.added.get(o.file);
+        return Boolean(lines && o.line && lines.has(o.line));
+      });
+      if (!occurrences.length) { diffSkipped++; continue; }
+      kept.push({ ...pkg, occurrences });
+    }
+    work.length = 0;
+    work.push(...kept);
+    diffInfo = { ref, added: got.added.size, checked: kept.length };
+    if (!kept.length) {
+      process.stdout.write('  nothing added since ' + ref + ': ' + diffSkipped + ' name(s) already there, none to check\n');
+    }
   }
 
   // --since-lock: a dependency bump is a review of what the lock gained, not a
@@ -760,6 +793,7 @@ async function check(rootArg, flags) {
     expiredIgnores: expired.size,
     skipped,
     sinceSkipped,
+    diffSkipped,
     jobs,
     windows,
     accepted,
@@ -792,6 +826,7 @@ async function check(rootArg, flags) {
       root,
       filesScanned: scan.filesScanned,
       changed,
+      diff: diffInfo,
       config: cfg.path,
       ignored,
       skipped,

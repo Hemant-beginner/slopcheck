@@ -149,6 +149,10 @@
         "windows": {
           "type": "integer",
           "minimum": 0
+        },
+        "diffSkipped": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -423,6 +427,29 @@
     "schemaVersion": {
       "type": "integer",
       "minimum": 3
+    },
+    "diff": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checked": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   }
 }

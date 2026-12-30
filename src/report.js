@@ -60,6 +60,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.rangesUnchecked > 0) {
     out.push('  ' + p('dim', summary.rangesUnchecked + ' range(s) not checked: a shape this tool does not read, or no recorded version list'));
   }
+  if (summary.diffSkipped > 0) {
+    out.push('  ' + p('dim', summary.diffSkipped + ' name(s) not added by this diff, not re-checked'));
+  }
   if (summary.sinceSkipped > 0) {
     out.push('  ' + p('dim', summary.sinceSkipped + ' name(s) unchanged since the older lock, not re-checked'));
   }

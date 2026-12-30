@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.1.0 - 2026-12-30
+
+A pull request is reviewed for what it added.
+
+### Added
+
+- `--diff [ref]` (default `HEAD`) checks only the names whose occurrence sits on a
+  line the diff added, with no lockfile needed. Names that were already there are
+  counted: "3 name(s) not added by this diff, not re-checked". A new file counts
+  as entirely added. Nothing added is a clean pass that says so.
+- `--json` carries `diff: {ref, added, checked}` and `summary.diffSkipped`.
+- A diff it cannot compute - not a repository, an unknown ref - exits 2 with the
+  reason, rather than scanning everything and calling it a pass.
+
+### Tests
+
+- New `test/diff.js`: an added line checked while the untouched line is counted, a
+  new file counting as added, nothing-added reported as a clean pass, no
+  repository and an unknown ref both exiting 2, and a private scope staying quiet
+  inside a diff. All fifty-three suites green.
+
 ## 4.0.0 - 2026-12-30
 
 The contract again, and this closes the 3.1.0 to 4.0.0 block.
