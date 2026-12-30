@@ -191,6 +191,7 @@ Each finding keeps the file, the line and the field it came from.
 | `missing-integrity` | `lodash` (npm) - The lock entry for lodash has a version and nothing else: no integrity hash, no resolved URL. Something wrote that entry by hand. | warn |
 | `uuid-mismatch` | `Example` (julia) - The General registry has Example at one UUID and the manifest pins another: the name is right and the package is not the one the registry knows. | block |
 | `archived-package` | `HLMdiag` (cran) - The package was on CRAN and is archived: it still installs from the archive, so calling it missing would send somebody to fix something that is not broken. | warn |
+| `dependency-confusion` | `@acme/ui` (npm) - The project declares @acme private, and @acme/ui also exists on the public registry, claimed in February 2026: whichever one an install resolves is not obvious, and one of them is somebody else's code. | block |
 
 <!-- examples:end -->
 

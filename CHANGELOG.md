@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.1.0 - 2026-12-31
+
+Dependency confusion: a private scope is only private if nobody else holds the name.
+
+### Added
+
+- **`dependency-confusion`.** Every name a feed answers for, and every name in a
+  scope the project declares private, is also asked about on the public registry.
+  When the public registry holds it too, the finding is a block that names both
+  sources and says when the public name was claimed. A private-only name is
+  neither judged as a public package nor reported as missing, which is what the
+  old private-scope skip did.
+- The question is asked with `npmPublic`, which goes to the public endpoint
+  whatever the feed settings say: a feed that answers for a scope is exactly the
+  thing that hides the other answer.
+- Proved with a stand-in server that answers for a private and a public endpoint
+  at once, in `test/confusion.js`.
+
 ## 12.0.0 - 2026-12-31
 
 The block proved: sixteen ecosystems, and a matrix a reader can check.

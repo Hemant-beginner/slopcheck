@@ -127,6 +127,12 @@
       "ecosystem": "cran",
       "verdict": "warn",
       "why": "The package was on CRAN and is archived: it still installs from the archive, so calling it missing would send somebody to fix something that is not broken."
+    },
+    "dependency-confusion": {
+      "name": "@acme/ui",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "The project declares @acme private, and @acme/ui also exists on the public registry, claimed in February 2026: whichever one an install resolves is not obvious, and one of them is somebody else's code."
     }
   }
 }

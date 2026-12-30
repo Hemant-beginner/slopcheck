@@ -726,6 +726,9 @@ async function check(rootArg, flags) {
   const devNames = [];
   const expired = new Map();
   const privateNames = [];
+  // Names whose public counterpart has to be asked about: a declared private
+  // scope, and any name a feed answers for.
+  const publicCheck = [];
   const work = [];
   for (const pkg of scan.packages) {
     const key = pkg.ecosystem + ':' + pkg.name;
@@ -739,7 +742,14 @@ async function check(rootArg, flags) {
     // and named, never looked up: the registry has never heard of it, and a
     // package with its own audience must not be reported as a typo.
     const ownScope = configFile.scopeOfName(pkg.name);
-    if (ownScope && privateScopes.has(ownScope)) { privateNames.push(pkg.name); continue; }
+    if (ownScope && privateScopes.has(ownScope)) {
+      privateNames.push(pkg.name);
+      // 12.1.0: a private scope is only private if the public registry does not
+      // also hold the name. The name is not judged here, but the other source is
+      // asked, because an install that resolves publicly gets somebody else's code.
+      if (pkg.ecosystem === 'npm') publicCheck.push({ name: pkg.name, feed: registries.feedFor('npm', pkg.name) || null, scope: ownScope });
+      continue;
+    }
     const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
     if (!occurrences.length) continue;
     work.push({ ...pkg, occurrences });
@@ -1101,6 +1111,29 @@ async function check(rootArg, flags) {
     const window = queue.slice(start, start + windowSize);
     results.push(...await scanWindow(window));
     windows++;
+  }
+
+  // 12.1.0: every name a feed answers for is also asked about publicly, because a
+  // private scope is only private if the public registry does not hold the name.
+  // Both sources are named in the finding, and neither is guessed at.
+  if (publicCheck.length && !offline) {
+    const answers = await mapLimit(publicCheck, jobs, (entry) => registries.npmPublic(entry.name));
+    publicCheck.forEach((entry, i) => {
+      const answer = answers[i];
+      if (!answer || answer.status !== 200 || !answer.body) return;
+      const feedName = entry.feed || 'the private feed';
+      const created = answer.body.created ? ', first published ' + String(answer.body.created).slice(0, 10) : '';
+      results.push({
+        name: entry.name,
+        ecosystem: 'npm',
+        verdict: 'block',
+        rule: 'dependency-confusion',
+        reason: (entry.scope ? 'the scope ' + entry.scope + ' is declared private' : 'a private feed answers for this name') +
+          ', and ' + entry.name + ' also exists on the public npm registry' + created + ' - an install can resolve to the public package',
+        occurrences: [],
+        parents: []
+      });
+    });
   }
 
   // A name from the wrong ecosystem: the install fails for a reason that looks like

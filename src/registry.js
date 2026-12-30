@@ -637,6 +637,30 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 12.1.0: dependency confusion. A private scope is only private if the public
+  // registry does not also hold the name: an install that resolves publicly gets
+  // somebody else's package. This asks the public endpoint directly, whatever the
+  // feed settings say, and it is the only question a private scope needs.
+  async npmPublic(name) {
+    const base = this.endpoints.npm;
+    return this.cached(this.key('npm-public:' + name, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'), { headers: this.authFor('npm', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body) return res;
+      const doc = res.body;
+      const latest = doc['dist-tags'] && doc['dist-tags'].latest;
+      return {
+        status: 200,
+        body: {
+          name: doc.name,
+          latest: latest || null,
+          created: doc.time && doc.time.created,
+          maintainers: (doc.maintainers || []).map((m) => (typeof m === 'string' ? m : m.name))
+        }
+      };
+    });
+  }
+
   // 11.8.0: CRAN. The index is one DCF file listing every current package, and an
   // archived package is not in it: it installs from the archive instead. So a miss
   // is followed by one question about the archive, and "archived" is its own
