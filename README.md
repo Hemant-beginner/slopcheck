@@ -223,7 +223,9 @@ slopcheck check . --jobs 16 --max-names 50000
 ```
 
 `--jobs` is how many registry requests are in flight (default 8, 1 to 64): it
-changes how long a scan takes, never what it finds. `--max-names` is a ceiling on
+changes how long a scan takes, never what it finds. Names are checked a window at
+a time (at least 200, `jobs` times a hundred), so the answers held at once are a
+window's, not the whole tree's. `--max-names` is a ceiling on
 how many names one run will hold (default 20000). A tree past it is refused with
 exit 2 and nothing checked, because a scan that quietly checks a prefix of a
 monorepo and calls it clean is worse than no scan. Raise the ceiling, or scan a
@@ -617,7 +619,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty suites, no network. `test/run.js` covers distance, extraction and
+Fifty-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -640,8 +642,8 @@ table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
-size knobs, `test/baseline-dates.js` covers dated baselines, and
-`test/policy-lint.js` covers `slopcheck policy lint`. The rest cover one feature each -
+size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, and
+`test/streaming.js` covers the windowed scan. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

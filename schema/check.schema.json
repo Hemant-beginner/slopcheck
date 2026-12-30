@@ -145,6 +145,10 @@
         "baselineExpired": {
           "type": "integer",
           "minimum": 0
+        },
+        "windows": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

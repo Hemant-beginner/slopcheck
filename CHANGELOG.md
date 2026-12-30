@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.9.0 - 2026-12-30
+
+The scan holds a window, not a tree.
+
+### Changed
+
+- The scan runs a window of names at a time (at least 200, `jobs` times a hundred)
+  instead of holding every answer for every name at once. What accumulates across
+  windows is the verdicts, which are small, and the cache, which is written once
+  at the end. `--jobs`, `--max-names`, `--record` and `--replay` all behave as
+  they did.
+- `--json` carries `summary.windows`, so a run says how many windows it took.
+
+### Tests
+
+- New `test/streaming.js`: 500 names scanned in three windows and in one, with
+  identical names, verdicts and rules either way; names either side of a window
+  boundary reported once each; `--max-names` still refusing a tree it will not
+  hold; and a recorded run replaying identically at a different window size with
+  zero requests. All fifty-one suites green.
+
 ## 3.8.0 - 2026-12-30
 
 The policy, judged before it is trusted.

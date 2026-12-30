@@ -369,158 +369,173 @@ async function check(rootArg, flags) {
     if (pkg.ecosystem === 'cargo') return data.cratesTop.has(pkg.name);
     return false; // every Go module path is worth asking the proxy about
   };
-  const infos = await mapLimit(queue, jobs, async (pkg) => {
-    if (known(pkg)) return null;
-    if (pkg.ecosystem === 'npm') return registries.npm(pkg.name);
-    if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
-    if (pkg.ecosystem === 'cargo') return registries.crates(pkg.name);
-    return registries.goModule(pkg.name);
-  });
-
-  const needDownloads = [];
-  queue.forEach((pkg, i) => {
-    const info = infos[i];
-    if (pkg.ecosystem === 'npm' && info && info.status === 200 && !data.npmTop.has(pkg.name)) {
-      needDownloads.push(pkg.name);
-    }
-  });
-  const downloads = needDownloads.length ? await registries.npmDownloadsBulk(needDownloads) : new Map();
-
-  // Go: a pinned version that was never published is checked too, for released
-  // tags only. Everything else is a name question.
-  const goVersions = new Map();
-  const goChecks = queue.filter((pkg, i) => pkg.ecosystem === 'go' && pkg.version && infos[i] && infos[i].status === 200);
-  if (goChecks.length) {
-    const answers = await mapLimit(goChecks, jobs, async (pkg) => registries.goVersion(pkg.name, pkg.version));
-    goChecks.forEach((pkg, i) => { if (answers[i]) goVersions.set(pkg.name + '@' + pkg.version, { ...answers[i], version: pkg.version }); });
-  }
-
-  // A pinned version that was never published is its own finding, and only an
-  // exact pin can be checked: a range is a question with more than one answer.
-  // A name on the popular list needs no name request, but its pin still needs a
-  // version request, so that case is checked too.
-  const pins = new Map();
-  const pinChecks = queue.filter((pkg, i) => pkg.version &&
-    (pkg.ecosystem === 'npm' || pkg.ecosystem === 'pypi' || pkg.ecosystem === 'cargo') &&
-    (known(pkg) || (infos[i] && infos[i].status === 200)));
-  if (pinChecks.length) {
-    const answers = await mapLimit(pinChecks, jobs, async (pkg) => {
-      if (pkg.ecosystem === 'npm') return registries.npmVersion(pkg.name, pkg.version);
-      if (pkg.ecosystem === 'pypi') return registries.pypiVersion(pkg.name, pkg.version);
-      return registries.cargoVersion(pkg.name, pkg.version);
+  // A window of names at a time: the answers for a few hundred names are held,
+  // never the whole tree's. What accumulates across windows is the verdicts,
+  // which are small, and the cache, which is written once at the end.
+  const windowSize = Math.max(200, jobs * 100);
+  const scanWindow = async (window) => {
+    const infos = await mapLimit(window, jobs, async (pkg) => {
+      if (known(pkg)) return null;
+      if (pkg.ecosystem === 'npm') return registries.npm(pkg.name);
+      if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
+      if (pkg.ecosystem === 'cargo') return registries.crates(pkg.name);
+      return registries.goModule(pkg.name);
     });
-    pinChecks.forEach((pkg, i) => {
-      if (answers[i]) pins.set(pkg.ecosystem + ':' + pkg.name, answers[i]);
-    });
-  }
 
-  // A range is judged in two steps, cheapest first. A name whose packument we
-  // already fetched is judged against its full version list. A popular name
-  // costs nothing: its bundled latest version answers the question whenever it
-  // fits the range. Only a range the latest version does not fit costs one
-  // request, because then an older version might still be inside it.
-  const ranges = new Map();
-  const rangeQueue = [];
-  // A spec that names a place rather than a version - an alias, a git ref, a
-  // folder, a tarball - is not a registry range at all, so it is not reported as
-  // one either.
-  const LOCAL_SPEC = /^(npm:|git\+|git:|file:|link:|workspace:|https?:|\.{0,2}\/)/;
-  queue.forEach((pkg, i) => {
-    if (!pkg.spec || pkg.version) return;
-    if (pkg.ecosystem !== 'npm' && pkg.ecosystem !== 'pypi' && pkg.ecosystem !== 'cargo') return;
-    if (infos[i] && infos[i].status !== 200) return;  // the name problem is the answer
-    if (pkg.ecosystem === 'npm' && LOCAL_SPEC.test(pkg.spec.trim())) return;
-    rangeQueue.push({ pkg, i });
-  });
-  if (rangeQueue.length) {
-    const answers = await mapLimit(rangeQueue, jobs, async (entry) => {
-      const spec = entry.pkg.spec;
-      const info = infos[entry.i];
-
-      // PyPI and Cargo each have their own grammar, and their document already
-      // lists every published version, so one request answers the question.
-      if (entry.pkg.ecosystem === 'pypi' || entry.pkg.ecosystem === 'cargo') {
-        const loaded = info || (entry.pkg.ecosystem === 'pypi'
-          ? await registries.pypi(entry.pkg.name)
-          : await registries.crates(entry.pkg.name));
-        if (!infos[entry.i]) infos[entry.i] = loaded;
-        const list = loaded && loaded.status === 200 && loaded.body ? loaded.body.versions : null;
-        if (!Array.isArray(list) || !list.length) return { status: 'unchecked', spec };
-        return entry.pkg.ecosystem === 'pypi'
-          ? pep440.pick(list, spec)
-          : pick(list, spec, { bareIsCaret: true });
+    const needDownloads = [];
+    window.forEach((pkg, i) => {
+      const info = infos[i];
+      if (pkg.ecosystem === 'npm' && info && info.status === 200 && !data.npmTop.has(pkg.name)) {
+        needDownloads.push(pkg.name);
       }
+    });
+    const downloads = needDownloads.length ? await registries.npmDownloadsBulk(needDownloads) : new Map();
 
-      // A union, a tag, or any other shape this tool does not read is reported
-      // as not checked. Nothing is asked about it, and nothing is claimed.
-      // A bare word is a dist-tag, and npm resolves it through the package's
-      // tags rather than through its versions.
-      if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(spec.trim())) {
-        const tag = spec.trim();
-        const tags = info && info.status === 200 && info.body ? info.body.distTags : null;
-        const known = tags && tags[tag];
-        if (known) return { status: 'satisfied', spec, satisfiedBy: known, tag, tags: Object.keys(tags) };
-        // "latest" is the one tag the bundled list already answers.
-        const bundled = tag === 'latest' ? data.npmLatest.get(entry.pkg.name) : null;
-        if (bundled) return { status: 'satisfied', spec, satisfiedBy: bundled, tag, tags: ['latest'] };
+    // Go: a pinned version that was never published is checked too, for released
+    // tags only. Everything else is a name question.
+    const goVersions = new Map();
+    const goChecks = window.filter((pkg, i) => pkg.ecosystem === 'go' && pkg.version && infos[i] && infos[i].status === 200);
+    if (goChecks.length) {
+      const answers = await mapLimit(goChecks, jobs, async (pkg) => registries.goVersion(pkg.name, pkg.version));
+      goChecks.forEach((pkg, i) => { if (answers[i]) goVersions.set(pkg.name + '@' + pkg.version, { ...answers[i], version: pkg.version }); });
+    }
+
+    // A pinned version that was never published is its own finding, and only an
+    // exact pin can be checked: a range is a question with more than one answer.
+    // A name on the popular list needs no name request, but its pin still needs a
+    // version request, so that case is checked too.
+    const pins = new Map();
+    const pinChecks = window.filter((pkg, i) => pkg.version &&
+      (pkg.ecosystem === 'npm' || pkg.ecosystem === 'pypi' || pkg.ecosystem === 'cargo') &&
+      (known(pkg) || (infos[i] && infos[i].status === 200)));
+    if (pinChecks.length) {
+      const answers = await mapLimit(pinChecks, jobs, async (pkg) => {
+        if (pkg.ecosystem === 'npm') return registries.npmVersion(pkg.name, pkg.version);
+        if (pkg.ecosystem === 'pypi') return registries.pypiVersion(pkg.name, pkg.version);
+        return registries.cargoVersion(pkg.name, pkg.version);
+      });
+      pinChecks.forEach((pkg, i) => {
+        if (answers[i]) pins.set(pkg.ecosystem + ':' + pkg.name, answers[i]);
+      });
+    }
+
+    // A range is judged in two steps, cheapest first. A name whose packument we
+    // already fetched is judged against its full version list. A popular name
+    // costs nothing: its bundled latest version answers the question whenever it
+    // fits the range. Only a range the latest version does not fit costs one
+    // request, because then an older version might still be inside it.
+    const ranges = new Map();
+    const rangeQueue = [];
+    // A spec that names a place rather than a version - an alias, a git ref, a
+    // folder, a tarball - is not a registry range at all, so it is not reported as
+    // one either.
+    const LOCAL_SPEC = /^(npm:|git\+|git:|file:|link:|workspace:|https?:|\.{0,2}\/)/;
+    window.forEach((pkg, i) => {
+      if (!pkg.spec || pkg.version) return;
+      if (pkg.ecosystem !== 'npm' && pkg.ecosystem !== 'pypi' && pkg.ecosystem !== 'cargo') return;
+      if (infos[i] && infos[i].status !== 200) return;  // the name problem is the answer
+      if (pkg.ecosystem === 'npm' && LOCAL_SPEC.test(pkg.spec.trim())) return;
+      rangeQueue.push({ pkg, i });
+    });
+    if (rangeQueue.length) {
+      const answers = await mapLimit(rangeQueue, jobs, async (entry) => {
+        const spec = entry.pkg.spec;
+        const info = infos[entry.i];
+
+        // PyPI and Cargo each have their own grammar, and their document already
+        // lists every published version, so one request answers the question.
+        if (entry.pkg.ecosystem === 'pypi' || entry.pkg.ecosystem === 'cargo') {
+          const loaded = info || (entry.pkg.ecosystem === 'pypi'
+            ? await registries.pypi(entry.pkg.name)
+            : await registries.crates(entry.pkg.name));
+          if (!infos[entry.i]) infos[entry.i] = loaded;
+          const list = loaded && loaded.status === 200 && loaded.body ? loaded.body.versions : null;
+          if (!Array.isArray(list) || !list.length) return { status: 'unchecked', spec };
+          return entry.pkg.ecosystem === 'pypi'
+            ? pep440.pick(list, spec)
+            : pick(list, spec, { bareIsCaret: true });
+        }
+
+        // A union, a tag, or any other shape this tool does not read is reported
+        // as not checked. Nothing is asked about it, and nothing is claimed.
+        // A bare word is a dist-tag, and npm resolves it through the package's
+        // tags rather than through its versions.
+        if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(spec.trim())) {
+          const tag = spec.trim();
+          const tags = info && info.status === 200 && info.body ? info.body.distTags : null;
+          const known = tags && tags[tag];
+          if (known) return { status: 'satisfied', spec, satisfiedBy: known, tag, tags: Object.keys(tags) };
+          // "latest" is the one tag the bundled list already answers.
+          const bundled = tag === 'latest' ? data.npmLatest.get(entry.pkg.name) : null;
+          if (bundled) return { status: 'satisfied', spec, satisfiedBy: bundled, tag, tags: ['latest'] };
+          const fetched = await registries.npm(entry.pkg.name);
+          if (!infos[entry.i]) infos[entry.i] = fetched;
+          const live = fetched && fetched.status === 200 && fetched.body ? fetched.body.distTags : null;
+          if (live && live[tag]) return { status: 'satisfied', spec, satisfiedBy: live[tag], tag, tags: Object.keys(live) };
+          if (live) return { status: 'unsatisfied', spec, tag, tags: Object.keys(live) };
+          return { status: 'unchecked', spec };
+        }
+        if (!parseRange(spec)) return { status: 'unchecked', spec };
+        const list = info && info.status === 200 && info.body ? info.body.versions : null;
+        if (Array.isArray(list) && list.length) return pick(list, spec);
+
+        // A popular name needs no name request, so the bundled latest version is
+        // the first question: if it fits the range, nothing else needs asking.
+        const bundled = data.npmLatest.get(entry.pkg.name) || null;
+        if (bundled) {
+          const quick = pick([bundled], spec);
+          if (quick.status === 'satisfied') return quick;
+        }
         const fetched = await registries.npm(entry.pkg.name);
         if (!infos[entry.i]) infos[entry.i] = fetched;
-        const live = fetched && fetched.status === 200 && fetched.body ? fetched.body.distTags : null;
-        if (live && live[tag]) return { status: 'satisfied', spec, satisfiedBy: live[tag], tag, tags: Object.keys(live) };
-        if (live) return { status: 'unsatisfied', spec, tag, tags: Object.keys(live) };
-        return { status: 'unchecked', spec };
-      }
-      if (!parseRange(spec)) return { status: 'unchecked', spec };
-      const list = info && info.status === 200 && info.body ? info.body.versions : null;
-      if (Array.isArray(list) && list.length) return pick(list, spec);
+        const full = fetched && fetched.status === 200 && fetched.body ? fetched.body.versions : null;
+        if (Array.isArray(full) && full.length) return pick(full, spec);
+        // No version list, so nothing was proved either way.
+        return { status: 'unchecked', spec, latest: bundled };
+      });
+      rangeQueue.forEach((entry, k) => ranges.set(entry.pkg.ecosystem + ':' + entry.pkg.name, answers[k]));
+    }
 
-      // A popular name needs no name request, so the bundled latest version is
-      // the first question: if it fits the range, nothing else needs asking.
-      const bundled = data.npmLatest.get(entry.pkg.name) || null;
-      if (bundled) {
-        const quick = pick([bundled], spec);
-        if (quick.status === 'satisfied') return quick;
+      return window.map((pkg, i) => {
+      const info = infos[i];
+      const withInfo = (result) => ({ ...result, info: info || null, knownPopular: known(pkg) });
+      if (pkg.ecosystem === 'npm') {
+        if (info && info.status === 200 && downloads.has(pkg.name)) {
+          info.downloads = { weekly: downloads.get(pkg.name) };
+        }
+        return withInfo({
+          ...pkg,
+          ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
+            pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name))
+        });
       }
-      const fetched = await registries.npm(entry.pkg.name);
-      if (!infos[entry.i]) infos[entry.i] = fetched;
-      const full = fetched && fetched.status === 200 && fetched.body ? fetched.body.versions : null;
-      if (Array.isArray(full) && full.length) return pick(full, spec);
-      // No version list, so nothing was proved either way.
-      return { status: 'unchecked', spec, latest: bundled };
+      if (pkg.ecosystem === 'pypi') {
+        return withInfo({
+          ...pkg,
+          ...applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
+            pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name))
+        });
+      }
+      if (pkg.ecosystem === 'cargo') {
+        return withInfo({
+          ...pkg,
+          ...applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
+            pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name))
+        });
+      }
+      return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
+        goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
     });
-    rangeQueue.forEach((entry, k) => ranges.set(entry.pkg.ecosystem + ':' + entry.pkg.name, answers[k]));
+  };
+
+  const results = [];
+  let windows = 0;
+  for (let start = 0; start < queue.length; start += windowSize) {
+    const window = queue.slice(start, start + windowSize);
+    results.push(...await scanWindow(window));
+    windows++;
   }
 
-  const results = queue.map((pkg, i) => {
-    const info = infos[i];
-    const withInfo = (result) => ({ ...result, info: info || null, knownPopular: known(pkg) });
-    if (pkg.ecosystem === 'npm') {
-      if (info && info.status === 200 && downloads.has(pkg.name)) {
-        info.downloads = { weekly: downloads.get(pkg.name) };
-      }
-      return withInfo({
-        ...pkg,
-        ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
-          pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name))
-      });
-    }
-    if (pkg.ecosystem === 'pypi') {
-      return withInfo({
-        ...pkg,
-        ...applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
-          pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name))
-      });
-    }
-    if (pkg.ecosystem === 'cargo') {
-      return withInfo({
-        ...pkg,
-        ...applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
-          pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name))
-      });
-    }
-    return withInfo({ ...pkg, ...judgeGo(pkg.name, info,
-      goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) });
-  });
   // Dependency age as policy: a release published yesterday has had no time to
   // be read by anyone. The policy is off unless it is asked for, and every name
   // it cannot judge is counted rather than passed.
@@ -746,6 +761,7 @@ async function check(rootArg, flags) {
     skipped,
     sinceSkipped,
     jobs,
+    windows,
     accepted,
     baselineExpired,
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
