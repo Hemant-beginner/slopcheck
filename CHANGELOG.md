@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.12.0 - 2026-12-30
+
+The lockfiles that were still ignored.
+
+### Added
+
+- `poetry.lock` and `uv.lock` are read: every `[[package]]` block, with its name
+  and line. A block that points at a folder (`type = "directory"`,
+  `source = { editable = "." }`) is the project's own code, not a published
+  package, so it is skipped.
+- `Cargo.lock` is read, and only a package that came from a registry counts. The
+  crate itself has no source line and a git fork has a git source, so neither is
+  checked as a name on crates.io.
+- `Pipfile.lock` is read, both `default` and `develop`.
+- `go.sum` is read. A module has two lines there, the zip hash and the go.mod
+  hash; the module is reported once.
+- Every name from these files is marked `(lock)` in the report, and none of them
+  is treated as a pin: a locked version came from a registry by definition.
+
+### Tests
+
+- New `test/more-locks.js`: a local poetry block and an editable uv block are
+  skipped, a Cargo crate itself and a git fork are skipped while a registry crate
+  is read, go.sum counts a module once, an offline end-to-end run over
+  `fixtures/lockfiles` blocks one fake name per file, and no lockfile name is
+  ever treated as a pin. All twenty-six suites green.
+
 ## 1.11.0 - 2026-12-30
 
 A name is only checked if the line it sits on is read.

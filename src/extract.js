@@ -547,6 +547,73 @@ function fromCargoToml(file) {
   return found;
 }
 
+// The lockfiles that were still ignored. A locked version already came from a
+// registry, so it is a name question only, exactly like the npm lockfiles.
+function fromTomlLock(file, ecosystem) {
+  // poetry.lock, uv.lock and Cargo.lock are all [[package]] blocks with a name
+  // and a version. A block that points at a folder or at git is the project's own
+  // code or someone's fork, not a name on a registry, so it is skipped; a Cargo
+  // block counts only when it came from a registry.
+  const found = [];
+  const lines = readLines(file);
+  let block = null;
+  const flush = () => {
+    if (!block) return;
+    const body = block.lines.join('\n');
+    const local = /(^|\s)(path|editable|directory|git)\s*=/.test(body) ||
+      /type\s*=\s*["'](directory|path|file|git)["']/.test(body);
+    const fromRegistry = /source\s*=\s*["']registry\+/.test(body);
+    const usable = ecosystem === 'cargo' ? fromRegistry : !local;
+    if (usable && block.name) {
+      found.push({ name: block.name, ecosystem, file, line: block.line, source: 'lock' });
+    }
+    block = null;
+  };
+  lines.forEach((raw, i) => {
+    const text = raw.trim();
+    if (/^\[\[package\]\]$/.test(text)) { flush(); block = { name: null, line: null, lines: [] }; return; }
+    if (!block) return;
+    // [package.source] belongs to the block above it; any other table ends it.
+    if (/^\[package\./.test(text)) return;
+    if (/^\[/.test(text)) { flush(); return; }
+    block.lines.push(text);
+    const m = text.match(/^name\s*=\s*["']([^"']+)["']/);
+    if (m) { block.name = m[1]; block.line = i + 1; }
+  });
+  flush();
+  return found;
+}
+
+function fromPipfileLock(file) {
+  const found = [];
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
+  const lines = readLines(file);
+  for (const section of ['default', 'develop']) {
+    const deps = doc[section];
+    if (!deps || typeof deps !== 'object') continue;
+    for (const name of Object.keys(deps)) {
+      const idx = lines.findIndex((l) => l.includes('"' + name + '"'));
+      found.push({ name, ecosystem: 'pypi', file, line: idx === -1 ? null : idx + 1, source: 'lock' });
+    }
+  }
+  return found;
+}
+
+function fromGoSum(file) {
+  // One module, two lines: the module zip hash and the go.mod hash. The module
+  // path is what gets fetched, so it is the name to check.
+  const found = [];
+  const seen = new Set();
+  readLines(file).forEach((raw, i) => {
+    const m = raw.trim().match(/^(\S+)\s+v\S+\s+(?:h1:|\/go\.mod)/);
+    if (!m || seen.has(m[1])) return;
+    seen.add(m[1]);
+    found.push({ name: m[1], ecosystem: 'go', file, line: i + 1, source: 'lock' });
+  });
+  return found;
+}
+
 function fromGoMod(file) {
   const found = [];
   const lines = readLines(file);
@@ -623,6 +690,10 @@ function extract(root, { only = null } = {}) {
     else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
+    else if (base === 'poetry.lock' || base === 'uv.lock') found.push(...fromTomlLock(file, 'pypi'));
+    else if (base === 'Cargo.lock') found.push(...fromTomlLock(file, 'cargo'));
+    else if (base === 'Pipfile.lock') found.push(...fromPipfileLock(file));
+    else if (base === 'go.sum') found.push(...fromGoSum(file));
     else if (base === 'go.mod') found.push(...fromGoMod(file));
     else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file));
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));

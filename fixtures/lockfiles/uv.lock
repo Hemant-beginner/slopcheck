@@ -1,0 +1,14 @@
+version = 1
+
+[[package]]
+name = "lockfiles-demo"
+version = "0.1.0"
+source = { editable = "." }
+
+[[package]]
+name = "flask"
+version = "3.1.0"
+
+[[package]]
+name = "flaask"
+version = "3.1.0"

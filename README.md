@@ -212,6 +212,7 @@ beat the file, and `--no-config` ignores it for one run.
 | `yarn.lock` | the specifier lines, v1 and berry |
 | `pnpm-lock.yaml` | the `packages` and `snapshots` entries |
 | `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
+| `poetry.lock`, `uv.lock`, `Pipfile.lock`, `Cargo.lock`, `go.sum` | every locked name; a block that points at a folder or at git is the project's own code, so it is skipped |
 | `Pipfile` | `[packages]` and `[dev-packages]` |
 | `setup.cfg` | `install_requires` and every list in `[options.extras_require]` |
 | `setup.py` | the quoted requirements in `install_requires`, `extras_require` and `tests_require`; read as text, never executed |
@@ -368,13 +369,14 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-five suites, no network. `test/run.js` covers distance, extraction and
+Twenty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
 covers ranges in all three ecosystems: every shape it judges, every shape it
 refuses to, and the verdict for each. `test/hidden.js` covers the places a
-dependency hides: overrides, resolutions, setup.cfg and setup.py. The rest cover one feature each -
+dependency hides: overrides, resolutions, setup.cfg and setup.py, and
+`test/more-locks.js` covers the five lockfiles added in 1.12.0. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
