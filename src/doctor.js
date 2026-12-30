@@ -132,7 +132,75 @@ function verdictOf(checks) {
   return { sentence, exitCode: fails.length ? 2 : warns.length ? 1 : 0, stale: Boolean(stale) && !fails.length };
 }
 
-async function doctor({ root, flags, dataDir, snapshotFile, version }) {
+// Every configured mirror and feed, asked for a name it should know. A feed that says
+// 401 needs a token rather than being down, and a feed that does not answer is a fail:
+// a scan against it would report every name as unchecked.
+const PROBE_NAMES = {
+  npm: 'express', pypi: 'requests', cargo: 'serde', rubygems: 'rake',
+  packagist: 'symfony/console', maven: 'org.springframework:spring-core',
+  nuget: 'Newtonsoft.Json', go: 'github.com/pkg/errors'
+};
+
+async function feedChecks(flags, cachePath, registryOptions) {
+  const { Registries, Cache } = require('./registry.js');
+  if (flags.offline) return [];
+  const options = registryOptions || { endpoints: {}, feeds: { scopes: {}, names: {} }, tokens: {} };
+  const configured = Object.keys(options.endpoints || {}).length +
+    Object.keys((options.feeds && options.feeds.scopes) || {}).length +
+    Object.keys((options.feeds && options.feeds.names) || {}).length;
+  if (!configured) return [];
+  const registries = new Registries({
+    cache: new Cache(cachePath), offline: false, refresh: true,
+    endpoints: options.endpoints, feeds: options.feeds, tokens: options.tokens
+  });
+  const out = [];
+  const ask = async (id, label, ecosystem, name, run) => {
+    let answer;
+    try { answer = await run(); } catch (e) { answer = null; }
+    if (answer && answer.status === 200) { out.push(check(id, 'ok', label + ' answered for ' + name)); return; }
+    if (answer && answer.status === 404) { out.push(check(id, 'ok', label + ' answered (it does not know ' + name + ', which still proves it is up)')); return; }
+    if (answer && answer.refused && (answer.httpStatus === 401 || answer.httpStatus === 403)) {
+      out.push(check(id, 'warn', label + ' needs a token (HTTP ' + answer.httpStatus + '): set ' +
+        'SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN or --registry-token-file'));
+      return;
+    }
+    out.push(check(id, 'fail', label + ' could not be reached' +
+      (answer && answer.httpStatus ? ' (HTTP ' + answer.httpStatus + ')' : '') +
+      '; a scan against it would report every name as unchecked'));
+  };
+  for (const [ecosystem, url] of Object.entries(options.endpoints || {})) {
+    const name = PROBE_NAMES[ecosystem];
+    await ask('feed-' + ecosystem, ecosystem + ' mirror at ' + url, ecosystem, name, () => {
+      if (ecosystem === 'npm') return registries.npm(name);
+      if (ecosystem === 'pypi') return registries.pypi(name);
+      if (ecosystem === 'cargo') return registries.crates(name);
+      if (ecosystem === 'rubygems') return registries.rubygems(name);
+      if (ecosystem === 'packagist') return registries.packagist(name);
+      if (ecosystem === 'maven') { const [g, a] = name.split(':'); return registries.maven(g, a); }
+      if (ecosystem === 'nuget') return registries.nuget(name);
+      return registries.goModule(name);
+    });
+  }
+  for (const [scope, url] of Object.entries((options.feeds && options.feeds.scopes) || {})) {
+    await ask('feed-' + scope.replace(/[^a-z0-9]/gi, ''), 'feed for ' + scope + ' at ' + url, 'npm',
+      scope + '/probe', () => registries.npm(scope + '/probe'));
+  }
+  for (const [key, url] of Object.entries((options.feeds && options.feeds.names) || {})) {
+    const [ecosystem, name] = key.split(':');
+    await ask('feed-' + key.replace(/[^a-z0-9]/gi, '-'), 'feed for ' + name + ' at ' + url, ecosystem, name, () => {
+      if (ecosystem === 'npm') return registries.npm(name);
+      if (ecosystem === 'pypi') return registries.pypi(name);
+      if (ecosystem === 'nuget') return registries.nuget(name);
+      if (ecosystem === 'cargo') return registries.crates(name);
+      if (ecosystem === 'rubygems') return registries.rubygems(name);
+      if (ecosystem === 'packagist') return registries.packagist(name);
+      return registries.npm(name);
+    });
+  }
+  return out;
+}
+
+async function doctor({ root, flags, dataDir, snapshotFile, version, registryOptions = null }) {
   const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(root, '.slopcheck-cache.json');
   const checks = [];
   checks.push(check('version', 'ok', 'slopcheck ' + version + ' on node ' + process.version));
@@ -141,6 +209,7 @@ async function doctor({ root, flags, dataDir, snapshotFile, version }) {
   checks.push(configCheck(root, flags.config || null));
   checks.push(cacheCheck(cachePath));
   for (const line of await registryChecks(flags, path.join(os.tmpdir(), 'slopcheck-doctor-cache.json'))) checks.push(line);
+  for (const line of await feedChecks(flags, path.join(os.tmpdir(), 'slopcheck-doctor-cache.json'), registryOptions)) checks.push(line);
   const verdict = verdictOf(checks);
   return { checks, ...verdict };
 }

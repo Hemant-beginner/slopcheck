@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.5.0 - 2026-12-30
+
+`doctor` checks the feeds.
+
+### Added
+
+- Every configured mirror and feed is a check of its own in `slopcheck doctor`: the
+  feed is asked for a name it should know, and the line says which feed and what came
+  back. A feed that answers passes (a 404 for the probe name still proves it is up).
+- A feed that wants a token is a warning that names the environment variable to set,
+  not a broken install.
+- A feed that cannot be reached is a fail, because a scan against it would report every
+  name as unchecked, and the install's sentence says it is broken.
+- `doctor` reads the same registry settings a scan does, from one helper, so the two
+  cannot disagree about what a valid mirror or feed is.
+
+### Tests
+
+- New `test/doctor-feeds.js`: a feed that answers, one that answers 401, one that hangs
+  up, a scope feed, and no feed configured at all; the token never appears in the
+  report or on the error stream. All eighty suites green.
+
 ## 7.4.0 - 2026-12-30
 
 A feed that refuses.

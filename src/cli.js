@@ -45,6 +45,74 @@ function pinAnswer(info, version) {
   return published.includes(want) ? { status: 200 } : { status: 404 };
 }
 
+// The registry settings a run uses: mirrors, feeds and tokens, validated in one place
+// so a scan and `doctor` read the same settings and refuse the same mistakes.
+function buildRegistryOptions(flags) {
+  const endpoints = {};
+  for (const [ecosystem, url] of Object.entries(flags.registryMap || {})) {
+    if (!registryEndpoints[ecosystem]) {
+      return { error: '--registry ' + ecosystem + '=... is not an ecosystem this reads (one of: ' +
+        Object.keys(registryEndpoints).join(', ') + ')' };
+    }
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      return { error: '--registry ' + ecosystem + '=' + url + ' is not an http(s) URL' };
+    }
+    endpoints[ecosystem] = url;
+  }
+  if (flags.feedError) return { error: '--feed ' + flags.feedError };
+  const feeds = { scopes: {}, names: {} };
+  for (const { selector, url } of flags.feeds || []) {
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      return { error: '--feed ' + selector + '=' + url + ' is not an http(s) URL' };
+    }
+    const base = url.endsWith('/') ? url : url + '/';
+    if (selector.startsWith('@')) {
+      if (!/^@[a-z0-9][a-z0-9._-]*$/i.test(selector)) {
+        return { error: '--feed ' + selector + ' is not a scope (it should look like @acme)' };
+      }
+      feeds.scopes[selector.toLowerCase()] = base;
+      continue;
+    }
+    const colon = selector.indexOf(':');
+    if (colon < 1 || !registryEndpoints[selector.slice(0, colon).toLowerCase()] || !selector.slice(colon + 1)) {
+      return { error: '--feed ' + selector + ' is not a package: name one as ecosystem:name, like pypi:internal-pkg' };
+    }
+    feeds.names[selector.slice(0, colon).toLowerCase() + ':' + selector.slice(colon + 1).toLowerCase()] = base;
+  }
+  // A token is read here, held in memory and used to build a header at request time.
+  // It is never written to the config, the cache, a report or a log line, and it is
+  // only sent to a private endpoint.
+  const tokens = {};
+  for (const ecosystem of Object.keys(registryEndpoints)) {
+    const fromEnv = process.env['SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN'];
+    if (fromEnv) tokens[ecosystem] = fromEnv;
+  }
+  if (flags.registryTokenFile) {
+    let raw = null;
+    try {
+      raw = fs.readFileSync(path.resolve(flags.registryTokenFile), 'utf8');
+    } catch (err) {
+      return { error: 'cannot read the token file ' + flags.registryTokenFile + ' (' + (err.code || err.message) + ')' };
+    }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { error: 'the token file must be one JSON object of ecosystem -> token' };
+    }
+    for (const [ecosystem, token] of Object.entries(parsed)) {
+      const key = String(ecosystem).toLowerCase();
+      if (!registryEndpoints[key]) {
+        return { error: 'the token file names ' + ecosystem + ', which is not an ecosystem this reads' };
+      }
+      if (typeof token !== 'string' || !token) {
+        return { error: 'the token for ' + ecosystem + ' must be text' };
+      }
+      tokens[key] = token;
+    }
+  }
+  return { endpoints, feeds, tokens, error: null };
+}
+
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
   const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -401,84 +469,13 @@ async function check(rootArg, flags) {
     : path.join(process.cwd(), '.slopcheck-cache.json');
   const cache = new Cache(cachePath);
   const snapshot = Snapshot.load();
-  // A mirror is a setting, and a setting nobody can read is a bug: the ecosystem has
-  // to be one this reads, and the endpoint has to be a URL.
-  const endpoints = {};
-  for (const [ecosystem, url] of Object.entries(flags.registryMap || {})) {
-    if (!registryEndpoints[ecosystem]) {
-      process.stderr.write('slopcheck: --registry ' + ecosystem + '=... is not an ecosystem this reads (one of: ' +
-        Object.keys(registryEndpoints).join(', ') + ')\n');
-      return 2;
-    }
-    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
-      process.stderr.write('slopcheck: --registry ' + ecosystem + '=' + url + ' is not an http(s) URL\n');
-      return 2;
-    }
-    endpoints[ecosystem] = url;
-  }
-  // A feed is for some of the names: an npm scope, or one package in one ecosystem.
-  if (flags.feedError) {
-    process.stderr.write('slopcheck: --feed ' + flags.feedError + '\n');
+  const registryOptions = buildRegistryOptions(flags);
+  if (registryOptions.error) {
+    process.stderr.write('slopcheck: ' + registryOptions.error + '\n');
     return 2;
   }
-  const feeds = { scopes: {}, names: {} };
-  for (const { selector, url } of flags.feeds || []) {
-    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
-      process.stderr.write('slopcheck: --feed ' + selector + '=' + url + ' is not an http(s) URL\n');
-      return 2;
-    }
-    const base = url.endsWith('/') ? url : url + '/';
-    if (selector.startsWith('@')) {
-      if (!/^@[a-z0-9][a-z0-9._-]*$/i.test(selector)) {
-        process.stderr.write('slopcheck: --feed ' + selector + ' is not a scope (it should look like @acme)\n');
-        return 2;
-      }
-      feeds.scopes[selector.toLowerCase()] = base;
-      continue;
-    }
-    const colon = selector.indexOf(':');
-    if (colon < 1 || !registryEndpoints[selector.slice(0, colon).toLowerCase()] || !selector.slice(colon + 1)) {
-      process.stderr.write('slopcheck: --feed ' + selector + ' is not a package: name one as ecosystem:name, like pypi:internal-pkg\n');
-      return 2;
-    }
-    feeds.names[selector.slice(0, colon).toLowerCase() + ':' + selector.slice(colon + 1).toLowerCase()] = base;
-  }
-  // A token is read here, held in memory and used to build a header at request time.
-  // It is never written to the config, the cache, a report or a log line, and it is
-  // only sent to a private endpoint.
-  const tokens = {};
-  for (const ecosystem of Object.keys(registryEndpoints)) {
-    const fromEnv = process.env['SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN'];
-    if (fromEnv) tokens[ecosystem] = fromEnv;
-  }
-  if (flags.registryTokenFile) {
-    let raw = null;
-    try {
-      raw = fs.readFileSync(path.resolve(flags.registryTokenFile), 'utf8');
-    } catch (err) {
-      process.stderr.write('slopcheck: cannot read the token file ' + flags.registryTokenFile + ' (' + (err.code || err.message) + ')\n');
-      return 2;
-    }
-    let parsed = null;
-    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      process.stderr.write('slopcheck: the token file must be one JSON object of ecosystem -> token\n');
-      return 2;
-    }
-    for (const [ecosystem, token] of Object.entries(parsed)) {
-      const key = String(ecosystem).toLowerCase();
-      if (!registryEndpoints[key]) {
-        process.stderr.write('slopcheck: the token file names ' + ecosystem + ', which is not an ecosystem this reads\n');
-        return 2;
-      }
-      if (typeof token !== 'string' || !token) {
-        process.stderr.write('slopcheck: the token for ' + ecosystem + ' must be text\n');
-        return 2;
-      }
-      tokens[key] = token;
-    }
-  }
-  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints, feeds, tokens });
+  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot,
+    endpoints: registryOptions.endpoints, feeds: registryOptions.feeds, tokens: registryOptions.tokens });
   // A budget for the whole run, not per request: the per-request timeout is what
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {
@@ -1813,12 +1810,18 @@ async function updateDb(names) {
 // JSON shape is stable and the text is one line per check.
 async function doctorCommand(flags) {
   const root = path.resolve(flags.changed && flags.changed !== 'HEAD' ? flags.changed : process.cwd());
+  const registryOptions = buildRegistryOptions(flags);
+  if (registryOptions.error) {
+    process.stderr.write('slopcheck: ' + registryOptions.error + '\n');
+    return 2;
+  }
   const result = await doctor({
     root,
     flags,
     dataDir: path.join(__dirname, '..', 'data'),
     snapshotFile: require('./snapshot.js').FILE,
-    version: VERSION
+    version: VERSION,
+    registryOptions
   });
   if (flags.json) {
     process.stdout.write(JSON.stringify({
