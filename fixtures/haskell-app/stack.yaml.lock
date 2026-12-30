@@ -1,0 +1,9 @@
+packages:
+- completed:
+    hackage: aeson-2.1.2.1@sha256:abc,1234
+  original:
+    hackage: aeson-2.1.2.1
+- completed:
+    hackage: definitely-not-a-real-package-xyz-0.1.0
+  original:
+    hackage: definitely-not-a-real-package-xyz-0.1.0

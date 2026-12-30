@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.5.0 - 2026-12-31
+
+Hackage and Stack: with no index, a refusal.
+
+### Added
+
+- **`stack.yaml.lock` and `.cabal` files are read** for Haskell names, in both
+  lock shapes (`hackage: name-version@sha256:...` and the `name:`/`version:`
+  pair).
+- **`slopwright update-db hackage`** writes the Hackage index
+  (`.slopwright/hackage-index.txt`, one name per line) from
+  `hackage.haskell.org/packages/names`, read as the `/package/<name>` links on
+  that page: 19,975 names on 2026-12-31.
+- **A name the index holds passes; a name it does not hold is unchecked, never
+  missing**, because the index says what exists and not what does not. A run with
+  no index at all exits 2 and names the file it wanted, with the command that
+  writes it. `--hackage-index` and `SLOPWRIGHT_HACKAGE_INDEX` point a run at
+  another index.
+- A Haskell project joins the corpus (`fixtures/corpus/haskell-cli`) with its own
+  index slice, and `fixtures/haskell-app` proves an index hit and an index miss.
+
 ## 11.4.0 - 2026-12-31
 
 CocoaPods.

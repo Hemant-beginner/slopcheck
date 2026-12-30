@@ -843,6 +843,46 @@ function nugetId(raw) {
 // 11.4.0: CocoaPods. Podfile.lock lists what was installed under PODS:, one
 // indented entry per pod, sometimes with a subspec (`Firebase/Core`) and sometimes
 // with a version in brackets. The name before the slash is the pod.
+// 11.5.0: Hackage and Stack. stack.yaml.lock records what was resolved, in YAML
+// with the name on its own line and the version beside it. The reader takes the
+// name and the version and ignores the rest of the entry, which is what the
+// blueprint asked for: the lock is not a manifest and nothing here is guessed.
+function fromStackLock(file) {
+  const found = [];
+  const lines = readLines(file);
+  let pending = null;
+  lines.forEach((line, i) => {
+    // `hackage: aeson-2.1.2.1@sha256:...` or a `name:` / `version:` pair: both
+    // shapes appear, and both name the same thing.
+    const inline = line.match(/hackage:\s*"?([A-Za-z][A-Za-z0-9-]*)-([0-9][0-9A-Za-z.+-]*?)["@,\s]*$/);
+    if (inline) {
+      found.push({ name: inline[1], ecosystem: 'hackage', file, line: i + 1, source: 'lock', kind: 'lock', version: inline[2] });
+      return;
+    }
+    const named = line.match(/^\s*-?\s*name:\s*"?([A-Za-z0-9_.-]+)"?/);
+    if (named) { pending = named[1]; return; }
+    const version = line.match(/^\s*version:\s*"?([0-9][^"\s]*)"?/);
+    if (version && pending) {
+      found.push({ name: pending, ecosystem: 'hackage', file, line: i + 1, source: 'lock', kind: 'lock', version: version[1] });
+      pending = null;
+    }
+  });
+  return found;
+}
+
+// The packages a stack.yaml or a cabal file asks for, so a name that never reached
+// a lock is still read.
+function fromCabalDeps(file) {
+  const found = [];
+  const lines = readLines(file);
+  lines.forEach((line, i) => {
+    const m = line.match(/^\s*(?:-\s*)?([a-z][a-z0-9-]*)\s*(?:>=|==|\^>=|>|<)?\s*[0-9]/);
+    if (!m) return;
+    found.push({ name: m[1], ecosystem: 'hackage', file, line: i + 1, source: 'manifest', kind: 'dependencies', version: null, spec: null });
+  });
+  return found;
+}
+
 function fromPodfileLock(file) {
   const found = [];
   const lines = readLines(file);
@@ -1496,6 +1536,8 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'stack.yaml.lock') found.push(...fromStackLock(file));
+    else if (/\.cabal$/.test(base)) found.push(...fromCabalDeps(file));
     else if (base === 'Podfile.lock') found.push(...fromPodfileLock(file));
     else if (base === 'Package.resolved') found.push(...fromPackageResolved(file));
     else if (base === 'mix.lock') {

@@ -60,7 +60,8 @@
                 "pub",
                 "hex",
                 "swift",
-                "cocoapods"
+                "cocoapods",
+                "hackage"
               ]
             }
           }

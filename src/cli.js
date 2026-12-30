@@ -15,7 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -48,6 +48,15 @@ const SCHEMA_VERSION = 10;
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
 // as checked either: null means "not checked", and applyPin says so.
+// One plain-text GET, for the one index that is a list of names rather than JSON.
+async function fetchTextSafe(url) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'slopwright (package name checker)' } });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch (e) { return null; }
+}
+
 function pinAnswer(info, version) {
   if (!version || !info || info.status !== 200 || !info.body || !Array.isArray(info.body.versions)) return null;
   const want = String(version).trim().toLowerCase();
@@ -195,6 +204,7 @@ function loadData() {
 // flag that takes a value never swallows the next flag.
 const VALUED = {
   '--cache': (f, v) => { f.cache = v; },
+  '--hackage-index': (f, v) => { f.hackageIndex = v; },
   '--fail-on': (f, v) => { f.failOn = v; },
   // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
   // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
@@ -673,6 +683,11 @@ async function check(rootArg, flags) {
   applyFileFeeds(registryOptions, cfg.config && cfg.config.feeds);
   const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot,
     endpoints: registryOptions.endpoints, feeds: registryOptions.feeds, tokens: registryOptions.tokens });
+  // 11.5.0: the Hackage index lives with the project it describes, unless the
+  // environment or the flag says where it is.
+  registries.hackageIndexFile = flags.hackageIndex
+    ? path.resolve(flags.hackageIndex)
+    : path.join(root, '.slopwright', 'hackage-index.txt');
   // A budget for the whole run, not per request: the per-request timeout is what
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {
@@ -851,6 +866,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'hex') return registries.hex(pkg.name);
       if (pkg.ecosystem === 'swift') return registries.swift(pkg.name, pkg.location);
       if (pkg.ecosystem === 'cocoapods') return registries.cocoapods(pkg.name);
+      if (pkg.ecosystem === 'hackage') return registries.hackage(pkg.name);
       return registries.goModule(pkg.name);
     });
 
@@ -1050,6 +1066,9 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'cocoapods') {
         return withInfo({ ...pkg, ...judgeCocoapods(pkg.name, info, { popular: [], topNames: new Set() }) });
       }
+      if (pkg.ecosystem === 'hackage') {
+        return withInfo({ ...pkg, ...judgeHackage(pkg.name, info, { popular: [], topNames: new Set() }) });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -1073,7 +1092,7 @@ async function check(rootArg, flags) {
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
     rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop,
-    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set()
+    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set(), hackage: new Set()
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });
@@ -2703,6 +2722,24 @@ async function explainCommand(nameArg, flags) {
 // writes inside the installed package, so a read-only install gets a clear error
 // instead of a stack trace.
 async function updateDb(names) {
+  // 11.5.0: the Hackage index is a list of every package name, and it is the one
+  // thing a Haskell scan needs before it can say anything at all.
+  if (names.includes('hackage')) {
+    const file = path.join(process.cwd(), '.slopwright', 'hackage-index.txt');
+    const res = await fetchTextSafe('https://hackage.haskell.org/packages/names');
+    if (!res) {
+      process.stderr.write('slopwright update-db hackage: hackage.haskell.org did not answer\n');
+      return 2;
+    }
+    // The page is HTML: every package is a /package/<name> link, and that link is
+    // the name. Anything that is not a name is dropped rather than guessed at.
+    const names = [...new Set([...res.matchAll(/href="\/package\/([A-Za-z0-9][A-Za-z0-9._-]*)"/g)].map((m) => m[1]))].sort();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '# Hackage package names, from https://hackage.haskell.org/packages/names on ' +
+      new Date().toISOString().slice(0, 10) + '\n' + names.join('\n') + '\n');
+    process.stdout.write('  wrote ' + file + ' (' + names.length + ' names)\n');
+    return 0;
+  }
   const snap = Snapshot.load();
   const keys = [...new Set([...Object.keys(snap.entries), ...names.map((n) => (
     /^(npm|pypi):/.test(n) ? n : 'npm:' + n))])];

@@ -1,3 +1,5 @@
 node_modules/
 .slopwright-cache.json
 *.log
+# a generated registry index belongs to the project that made it
+.slopwright/

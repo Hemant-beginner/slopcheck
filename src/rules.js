@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -528,6 +528,22 @@ function judgeMaven(name, info, ctx) {
 // to "does it exist" is whether the repository is there and has versions.
 // 11.4.0: a pod is a name the trunk holds, so the question is the same one npm
 // gets. The difference is only where the answer comes from.
+// 11.5.0: Hackage. The index answers existence; there is no version list to read
+// without the tar, so the verdict never claims more than the index holds.
+function judgeHackage(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.noIndex) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'no Hackage index at ' + info.indexFile + ': run `slopwright update-db hackage`, or point SLOPWRIGHT_HACKAGE_INDEX at one' };
+  }
+  if (info && info.notInIndex) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'not in the local Hackage index (' + info.indexCount + ' names at ' + info.indexFile + '), so nothing was claimed either way' };
+  }
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'Hackage') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 200) return { verdict: 'ok', rule: 'clean', reason: 'in the Hackage index' };
+  return { verdict: 'unknown', rule: 'unknown', reason: 'the index gave no answer for this name' };
+}
+
 function judgeCocoapods(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'the CocoaPods trunk') };
@@ -723,7 +739,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -759,4 +775,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

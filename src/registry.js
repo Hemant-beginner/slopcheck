@@ -152,7 +152,8 @@ const DEFAULT_ENDPOINTS = {
   pub: 'https://pub.dev/api/',
   hex: 'https://hex.pm/api/',
   swift: 'https://api.github.com/',
-  cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/'
+  cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/',
+  hackage: 'https://hackage.haskell.org/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -170,7 +171,8 @@ const ECOSYSTEM_ENDPOINTS = {
   pub: ['pub'],
   hex: ['hex'],
   swift: ['swift'],
-  cocoapods: ['cocoapods']
+  cocoapods: ['cocoapods'],
+  hackage: ['hackage']
 };
 
 // The owner/repo pair a Swift package identity points at. A package is named by
@@ -629,6 +631,42 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.5.0: Hackage has no JSON API worth asking per name, and its real index is
+  // a tar of cabal files. So the index is read locally, and when it is not there
+  // the answer is "nobody could check this", which is exit 2. A guess about a
+  // Haskell name is worse than a refusal: the names are dense and the package
+  // sets are small.
+  hackageIndex() {
+    if (this._hackage !== undefined) return this._hackage;
+    const file = this.hackageIndexFile
+      || process.env.SLOPWRIGHT_HACKAGE_INDEX
+      || path.join(process.cwd(), '.slopwright', 'hackage-index.txt');
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      const names = new Set();
+      for (const line of text.split(/\r?\n/)) {
+        const name = line.trim();
+        if (!name || name.startsWith('#')) continue;
+        names.add(name);
+      }
+      this._hackage = { file, names, count: names.size };
+    } catch (e) {
+      this._hackage = { file, names: null, count: 0 };
+    }
+    return this._hackage;
+  }
+
+  async hackage(name) {
+    const index = this.hackageIndex();
+    if (!index.names) {
+      return { status: 0, body: null, noIndex: true, indexFile: index.file };
+    }
+    if (index.names.has(name)) {
+      return { status: 200, body: { name, latest: null, versions: [], fromIndex: index.file } };
+    }
+    return { status: 0, body: null, notInIndex: true, indexFile: index.file, indexCount: index.count };
+  }
+
   // 11.4.0: CocoaPods. The trunk API answers one pod in one request, which is
   // what a scan of eight pods needs. The CDN's whole-index shards are not read
   // here: their format glues the last version of one pod to the name of the next,

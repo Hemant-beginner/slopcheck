@@ -18,7 +18,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     },
     {
@@ -98,7 +99,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     },
     {
@@ -125,7 +127,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     },
     {
@@ -180,7 +183,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     },
     {
@@ -210,7 +214,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     },
     {
@@ -229,7 +234,8 @@
         "pub",
         "hex",
         "swift",
-        "cocoapods"
+        "cocoapods",
+        "hackage"
       ]
     }
   ]
