@@ -174,6 +174,18 @@ function lint({ root, flags }, catalogue = null) {
     checks.push(check('budget', 'ok', counted.detail));
   }
 
+  // 13.8.0: who wrote this policy. An invalid signature is a refusal: a policy that
+  // does not match the signature beside it must not be applied to a build.
+  if (policyFile) {
+    const state = signatureState({ policyPath: policyFile, keyPath: flags.policyKey || null, parsed: config });
+    if (state.status === 'invalid') {
+      checks.push(check('signature', 'fail', state.why));
+      errors.push(state.why);
+      return { checks, errors, warnings, sentence: 'The policy is broken: ' + state.why, exitCode: 2 };
+    }
+    checks.push(check('signature', state.status === 'verified' ? 'ok' : state.status === 'unsigned' ? 'ok' : 'warn', state.why));
+  }
+
   const report = waiverReport(ignores);
   if (!report.count) {
     checks.push(check('waivers', 'ok', 'none: nothing is silenced'));
@@ -574,6 +586,50 @@ function diffPolicies(before, after) {
   return { changes, sentence, counts: { changes: changes.length, stricter: strict, looser: loose, silenced, unsilenced } };
 }
 
+// 13.8.0: signed policies. A policy is an instruction to a build, so who wrote it
+// matters as much as what it says. The signature is detached and covers the canonical
+// JSON - sorted keys, no whitespace - so the same policy file gives the same bytes to
+// sign whatever an editor does to the formatting.
+//
+// Unsigned is reported as unsigned and never as invalid: a policy that predates
+// signing, or that a team has not signed yet, is not a forgery.
+function canonicalise(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalise).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonicalise(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value === undefined ? null : value);
+}
+
+function signaturePath(policyPath) {
+  return policyPath + '.sig';
+}
+
+// One policy, one key, one answer. The key file is a public key in PEM or DER form, so
+// the same reader works for ed25519, RSA and ECDSA.
+function signatureState({ policyPath, keyPath, parsed }) {
+  const crypto = require('crypto');
+  const fs2 = require('fs');
+  const sigFile = signaturePath(policyPath);
+  const hasSig = fs2.existsSync(sigFile);
+  if (!hasSig) return { status: 'unsigned', why: 'no detached signature beside the policy (' + path.basename(sigFile) + ' is not there)' };
+  if (!keyPath) return { status: 'unknown', why: 'signed, and no --policy-key was given to check it with' };
+  let key;
+  try { key = crypto.createPublicKey(fs2.readFileSync(path.resolve(keyPath))); }
+  catch (err) { return { status: 'unknown', why: 'the key at ' + keyPath + ' could not be read: ' + err.message }; }
+  const raw = fs2.readFileSync(sigFile);
+  // A signature file is base64 text, with or without a trailing newline.
+  let sig = raw;
+  const text = raw.toString('utf8').trim();
+  if (/^[A-Za-z0-9+/=\s]+$/.test(text)) sig = Buffer.from(text, 'base64');
+  let ok = false;
+  try { ok = crypto.verify(null, Buffer.from(canonicalise(parsed), 'utf8'), key, sig); }
+  catch (err) { return { status: 'unknown', why: 'the signature could not be checked: ' + err.message }; }
+  return ok
+    ? { status: 'verified', why: 'the signature matches the canonical policy JSON' }
+    : { status: 'invalid', why: 'the policy does not match its signature: the file was edited after it was signed, or signed with another key' };
+}
+
 // 13.7.0: what a policy change does to the names a reviewer already signed off. The
 // rule table is the smaller half of that question: the half that matters is whether the
 // names somebody accepted last month are still accepted after this change, and a diff
@@ -659,4 +715,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, diffAgainstBaseline, renderAgainstBaseline, acceptedUnder, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, canonicalise, signatureState, signaturePath, diffAgainstBaseline, renderAgainstBaseline, acceptedUnder, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };

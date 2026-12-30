@@ -246,6 +246,7 @@ const VALUED = {
   '--owner': (f, v) => { f.owner = v; },
   '--from-baseline': (f, v) => { f.fromBaseline = v; },
   '--against-baseline': (f, v) => { f.againstBaseline = v; },
+  '--policy-key': (f, v) => { f.policyKey = v; },
   '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
@@ -532,6 +533,15 @@ async function check(rootArg, flags) {
   // 13.4.0: the waiver budget, enforced by the scan as well as the linter. A project
   // whose silences have outgrown its own cap is a policy nobody is following, and a
   // scan that quietly carried on would be the one place it went unseen.
+  // 13.8.0: a policy that does not match its signature is not applied, in a scan as
+  // well as in the linter.
+  if (cfg.policyPath && flags.policyKey) {
+    const sig = require('./policy.js').signatureState({ policyPath: cfg.policyPath, keyPath: flags.policyKey, parsed: config });
+    if (sig.status === 'invalid') {
+      process.stderr.write('slopwright: ' + sig.why + '\n');
+      return 2;
+    }
+  }
   if (config.waiverBudget) {
     const ignores = (config.ignore || []).map((e) => (typeof e === 'string' ? { name: e } : e));
     const counted = require('./policy.js').budgetReport(ignores, config.waiverBudget);
@@ -3350,14 +3360,18 @@ function policyCommand(rootArg, flags) {
       : waivers.problems.length ? 'warn     waivers  ' + waivers.problems.join('; ')
         : 'waivers  ' + waivers.count + ' complete: each has a reason, an owner and a date';
     // 13.4.0: the budget, counted the same way the linter counts it.
+    // 13.8.0: who wrote it. Unsigned is reported as unsigned; a signature that does
+    // not match the file is a refusal.
+    const sig = policy.signatureState({ policyPath: loaded.path, keyPath: flags.policyKey || null, parsed: loaded.policy });
+    const sigLine = 'signature  ' + sig.status + ': ' + sig.why;
     const budget = loaded.policy.waiverBudget || null;
     const counted = budget ? policy.budgetReport(ignores, budget) : null;
     const budgetLine = !counted ? null : (counted.ok ? 'budget   ' + counted.detail : 'FAIL     budget   ' + counted.detail);
-    const exitCode = counted && !counted.ok ? 2 : waivers.problems.length ? 1 : 0;
+    const exitCode = sig.status === 'invalid' ? 2 : counted && !counted.ok ? 2 : waivers.problems.length ? 1 : 0;
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
         policyFile: loaded.path, keys, chain, policyVersion: loaded.policy.policyVersion || null,
-        waivers: { count: waivers.count, problems: waivers.problems }, budget: counted,
+        waivers: { count: waivers.count, problems: waivers.problems }, budget: counted, signature: sig,
         summary: sentence, extends: extendsLine, exitCode }, null, 2) + '\n');
     } else {
       process.stdout.write(sentence + '\n');
@@ -3365,6 +3379,7 @@ function policyCommand(rootArg, flags) {
       process.stdout.write(extendsLine + '\n');
       process.stdout.write(waiverLine + '\n');
       if (budgetLine) process.stdout.write(budgetLine + '\n');
+      process.stdout.write(sigLine + '\n');
     }
     return exitCode;
   }

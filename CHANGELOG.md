@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.8.0 - 2026-12-31
+
+Signed policies.
+
+### Added
+
+- **`--policy-key <public key>`** checks a detached signature beside the policy
+  (`<policy>.sig`) over the canonical policy JSON: sorted keys, no whitespace. An
+  editor that only reformats the file does not break the signature; an edit that
+  changes a setting does.
+- **Three answers, kept apart.** `verified`, `unsigned` and `unknown` are different
+  facts. Unsigned is the state of a policy that predates signing and is never
+  reported as invalid; signed with no key given is `unknown`, which says the check
+  was not made rather than that it passed.
+- **An invalid signature is a refusal**, in the linter and in a scan: a policy that
+  does not match the signature beside it is not applied to a build.
+- Ed25519, RSA and ECDSA all work, through Node's own crypto and no dependency.
+
 ## 13.7.0 - 2026-12-31
 
 What a policy change does to the names already accepted.
