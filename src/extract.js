@@ -854,6 +854,33 @@ function nugetId(raw) {
 // PyPI packages. The two are read as what they are: a conda name is checked
 // against anaconda.org, a pip name against PyPI, and neither is ever compared with
 // the other.
+// 11.8.0: R. renv.lock records where each package came from. Only the ones that
+// came from a repository are CRAN names; a GitHub, Bioconductor or local source is
+// a different place and is classified as one.
+function fromRenvLock(file) {
+  const found = [];
+  const skipped = [];
+  let doc;
+  try { doc = JSON.parse(readFile(file)); } catch (e) { return found; }
+  const packages = doc && doc.Packages && typeof doc.Packages === 'object' ? doc.Packages : {};
+  const lines = readLines(file);
+  const lineOf = (needle) => {
+    for (let i = 0; i < lines.length; i++) if (lines[i].includes('"' + needle + '"')) return i + 1;
+    return null;
+  };
+  for (const [key, entry] of Object.entries(packages)) {
+    const name = (entry && entry.Package) || key;
+    const source = String((entry && entry.Source) || 'Repository');
+    if (!/^(Repository|CRAN)$/i.test(source)) {
+      skipped.push({ name, file, line: lineOf(key), why: source.toLowerCase() + ' source' });
+      continue;
+    }
+    found.push({ name, ecosystem: 'cran', file, line: lineOf(key), source: 'lock', kind: 'lock',
+      version: (entry && entry.Version) || null });
+  }
+  return { found, skipped };
+}
+
 function fromEnvironmentYml(file) {
   const found = [];
   const lines = readLines(file);
@@ -1593,6 +1620,11 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'renv.lock') {
+      const renv = fromRenvLock(file);
+      found.push(...renv.found);
+      skipped.push(...renv.skipped);
+    }
     else if (base === 'environment.yml' || base === 'environment.yaml') found.push(...fromEnvironmentYml(file));
     else if (base === 'Manifest.toml') found.push(...fromJuliaManifest(file));
     else if (base === 'stack.yaml.lock') found.push(...fromStackLock(file));

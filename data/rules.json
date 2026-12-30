@@ -21,7 +21,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     },
     {
@@ -38,6 +39,14 @@
       "severity": "warn",
       "ecosystems": [
         "npm"
+      ]
+    },
+    {
+      "id": "archived-package",
+      "sentence": "The package was on CRAN and has been archived: it still installs, from the archive rather than the current index. That is a fact about its maintenance, not a reason to think the name is wrong.",
+      "severity": "warn",
+      "ecosystems": [
+        "cran"
       ]
     },
     {
@@ -112,7 +121,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     },
     {
@@ -142,7 +152,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     },
     {
@@ -200,7 +211,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     },
     {
@@ -233,7 +245,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     },
     {
@@ -255,7 +268,8 @@
         "cocoapods",
         "hackage",
         "julia",
-        "conda"
+        "conda",
+        "cran"
       ]
     }
   ]

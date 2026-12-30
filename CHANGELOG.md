@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.8.0 - 2026-12-31
+
+R and CRAN: archived is not missing.
+
+### Added
+
+- **`renv.lock` is read.** A package whose `Source` is a repository is a CRAN
+  name; a GitHub, Bioconductor or local source is classified as a source and not
+  looked up.
+- **Three answers, not two.** The CRAN index (`src/contrib/PACKAGES`, 26,240
+  packages) answers for a current package; a name it does not hold is asked about
+  once in the archive, and an archived package is a `warn` that says it installs
+  from the archive; only a name that is in neither is a `block`. Calling an
+  archived package missing would send somebody to fix something that is not
+  broken.
+- An R project joins the corpus (`fixtures/corpus/r-analysis`), and
+  `fixtures/renv-app` produces all three answers plus a GitHub source.
+
 ## 11.7.0 - 2026-12-31
 
 Conda, and the shadowing rule made explicit.

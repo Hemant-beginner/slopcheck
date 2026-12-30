@@ -63,7 +63,8 @@
                 "cocoapods",
                 "hackage",
                 "julia",
-                "conda"
+                "conda",
+                "cran"
               ]
             }
           }

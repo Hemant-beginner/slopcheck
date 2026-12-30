@@ -190,6 +190,7 @@ Each finding keeps the file, the line and the field it came from.
 | `unsatisfiable-peer` | `react-dom` (npm) - package.json requires react-dom ^18 as a peer, the lock contains no react-dom, and the install cannot satisfy it: the name is right and the tree is wrong. | block |
 | `missing-integrity` | `lodash` (npm) - The lock entry for lodash has a version and nothing else: no integrity hash, no resolved URL. Something wrote that entry by hand. | warn |
 | `uuid-mismatch` | `Example` (julia) - The General registry has Example at one UUID and the manifest pins another: the name is right and the package is not the one the registry knows. | block |
+| `archived-package` | `HLMdiag` (cran) - The package was on CRAN and is archived: it still installs from the archive, so calling it missing would send somebody to fix something that is not broken. | warn |
 
 <!-- examples:end -->
 

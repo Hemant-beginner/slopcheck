@@ -1,0 +1,9 @@
+{
+  "R": { "Version": "4.3.2" },
+  "Packages": {
+    "ggplot2": { "Package": "ggplot2", "Version": "3.4.4", "Source": "Repository" },
+    "RHive": { "Package": "RHive", "Version": "0.2-2", "Source": "Repository" },
+    "notacranpkgxyz": { "Package": "notacranpkgxyz", "Version": "1.0.0", "Source": "Repository" },
+    "acmeTools": { "Package": "acmeTools", "Version": "0.1", "Source": "GitHub" }
+  }
+}

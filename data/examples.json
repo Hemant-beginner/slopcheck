@@ -121,6 +121,12 @@
       "ecosystem": "julia",
       "verdict": "block",
       "why": "The General registry has Example at one UUID and the manifest pins another: the name is right and the package is not the one the registry knows."
+    },
+    "archived-package": {
+      "name": "HLMdiag",
+      "ecosystem": "cran",
+      "verdict": "warn",
+      "why": "The package was on CRAN and is archived: it still installs from the archive, so calling it missing would send somebody to fix something that is not broken."
     }
   }
 }

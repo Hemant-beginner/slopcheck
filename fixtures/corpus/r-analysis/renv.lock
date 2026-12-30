@@ -1,0 +1,7 @@
+{
+  "R": { "Version": "4.3.2" },
+  "Packages": {
+    "ggplot2": { "Package": "ggplot2", "Version": "3.4.4", "Source": "Repository" },
+    "dplyr": { "Package": "dplyr", "Version": "1.1.4", "Source": "Repository" }
+  }
+}

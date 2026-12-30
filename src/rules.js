@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage', julia: 'the General registry', conda: 'conda-forge' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage', julia: 'the General registry', conda: 'conda-forge', cran: 'CRAN' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -456,6 +456,7 @@ const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
   'missing-integrity': 'The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad.',
+  'archived-package': 'The package was on CRAN and has been archived: it still installs, from the archive rather than the current index. That is a fact about its maintenance, not a reason to think the name is wrong.',
   'uuid-mismatch': 'Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see.',
   'unsatisfiable-peer': 'The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.',
   'dead-override': 'An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.',
@@ -541,6 +542,23 @@ function judgeMaven(name, info, ctx) {
 // 11.7.0: conda. The shadowing rule is explicit here: conda names and PyPI names
 // are different namespaces that look the same, so nothing in this verdict ever
 // suggests a PyPI package. Getting that wrong produces confident nonsense.
+// 11.8.0: CRAN. An archived package installs from the archive, so calling it
+// missing would send somebody to fix something that is not broken. It is reported
+// as archived, which is its own fact.
+function judgeCran(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'CRAN') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 200 && info.body && info.body.archived) {
+    return { verdict: 'warn', rule: 'archived-package', reason: 'archived on CRAN: it installs from the archive, not from the current index' };
+  }
+  if (info.status === 404) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on CRAN, and not in its archive either' };
+  }
+  const latest = info.body && info.body.latest;
+  return { verdict: 'ok', rule: 'clean', reason: 'real package' + (latest ? ', current version ' + latest : '') };
+}
+
 function judgeConda(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'anaconda.org') };
@@ -781,7 +799,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -793,6 +811,7 @@ const RULE_META = {
   'unsatisfiable-peer': { severity: 'block', ecosystems: ['npm'] },
   'missing-integrity': { severity: 'warn', ecosystems: ['npm'] },
   'uuid-mismatch': { severity: 'block', ecosystems: ['julia'] },
+  'archived-package': { severity: 'warn', ecosystems: ['cran'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
@@ -818,4 +837,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

@@ -155,7 +155,8 @@ const DEFAULT_ENDPOINTS = {
   cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/',
   hackage: 'https://hackage.haskell.org/',
   julia: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/',
-  conda: 'https://api.anaconda.org/package/conda-forge/'
+  conda: 'https://api.anaconda.org/package/conda-forge/',
+  cran: 'https://cran.r-project.org/src/contrib/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -176,7 +177,8 @@ const ECOSYSTEM_ENDPOINTS = {
   cocoapods: ['cocoapods'],
   hackage: ['hackage'],
   julia: ['julia'],
-  conda: ['conda']
+  conda: ['conda'],
+  cran: ['cran']
 };
 
 // The owner/repo pair a Swift package identity points at. A package is named by
@@ -635,6 +637,42 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.8.0: CRAN. The index is one DCF file listing every current package, and an
+  // archived package is not in it: it installs from the archive instead. So a miss
+  // is followed by one question about the archive, and "archived" is its own
+  // answer rather than a miss.
+  async cranIndex() {
+    const base = this.baseFor('cran', 'cran', 'PACKAGES');
+    return this.cached(this.key('cran:index', base), async () => {
+      const res = await fetchText(base + 'PACKAGES', { headers: this.authFor('cran', base) });
+      if (res.status !== 200 || !res.body) return res;
+      const packages = {};
+      let name = null;
+      for (const line of res.body.split(/\r?\n/)) {
+        const pkg = line.match(/^Package:\s*(\S+)/);
+        if (pkg) { name = pkg[1]; continue; }
+        const version = line.match(/^Version:\s*(\S+)/);
+        if (version && name) { packages[name] = version[1]; name = null; }
+      }
+      return { status: 200, body: { name: 'PACKAGES', versions: [], packages, count: Object.keys(packages).length } };
+    });
+  }
+
+  async cran(name) {
+    const index = await this.cranIndex();
+    if (!index || index.status !== 200 || !index.body) return index || { status: 0, body: null, refused: true, httpStatus: 0 };
+    const current = index.body.packages || {};
+    if (current[name]) return { status: 200, body: { name, latest: current[name], versions: [], count: index.body.count } };
+    // Not in the current index: it may be archived, which is a different fact.
+    const base = this.baseFor('cran', 'cran', 'Archive');
+    const archived = await this.cached(this.key('cran:archive:' + name, base), async () => {
+      const res = await fetchText(base + 'Archive/' + encodeURIComponent(name) + '/', { headers: this.authFor('cran', base) });
+      return { status: res.status === 200 ? 200 : 404, body: null };
+    });
+    if (archived && archived.status === 200) return { status: 200, body: { name, latest: null, versions: [], archived: true } };
+    return { status: 404, body: null };
+  }
+
   // 11.7.0: conda. A conda name is a name in conda's own namespace, and the
   // question is only ever "is this on anaconda.org". It is never compared with a
   // PyPI name, because the two namespaces look the same and are not.
