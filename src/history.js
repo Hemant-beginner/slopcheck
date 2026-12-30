@@ -71,6 +71,7 @@ function trend(entries, limit = 10) {
     rows.push({
       at: entry.at,
       version: entry.version || null,
+      runId: entry.runId || null,
       counts: entry.counts,
       change: change ? COUNTS.reduce((acc, key) => { acc[key] = change[key].change; return acc; }, {}) : null
     });
@@ -130,6 +131,7 @@ function transitions(entries, limit = 20) {
       from: before.at,
       to: after.at,
       version: after.version || null,
+      runId: after.runId || null,
       added,
       resolved,
       recorded: Boolean(had && now),
@@ -178,7 +180,7 @@ function renderPage({ file, entries, rows, changes, version, generatedAt }) {
       </tr>`;
   }).join('\n');
   const changed = changes.slice().reverse().map((t) => `    <section class="change">
-      <h2>${esc(String(t.to).replace('T', ' ').slice(0, 19))} <span class="none">after ${esc(String(t.from).replace('T', ' ').slice(0, 19))}</span></h2>
+      <h2>${esc(String(t.to).replace('T', ' ').slice(0, 19))}${t.runId ? ' <code class="runid">' + esc(t.runId) + '</code>' : ''} <span class="none">after ${esc(String(t.from).replace('T', ' ').slice(0, 19))}</span></h2>
       ${t.added && !t.added.length && t.resolved && !t.resolved.length
         ? '<div class="line quiet">No name was added or removed.</div>'
         : `<div class="line"><span class="label">new</span> ${listNames(t.added)}</div>
@@ -221,6 +223,7 @@ function renderPage({ file, entries, rows, changes, version, generatedAt }) {
   code { font-family: ui-monospace, monospace; font-size:12px; background:#f4f7fa; padding:2px 6px; border-radius:4px; }
   .none { color:#8b98a8; font-size:12px; }
   .note { margin-top:10px; font-size:12px; color:var(--muted); }
+  code.runid { font-size:11px; color:var(--muted); background:#f4f7fa; }
   h3 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:34px 0 12px; }
   footer { margin-top:26px; color:var(--muted); font-size:12px; }
 </style>

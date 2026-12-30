@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { mergeDocs, flatten } = require('../src/report-merge.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -35,7 +36,7 @@ scan('fixtures/clean', clean);
   assert.strictEqual(res.status, 1, 'a blocked name in either scan fails the merge: ' + res.stdout);
   assert.match(res.stdout, /2 blocked  ·  0 warned  ·  3 ok  ·  0 unchecked  across 2 report\(s\) and 2 root\(s\)/);
   const doc = JSON.parse(merge([before, clean, '--json']).stdout);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(doc.summary.reports, 2);
   assert.strictEqual(doc.summary.roots, 2);
   assert.strictEqual(doc.summary.blocked, 2);

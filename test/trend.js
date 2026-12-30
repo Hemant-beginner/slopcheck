@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { trend, renderTrend } = require('../src/history.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -54,7 +55,7 @@ function run(dir, ...args) {
     { cwd: dir, encoding: 'utf8' });
   const doc = JSON.parse(json.stdout);
   assert.strictEqual(doc.rows.length, 2);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(doc.rows[1].change.blocked, -1);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   two recorded runs read back as a table, and as JSON');

@@ -2,6 +2,36 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.0.0 - 2026-12-30
+
+The run record, and schema 9.
+
+### Added
+
+- Every `check --json` report carries `run`: an `id` of 16 hex characters, `at`, `root` and
+  `version`. The id is derived from the findings (ecosystem, name, verdict, rule, baseline
+  acceptance, sorted, hashed), not from the clock or the path, so two scans of the same tree
+  agree on any machine and a changed finding changes the id. An id that survived a change
+  would look like nothing changed, which is worse than having none.
+- `report --merge` carries its own `run` over the merged findings, and an `upgraded` list
+  naming any input document it had to fill a run record into.
+- A history record written by a scan carries `runId`, and `history --json` and the history
+  page carry it through, so a page can name the run that added a name.
+- `src/run.js` owns the id and the reader: `findingsId`, `record`, `upgrade`.
+
+### Changed
+
+- `schemaVersion` is 9. Every schema in `schema/` pins it, `check --json` and `merge --json`
+  require `run`, and `docs/CONTRACT.md` has a "Schema 9" section that says exactly what a
+  reader gains, what a 9 reader accepts, and what an 8.x reader sees.
+- `report --merge` accepts documents written by schema 3 through 9. A 6, 7 or 8 document has
+  no run record, so the reader derives one from that document's own packages with the same
+  function and names the file in `upgraded`; a schema this reader does not know is exit 2
+  with the range it does know, rather than a guess.
+- `test/run-record.js` covers the id's determinism and its sensitivity to a changed verdict
+  and acceptance, the merged run id, the 8-document upgrade and the refusal, and the run id
+  in the history record and reading.
+
 ## 8.9.0 - 2026-12-30
 
 The history page.

@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseBaseline } = require('../src/policy.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -101,7 +102,7 @@ const PAST = '2020-01-01';
   const res = run(['policy', 'lint', d]);
   assert.strictEqual(res.status, 0, 'the linter judges policy, not dependencies: ' + res.stdout);
   const json = JSON.parse(run(['policy', 'lint', d, '--json']).stdout);
-  assert.strictEqual(json.schemaVersion, 8);
+  assert.strictEqual(json.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(json.exitCode, 0);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a broken dependency in the folder does not affect the lint');

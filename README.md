@@ -380,6 +380,20 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## Which run was this?
+
+Every `check --json` report carries a `run` record:
+
+```json
+"run": { "id": "c1448f37ceed30ce", "at": "2026-12-30T08:59:56.715Z", "root": "/work/app", "version": "9.0.0" }
+```
+
+`id` is derived from the findings, not from the clock or the path: two scans of the same
+tree produce the same id on any machine, and a changed verdict, rule or baseline acceptance
+produces a different one. So a merge, a scan-diff or a history entry can name a run without
+trusting a timestamp. `report --merge` accepts documents from schema 3 through 9 and says
+in `upgraded` which ones it had to fill a run record into.
+
 ## A page you can still read a month later
 
 ```bash

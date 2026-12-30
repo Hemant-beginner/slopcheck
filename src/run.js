@@ -1,0 +1,42 @@
+'use strict';
+// 9.0.0: every report carries the run it came from. The id is derived from what the run
+// found, not from when it ran, so two scans of the same tree produce the same id on any
+// machine and any clock, and a changed finding changes it. That is what lets a merge, a
+// scan-diff or a history entry talk about "this run" without trusting a timestamp or a
+// file name.
+const crypto = require('crypto');
+
+const ID_LENGTH = 16;
+
+// What identifies a run is its findings: the verdicts, not the reasons, because a
+// reason is a sentence and sentences are not part of the contract.
+function findingsId(packages) {
+  const rows = (packages || []).map((p) => [p.ecosystem || null, p.name, p.verdict, p.rule || null, Boolean(p.accepted)]);
+  rows.sort((a, b) => {
+    const ka = String(a[0]) + ':' + String(a[1]);
+    const kb = String(b[0]) + ':' + String(b[1]);
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+  return crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, ID_LENGTH);
+}
+
+function record({ root, version, results, at = new Date().toISOString() }) {
+  return { id: findingsId(results), at, root: root || null, version: version || null };
+}
+
+// A 9 reader reads the documents 6, 7 and 8 wrote. The run record is the only thing they
+// lacked, and it is derived from the document's own packages rather than invented: an id
+// this reader computes is the id a 9 scan of the same findings would produce.
+function upgrade(doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return null;
+  const from = doc.schemaVersion;
+  if (from === 9) return { doc, from, upgraded: false };
+  if (!Number.isInteger(from) || from < 3 || from > 8) return null;
+  const packages = Array.isArray(doc.packages) ? doc.packages : [];
+  const run = doc.run && typeof doc.run === 'object'
+    ? doc.run
+    : { id: findingsId(packages), at: doc.recorded || null, root: doc.root || null, version: doc.version || null };
+  return { doc: { ...doc, schemaVersion: 9, run }, from, upgraded: !doc.run };
+}
+
+module.exports = { record, findingsId, upgrade, ID_LENGTH };

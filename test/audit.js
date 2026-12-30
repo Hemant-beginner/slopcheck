@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -47,7 +48,7 @@ function project(files) {
 {
   const res = run(['audit', 'fixtures/lockfile-dirty', '--json']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(doc.summary.orphans, 1);
   assert.strictEqual(doc.orphans[0].name, 'lodahs');
   assert.strictEqual(doc.lockfile, 'package-lock.json');

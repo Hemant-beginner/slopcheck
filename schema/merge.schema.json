@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck report --merge (v8)",
+  "title": "slopcheck report --merge (v9)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -8,11 +8,13 @@
     "version",
     "sources",
     "summary",
-    "packages"
+    "packages",
+    "run",
+    "upgraded"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 8
+      "const": 9
     },
     "version": {
       "type": "string"
@@ -144,6 +146,59 @@
           },
           "accepted": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "at",
+        "root",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "upgraded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "from"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "from": {
+            "type": "integer"
           }
         }
       }

@@ -71,7 +71,9 @@ const POLICY = { rules: { 'near-name': 'warn' }, failOn: 'warn' };
 
   const strip = (doc) => {
     const copy = JSON.parse(JSON.stringify(doc));
-    delete copy.root; delete copy.config; delete copy.policyFile;
+    // Two different temporary directories, scanned at two different moments: the run
+    // record's path and time are expected to differ, and only its id is comparable.
+    delete copy.root; delete copy.config; delete copy.policyFile; delete copy.run;
     return copy;
   };
   assert.strictEqual(viaFile.status, inline.status, 'the same exit code');

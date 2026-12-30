@@ -10,6 +10,7 @@ const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
 const history = require('./history.js');
+const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
@@ -38,7 +39,7 @@ const VERSION = require('../package.json').version;
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -1281,6 +1282,7 @@ async function check(rootArg, flags) {
     const entry = {
       at: new Date().toISOString(),
       version: VERSION,
+      runId: runRecord.findingsId(results),
       root,
       counts: { blocked: summary.blocked, warned: summary.warned, ok: summary.ok, unknown: summary.unknown },
       findings: findingNames.slice(0, FINDING_CAP),
@@ -1315,6 +1317,8 @@ async function check(rootArg, flags) {
       schemaVersion: SCHEMA_VERSION,
       version: VERSION,
       root,
+      // 9.0.0: which run this is, derived from the findings rather than the clock.
+      run: runRecord.record({ root, version: VERSION, results }),
       filesScanned: scan.filesScanned,
       changed,
       diff: diffInfo,
@@ -2248,7 +2252,29 @@ function reportCommand(files, flags) {
   }
   const read = merge.readReports(files);
   if (read.error) { process.stderr.write('slopcheck: ' + read.error + '\n'); return 2; }
-  const result = merge.mergeDocs(read.docs);
+  // A 9 reader accepts what 6, 7 and 8 wrote: the run record is derived from the
+  // document's own findings, and the merge says which documents it had to fill in.
+  const upgraded = [];
+  const docs = [];
+  for (const { file, doc } of read.docs) {
+    const up = runRecord.upgrade(doc);
+    if (!up) {
+      const version = doc && doc.schemaVersion;
+      // Two different refusals: a file that is not a report at all, and a report from a
+      // schema this reader does not know. Saying which is the difference between a typo in
+      // a file name and a version to upgrade for.
+      if (!Number.isInteger(version)) {
+        process.stderr.write('slopcheck: ' + file + ': not a slopcheck report (no schemaVersion)\n');
+      } else {
+        process.stderr.write('slopcheck: ' + file + ': schemaVersion ' + version +
+          ' is not one this reader knows (3 to 9)\n');
+      }
+      return 2;
+    }
+    if (up.upgraded) upgraded.push({ file, from: up.from });
+    docs.push({ file, doc: up.doc });
+  }
+  const result = merge.mergeDocs(docs);
   if (result.error) { process.stderr.write('slopcheck: ' + result.error + '\n'); return 2; }
   const failOn = flags.failOn || 'block';
   if (flags.html) {
@@ -2261,7 +2287,9 @@ function reportCommand(files, flags) {
     process.stdout.write(JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
       version: VERSION,
+      run: runRecord.record({ root: null, version: VERSION, results: result.packages }),
       sources: result.sources,
+      upgraded,
       summary: result.summary,
       packages: result.packages.map((p) => ({
         name: p.name, ecosystem: p.ecosystem, verdict: p.verdict, rule: p.rule || null, reason: p.reason,

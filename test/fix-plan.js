@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -31,7 +32,7 @@ function project() {
   const res = run(['check', '.', '--offline', '--cache', CACHE, '--fix', '--json', '--ci'], dir);
   assert.strictEqual(res.status, 1, 'a blocked project still exits 1: ' + res.stdout);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(doc.dryRun, true, '--json means a plan, never a write');
   for (const key of SCHEMA.required) assert.ok(key in doc, 'the plan is missing ' + key);
   const names = doc.plan.filter((c) => c.kind === 'name').map((c) => c.from + '->' + c.to).sort();

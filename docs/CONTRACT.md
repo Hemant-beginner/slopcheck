@@ -262,3 +262,42 @@ Within 8.x:
 `schemaVersion` is `8`. Everything a 7.x reader read is still there with the same name
 and meaning; `registries`, `sbom` and `fix` are additions, so a reader that ignores
 unknown keys needs no change.
+
+## Schema 9: the run record
+
+`schemaVersion` is `9`. Every report now carries the run it came from:
+
+```json
+{
+  "run": { "id": "c1448f37ceed30ce", "at": "2026-12-30T08:59:56.715Z", "root": "/work/app", "version": "9.0.0" }
+}
+```
+
+`id` is 16 hex characters, derived from the findings: each package's ecosystem, name,
+verdict, rule and baseline acceptance, sorted, hashed. It does not include the clock, the
+path or the wording of a reason, so:
+
+- Two scans of the same tree produce the same `id`, on any machine and at any time.
+- A changed verdict, rule or acceptance produces a different `id`. An id that survived a
+  change would be worse than no id, because it would look like nothing changed.
+
+`at`, `root` and `version` say where and when the run happened. They are not part of the
+identity, and a reader that wants to compare two runs compares `id`.
+
+A merged report has its own `run`, over the merged findings, and an `upgraded` list naming
+any input document whose schema this reader had to fill a run record into.
+
+### What a 9 reader accepts
+
+`report --merge` accepts documents written by schema 3 through 9. A document from 6, 7 or
+8 has no `run`, so the reader derives one from that document's own packages, using the same
+function, and lists the file in `upgraded`. The id it derives is the id a 9 scan of the
+same findings would produce, so nothing is invented. A document from a schema the reader
+does not know is refused with exit 2 and the range it does know, rather than guessed at.
+
+### What an 8.x reader sees
+
+An 8.x reader that pins `schemaVersion` to 8 will reject a 9 document, which is the point
+of the number. Everything else in the document is unchanged: no field was removed and no
+meaning moved. The addition is `run`, plus `upgraded` on a merge, plus `runId` on a history
+row and on the history record a scan appends.

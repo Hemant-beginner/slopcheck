@@ -1,31 +1,82 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck history --json (v8)",
+  "title": "slopcheck history --json (v9)",
   "type": "object",
-  "required": ["schemaVersion", "version", "file", "runs", "rows", "changes"],
+  "required": [
+    "schemaVersion",
+    "version",
+    "file",
+    "runs",
+    "rows",
+    "changes"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schemaVersion": { "type": "integer" },
-    "version": { "type": "string" },
-    "file": { "type": "string" },
-    "runs": { "type": "integer" },
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "version": {
+      "type": "string"
+    },
+    "file": {
+      "type": "string"
+    },
+    "runs": {
+      "type": "integer"
+    },
     "rows": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["at", "counts"],
+        "required": [
+          "at",
+          "counts"
+        ],
         "properties": {
-          "at": { "type": "string" },
-          "version": { "type": ["string", "null"] },
+          "at": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "counts": {
             "type": "object",
-            "required": ["blocked", "warned", "ok", "unknown"],
+            "required": [
+              "blocked",
+              "warned",
+              "ok",
+              "unknown"
+            ],
             "properties": {
-              "blocked": { "type": "integer" }, "warned": { "type": "integer" },
-              "ok": { "type": "integer" }, "unknown": { "type": "integer" }
+              "blocked": {
+                "type": "integer"
+              },
+              "warned": {
+                "type": "integer"
+              },
+              "ok": {
+                "type": "integer"
+              },
+              "unknown": {
+                "type": "integer"
+              }
             }
           },
-          "change": { "type": ["object", "null"] }
+          "change": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
@@ -33,15 +84,57 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["from", "to", "added", "resolved", "recorded", "truncated"],
+        "required": [
+          "from",
+          "to",
+          "added",
+          "resolved",
+          "recorded",
+          "truncated"
+        ],
         "properties": {
-          "from": { "type": "string" },
-          "to": { "type": "string" },
-          "version": { "type": ["string", "null"] },
-          "added": { "type": ["array", "null"], "items": { "type": "string" } },
-          "resolved": { "type": ["array", "null"], "items": { "type": "string" } },
-          "recorded": { "type": "boolean" },
-          "truncated": { "type": "boolean" }
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "added": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolved": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "runId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     }

@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { doctor, verdictOf, renderDoctor } = require('../src/doctor.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -114,7 +115,7 @@ function snapshotAt(dirPath, generated, entries) {
   assert.match(out.stdout, /This install is current/);
   const json = run(['doctor', '--offline', '--json']);
   const doc = JSON.parse(json.stdout);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.ok(Array.isArray(doc.checks) && doc.checks.length >= 9);
   assert.strictEqual(typeof doc.summary, 'string');
   console.log('  ok   doctor runs offline from the command line, text and JSON');

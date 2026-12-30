@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -30,7 +31,7 @@ function comparable(doc) {
   const first = run(['check', 'fixtures/ranges', '--offline', '--cache', CACHE, '--record', record, '--json', '--ci']);
   assert.strictEqual(first.status, 1);
   const recorded = JSON.parse(fs.readFileSync(record, 'utf8'));
-  assert.strictEqual(recorded.schemaVersion, 8);
+  assert.strictEqual(recorded.schemaVersion, SCHEMA_VERSION);
   assert.ok(Object.keys(recorded.answers).length > 5, 'the record should carry the answers the run used');
 
   // A cold cache, no --offline: the replay itself must keep the network off.

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck check --json (v6)",
+  "title": "slopcheck check --json (v9)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,8 @@
     "skipped",
     "summary",
     "packages",
-    "schemaVersion"
+    "schemaVersion",
+    "run"
   ],
   "properties": {
     "version": {
@@ -558,7 +559,8 @@
     },
     "schemaVersion": {
       "type": "integer",
-      "minimum": 3
+      "minimum": 3,
+      "maximum": 9
     },
     "diff": {
       "type": [
@@ -754,6 +756,40 @@
         },
         "sentence": {
           "type": "string"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "at",
+        "root",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     }

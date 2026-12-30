@@ -8,6 +8,7 @@ const { spawnSync } = require('child_process');
 const { RULES, RULE_META, catalogue } = require('../src/rules.js');
 const { validate } = require('../src/schema.js');
 const { build, FILE } = require('../scripts/rule-catalogue.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -44,7 +45,7 @@ const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'rules.schem
   const res = spawnSync(process.execPath, [CLI, 'check', '--rules-json'], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 0, res.stdout + res.stderr);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.deepStrictEqual(doc.rules.map((r) => r.id), catalogue().map((r) => r.id));
   assert.deepStrictEqual(validate(SCHEMA, { generated: '2026-12-30', note: doc.note, rules: doc.rules }), [],
     'what it prints matches the schema too');

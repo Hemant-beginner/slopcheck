@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { SCHEMA_VERSION } = require('./schema-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -31,7 +32,7 @@ function run(targets, extra) {
   const doc = JSON.parse(fs.readFileSync(json, 'utf8'));
   const findings = doc.packages.filter((p) => p.verdict !== 'ok' && !p.accepted);
   const expected = findings.reduce((n, p) => n + p.occurrences.length, 0);
-  assert.strictEqual(doc.schemaVersion, 8);
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
 
   const s = JSON.parse(fs.readFileSync(sarif, 'utf8'));
   assert.strictEqual(s.version, '2.1.0');
