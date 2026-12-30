@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck report --merge (v9)",
+  "title": "slopcheck report --merge (v10)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 9
+      "const": 10
     },
     "version": {
       "type": "string"

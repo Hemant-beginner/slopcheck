@@ -2,6 +2,35 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 10.0.0 - 2026-12-30
+
+The contract, frozen and checked.
+
+### Added
+
+- `slopcheck contract` runs every command that writes JSON and validates the document
+  against the schema it ships: check, explain, audit, history, merge, rules, policy lint,
+  policy init and review. A schema nobody checks against real output is a document about an
+  intention.
+- It also reads the checked-in documents in `fixtures/contract/`: one hand-written document
+  per schema version from 3 to 9, each of which the current reader must accept and upgrade.
+  A reader tested only against what today's writer writes is a reader nobody can upgrade
+  into.
+- `contract --json` is the same reading as data, and exits 1 when the contract and the code
+  disagree.
+
+### Changed
+
+- `schemaVersion` is 10. Every schema in `schema/` pins it, `docs/CONTRACT.md` has a
+  "Schema 10" section stating what is frozen, and the merge reader accepts documents from
+  schema 3 through 10.
+- The first run of the new check found a real drift: `--rules-json` printed a document
+  without the `generated` field its schema requires. It now carries the date of the
+  catalogue it describes.
+- `test/contract-freeze.js` covers the green check, the fixture set with no gap, the
+  upgrade of every old document, that a document breaking its schema is caught, and the
+  JSON form.
+
 ## 9.9.0 - 2026-12-30
 
 One gate before a merge.

@@ -11,6 +11,7 @@ const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
 const spdx = require('./spdx.js');
 const monitorState = require('./monitor.js');
+const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
@@ -41,7 +42,7 @@ const VERSION = require('../package.json').version;
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -319,6 +320,7 @@ function help() {
     '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopcheck scan-diff a.json b.json   what changed between two scans',
     '  slopcheck review [path]         check, audit and policy in one run, one verdict',
+    '  slopcheck contract              every command\'s JSON against the schema it ships',
     '  slopcheck monitor [path]        a scheduled run: fails only on a new finding',
     '  slopcheck monitor --state <f>   ...with a memory of its own across runs',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
@@ -594,8 +596,13 @@ async function check(rootArg, flags) {
   // The rule catalogue is data, not a scan: it prints and returns.
   if (flags.rulesJson) {
     const catalogue = require('./rules.js').catalogue();
+    // 10.0.0: the generated date comes from the catalogue file this output describes, so a
+    // reader can tell which build of the list it is holding. The contract check caught this
+    // field missing, which is exactly what it is for.
+    let generated = null;
+    try { generated = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'rules.json'), 'utf8')).generated || null; } catch (e) { generated = null; }
     process.stdout.write(JSON.stringify({
-      schemaVersion: SCHEMA_VERSION, version: VERSION,
+      schemaVersion: SCHEMA_VERSION, version: VERSION, generated,
       note: 'Every rule this tool can report: its sentence, the severity it carries unless a policy says otherwise, and the ecosystems it can fire in.',
       rules: catalogue
     }, null, 2) + '\n');
@@ -1615,6 +1622,54 @@ async function monitorWithState(target, flags) {
   return status;
 }
 
+// 10.0.0: the contract, checked rather than claimed. It runs every command that writes JSON
+// and validates the document against the schema it ships, then reads the checked-in
+// documents from every schema version this tool has written.
+function contractCommand(flags) {
+  const results = contract.runAll();
+  const docs = contract.reader();
+  const readerRows = [];
+  for (const { file, doc } of docs) {
+    const up = runRecord.upgrade(doc);
+    readerRows.push({
+      file,
+      from: doc.schemaVersion,
+      ok: Boolean(up),
+      upgraded: Boolean(up && up.upgraded),
+      error: up ? null : 'schemaVersion ' + doc.schemaVersion + ' is not one this reader knows'
+    });
+  }
+  const failed = results.filter((r) => r.status === 'fail').concat(readerRows.filter((r) => !r.ok).map((r) => ({ name: r.file, errors: [r.error] })));
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      commands: results,
+      reader: readerRows,
+      summary: { checked: results.length, failed: failed.length, documents: docs.length },
+      exitCode: failed.length ? 1 : 0
+    }, null, 2) + '\n');
+    return failed.length ? 1 : 0;
+  }
+  const lines = [];
+  lines.push('slopcheck  contract  ' + VERSION);
+  lines.push('');
+  lines.push('  every command that writes JSON, against the schema it ships');
+  for (const result of results) {
+    lines.push('  ' + (result.status === 'ok' ? 'ok  ' : result.status === 'skipped' ? 'skip' : 'FAIL').padEnd(6) +
+      result.name.padEnd(14) + (result.schema || 'version only') + (result.errors.length ? '  ' + result.errors[0] : ''));
+  }
+  lines.push('');
+  lines.push('  the documents this reader must accept');
+  for (const row of readerRows) {
+    lines.push('  ' + (row.ok ? 'ok  ' : 'FAIL').padEnd(6) + ('schema ' + row.from).padEnd(14) + row.file + (row.upgraded ? '  upgraded' : ''));
+  }
+  lines.push('');
+  lines.push('  ' + (failed.length ? failed.length + ' problem(s): the contract and the code disagree' : results.length + ' command(s) and ' + docs.length + ' document(s): the contract holds'));
+  process.stdout.write(lines.join('\n') + '\n');
+  return failed.length ? 1 : 0;
+}
+
 // 9.9.0: one gate before a merge. Check, audit and policy lint are three questions about
 // the same repository, and a person opening a pull request wants one answer, not three
 // commands and a mental merge. The exit code is the worst of the three: a blocked name, an
@@ -2564,7 +2619,7 @@ function reportCommand(files, flags) {
         process.stderr.write('slopcheck: ' + file + ': not a slopcheck report (no schemaVersion)\n');
       } else {
         process.stderr.write('slopcheck: ' + file + ': schemaVersion ' + version +
-          ' is not one this reader knows (3 to 9)\n');
+          ' is not one this reader knows (3 to 10)\n');
       }
       return 2;
     }
@@ -2789,6 +2844,7 @@ async function main(argv) {
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
+  else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck policy init --json (v9)",
+  "title": "slopcheck policy init --json (v10)",
   "type": "object",
   "required": ["schemaVersion", "version", "root", "path", "wrote", "detected", "skipped", "warnings", "errors", "summary", "exitCode"],
   "additionalProperties": false,

@@ -263,6 +263,27 @@ Within 8.x:
 and meaning; `registries`, `sbom` and `fix` are additions, so a reader that ignores
 unknown keys needs no change.
 
+## Schema 10: frozen, and checked
+
+`schemaVersion` is `10`, and this is the number to pin. From 10.0.0 the promise above is
+enforced by a command rather than by care: `slopcheck contract` runs every command that
+writes JSON, validates each document against the schema it ships, and reads the checked-in
+documents in `fixtures/contract/` - one per schema version from 3 to 9 - through the current
+reader. It exits 1 when the contract and the code disagree.
+
+What is frozen:
+
+- Every field in every schema in `schema/`, with the meaning it has in this document.
+- The exit codes above: 0 clean, 1 a finding at the configured level, 2 something could not
+  be checked. `2` is never a pass.
+- The reader: a document from schema 3, 4, 5, 6, 7, 8 or 9 is accepted by `report --merge`
+  and by the current reader, with a run record derived from its own findings where it has
+  none.
+- The purl shapes in the SBOMs, and the verdict names `block`, `warn`, `ok`, `unknown`.
+
+What is not frozen, and never was: the wording of a `reason`, the layout of the terminal
+output, the order of rows in a report, and anything under `data/` that a scan may refresh.
+
 ## Schema 9: the run record
 
 `schemaVersion` is `9`. Every report now carries the run it came from:

@@ -9,7 +9,8 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { validate } = require('../src/schema.js');
-const { findingsId, record, upgrade } = require('../src/run.js');
+const { SCHEMA_VERSION } = require('./schema-version.js');
+const { findingsId, record, upgrade, CURRENT_SCHEMA } = require('../src/run.js');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
@@ -27,7 +28,7 @@ function json(args) {
 {
   const a = json(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--json']).doc;
   const b = json(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--json']).doc;
-  assert.strictEqual(a.schemaVersion, 9, 'a report is schema 9');
+  assert.strictEqual(a.schemaVersion, SCHEMA_VERSION, 'a report carries the current schema version');
   assert.deepStrictEqual(validate(CHECK_SCHEMA, a), [], 'check --json matches the schema-9 contract');
   assert.match(a.run.id, /^[0-9a-f]{16}$/, 'the run id is 16 hex characters');
   assert.strictEqual(a.run.id, b.run.id, 'two scans of the same tree are the same run');
@@ -87,7 +88,8 @@ function json(args) {
   const up = upgrade(old);
   assert.strictEqual(up.from, 8);
   assert.strictEqual(up.upgraded, true);
-  assert.strictEqual(up.doc.schemaVersion, 9);
+  assert.strictEqual(CURRENT_SCHEMA, SCHEMA_VERSION, 'the reader upgrades to the schema the tool ships');
+  assert.strictEqual(up.doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(up.doc.run.id, findingsId(old.packages), 'the id is derived from the findings in the document');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-run8-'));
   const file = path.join(dir, 'old.json');
@@ -107,7 +109,7 @@ function json(args) {
   fs.writeFileSync(file, JSON.stringify({ schemaVersion: 2, packages: [] }));
   const res = spawnSync(process.execPath, [CLI, 'report', '--merge', file, '--json'], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 2, 'an unknown schema version is exit 2');
-  assert.match(res.stderr, /is not one this reader knows \(3 to 9\)/);
+  assert.match(res.stderr, /is not one this reader knows \(3 to 10\)/);
   assert.strictEqual(upgrade({ schemaVersion: 2 }), null);
   console.log('  ok   an unknown schema version is refused with the range it does know');
 }

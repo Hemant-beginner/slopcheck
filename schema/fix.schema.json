@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck check --fix --json (v9)",
+  "title": "slopcheck check --fix --json (v10)",
   "type": "object",
   "additionalProperties": false,
   "required": [

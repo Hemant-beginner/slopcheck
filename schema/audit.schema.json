@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck audit --json (v9)",
+  "title": "slopcheck audit --json (v10)",
   "type": "object",
   "additionalProperties": false,
   "required": [

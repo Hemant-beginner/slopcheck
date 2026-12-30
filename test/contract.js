@@ -95,13 +95,13 @@ function validate(value, schema, at = '$') {
 {
   const res = run(['check', 'fixtures/pins', '--offline', '--cache', CACHE, '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 9, 'check --json carries the current schema version');
+  assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION, 'check --json carries the current schema version');
   const errors = validate(doc, CHECK_SCHEMA);
   assert.deepStrictEqual(errors, [], 'check --json must match its schema: ' + errors.slice(0, 3).join('; '));
 
   const explainRes = run(['explain', 'chalk', '--offline', '--cache', CACHE, '--json']);
   const explainDoc = JSON.parse(explainRes.stdout);
-  assert.strictEqual(explainDoc.schemaVersion, 9, 'explain --json carries the current schema version');
+  assert.strictEqual(explainDoc.schemaVersion, SCHEMA_VERSION, 'explain --json carries the current schema version');
   const explainErrors = validate(explainDoc, EXPLAIN_SCHEMA);
   assert.deepStrictEqual(explainErrors, [], 'explain --json must match its schema: ' + explainErrors.slice(0, 3).join('; '));
   console.log('  ok   both JSON outputs carry schemaVersion 9 and match the shipped schema');

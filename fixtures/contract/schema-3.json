@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 3,
+  "version": "3.0.0",
+  "root": "/tmp/contract-3",
+  "packages": [
+    {
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "near-name",
+      "reason": "one edit from lodash"
+    },
+    {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "real package"
+    }
+  ]
+}

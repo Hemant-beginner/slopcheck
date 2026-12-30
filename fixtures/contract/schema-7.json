@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 7,
+  "version": "7.0.0",
+  "root": "/tmp/contract-7",
+  "packages": [
+    {
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "near-name",
+      "reason": "one edit from lodash"
+    },
+    {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "real package"
+    }
+  ],
+  "filesScanned": 1,
+  "summary": {
+    "blocked": 1,
+    "warned": 0,
+    "ok": 1,
+    "unknown": 0
+  }
+}
