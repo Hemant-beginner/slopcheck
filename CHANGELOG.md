@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.10.0 - 2026-12-30
+
+The same range check, in Python and Rust, with each language's own rules.
+
+### Added
+
+- A PyPI specifier is judged against the releases PyPI publishes.
+  `requests>=3.0` blocks while the newest release is 2.34.2, and the reason
+  names it. PEP 440's `==`, `!=`, `>=`, `<=`, `>`, `<`, `~=` and `==1.2.*` are
+  read; a prerelease, post or dev bound, and `===`, are reported as not checked.
+- A Cargo requirement is judged against the versions crates.io publishes, with
+  Cargo's grammar: a bare `"1.2"` means `^1.2`, not `1.2.x`, and clauses may be
+  separated with a comma. `serde = "99.0"` blocks while the newest is 1.0.x. A
+  yanked version is not counted as available.
+- The three range counts in `--json` and in the terminal report now cover npm,
+  PyPI and Cargo.
+
+### Tests
+
+- `test/ranges.js` grows a case per PEP 440 shape, a case per Cargo shape, and a
+  test that the same string `1.2` is a caret in Cargo and a `1.2.x` range in npm.
+  `fixtures/ranges` now carries a `requirements.txt` and a `Cargo.toml` with one
+  impossible requirement each. All twenty-four suites green.
+
 ## 1.9.0 - 2026-12-30
 
 A range is a set of versions, and sometimes nothing published is inside it.

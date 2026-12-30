@@ -121,9 +121,11 @@ function tokenToComparators(operator, partial) {
 }
 
 // Returns an array of comparator sets (all of one set must hold), or null.
-function parseRange(spec) {
+function parseRange(spec, options) {
   if (typeof spec !== 'string') return null;
-  const text = spec.trim();
+  const bareIsCaret = Boolean(options && options.bareIsCaret);
+  // Cargo separates the clauses of one requirement with a comma; npm uses a space.
+  const text = spec.trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
   if (!text) return null;
   // Unions, aliases, tags, tarballs and workspace links are read and skipped.
   if (/\|\||npm:|git\+|git:|file:|link:|workspace:|https?:|\.tgz|\.tar\.gz|^[a-zA-Z]/.test(text)) return null;
@@ -141,7 +143,9 @@ function parseRange(spec) {
   for (const token of tokens) {
     const m = token.match(/^(>=|<=|>|<|=|\^|~>|~)?\s*(.+)$/);
     if (!m) return null;
-    const comparators = tokenToComparators(m[1], parsePartial(m[2]));
+    // A bare version means different things: npm reads 1.2 as 1.2.x, Cargo as ^1.2.
+    const operator = m[1] || (bareIsCaret ? '^' : '');
+    const comparators = tokenToComparators(operator, parsePartial(m[2]));
     if (!comparators) return null;
     set.push(...comparators);
   }
@@ -191,8 +195,8 @@ function highest(versions) {
 
 // The one question the checker asks: does any published version fall in here?
 // status is satisfied, unsatisfied, or unchecked when the shape is not readable.
-function pick(versions, spec) {
-  const sets = parseRange(spec);
+function pick(versions, spec, options) {
+  const sets = parseRange(spec, options);
   if (!sets) return { status: 'unchecked', spec };
   const published = (versions || []).filter((text) => parse(text));
   if (!published.length) return { status: 'unchecked', spec };

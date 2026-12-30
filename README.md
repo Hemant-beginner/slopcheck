@@ -255,11 +255,14 @@ and `--max-lock 0` removes it.
    download time. Block, and name the registry: `version 9.9.9 is not published
    on npm`. Only exact pins are asked about, in all four registries.
 8. **A range nothing published satisfies** - `"react": "^20.0.0"` while the
-   newest published version is 19.3.1. The range is compared with the versions
-   the registry actually has, and the block names the latest real one. Only
-   shapes this tool reads are judged: caret, tilde, x-ranges, comparisons,
-   hyphen ranges and plain versions. A union, a tag, an alias, `git+`, `file:`
-   and `workspace:` are reported as not checked, never as wrong.
+   newest published version is 19.3.1, `requests>=3.0` while the newest release
+   is 2.34.2, `serde = "99.0"` while crates.io is at 1.0.x. The range is compared
+   with the versions the registry actually has, and the block names the latest
+   real one. Each ecosystem is read with its own grammar: npm's caret, tilde and
+   x-ranges, PEP 440's `==`, `!=`, `>=`, `~=` and `==1.2.*`, and Cargo's rules,
+   where a bare `"1.2"` means `^1.2` rather than `1.2.x`. A union, a tag, an
+   alias, `git+`, `file:` and `workspace:` are reported as not checked, never as
+   wrong.
 9. **Everything else** - ok.
 
 `test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
@@ -330,15 +333,18 @@ Three things keep a scan short:
   per name.
 - **A pinned version is one more request**, and only for packages that are
   pinned.
-- **A range costs nothing when the latest published version fits it**, because
-  `data/top-npm.json` carries that version for every popular name. Only a range
-  the latest version does not fit costs one request, and then the full published
-  list is what decides it. That is the case worth asking about: an older version
-  might still be inside the range.
+- **An npm range costs nothing when the latest published version fits it**,
+  because `data/top-npm.json` carries that version for every popular name. Only a
+  range the latest version does not fit costs one request, and then the full
+  published list is what decides it. That is the case worth asking about: an
+  older version might still be inside the range.
+- **A PyPI or Cargo range is one request**, and only for a name on the popular
+  list, because the document that answers the name question already lists every
+  published version.
 
 `--offline` never touches the network and answers from the cache, then from
-`data/snapshot.json`: recorded registry answers shipped with the tool (168 names,
-their published version lists, and the pinned-version answers, 235 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+`data/snapshot.json`: recorded registry answers shipped with the tool (171 names,
+their published version lists, and the pinned-version answers, 248 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
 than guessing. `slopcheck update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
@@ -364,8 +370,8 @@ Twenty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
-covers ranges: every shape it judges, every shape it refuses to, and the verdict
-for each. The rest cover one feature each -
+covers ranges in all three ecosystems: every shape it judges, every shape it
+refuses to, and the verdict for each. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

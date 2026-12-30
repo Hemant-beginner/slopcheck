@@ -1,6 +1,6 @@
 {
   "name": "slopcheck",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Catch package names an AI made up, before the install runs.",
   "license": "MIT",
   "bin": {

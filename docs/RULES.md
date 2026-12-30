@@ -24,12 +24,21 @@ project asks for, so `npm install` cannot resolve it. The range is compared with
 the versions the registry actually has: the bundled latest version first, and the
 full published list when that is not enough.
 
-- Example: `"react": "^20.0.0"` while the newest published version is `19.3.1`.
+- Examples: `"react": "^20.0.0"` while npm's newest is `19.3.1`;
+  `requests>=3.0` while PyPI's newest is `2.34.2`; `serde = "99.0"` while
+  crates.io is at `1.0.x`.
 - Verdict: **block**, naming the range and the latest real version.
-- Only shapes this tool reads are judged: caret, tilde, x-ranges, comparisons,
-  hyphen ranges and plain versions. A union (`||`), an alias (`npm:`), a tag
-  (`latest`), `git+`, `file:` and `workspace:` are reported as not checked, never
-  as wrong.
+- Each ecosystem is read with its own grammar:
+  - npm: caret, tilde, x-ranges, comparisons, hyphen ranges, partial versions,
+    wildcards, and npm's prerelease rule.
+  - PyPI: PEP 440's `==`, `!=`, `>=`, `<=`, `>`, `<`, `~=` and `==1.2.*`. A
+    prerelease, post or dev bound, and `===`, are not judged.
+  - Cargo: the same shapes as npm, except that a bare `"1.2"` means `^1.2`
+    rather than `1.2.x`, and clauses may be separated with a comma. A yanked
+    version is not part of what a range can use.
+- A union (`||`), an alias (`npm:`), a tag (`latest`), `git+`, `file:` and
+  `workspace:` are reported as not checked, never as wrong. A spec that names a
+  place rather than a version is not reported as a range at all.
 
 ## `security-holding`
 

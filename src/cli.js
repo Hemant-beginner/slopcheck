@@ -7,7 +7,8 @@ const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange } = require('./rules.js');
-const { pick, parseRange, satisfies } = require('./semver.js');
+const { pick, parseRange } = require('./semver.js');
+const pep440 = require('./pep440.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
@@ -309,21 +310,39 @@ async function check(rootArg, flags) {
   // one either.
   const LOCAL_SPEC = /^(npm:|git\+|git:|file:|link:|workspace:|https?:|\.{0,2}\/)/;
   queue.forEach((pkg, i) => {
-    if (pkg.ecosystem !== 'npm' || !pkg.spec || pkg.version) return;
+    if (!pkg.spec || pkg.version) return;
+    if (pkg.ecosystem !== 'npm' && pkg.ecosystem !== 'pypi' && pkg.ecosystem !== 'cargo') return;
     if (infos[i] && infos[i].status !== 200) return;  // the name problem is the answer
-    if (LOCAL_SPEC.test(pkg.spec.trim())) return;
+    if (pkg.ecosystem === 'npm' && LOCAL_SPEC.test(pkg.spec.trim())) return;
     rangeQueue.push({ pkg, i });
   });
   if (rangeQueue.length) {
     const answers = await mapLimit(rangeQueue, CONCURRENCY, async (entry) => {
       const spec = entry.pkg.spec;
+      const info = infos[entry.i];
+
+      // PyPI and Cargo each have their own grammar, and their document already
+      // lists every published version, so one request answers the question.
+      if (entry.pkg.ecosystem === 'pypi' || entry.pkg.ecosystem === 'cargo') {
+        const loaded = info || (entry.pkg.ecosystem === 'pypi'
+          ? await registries.pypi(entry.pkg.name)
+          : await registries.crates(entry.pkg.name));
+        if (!infos[entry.i]) infos[entry.i] = loaded;
+        const list = loaded && loaded.status === 200 && loaded.body ? loaded.body.versions : null;
+        if (!Array.isArray(list) || !list.length) return { status: 'unchecked', spec };
+        return entry.pkg.ecosystem === 'pypi'
+          ? pep440.pick(list, spec)
+          : pick(list, spec, { bareIsCaret: true });
+      }
+
       // A union, a tag, or any other shape this tool does not read is reported
       // as not checked. Nothing is asked about it, and nothing is claimed.
       if (!parseRange(spec)) return { status: 'unchecked', spec };
-      const info = infos[entry.i];
       const list = info && info.status === 200 && info.body ? info.body.versions : null;
       if (Array.isArray(list) && list.length) return pick(list, spec);
 
+      // A popular name needs no name request, so the bundled latest version is
+      // the first question: if it fits the range, nothing else needs asking.
       const bundled = data.npmLatest.get(entry.pkg.name) || null;
       if (bundled) {
         const quick = pick([bundled], spec);
@@ -336,7 +355,7 @@ async function check(rootArg, flags) {
       // No version list, so nothing was proved either way.
       return { status: 'unchecked', spec, latest: bundled };
     });
-    rangeQueue.forEach((entry, k) => ranges.set(entry.pkg.name, answers[k]));
+    rangeQueue.forEach((entry, k) => ranges.set(entry.pkg.ecosystem + ':' + entry.pkg.name, answers[k]));
   }
 
   const results = queue.map((pkg, i) => {
@@ -348,16 +367,22 @@ async function check(rootArg, flags) {
       return {
         ...pkg,
         ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
-          pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get(pkg.name))
+          pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name))
       };
     }
     if (pkg.ecosystem === 'pypi') {
-      return { ...pkg, ...applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
-        pins.get('pypi:' + pkg.name), pkg.version, 'PyPI') };
+      return {
+        ...pkg,
+        ...applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
+          pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name))
+      };
     }
     if (pkg.ecosystem === 'cargo') {
-      return { ...pkg, ...applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
-        pins.get('cargo:' + pkg.name), pkg.version, 'crates.io') };
+      return {
+        ...pkg,
+        ...applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
+          pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name))
+      };
     }
     return { ...pkg, ...judgeGo(pkg.name, info,
       goVersions.get(pkg.name + '@' + pkg.version) || null, pkg.version) };

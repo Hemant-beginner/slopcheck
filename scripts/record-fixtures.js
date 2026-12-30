@@ -33,9 +33,12 @@ async function main() {
     if (pkg.ecosystem === 'npm') {
       const info = await registries.npm(pkg.name);
       if (info && info.status === 200) await registries.npmDownloads(pkg.name);
-    } else {
+    } else if (pkg.ecosystem === 'cargo') {
+      await registries.crates(pkg.name);
+    } else if (pkg.ecosystem === 'pypi') {
       await registries.pypi(pkg.name);
     }
+    // A Go module path is recorded where its version is, below.
   }
   // Pinned versions are a second question per package: is this one version
   // published? Recorded so the tests can replay it with no network.

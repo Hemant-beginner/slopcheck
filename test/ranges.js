@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const semver = require('../src/semver.js');
+const pep440 = require('../src/pep440.js');
 const { applyRange } = require('../src/rules.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -96,15 +97,55 @@ function holds(version, spec) {
   console.log('  ok   verdicts: an empty set blocks, a fitting range passes, an unread shape is not checked');
 }
 
+// 4b. Python: PEP 440, one clause at a time.
+{
+  const holds = (version, spec) => {
+    const clauses = pep440.parseSpec(spec);
+    return clauses ? clauses.every((clause) => pep440.test(pep440.parse(version), clause)) : null;
+  };
+  assert.strictEqual(holds('2.34.2', '>=3.0'), false);
+  assert.strictEqual(holds('3.0.1', '>=3.0'), true);
+  assert.strictEqual(holds('3.1.3', '~=3.0'), true, '~=3.0 means 3.x');
+  assert.strictEqual(holds('4.0.0', '~=3.0'), false);
+  assert.strictEqual(holds('5.2.20', '>=5,<6'), true);
+  assert.strictEqual(holds('6.0.0', '>=5,<6'), false);
+  assert.strictEqual(holds('2.31.0', '==2.31.0'), true);
+  assert.strictEqual(holds('2.31.0', '!=2.31.0'), false);
+  assert.strictEqual(holds('1.2.9', '==1.2.*'), true);
+  assert.strictEqual(holds('1.3.0', '==1.2.*'), false);
+  assert.strictEqual(holds('1.0.0', '>=1.0.0; python_version<"3.8"'), true, 'a marker is not the version question');
+  assert.strictEqual(holds('3.0.0', '===3.0.0'), null, 'arbitrary equality is not judged');
+  assert.strictEqual(holds('1.0.0', '>=1.0.0rc1'), null, 'a prerelease bound is not judged');
+  assert.strictEqual(pep440.pick(['2.31.0', '2.34.2'], '>=3.0').status, 'unsatisfied');
+  assert.strictEqual(pep440.pick(['2.31.0', '2.34.2'], '>=2.30').satisfiedBy, '2.34.2');
+  console.log('  ok   python: == != >= <= ~= wildcards and markers, and what is not judged');
+}
+
+// 4c. Cargo reads a bare version as a caret, npm reads it as an x-range. The
+// same string, two different answers.
+{
+  const npmSets = semver.parseRange('1.2');
+  const cargoSets = semver.parseRange('1.2', { bareIsCaret: true });
+  assert.strictEqual(semver.satisfies('1.2.9', npmSets), true);
+  assert.strictEqual(semver.satisfies('1.5.0', npmSets), false, 'npm: 1.2 means 1.2.x');
+  assert.strictEqual(semver.satisfies('1.5.0', cargoSets), true, 'cargo: 1.2 means ^1.2');
+  assert.strictEqual(semver.satisfies('2.0.0', cargoSets), false);
+  assert.strictEqual(semver.satisfies('1.40.0', semver.parseRange('>=1.40, <2.0', { bareIsCaret: true })), true,
+    'a cargo requirement may separate its clauses with a comma');
+  console.log('  ok   the same "1.2" is a caret in Cargo and an x-range in npm');
+}
+
 // 5. End to end, offline, from the recorded version lists.
 {
   const res = run(['check', RANGES, '--offline', '--cache', path.join(os.tmpdir(), 'slopcheck-range-cold.json'), '--ci']);
   assert.strictEqual(res.status, 1, 'an impossible range should block, got ' + res.status + ': ' + res.stdout);
   assert.match(res.stdout, /no published version satisfies \^20\.0\.0 \(latest is 19\.3\.1\)/);
+  assert.match(res.stdout, /no published version satisfies >=3\.0 \(latest is 2\./);
+  assert.match(res.stdout, /no published version satisfies 99\.0 \(latest is 1\./);
   assert.match(res.stdout, /\^6\.0\.0 satisfied by 6\.0\.1/);
-  assert.match(res.stdout, /1 blocked/);
+  assert.match(res.stdout, /3 blocked/);
   assert.match(res.stdout, /2 range\(s\) not checked/, 'the union and the tag are reported as not checked');
-  console.log('  ok   offline: an impossible range blocks, a real one passes, a union and a tag are not checked');
+  console.log('  ok   offline: an impossible range blocks in npm, PyPI and Cargo; a real one passes');
 }
 
 // 6. The JSON carries what was read and what was decided.
@@ -116,9 +157,13 @@ function holds(version, spec) {
   const chalk = doc.packages.find((p) => p.name === 'chalk');
   assert.strictEqual(chalk.range.status, 'satisfied');
   assert.strictEqual(chalk.range.satisfiedBy, '6.0.1');
-  assert.strictEqual(doc.summary.rangesChecked, 4);
-  assert.strictEqual(doc.summary.rangesUnsatisfiable, 1);
+  assert.strictEqual(doc.summary.rangesChecked, 10);
+  assert.strictEqual(doc.summary.rangesUnsatisfiable, 3);
   assert.strictEqual(doc.summary.rangesUnchecked, 2);
+  const requests = doc.packages.find((p) => p.name === 'requests');
+  assert.deepStrictEqual(requests.range, { spec: '>=3.0', status: 'unsatisfied', satisfiedBy: null });
+  const tokio = doc.packages.find((p) => p.name === 'tokio');
+  assert.strictEqual(tokio.range.status, 'satisfied');
   console.log('  ok   --json carries the range, what satisfied it, and the counts');
 }
 

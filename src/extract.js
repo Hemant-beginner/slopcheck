@@ -128,9 +128,11 @@ function fromRequirements(file) {
     if (/^(-r|-c|-e|--|git\+|https?:|\/)/i.test(line)) return;
     const m = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)/);
     if (!m) return;
+    const rest = line.slice(m[0].length);
     found.push({
       name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'requirements',
-      version: exactPy(line.slice(m[0].length))
+      version: exactPy(rest),
+      spec: rest.trim() || null
     });
   });
   return found;
@@ -349,7 +351,13 @@ function fromPyproject(file) {
     const isDepArray = inArray && depSection;
     if (isDepArray) {
       const m = line.match(/["']([A-Za-z0-9][A-Za-z0-9._-]*)([^"']*)["']/);
-      if (m) found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest', version: exactPy(m[2]) });
+      if (m) {
+        found.push({
+          name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
+          version: exactPy(m[2]),
+          spec: m[2].trim() || null
+        });
+      }
       if (/\]/.test(line)) inArray = false;
       return;
     }
@@ -359,7 +367,8 @@ function fromPyproject(file) {
         const quoted = m[2].trim().match(/^["']([^"']+)["']/);
         found.push({
           name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
-          version: quoted ? exactBare(quoted[1]) : null
+          version: quoted ? exactBare(quoted[1]) : null,
+          spec: quoted ? quoted[1] : null
         });
       }
     }
@@ -380,7 +389,8 @@ function fromPipfile(file) {
     const quoted = m[2].trim().match(/^["']([^"']+)["']/);
     found.push({
       name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest',
-      version: quoted ? exactPy(quoted[1]) : null
+      version: quoted ? exactPy(quoted[1]) : null,
+      spec: quoted ? quoted[1] : null
     });
   });
   return found;
@@ -413,7 +423,8 @@ function fromCargoToml(file) {
     const bare = m[2].trim().match(/^["']([^"']+)["']/);
     found.push({
       name: renamed ? renamed[1] : m[1], ecosystem: 'cargo', file, line: i + 1, source: 'manifest',
-      version: inline ? exactCargo(inline[1]) : (bare ? exactCargo(bare[1]) : null)
+      version: inline ? exactCargo(inline[1]) : (bare ? exactCargo(bare[1]) : null),
+      spec: inline ? inline[1] : (bare ? bare[1] : null)
     });
   });
   return found;

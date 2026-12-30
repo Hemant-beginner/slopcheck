@@ -238,7 +238,10 @@ class Registries {
           created: c.created_at || null,
           updated: c.updated_at || null,
           maxVersion: c.max_version || null,
-          repository: Boolean(c.repository)
+          repository: Boolean(c.repository),
+          // A yanked version can still be installed when it is pinned, but a new
+          // resolve will not choose it, so it is not part of what a range can use.
+          versions: (res.body.versions || []).filter((v) => v && v.num && !v.yanked).map((v) => v.num)
         }
       };
     });
@@ -328,6 +331,7 @@ class Registries {
           summary: (doc.info && doc.info.summary) || '',
           firstUpload,
           fileCount,
+          versions: Object.keys(releases),
           hasProjectUrls: Boolean(doc.info && doc.info.project_urls && Object.keys(doc.info.project_urls).length),
           authorEmail: (doc.info && doc.info.author_email) || ''
         }
