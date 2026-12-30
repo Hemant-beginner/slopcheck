@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.7.0 - 2026-12-31
+
+Deprecation and yanks: the name is right and the release is not.
+
+### Added
+
+- **`deprecated-version`** (npm) and **`yanked-release`** (PyPI, crates.io). A pin
+  that resolves to a release the publisher marked deprecated, or the registry
+  took out of circulation, is a warning about the version and never an error
+  about the name.
+- **The date the registry publishes, named as such.** crates.io records the yank
+  in the version's audit trail, so that date is carried. npm publishes no
+  deprecation date and PyPI no yank date, and the finding says so instead of
+  printing a publish date as if it were the yank.
+- **`cargoVersion` and `pypiVersion` now go through the configured endpoint**, so
+  a project pointing either registry at a mirror has its version questions
+  answered there too.
+- A name the registry does not know stays a name finding: the release rules never
+  fire for a version that does not exist, and the test asserts it.
+
 ## 12.6.0 - 2026-12-31
 
 Install scripts: information, never a verdict.

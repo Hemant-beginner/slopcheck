@@ -593,22 +593,49 @@ class Registries {
   }
 
   async pypiVersion(name, version) {
-    return this.cached(this.key('pypiv:' + name.toLowerCase() + '@' + version), async () => {
-      const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/' +
-        encodeURIComponent(version) + '/json');
+    // A mirror serves one version too, so the endpoint is read here rather than
+    // written into the URL: a project that points PyPI at a mirror expects every
+    // question to go there, not just the name.
+    const base = this.baseFor('pypi', 'pypi', name);
+    return this.cached(this.key('pypiv:' + name.toLowerCase() + '@' + version, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/' +
+        encodeURIComponent(version) + '/json', { headers: this.authFor('pypi', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
-      return { status: 200, body: { version } };
+      // 12.7.0: a yanked release is a fact about the version, and PyPI publishes it
+      // per file with a reason. It publishes no date for the yank, so the date kept
+      // here is when the files were uploaded and the finding says which date it is.
+      const files = res.body.urls || [];
+      const uploaded = files.map((f) => f && f.upload_time_iso_8601).filter(Boolean).sort()[0] || null;
+      const info = res.body.info || {};
+      return {
+        status: 200,
+        body: {
+          version,
+          yanked: Boolean(info.yanked || files.some((f) => f && f.yanked)),
+          yankedReason: info.yanked_reason || (files.find((f) => f && f.yanked_reason) || {}).yanked_reason || null,
+          publishedAt: uploaded
+        }
+      };
     });
   }
 
   async cargoVersion(name, version) {
-    return this.cached(this.key('cargov:' + name + '@' + version), async () => {
-      const res = await fetchJson('https://crates.io/api/v1/crates/' + encodeURIComponent(name) + '/' +
-        encodeURIComponent(version));
+    const base = this.baseFor('cargo', 'cargo', name);
+    return this.cached(this.key('cargov:' + name + '@' + version, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/' +
+        encodeURIComponent(version), { headers: this.authFor('cargo', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
-      return { status: 200, body: { version } };
+      // 12.7.0: crates.io publishes the yank itself, with the account and the time
+      // in the version's audit trail, so this is the one ecosystem where the date
+      // of the yank is a published fact rather than an inference.
+      const doc = res.body.version || res.body;
+      const yank = (doc.audit_actions || []).filter((a) => a && a.action === 'yank').map((a) => a.time).sort().pop() || null;
+      return {
+        status: 200,
+        body: { version, yanked: Boolean(doc.yanked), yankedAt: yank, publishedAt: doc.created_at || null }
+      };
     });
   }
 
@@ -664,7 +691,10 @@ class Registries {
           version: res.body.version || version,
           attested: Boolean(att && att.provenance),
           predicateType: (att && att.provenance && att.provenance.predicateType) || null,
-          signed: Boolean(att && att.url)
+          signed: Boolean(att && att.url),
+          // 12.7.0: npm marks a deprecated release on the version document. The
+          // message is the publisher's own words, and npm publishes no date for it.
+          deprecated: res.body.deprecated || null
         }
       };
     });

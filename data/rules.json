@@ -181,6 +181,23 @@
       ]
     },
     {
+      "id": "deprecated-version",
+      "sentence": "The name is right and the release is not: the publisher marked this exact version deprecated, and npm publishes the message with it.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
+      "id": "yanked-release",
+      "sentence": "The registry took this release out of circulation: a yanked crate, or a yanked PyPI release. The name is right and the version is not, so a pin to it is the thing to look at.",
+      "severity": "warn",
+      "ecosystems": [
+        "pypi",
+        "cargo"
+      ]
+    },
+    {
       "id": "cross-ecosystem-squat",
       "sentence": "A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops.",
       "severity": "warn",

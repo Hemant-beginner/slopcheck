@@ -344,6 +344,48 @@ function applyPin(result, versionInfo, version, registry) {
   return { ...result, reason: result.reason + ', version ' + version + ' published' };
 }
 
+// 12.7.0: the name is right and the release is not. A deprecated version, a yanked
+// crate and a yanked PyPI release are the same shape: the pin resolves, so nothing
+// fails, and the thing it resolves to is one the publisher or the registry has taken
+// back. It is a warning about the version, never an error about the name, and it
+// carries the date the registry publishes - naming which date it is, because npm
+// publishes no deprecation date and PyPI no yank date.
+function applyReleaseState(result, versionInfo, version, registry) {
+  if (!version || !versionInfo || versionInfo.status !== 200 || !versionInfo.body) return result;
+  if (result.verdict !== 'ok') return result; // a blocked or unchecked name is the bigger question
+  const body = versionInfo.body;
+  const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
+  if (body.deprecated) {
+    return {
+      verdict: 'warn',
+      rule: 'deprecated-version',
+      reason: 'version ' + version + ' is deprecated on npm: "' + String(body.deprecated).replace(/\s+/g, ' ').trim() +
+        '" - npm publishes no date for a deprecation, so none is claimed'
+    };
+  }
+  if (body.yanked) {
+    const reason = body.yankedReason ? ' (' + String(body.yankedReason).replace(/\s+/g, ' ').trim() + ')' : '';
+    if (registry === 'crates.io') {
+      const when = day(body.yankedAt);
+      return {
+        verdict: 'warn',
+        rule: 'yanked-release',
+        reason: 'version ' + version + ' is yanked on crates.io' + reason +
+          (when ? ', yanked ' + when : ', and the answer carried no yank date') +
+          (day(body.publishedAt) ? ' (published ' + day(body.publishedAt) + ')' : '')
+      };
+    }
+    const uploaded = day(body.publishedAt);
+    return {
+      verdict: 'warn',
+      rule: 'yanked-release',
+      reason: 'version ' + version + ' is yanked on PyPI' + reason +
+        (uploaded ? ', uploaded ' + uploaded : '') + ' - PyPI publishes no yank date, so none is claimed'
+    };
+  }
+  return result;
+}
+
 // A range is a set of versions. When nothing the registry publishes is in that
 // set, the install cannot succeed, whatever the name is worth. `range` is what
 // semver.pick returned, or null when there was nothing to read.
@@ -494,6 +536,8 @@ const RULES = {
   'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
   'maintainer-changed': 'The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now.',
   'maintainer-set-changed': 'Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting.',
+  'deprecated-version': 'The name is right and the release is not: the publisher marked this exact version deprecated, and npm publishes the message with it.',
+  'yanked-release': 'The registry took this release out of circulation: a yanked crate, or a yanked PyPI release. The name is right and the version is not, so a pin to it is the thing to look at.',
   'cross-ecosystem-squat': 'A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops.',
   'unattested-release': 'The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.',
   'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
@@ -854,6 +898,8 @@ const RULE_META = {
   'maintainer-set-changed': { severity: 'warn', ecosystems: ['npm'] },
   'unattested-release': { severity: 'warn', ecosystems: ['npm', 'pypi'] },
   'cross-ecosystem-squat': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
+  'deprecated-version': { severity: 'warn', ecosystems: ['npm'] },
+  'yanked-release': { severity: 'warn', ecosystems: ['pypi', 'cargo'] },
   clean: { severity: 'ok', ecosystems: ALL },
   unknown: { severity: 'unknown', ecosystems: ALL }
 };
@@ -868,4 +914,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

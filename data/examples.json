@@ -145,6 +145,18 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "A name popular here was claimed on crates.io ten days ago by an account that does not publish it here. The dates and the two account sets are the finding; intent is not observable, so nothing is claimed about it."
+    },
+    "deprecated-version": {
+      "name": "acme-legacy",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The pinned version carries a deprecation message from its publisher. The name is right and the release is not, so the finding is about the version."
+    },
+    "yanked-release": {
+      "name": "acme-crate",
+      "ecosystem": "cargo",
+      "verdict": "warn",
+      "why": "crates.io took this release out of circulation and records when: the pin still resolves, and what it resolves to is a version the registry has withdrawn."
     }
   }
 }

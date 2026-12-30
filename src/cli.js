@@ -17,7 +17,7 @@ const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
 const installScript = require('./installscript.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -1038,22 +1038,25 @@ async function check(rootArg, flags) {
         }
         return withInfo({
           ...pkg,
-          ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
-            pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name))
+          ...applyReleaseState(applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
+            pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name)),
+          pins.get('npm:' + pkg.name), pkg.version, 'npm')
         });
       }
       if (pkg.ecosystem === 'pypi') {
         return withInfo({
           ...pkg,
-          ...applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
-            pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name))
+          ...applyReleaseState(applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
+            pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name)),
+          pins.get('pypi:' + pkg.name), pkg.version, 'PyPI')
         });
       }
       if (pkg.ecosystem === 'cargo') {
         return withInfo({
           ...pkg,
-          ...applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
-            pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name))
+          ...applyReleaseState(applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
+            pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name)),
+          pins.get('cargo:' + pkg.name), pkg.version, 'crates.io')
         });
       }
       if (pkg.ecosystem === 'rubygems') {
