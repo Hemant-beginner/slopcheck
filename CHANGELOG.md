@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.0.0 - 2026-12-30
+
+The contract again.
+
+### Added
+
+- Schema 8: `registries` (the endpoints and feeds in force, and where a credential came
+  from, never the credential), `sbom` (the inventory this run wrote) and `fix` (the
+  ecosystems a name fix and a range fix actually cover) are in the contract.
+- `docs/CONTRACT.md` states what schema 8 adds, the promise for 8.x, and what a 7.x
+  reader does with an 8.x document.
+- Every JSON document the tool writes now says `schemaVersion: 8`.
+
+### Changed
+
+- Nothing is removed and no verdict changes. The new keys are additions.
+
+### Tests
+
+- Every suite that pins the schema number now pins 8, and the check schema carries the
+  new objects with `additionalProperties: false`, so an unplanned key in `registries`,
+  `sbom` or `fix` fails the suite. All eighty-four test files green.
+
 ## 7.9.0 - 2026-12-30
 
 The policy file grows feeds.

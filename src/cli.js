@@ -33,8 +33,10 @@ const { doctor, renderDoctor } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
-// 7 adds provenance, the maintainer record and the shared policy to the contract.
-const SCHEMA_VERSION = 7;
+// 7 added provenance, the maintainer record and the shared policy.
+// 8 adds the registries in force, where a credential came from (never the secret
+// itself), the inventory that was written, and what --fix covers.
+const SCHEMA_VERSION = 8;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -1229,6 +1231,14 @@ async function check(rootArg, flags) {
       diff: diffInfo,
       config: cfg.path,
       policyFile: cfg.policyPath || null,
+      // What this run actually talked to, and where a credential came from - never the
+      // credential itself. A report has to be safe to attach to an issue.
+      registries: registries.describe(),
+      sbom: flags.sbom ? path.resolve(flags.sbom) : null,
+      fix: {
+        name: ['npm', 'pypi', 'rubygems', 'packagist', 'maven', 'nuget'],
+        range: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist']
+      },
       ignored,
       skipped,
       summary,

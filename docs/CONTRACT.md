@@ -226,3 +226,39 @@ Within 7.x:
 (`policyFile`, `evidence.provenance`, `evidence.maintainers`,
 `summary.maintainerChanges`, `summary.provenance`) are additions, and a reader that
 ignores unknown keys needs no change at all.
+
+## What schema 8 adds
+
+Schema 8 puts the private-registry work of the 7.x line into the contract.
+
+- **The registries in force.** `registries.endpoints` is the ecosystem to URL map this
+  run used, and is empty when every endpoint was the public one. `registries.feeds` is
+  the scopes and names that had their own registry.
+- **Where a credential came from, never the credential.** `registries.credentials` is
+  `{ ecosystems, source }`: which ecosystems had a token and how it was supplied. The
+  token itself is never written to a document, a cache entry or a log line, so a report
+  stays safe to attach to an issue.
+- **The inventory.** `sbom` is the path of the CycloneDX file this run wrote, or `null`.
+- **What a fix covers.** `fix.name` lists the ecosystems a name fix repairs in place,
+  and `fix.range` the ecosystems a range fix rewrites. Both are the tested list, not an
+  aspiration.
+
+## The compatibility promise for 8.x
+
+Within 8.x:
+
+- **Nothing is removed.** A field that exists in 8.0.0 stays, with the same name and the
+  same meaning, until 9.0.0.
+- **Additions are allowed**, and a reader must ignore keys it does not know.
+- **The exit codes do not change.** 0 clean, 1 a finding at the level `--fail-on` names,
+  2 something could not be checked.
+- **A verdict never becomes quieter.** A rule may be added or a threshold tuned in a
+  minor, and when that happens the changelog says which findings it changes.
+- **A secret is never in a document.** No field in any schema this tool writes can carry
+  a token, and none ever has.
+
+## A 7.x reader on an 8.x document
+
+`schemaVersion` is `8`. Everything a 7.x reader read is still there with the same name
+and meaning; `registries`, `sbom` and `fix` are additions, so a reader that ignores
+unknown keys needs no change.

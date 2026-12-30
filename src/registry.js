@@ -189,6 +189,29 @@ class Registries {
     }
   }
 
+  // What this run is talking to, and where a credential came from. The token itself is
+  // never part of this: a report has to be safe to paste into an issue.
+  describe() {
+    const moved = {};
+    for (const name of [...this.mirrors].sort()) {
+      const ecosystem = Object.keys(ECOSYSTEM_ENDPOINTS).find((eco) => ECOSYSTEM_ENDPOINTS[eco].includes(name));
+      if (ecosystem) moved[ecosystem] = this.endpoints[name];
+    }
+    return {
+      endpoints: moved,
+      feeds: {
+        scopes: { ...((this.feeds && this.feeds.scopes) || {}) },
+        names: { ...((this.feeds && this.feeds.names) || {}) }
+      },
+      credentials: {
+        ecosystems: Object.keys(this.tokens || {}).sort(),
+        source: Object.keys(this.tokens || {}).length
+          ? (process.env.SLOPCHECK_CREDENTIAL_SOURCE || 'environment or token file')
+          : null
+      }
+    };
+  }
+
   endpoint(name) {
     return this.endpoints[name];
   }
