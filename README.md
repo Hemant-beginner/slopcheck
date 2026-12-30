@@ -29,7 +29,7 @@ $ slopwright check demo-app
   do not install until these are fixed
 ```
 
-Version 1.0.0. What that promises, and what it does not, is in
+Version 10.0.1. What that promises, and what it does not, is in
 [docs/STABLE.md](docs/STABLE.md).
 
 Where the details are: [docs/RULES.md](docs/RULES.md) for every rule and what it
