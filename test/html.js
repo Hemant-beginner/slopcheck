@@ -1,0 +1,73 @@
+'use strict';
+// The HTML report: one file, no scripts, no network, and nothing unescaped.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { renderHtml } = require('../src/html.js');
+
+const ROOT = path.join(__dirname, '..');
+const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
+const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
+
+function run(args) {
+  return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
+}
+
+// 1. The report from a real blocked scan.
+{
+  const file = path.join(os.tmpdir(), 'slopcheck-report.html');
+  fs.rmSync(file, { force: true });
+  const res = run(['check', 'demo-app', '--ci', '--offline', '--cache', CACHE, '--html', file]);
+  assert.strictEqual(res.status, 1, 'the scan should block, got ' + res.status);
+  const html = fs.readFileSync(file, 'utf8');
+  assert.ok(html.startsWith('<!doctype html>'), 'it should be a whole document');
+  assert.ok(!/<script/i.test(html), 'a report must not carry scripts');
+  assert.ok(!/https?:\/\//i.test(html), 'a report must not fetch anything');
+  for (const name of ['lodahs', 'reqeusts', 'serfe', 'ginn']) {
+    assert.ok(html.includes(name), 'the report should name ' + name);
+  }
+  assert.ok(/Do not install until these are fixed\./.test(html), 'and say what to do');
+  assert.ok(/demo-app\/go\.mod:7/.test(html), 'and keep the file and line');
+  console.log('  ok   the report is one self-contained file with the findings');
+}
+
+// 2. A clean scan says so.
+{
+  const html = renderHtml({
+    root: '/tmp/clean', version: '9.9.9', configPath: null,
+    results: [{ name: 'express', ecosystem: 'npm', verdict: 'ok', reason: 'well known package',
+      occurrences: [{ file: '/tmp/clean/package.json', line: 3 }] }],
+    summary: { blocked: 0, warned: 0, ok: 1, unknown: 0, scanned: 2, ignored: 0, skipped: 0, snapshotHits: 0 }
+  });
+  assert.ok(/Every name checked is real\./.test(html));
+  console.log('  ok   a clean report says every name is real');
+}
+
+// 3. Nothing a package says can break out of the page.
+{
+  const html = renderHtml({
+    root: '/tmp/x', version: '1.0.0', configPath: null,
+    results: [{ name: 'evil"><script>alert(1)</script>', ecosystem: 'npm', verdict: 'block',
+      reason: '<img src=x onerror=alert(1)>', occurrences: [{ file: '/tmp/x/package.json', line: 1 }] }],
+    summary: { blocked: 1, warned: 0, ok: 0, unknown: 0, scanned: 1, ignored: 0, skipped: 0, snapshotHits: 0 }
+  });
+  assert.ok(!/<script/i.test(html), 'the name must not become a script tag');
+  assert.ok(!/<img/i.test(html), 'the reason must not become an image tag');
+  assert.ok(html.includes('&lt;script&gt;'), 'it should be escaped and shown as text');
+  console.log('  ok   a hostile name or reason is escaped, not executed');
+}
+
+// 4. The provenance line only appears when there is something to say.
+{
+  const html = renderHtml({
+    root: '/tmp/x', version: '1.0.0', configPath: '/tmp/x/.slopcheckrc.json',
+    results: [], summary: { blocked: 0, warned: 0, ok: 0, unknown: 0, scanned: 0, ignored: 2, skipped: 0, snapshotHits: 0 }
+  });
+  assert.ok(/config: [^<]*slopcheckrc\.json/.test(html), 'the config file should be named');
+  assert.ok(/2 name\(s\) ignored by config/.test(html), 'and what it silenced');
+  console.log('  ok   the report names the config it used and what it ignored');
+}
+
+console.log('  html suite passed');

@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.2.0 - 2026-12-30
+
+A report you can hand to someone who is not going to run a terminal.
+
+### Added
+
+- `--html <file>`: one self-contained HTML report. Counts, a proportional bar,
+  the table with the file and line of every finding, and a footer naming the
+  config used, what it ignored, and how many answers came from the snapshot.
+  No scripts, no external assets, nothing fetched when it opens, so it works
+  from a download folder or an email attachment.
+- Everything in the report is escaped: a package name or a registry message
+  cannot become markup.
+
+### Tests
+
+- An html suite: a real blocked scan written to a file, a clean scan, a hostile
+  name and reason that must be escaped, and the provenance line. 121 checks
+  across eighteen suites.
+
 ## 1.1.0 - 2026-12-30
 
 Two more registries: Rust and Go.

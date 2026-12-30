@@ -1,0 +1,109 @@
+'use strict';
+const path = require('path');
+const { RULES, fmtCount } = require('./rules.js');
+
+function esc(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const LEVEL = { block: 'block', warn: 'warn', ok: 'ok', unknown: 'unknown' };
+
+// One file, no assets, no scripts, no network: a report you can open from a
+// download folder, attach to an issue, or show someone without a terminal.
+function renderHtml({ root, results, summary, version, configPath = null }) {
+  const counts = [
+    ['blocked', summary.blocked], ['warned', summary.warned],
+    ['ok', summary.ok], ['unchecked', summary.unknown]
+  ];
+  const rows = results.map((r) => {
+    const where = (r.occurrences || []).map((o) => {
+      const file = path.relative(process.cwd(), o.file) || path.basename(o.file);
+      return esc(file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : '');
+    }).join('  ');
+    return `      <tr class="row ${LEVEL[r.verdict]}">
+        <td><span class="tag">${esc(r.verdict === 'block' ? 'BLOCK' : r.verdict === 'warn' ? 'WARN' : r.verdict)}</span></td>
+        <td class="name">${esc(r.name)}</td>
+        <td class="eco">${esc(r.ecosystem)}</td>
+        <td>${esc(r.reason)}</td>
+        <td class="where">${where}</td>
+      </tr>`;
+  }).join('\n');
+
+  const notes = [];
+  if (configPath) notes.push('config: ' + esc(path.relative(process.cwd(), configPath)));
+  if (summary.ignored) notes.push(summary.ignored + ' name(s) ignored by config');
+  if (summary.skipped) notes.push(summary.skipped + ' lockfile name(s) not checked');
+  if (summary.snapshotHits) notes.push(summary.snapshotHits + ' answer(s) from the snapshot of ' + esc(summary.snapshotDate));
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slopcheck - ${esc(path.basename(root))}</title>
+<style>
+  :root { --ink:#10192b; --muted:#5a6b84; --line:#e1e6ec; --lime:#c9f24d; --red:#b3261e; --amber:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 32px 64px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#fbfcfd; }
+  header { max-width:1100px; margin:0 auto 28px; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:14px; }
+  .counts { display:flex; gap:28px; margin:22px 0 0; }
+  .count { font-size:28px; font-weight:700; line-height:1; }
+  .count span { display:block; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+  .count.blocked { color:var(--red); } .count.warned { color:var(--amber); }
+  table { width:100%; max-width:1100px; margin:0 auto; border-collapse:collapse; background:#fff;
+          border:1px solid var(--line); border-radius:10px; overflow:hidden; table-layout:fixed; }
+  th:nth-child(1), td:nth-child(1) { width:92px; }
+  th:nth-child(2), td:nth-child(2) { width:24%; }
+  th:nth-child(3), td:nth-child(3) { width:86px; }
+  th:nth-child(5), td:nth-child(5) { width:29%; }
+  td.name, td.where { word-break:break-word; }
+  th { text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+       padding:12px 14px; border-bottom:1px solid var(--line); background:#f4f7fa; }
+  td { padding:12px 14px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .name { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight:600; }
+  .eco { color:var(--muted); font-family: ui-monospace, monospace; font-size:12px; }
+  .where { color:var(--muted); font-family: ui-monospace, monospace; font-size:12px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em; padding:3px 7px; border-radius:4px; }
+  .row.block .tag { background:#ffe3dc; color:#a32b12; }
+  .row.warn .tag { background:#fff1cc; color:#7a5300; }
+  .row.ok .tag { background:#e6f5c8; color:#3c5a00; }
+  .row.unknown .tag { background:#eceff3; color:#5a6b84; }
+  .row.ok td { color:#4a5a70; }
+  footer { max-width:1100px; margin:26px auto 0; color:var(--muted); font-size:12px; }
+  .bar { height:6px; border-radius:3px; background:var(--line); max-width:1100px; margin:26px auto 0; overflow:hidden; display:flex; }
+  .bar i { display:block; height:100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>slopcheck ${esc(version)}</h1>
+  <div class="sub">${esc(path.basename(root))} &middot; ${summary.scanned} files scanned &middot; ${results.length} package name(s)</div>
+  <div class="counts">
+    ${counts.map(([label, n]) => `<div class="count ${label}">${n}<span>${label}</span></div>`).join('\n    ')}
+  </div>
+  <div class="bar">
+    <i style="width:${results.length ? (summary.blocked / results.length) * 100 : 0}%;background:var(--red)"></i>
+    <i style="width:${results.length ? (summary.warned / results.length) * 100 : 0}%;background:#e9b949"></i>
+    <i style="width:${results.length ? (summary.ok / results.length) * 100 : 0}%;background:var(--lime)"></i>
+  </div>
+</header>
+<table>
+  <tr><th>Verdict</th><th>Package</th><th>Registry</th><th>Why</th><th>Where</th></tr>
+${rows || '  <tr><td colspan="5">No package names found.</td></tr>'}
+</table>
+<footer>
+  ${summary.blocked ? 'Do not install until these are fixed.' : 'Every name checked is real.'}
+  ${notes.length ? '<br>' + notes.join(' &middot; ') : ''}
+  <br>Rules: <code>docs/RULES.md</code>. Generated by slopcheck, offline, no scripts and no external assets.
+</footer>
+</body>
+</html>
+`;
+}
+
+module.exports = { renderHtml };

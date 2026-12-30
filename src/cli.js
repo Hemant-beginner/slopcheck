@@ -11,6 +11,7 @@ const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
+const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 
 const VERSION = require('../package.json').version;
@@ -36,7 +37,7 @@ function loadData() {
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
-                  sarif: null, jsonFile: null, annotations: null };
+                  sarif: null, jsonFile: null, annotations: null, html: null };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
@@ -59,6 +60,9 @@ function parseArgs(argv) {
     else if (arg.startsWith('--json-file=')) flags.jsonFile = arg.slice(12);
     else if (arg === '--json-file') { flags.jsonFilePending = true; }
     else if (flags.jsonFilePending) { flags.jsonFile = arg; flags.jsonFilePending = false; }
+    else if (arg.startsWith('--html=')) flags.html = arg.slice(7);
+    else if (arg === '--html') { flags.htmlPending = true; }
+    else if (flags.htmlPending && !arg.startsWith('--')) { flags.html = arg; flags.htmlPending = false; }
     else if (arg === '--github-annotations') flags.annotations = true;
     else if (arg === '--no-annotations') flags.annotations = false;
     else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
@@ -94,6 +98,7 @@ function help() {
     '  --json / --json-file <f>        machine readable output',
     '  --summary                       markdown table, for a pull request',
     '  --sarif [file]                  SARIF 2.1.0 (default slopcheck.sarif)',
+    '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --fix                           rewrite blocked names to what they meant',
     '  --fail-on block|warn            what counts as a failure (default block)',
@@ -302,6 +307,12 @@ async function check(rootArg, flags) {
     const doc = buildSarif({ results, version: VERSION });
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     process.stdout.write('  wrote ' + file + ' (' + doc.runs[0].results.length + ' finding(s))\n');
+  }
+
+  if (flags.html) {
+    const file = path.resolve(flags.html);
+    fs.writeFileSync(file, renderHtml({ root, results, summary, version: VERSION, configPath: cfg.path }));
+    process.stdout.write('  wrote ' + file + '\n');
   }
 
   if (flags.jsonFile) {

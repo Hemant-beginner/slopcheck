@@ -17,7 +17,7 @@ function run(args, opts = {}) {
 }
 
 // Every flag the tool accepts must be in the help text.
-const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--github-annotations',
+const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version'];
 for (const flag of DOCUMENTED) {
@@ -28,7 +28,7 @@ for (const flag of DOCUMENTED) {
 const mentioned = [...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]);
 for (const flag of new Set(mentioned)) {
   assert.ok(DOCUMENTED.includes(flag) || ['--offline', '--refresh', '--fail-on', '--cache',
-    '--max-lock', '--registry', '--json-file', '--sarif', '--github-annotations', '--no-config',
+    '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
     '--version'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
@@ -58,6 +58,14 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
   fs.rmSync(file, { force: true });
   run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--sarif', file]);
   assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).version, '2.1.0');
+}
+
+{
+  const file = path.join(os.tmpdir(), 'slopcheck-flag.html');
+  fs.rmSync(file, { force: true });
+  run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--ci', '--html', file]);
+  assert.ok(fs.existsSync(file), '--html should write the file');
+  assert.ok(/<!doctype html>/i.test(fs.readFileSync(file, 'utf8')), 'and it should be a document');
 }
 
 {

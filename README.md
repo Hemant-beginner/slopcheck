@@ -68,9 +68,9 @@ npx github:<owner>/slopcheck check .
 | `slopcheck --version`, `--help` | | 0 |
 
 Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
-[file]`, `--github-annotations`, `--offline`, `--refresh`, `--cache <path>`,
-`--fail-on warn`, `--max-lock <n>`, `--ci` (no colour), `--no-config`,
-`--registry npm|pypi` (for `explain`).
+[file]`, `--html <file>` (self-contained report), `--github-annotations`,
+`--offline`, `--refresh`, `--cache <path>`, `--fail-on warn`, `--max-lock <n>`,
+`--ci` (no colour), `--no-config`, `--registry npm|pypi` (for `explain`).
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -105,6 +105,14 @@ slopcheck  explain  lodahs
 
 `--json` returns the same card as data. `explain` and `check` use the same rules,
 and a test fails if they ever disagree.
+
+## A report you can hand over
+
+`slopcheck check . --html report.html` writes one self-contained file: the
+counts, the table, the file and line for every finding, and which config was
+used. No scripts, no external assets, nothing fetched when it opens. It is the
+version to attach to an issue or show someone who is not going to run a
+terminal.
 
 ## Config
 
