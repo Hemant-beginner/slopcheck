@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.7.0 - 2026-12-31
+
+The HTML page answers what is blocked in one file.
+
+### Added
+
+- **A "Blocked, by file" section**: one section per file with a finding, an index of
+  links to them, and the filtering done with `:target` in CSS. Still no scripts and
+  no external assets; a browser without `:has` shows every section, which is the same
+  information unfiltered.
+- **A print stylesheet**: on paper every file section is shown and the screen-only
+  index and bar are dropped, so the page reads as a document when it is printed.
+- `test/html-page.js` checks the shape of the page: no script tag, no inline handler,
+  no URL that leaves the file, every section linked, `:target` and the print rules
+  present, and the blocked name under the file it is in.
+
 ## 14.6.0 - 2026-12-31
 
 SARIF baseline state.
