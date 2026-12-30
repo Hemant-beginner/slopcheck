@@ -348,6 +348,13 @@ function rubyRangeToSemver(spec) {
 function refusedReason(info, registryName) {
   const status = info && info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : ' (no answer)';
   const where = info && info.endpoint ? ' at ' + info.endpoint : '';
+  // A throttled registry is a different fact from a refusing one: it asked us to slow
+  // down, we did, and it still said no. A person reading the finding needs to know which.
+  if (info && info.throttled) {
+    const tries = info.retries || 0;
+    return registryName + ' throttled the scan' + status + where + ' after ' + tries +
+      ' retr' + (tries === 1 ? 'y' : 'ies') + ', so nothing was checked';
+  }
   return registryName + ' refused' + status + where + ', so nothing was checked';
 }
 

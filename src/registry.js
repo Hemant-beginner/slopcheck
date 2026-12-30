@@ -154,7 +154,7 @@ const ECOSYSTEM_ENDPOINTS = {
 };
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {}, feeds = null, tokens = null } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, feeds = null, tokens = null } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -162,8 +162,14 @@ class Registries {
     this.snapshot = snapshot || null;
     this.networkCalls = 0;
     this.snapshotHits = 0;
-    // How many names the registry refused before we stop retrying them at all.
+    // How many names the registry refused before we stop retrying them at all. Once the
+    // budget is spent the scan stops waiting on a registry that is telling it to go away:
+    // the names still get asked once, and a refusal is still reported as a refusal.
     this.retryBudget = retryBudget;
+    // 9.3.0: a throttled answer is worth waiting for, twice, and the wait is the one the
+    // registry asked for rather than a guess.
+    this.maxRetries = maxRetries;
+    this.maxRetryWaitMs = maxRetryWaitMs;
     // Every answer this run used, keyed the way the cache keys them, so a run can
     // be recorded and replayed later from its own output.
     this.used = new Map();
@@ -315,20 +321,35 @@ class Registries {
     const at = String(key).indexOf('#');
     const endpoint = at === -1 ? null : String(key).slice(at + 1);
     const refused = (res) => ({ status: 0, body: null, refused: true, httpStatus: res.status || 0, endpoint });
-    if (result.status === 429) {
-      const wait = Math.min(5000, (result.retryAfter || 2) * 1000);
+    // 9.3.0: a registry that says "not now" is asked again, and the wait is the one it
+    // asked for. Throttling is not a pass and not a crash: after the retries are spent the
+    // name is reported as throttled and the scan exits 2, because a name nobody answered
+    // for is a name nobody checked.
+    if (result.status === 429 || result.status === 503) {
       this.refusals++;
-      await sleep(wait);
-      const retry = await this.limiter.run(fetcher);
-      this.networkCalls++;
-      if (retry.status === 200 || retry.status === 404) {
-        const value = normalise(retry, key);
-        this.cache.set(key, value);
-        this.used.set(key, value);
-        return value;
+      let attempt = result;
+      let tries = 0;
+      while (tries < this.maxRetries && this.refusals <= this.retryBudget) {
+        const asked = Number(attempt.retryAfter);
+        const wait = Math.min(this.maxRetryWaitMs, (Number.isFinite(asked) && asked > 0 ? asked : 1) * 1000);
+        await sleep(wait);
+        attempt = await this.limiter.run(fetcher);
+        this.networkCalls++;
+        tries++;
+        if (attempt.status === 200 || attempt.status === 404) {
+          const value = normalise(attempt, key);
+          this.cache.set(key, value);
+          this.used.set(key, value);
+          return value;
+        }
+        if (attempt.status !== 429 && attempt.status !== 503) break;
       }
-      if (this.refusals > this.retryBudget) return refused(retry);
-      return refused(retry);
+      const throttled = {
+        status: 0, body: null, refused: true, throttled: true, retries: tries,
+        httpStatus: attempt.status || result.status || 0, endpoint
+      };
+      this.used.set(key, throttled);
+      return throttled;
     }
     if (result.status >= 500) { this.refusals++; return refused(result); }
     if (result.status === 0) { this.refusals++; return refused(result); }

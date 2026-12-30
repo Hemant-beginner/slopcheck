@@ -37,7 +37,8 @@ async function serverError() {
 
   const verdict = judgeNpm('express', info, { popular: [], topNames: new Set() });
   assert.strictEqual(verdict.verdict, 'unknown', 'a refusal is never a pass');
-  assert.match(verdict.reason, /npm refused \(HTTP 503\)/);
+  // 9.3.0: a 503 is retried first, so the reason says throttled rather than refused.
+  assert.match(verdict.reason, /npm throttled the scan \(HTTP 503\)/);
   console.log('  ok   a 503 is a refusal with its status, and the verdict says so');
 }
 
@@ -50,11 +51,11 @@ async function rateLimited() {
   };
   const registries = new Registries({ cache: coldCache() });
   const info = await registries.npm('express');
-  assert.strictEqual(calls, 2, 'a 429 gets exactly one retry, got ' + calls + ' calls');
+  assert.strictEqual(calls, 3, 'a 429 gets two retries since 9.3.0, got ' + calls + ' calls');
   assert.strictEqual(info.refused, true);
   assert.strictEqual(info.httpStatus, 429);
   restore();
-  console.log('  ok   a 429 is retried once and then reported as a refusal');
+  console.log('  ok   a 429 is retried twice and then reported as a refusal');
 }
 
 // 3. One name refusing does not stop the rest: the run reports what it has and

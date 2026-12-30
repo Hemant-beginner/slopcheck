@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.3.0 - 2026-12-30
+
+Throttled is not clean.
+
+### Added
+
+- A registry that answers 429 or 503 is asked again, twice, after the wait it asked for
+  in `Retry-After` (capped at ten seconds per wait). The retry decides the verdict: if it
+  answers, the scan uses that answer.
+- When the retries are spent the name is reported as throttled and the scan exits 2. The
+  reason names the registry, the status and the number of retries:
+  `npm throttled the scan (HTTP 429) after 2 retries, so nothing was checked`.
+- The retry budget now does what it was written to do. It was incremented and then both
+  branches of the old code returned the same refusal, so a run that a registry was
+  throttling kept waiting on every name; once the budget is spent the remaining names are
+  asked once and refused once.
+
+### Changed
+
+- A refusal is never cached, and a throttle is not written to the cache: the next run asks
+  again, because "not now" says nothing about the name.
+- 503 is treated as the same kind of answer as 429: the registry is asking the scan to come
+  back, not telling it the name does not exist.
+- `test/throttle.js` stands a registry up in the test process and covers the retry that
+  decides the verdict, the exhausted retries and their count in the reason, a real
+  `Retry-After` wait, a 503, and that nothing is cached.
+
 ## 9.2.0 - 2026-12-30
 
 Look-alike names.
