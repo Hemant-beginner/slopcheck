@@ -81,10 +81,10 @@
       "why": "The maintainers now are not the maintainers recorded when the snapshot was taken, so somebody else can publish this package's next release."
     },
     "look-alike": {
-      "name": "lоdash",
+      "name": "l\u043edash",
       "ecosystem": "npm",
       "verdict": "warn",
-      "why": "The second character is a Cyrillic о, not a Latin o: the name renders as lodash and is a different package, with no audience of its own."
+      "why": "The second character is a Cyrillic \u043e, not a Latin o: the name renders as lodash and is a different package, with no audience of its own."
     },
     "import-alias": {
       "name": "cv2",
@@ -139,6 +139,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The recorded snapshot lists two accounts that can publish this package and the registry now lists three, with nobody removed: an account was added, which is how a takeover usually looks."
+    },
+    "cross-ecosystem-squat": {
+      "name": "acme-widget",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "A name popular here was claimed on crates.io ten days ago by an account that does not publish it here. The dates and the two account sets are the finding; intent is not observable, so nothing is claimed about it."
     }
   }
 }

@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.5.0 - 2026-12-31
+
+Cross-ecosystem squatting: what the other registries say about a popular name.
+
+### Added
+
+- **`--cross-ecosystem`** (or `"crossEcosystem": true`). For a name that is
+  popular in its own ecosystem, ask the other two registries whether they hold
+  the same name, when it was claimed, and who publishes it. The finding is a
+  warning at most, it names both account sets, and it says what it cannot see:
+  intent is not observable.
+- **A warning needs all three facts.** The other registry holds the name, it has
+  held it for less than six months, and the accounts it publishes are not the
+  accounts publishing it here. Any one missing and the answer is evidence with
+  no verdict change.
+- **PyPI is recorded, never compared.** PyPI publishes an author email rather
+  than an account list, and an email beside an npm login is not proof of two
+  people. The evidence says the accounts were not compared instead of guessing.
+- The pass is opt-in because it costs a request per registry per name; a scan
+  that was not asked for it does not pay for it, and `test/cross.js` asserts
+  that the other registries are never contacted without the flag.
+
 ## 12.4.0 - 2026-12-31
 
 Typosquat families: a hint that names the family, not one name.

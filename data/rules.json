@@ -181,6 +181,16 @@
       ]
     },
     {
+      "id": "cross-ecosystem-squat",
+      "sentence": "A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm",
+        "pypi",
+        "cargo"
+      ]
+    },
+    {
       "id": "unattested-release",
       "sentence": "The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.",
       "severity": "warn",

@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopwright init` can explain itself in the file.
@@ -147,6 +147,9 @@ function parse(text, file) {
   }
   // A minimum age in days for the version in use. Whole days, never negative:
   // a policy with a fraction of a day is a policy nobody can reason about.
+  if ('crossEcosystem' in config && typeof config.crossEcosystem !== 'boolean') {
+    throw fail('bad config ' + file + ': "crossEcosystem" must be true or false');
+  }
   if ('minAgeDays' in config && (!Number.isInteger(config.minAgeDays) || config.minAgeDays < 0)) {
     throw fail('bad config ' + file + ': "minAgeDays" must be a whole number of days, 0 or more');
   }

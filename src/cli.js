@@ -15,6 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
+const crossEco = require('./cross.js');
 const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
@@ -264,6 +265,7 @@ const VALUED = {
 const BOOLEAN = {
   '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
+  '--cross-ecosystem': (f) => { f.crossEcosystem = true; },
   '--provenance': (f) => { f.provenance = true; },
   '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
   '--json': (f) => { f.json = true; },
@@ -303,7 +305,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false, rulesJson: false };
+                  crossEcosystem: false, provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null, history: null, trend: null, quiet: false, rulesJson: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -384,6 +386,7 @@ function help() {
     '  --min-age <days>                warn on a version published more recently',
     '  --provenance                    report whether the release publishes an attestation',
     '  --require-provenance            ...and warn when it does not (npm only)',
+    '  --cross-ecosystem               ask the other registries whether a popular name is newly claimed there',
     '  --ignore-dev                    skip dev dependencies (counted, never hidden)',
     '  resolve [path]                  would every range install? one document, one reason per failure',
     '  --baseline <file>               accept the names already listed in this file',
@@ -1151,6 +1154,81 @@ async function check(rootArg, flags) {
     // than "this reads as a PyPI name" when both are true.
     const look = applyLookAlike(result, { otherNames });
     if (look !== result) Object.assign(result, look);
+  }
+
+  // 12.5.0: cross-ecosystem squatting. A name popular here and newly claimed in
+  // another registry is evidence, so this asks a question the name did not have to
+  // answer for itself. It is opt-in because it costs a request per registry per name,
+  // and a scan that was not asked for it should not pay for it.
+  const crossOn = Boolean(flags.crossEcosystem || (config && config.crossEcosystem === true));
+  if (crossOn) {
+    const CROSS = ['npm', 'pypi', 'cargo'];
+    const candidates = results.filter((r) => r.verdict === 'ok' && CROSS.includes(r.ecosystem) && r.knownPopular);
+    const keys = new Set();
+    for (const result of candidates) {
+      keys.add(result.ecosystem + ':' + result.name);
+      for (const other of CROSS) if (other !== result.ecosystem) keys.add(other + ':' + result.name);
+    }
+    const docKeys = [...keys];
+    const fetched = await mapLimit(docKeys, jobs, async (key) => {
+      const at = key.indexOf(':');
+      const ecosystem = key.slice(0, at);
+      const name = key.slice(at + 1);
+      if (ecosystem === 'npm') return registries.npm(name);
+      if (ecosystem === 'pypi') return registries.pypi(name);
+      return registries.crates(name);
+    });
+    const docs = new Map(docKeys.map((key, i) => [key, fetched[i]]));
+    const fresh = new Set(docKeys.filter((key) => {
+      const at = key.indexOf(':');
+      return crossEco.isNew(key.slice(0, at), docs.get(key));
+    }));
+    // crates.io publishes owners as a second request. It is asked for only where a
+    // date on one side of the comparison makes the accounts able to change the answer.
+    const ownerKeys = docKeys.filter((key) => {
+      if (!key.startsWith('cargo:')) return false;
+      const info = docs.get(key);
+      if (!info || info.status !== 200) return false;
+      const bare = key.slice('cargo:'.length);
+      return fresh.has(key) || fresh.has('npm:' + bare) || fresh.has('pypi:' + bare);
+    });
+    const ownerAnswers = await mapLimit(ownerKeys, jobs, (key) => registries.cratesOwners(key.slice('cargo:'.length)));
+    ownerKeys.forEach((key, i) => {
+      const info = docs.get(key);
+      const answer = ownerAnswers[i];
+      if (!info || info.status !== 200 || !info.body || !answer || answer.status !== 200) return;
+      docs.set(key, { ...info, body: { ...info.body, owners: (answer.body || {}).owners || [] } });
+    });
+    const entriesFor = new Map();
+    for (const result of candidates) {
+      const own = docs.get(result.ecosystem + ':' + result.name);
+      const ownBody = own && own.status === 200 ? own.body : null;
+      for (const other of CROSS) {
+        if (other === result.ecosystem) continue;
+        const entry = crossEco.look({
+          name: result.name,
+          ownEcosystem: result.ecosystem,
+          ownBody,
+          otherEcosystem: other,
+          otherInfo: docs.get(other + ':' + result.name)
+        });
+        if (!entry) continue;
+        if (!entriesFor.has(result)) entriesFor.set(result, []);
+        entriesFor.get(result).push(entry);
+      }
+    }
+    for (const [result, entries] of entriesFor) {
+      const answer = crossEco.judge(entries, result.ecosystem);
+      if (!answer) continue;
+      // The evidence is kept whether or not the verdict moves: what the other
+      // registry said is the finding, and the sentence says only that.
+      result.crossEcosystem = answer.evidence;
+      if (answer.verdict) {
+        result.verdict = answer.verdict;
+        result.rule = answer.rule;
+        result.reason = answer.reason;
+      }
+    }
   }
 
   // Dependency age as policy: a release published yesterday has had no time to
@@ -2138,7 +2216,9 @@ function evidenceFor(result) {
     maintainers: result.maintainers
       ? { recorded: result.maintainers.recorded, current: result.maintainers.current,
           added: result.maintainers.added, removed: result.maintainers.removed }
-      : null
+      : null,
+    // 12.5.0: what the other registries said about the same name, when the run asked.
+    crossEcosystem: result.crossEcosystem || null
   };
 }
 

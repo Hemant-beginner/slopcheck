@@ -473,6 +473,82 @@
                   "string",
                   "null"
                 ]
+              },
+              "crossEcosystem": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "ecosystem",
+                    "registered",
+                    "ageDays",
+                    "ownAccounts",
+                    "accounts",
+                    "comparable",
+                    "sameAccount",
+                    "shared",
+                    "sentence"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "ecosystem": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "registered": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ageDays": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "ownAccounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "comparable": {
+                      "type": "boolean"
+                    },
+                    "sameAccount": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "shared": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sentence": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
             }
           },

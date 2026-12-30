@@ -494,6 +494,7 @@ const RULES = {
   'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
   'maintainer-changed': 'The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now.',
   'maintainer-set-changed': 'Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting.',
+  'cross-ecosystem-squat': 'A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops.',
   'unattested-release': 'The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.',
   'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
@@ -852,6 +853,7 @@ const RULE_META = {
   'maintainer-changed': { severity: 'warn', ecosystems: ['npm'] },
   'maintainer-set-changed': { severity: 'warn', ecosystems: ['npm'] },
   'unattested-release': { severity: 'warn', ecosystems: ['npm', 'pypi'] },
+  'cross-ecosystem-squat': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
   clean: { severity: 'ok', ecosystems: ALL },
   unknown: { severity: 'unknown', ecosystems: ALL }
 };

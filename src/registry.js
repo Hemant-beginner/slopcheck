@@ -545,6 +545,22 @@ class Registries {
     });
   }
 
+  // crates.io publishes who owns a crate as a second request, which is why it is
+  // asked for only when a comparison actually needs it: a name that has been on
+  // crates.io for years needs no owner list to be explained.
+  async cratesOwners(name) {
+    const base = this.baseFor('cargo', 'cargo', name);
+    return this.cached(this.key('cargo-owners:' + name, base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name) + '/owners', { headers: this.authFor('cargo', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body) return res;
+      return {
+        status: 200,
+        body: { owners: (res.body.users || []).map((u) => (u && (u.login || u.name)) || '').filter(Boolean) }
+      };
+    });
+  }
+
   // The Go module proxy answers with a plain text list of versions. A module
   // that does not exist is a 404, which is the whole check for Go.
   async goModule(path_) {

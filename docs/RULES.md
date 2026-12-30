@@ -193,6 +193,7 @@ Each finding keeps the file, the line and the field it came from.
 | `archived-package` | `HLMdiag` (cran) - The package was on CRAN and is archived: it still installs from the archive, so calling it missing would send somebody to fix something that is not broken. | warn |
 | `dependency-confusion` | `@acme/ui` (npm) - The project declares @acme private, and @acme/ui also exists on the public registry, claimed in February 2026: whichever one an install resolves is not obvious, and one of them is somebody else's code. | block |
 | `maintainer-set-changed` | `left-pad` (npm) - The recorded snapshot lists two accounts that can publish this package and the registry now lists three, with nobody removed: an account was added, which is how a takeover usually looks. | warn |
+| `cross-ecosystem-squat` | `acme-widget` (npm) - A name popular here was claimed on crates.io ten days ago by an account that does not publish it here. The dates and the two account sets are the finding; intent is not observable, so nothing is claimed about it. | warn |
 
 <!-- examples:end -->
 
