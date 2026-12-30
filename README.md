@@ -133,6 +133,19 @@ slopcheck explain react --range "^20.0.0"
 the tool does not read says so: "not checked: this tool does not read that
 shape".
 
+## More than one folder in one run
+
+A monorepo, or a set of folders you want to check together:
+
+```bash
+slopcheck check packages/api packages/web services/worker
+```
+
+Each root is scanned on its own, with its own config and its own section, and the
+run ends with one summary and one exit code - the worst of the sections. `--json`
+carries `roots: [...]` with the packages of each, plus the combined `summary`. One
+root behaves exactly as it always did, with no section header.
+
 ## Adopting it on a project that already has problems
 
 A repository with an old typo in it should not have to fix everything on day one.
@@ -404,7 +417,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-nine suites, no network. `test/run.js` covers distance, extraction and
+Thirty suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -414,7 +427,7 @@ dependency hides: overrides, resolutions, setup.cfg and setup.py, and
 `test/more-locks.js` covers the five lockfiles added in 1.12.0, and
 `test/range-fix.js` covers the repair of an impossible range, and `test/policy.js`
 covers the per-rule policy, and `test/explain-range.js` covers explain's range
-evidence. The rest cover one feature each -
+evidence, and `test/multi-root.js` covers several roots in one run. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

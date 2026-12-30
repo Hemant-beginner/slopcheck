@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.16.0 - 2026-12-30
+
+A monorepo is several projects, and one run should cover them.
+
+### Added
+
+- `slopcheck check a b c` scans several roots in one run. Each root keeps its own
+  config, its own report and its own section header; the run ends with one
+  combined summary and one exit code, which is the worst of the sections.
+- `--json` carries `roots: [{root, filesScanned, summary, packages}]` and the
+  combined `summary`, so a caller can still tell which root a finding came from.
+- A root that cannot be scanned is a failure of the run (exit 2) and is named in
+  the output, never skipped quietly.
+- One root is untouched: same output, no section header, same exit code.
+
+### Tests
+
+- New `test/multi-root.js`: two dirty roots with counts that add up, the JSON
+  shape, a clean root beside a dirty one, two clean roots exiting 0, a missing
+  root exiting 2, and one root behaving exactly as before. All thirty suites
+  green.
+
 ## 1.15.0 - 2026-12-30
 
 The evidence behind a version verdict, on demand.

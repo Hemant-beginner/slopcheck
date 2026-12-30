@@ -151,6 +151,10 @@ function help() {
 }
 
 async function check(rootArg, flags) {
+  // More than one root in one run: each is scanned on its own, and the run ends
+  // with one summary, one exit code, and a section per root.
+  if (Array.isArray(rootArg) && rootArg.length > 1) return checkMany(rootArg, flags);
+  if (Array.isArray(rootArg)) return check(rootArg[0], flags);
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
     process.stderr.write('slopcheck: no such path: ' + root + '\n');
@@ -487,6 +491,11 @@ async function check(rootArg, flags) {
     silencedByPolicy: silenced
   };
 
+  if (flags.collect) {
+    return { root, results, summary, filesScanned: scan.filesScanned, ignored, skipped, cfg, exitCode: (
+      summary.blocked > 0 || (failOn === 'warn' && summary.warned > 0) ? 1 : (summary.unknown > 0 ? 2 : 0)) };
+  }
+
   if (flags.summary) {
     process.stdout.write(renderMarkdown({ results, summary }));
   } else if (flags.json) {
@@ -628,6 +637,73 @@ function printPlan(plan, dryRun) {
   process.stdout.write('  ' + plan.length + ' change(s) in ' + files + ' file(s)' +
     (dryRun ? ', nothing written (--dry-run)\n\n' : '\n\n'));
   return files;
+}
+
+async function checkMany(roots, flags) {
+  const sections = [];
+  let code = 0;
+  for (const root of roots) {
+    const got = await check(root, { ...flags, collect: true });
+    if (!got || !got.results) {
+      // A root that could not be scanned is a failure of the run, not a pass.
+      code = Math.max(code, got === 2 ? 2 : 2);
+      sections.push({ root: path.resolve(root), error: true, results: [], summary: null });
+      continue;
+    }
+    code = Math.max(code, got.exitCode);
+    sections.push(got);
+  }
+  const all = sections.flatMap((s) => s.results || []);
+  const count = (verdict) => all.filter((r) => r.verdict === verdict).length;
+  const summary = {
+    blocked: count('block'), warned: count('warn'), ok: count('ok'), unknown: count('unknown'),
+    scanned: sections.reduce((n, s) => n + (s.filesScanned || 0), 0),
+    networkCalls: sections.reduce((n, s) => n + ((s.summary && s.summary.networkCalls) || 0), 0),
+    snapshotHits: sections.reduce((n, s) => n + ((s.summary && s.summary.snapshotHits) || 0), 0),
+    snapshotDate: (sections.find((s) => s.summary && s.summary.snapshotDate) || { summary: {} }).summary.snapshotDate || null,
+    ignored: sections.reduce((n, s) => n + ((s.summary && s.summary.ignored) || 0), 0),
+    skipped: sections.reduce((n, s) => n + ((s.summary && s.summary.skipped) || 0), 0),
+    accepted: sections.reduce((n, s) => n + ((s.summary && s.summary.accepted) || 0), 0),
+    rangesChecked: sections.reduce((n, s) => n + ((s.summary && s.summary.rangesChecked) || 0), 0),
+    rangesUnsatisfiable: sections.reduce((n, s) => n + ((s.summary && s.summary.rangesUnsatisfiable) || 0), 0),
+    rangesUnchecked: sections.reduce((n, s) => n + ((s.summary && s.summary.rangesUnchecked) || 0), 0),
+    silencedByPolicy: sections.reduce((n, s) => n + ((s.summary && s.summary.silencedByPolicy) || 0), 0)
+  };
+
+  if (flags.json) {
+    const out = {
+      version: VERSION,
+      roots: sections.map((s) => ({
+        root: s.root,
+        filesScanned: s.filesScanned || 0,
+        summary: s.summary,
+        packages: (s.results || []).map((r) => ({
+          name: r.name, ecosystem: r.ecosystem, verdict: r.verdict, rule: r.rule, reason: r.reason,
+          accepted: Boolean(r.accepted), policy: r.policy || null,
+          range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+          occurrences: (r.occurrences || []).map((o) => ({
+            file: path.relative(s.root, o.file) || path.basename(o.file), line: o.line, source: o.source || 'source'
+          }))
+        }))
+      })),
+      summary
+    };
+    process.stdout.write(JSON.stringify(out, null, 2) + '\n');
+    return code;
+  }
+
+  const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+  for (const section of sections) {
+    process.stdout.write('\n' + (colour ? '\x1b[1m' : '') + '== ' + section.root + (colour ? '\x1b[0m' : '') + '\n');
+    if (section.error) { process.stdout.write('  could not be scanned\n'); continue; }
+    printReport({ root: section.root, results: section.results, summary: section.summary, colour, configPath: section.cfg && section.cfg.path });
+  }
+  process.stdout.write('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' + summary.ok +
+    ' ok  ·  ' + summary.unknown + ' unchecked  across ' + sections.length + ' roots\n');
+  if (summary.unknown > 0) process.stdout.write('  ' + summary.unknown + ' name(s) could not be checked\n');
+  if (summary.blocked > 0) process.stdout.write('  do not install until these are fixed\n');
+  process.stdout.write('\n');
+  return code;
 }
 
 function applyFixes(results, { dryRun = false } = {}) {
@@ -853,7 +929,7 @@ async function main(argv) {
   if (command === 'init') process.exitCode = init();
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
-  else if (command === 'check') process.exitCode = await check(rest[1], flags);
+  else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else {
