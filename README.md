@@ -276,6 +276,21 @@ false positive, because every name in them is real. Names it could not judge off
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## Your own registry
+
+```bash
+slopcheck check . --registry npm=https://npm.internal.example.com/
+slopcheck check . --registry pypi=https://pypi.internal.example.com/ --registry nuget=https://nuget.internal.example.com/v3-flatcontainer/
+```
+
+`--registry <ecosystem>=<url>` points one of the eight endpoints at a mirror or an
+internal feed, and it repeats. The mirror is asked for everything that ecosystem
+needs, with the same reader and the same rules as the public registry, so the
+verdicts mean the same thing. Answers are cached under the mirror they came from, so
+a mirror's answer is never read back as the public registry's answer, or the other way
+round. A setting that names an ecosystem this tool does not read, or a URL that is not
+http(s), is refused with exit 2 before anything is asked.
+
 ## One policy, many repositories
 
 ```bash
@@ -905,7 +920,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-five suites, no network. `test/run.js` covers distance, extraction and
+Seventy-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

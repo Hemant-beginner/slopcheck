@@ -122,8 +122,39 @@ async function fetchText(url, { timeoutMs = 10000 } = {}) {
   }
 }
 
+// Every endpoint the tool reads, in one place, so a mirror is a setting rather than
+// a second code path. A run with a mirror configured asks the mirror for everything
+// that ecosystem needs, and the answers are cached under the mirror, never mixed
+// with the public registry's answers.
+const DEFAULT_ENDPOINTS = {
+  npm: 'https://registry.npmjs.org/',
+  npmDownloads: 'https://api.npmjs.org/downloads/point/last-week/',
+  pypi: 'https://pypi.org/pypi/',
+  cargo: 'https://crates.io/api/v1/crates/',
+  rubygems: 'https://rubygems.org/api/v1/gems/',
+  rubygemsVersions: 'https://rubygems.org/api/v1/versions/',
+  packagist: 'https://repo.packagist.org/p2/',
+  maven: 'https://repo1.maven.org/maven2/',
+  nuget: 'https://api.nuget.org/v3-flatcontainer/',
+  go: 'https://proxy.golang.org/'
+};
+
+// Which ecosystems a --registry setting may name, and which endpoints each one moves
+// with it: a mirror serves the registry document, so the download count (a different
+// service) is not asked of it.
+const ECOSYSTEM_ENDPOINTS = {
+  npm: ['npm', 'npmDownloads'],
+  pypi: ['pypi'],
+  cargo: ['cargo'],
+  rubygems: ['rubygems', 'rubygemsVersions'],
+  packagist: ['packagist'],
+  maven: ['maven'],
+  nuget: ['nuget'],
+  go: ['go']
+};
+
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3 } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {} } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -142,6 +173,28 @@ class Registries {
     // which names it did not reach.
     this.deadline = null;
     this.timedOut = 0;
+    // The endpoints in force, and which of them were moved by a setting.
+    this.endpoints = { ...DEFAULT_ENDPOINTS };
+    this.mirrors = new Set();
+    for (const [ecosystem, url] of Object.entries(endpoints || {})) {
+      for (const name of ECOSYSTEM_ENDPOINTS[ecosystem] || []) {
+        const base = String(url).endsWith('/') ? String(url) : String(url) + '/';
+        this.endpoints[name] = base;
+        this.mirrors.add(name);
+      }
+    }
+  }
+
+  endpoint(name) {
+    return this.endpoints[name];
+  }
+
+  // A cache key carries the mirror it came from, so a mirror's answer is never read
+  // back as the public registry's answer, or the other way round.
+  key(base) {
+    const mirrored = [...this.mirrors];
+    if (!mirrored.length) return base;
+    return base + '#' + mirrored.sort().map((n) => n + '=' + this.endpoints[n]).join('|');
   }
 
   expired() {
@@ -212,8 +265,8 @@ class Registries {
   }
 
   async npm(name) {
-    return this.cached('npm:' + name, async () => {
-      const res = await fetchJson('https://registry.npmjs.org/' + encodeURIComponent(name).replace('%40', '@'));
+    return this.cached(this.key('npm:' + name), async () => {
+      const res = await fetchJson(this.endpoints.npm + encodeURIComponent(name).replace('%40', '@'));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;
@@ -248,7 +301,7 @@ class Registries {
 
   async npmDownloads(name) {
     return this.cached('dl:' + name, async () => {
-      const res = await fetchJson('https://api.npmjs.org/downloads/point/last-week/' + encodeURIComponent(name).replace('%40', '@'));
+      const res = await fetchJson(this.endpoints.npmDownloads + encodeURIComponent(name).replace('%40', '@'));
       if (res.status !== 200) return res;
       return { status: 200, body: { weekly: res.body.downloads, start: res.body.start, end: res.body.end } };
     });
@@ -276,7 +329,7 @@ class Registries {
     const scoped = names.filter((name) => name.startsWith('@') && !out.has(name));
     if (scoped.length) {
       const fetched = await mapLimit(scoped, 4, async (name) => {
-        const res = await this.limiter.run(() => fetchJson('https://api.npmjs.org/downloads/point/last-week/' +
+        const res = await this.limiter.run(() => fetchJson(this.endpoints.npmDownloads +
           encodeURIComponent(name).replace('%40', '@')));
         this.networkCalls++;
         if (res.status !== 200 || !res.body || typeof res.body.downloads !== 'number') return null;
@@ -288,7 +341,7 @@ class Registries {
 
     for (let i = 0; i < wanted.length; i += 100) {
       const chunk = wanted.slice(i, i + 100);
-      const url = 'https://api.npmjs.org/downloads/point/last-week/' + chunk.map(encodeURIComponent).join(',');
+      const url = this.endpoints.npmDownloads + chunk.map(encodeURIComponent).join(',');
       const res = await this.limiter.run(() => fetchJson(url));
       this.networkCalls++;
       if (res.status !== 200 || !res.body) continue;
@@ -311,8 +364,8 @@ class Registries {
 
   // crates.io normalises - and _ to the same crate, and says so in the answer.
   async crates(name) {
-    return this.cached('cargo:' + name, async () => {
-      const res = await fetchJson('https://crates.io/api/v1/crates/' + encodeURIComponent(name));
+    return this.cached(this.key('cargo:' + name), async () => {
+      const res = await fetchJson(this.endpoints.cargo + encodeURIComponent(name));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.crate) return res;
       const c = res.body.crate;
@@ -341,7 +394,7 @@ class Registries {
   async goModule(path_) {
     return this.cached('go:' + path_, async () => {
       const encoded = path_.split('/').map(encodeURIComponent).join('/');
-      const res = await fetchText('https://proxy.golang.org/' + encoded + '/@v/list');
+      const res = await fetchText(this.endpoints.go + encoded + '/@v/list');
       if (res.status === 404 || res.status === 410) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const versions = (res.body || '').split('\n').filter((line) => line.trim().length);
@@ -356,7 +409,7 @@ class Registries {
     if (!/^v\d+\.\d+\.\d+$/.test(version || '')) return null;
     return this.cached('go:' + path_ + '@' + version, async () => {
       const encoded = path_.split('/').map(encodeURIComponent).join('/');
-      const res = await fetchText('https://proxy.golang.org/' + encoded + '/@v/' + version + '.info');
+      const res = await fetchText(this.endpoints.go + encoded + '/@v/' + version + '.info');
       if (res.status === 404 || res.status === 410) return { status: 404, body: null };
       if (res.status !== 200) return res;
       return { status: 200, body: { version } };
@@ -368,7 +421,7 @@ class Registries {
   // time. Each of the three registries has its own version URL.
   async npmVersion(name, version) {
     return this.cached('npmv:' + name + '@' + version, async () => {
-      const res = await fetchJson('https://registry.npmjs.org/' +
+      const res = await fetchJson(this.endpoints.npm +
         encodeURIComponent(name).replace('%40', '@') + '/' + encodeURIComponent(version));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
@@ -377,7 +430,7 @@ class Registries {
   }
 
   async pypiVersion(name, version) {
-    return this.cached('pypiv:' + name.toLowerCase() + '@' + version, async () => {
+    return this.cached(this.key('pypiv:' + name.toLowerCase() + '@' + version), async () => {
       const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/' +
         encodeURIComponent(version) + '/json');
       if (res.status === 404) return { status: 404, body: null };
@@ -387,7 +440,7 @@ class Registries {
   }
 
   async cargoVersion(name, version) {
-    return this.cached('cargov:' + name + '@' + version, async () => {
+    return this.cached(this.key('cargov:' + name + '@' + version), async () => {
       const res = await fetchJson('https://crates.io/api/v1/crates/' + encodeURIComponent(name) + '/' +
         encodeURIComponent(version));
       if (res.status === 404) return { status: 404, body: null };
@@ -402,8 +455,8 @@ class Registries {
   // while the repository is fine.
   async maven(groupId, artifactId) {
     const path_ = groupId.split('.').join('/') + '/' + artifactId;
-    return this.cached('maven:' + groupId + ':' + artifactId, async () => {
-      const res = await fetchText('https://repo1.maven.org/maven2/' + path_ + '/maven-metadata.xml');
+    return this.cached(this.key('maven:' + groupId + ':' + artifactId), async () => {
+      const res = await fetchText(this.endpoints.maven + path_ + '/maven-metadata.xml');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const versions = [...String(res.body).matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]);
@@ -418,7 +471,7 @@ class Registries {
   // from its own registry, so it is evidence and not a claim the package makes.
   async npmVersion(name, version) {
     return this.cached('npmv:' + name + '@' + version, async () => {
-      const res = await fetchJson('https://registry.npmjs.org/' + encodeURIComponent(name) + '/' + encodeURIComponent(version));
+      const res = await fetchJson(this.endpoints.npm + encodeURIComponent(name) + '/' + encodeURIComponent(version));
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const dist = res.body.dist || {};
@@ -440,8 +493,8 @@ class Registries {
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
   async nuget(name) {
-    return this.cached('nuget:' + name.toLowerCase(), async () => {
-      const res = await fetchJson('https://api.nuget.org/v3-flatcontainer/' + encodeURIComponent(name.toLowerCase()) + '/index.json');
+    return this.cached(this.key('nuget:' + name.toLowerCase()), async () => {
+      const res = await fetchJson(this.endpoints.nuget + encodeURIComponent(name.toLowerCase()) + '/index.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
       const versions = res.body.versions.map(String);
@@ -454,7 +507,7 @@ class Registries {
   // states a range.
   async rubygemsVersions(name) {
     return this.cached('rubygemsv:' + name, async () => {
-      const res = await fetchJson('https://rubygems.org/api/v1/versions/' + encodeURIComponent(name) + '.json');
+      const res = await fetchJson(this.endpoints.rubygemsVersions + encodeURIComponent(name) + '.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !Array.isArray(res.body)) return res;
       const versions = res.body.map((v) => String(v.number || '')).filter((n) => /^\d/.test(n));
@@ -465,8 +518,8 @@ class Registries {
   // packagist.org serves a p2 document per package: every version, newest first.
   // A package that does not exist is a 404 from the CDN.
   async packagist(name) {
-    return this.cached('packagist:' + name.toLowerCase(), async () => {
-      const res = await fetchJson('https://repo.packagist.org/p2/' + name.toLowerCase() + '.json');
+    return this.cached(this.key('packagist:' + name.toLowerCase()), async () => {
+      const res = await fetchJson(this.endpoints.packagist + name.toLowerCase() + '.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.packages) return res;
       const versions = res.body.packages[name.toLowerCase()] || res.body.packages[Object.keys(res.body.packages)[0]] || [];
@@ -490,8 +543,8 @@ class Registries {
   // rubygems.org answers one JSON document per gem: the version, the download
   // count, and when it was first pushed. A gem that does not exist is a 404.
   async rubygems(name) {
-    return this.cached('rubygems:' + name, async () => {
-      const res = await fetchJson('https://rubygems.org/api/v1/gems/' + encodeURIComponent(name) + '.json');
+    return this.cached(this.key('rubygems:' + name), async () => {
+      const res = await fetchJson(this.endpoints.rubygems + encodeURIComponent(name) + '.json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const doc = res.body;
@@ -514,8 +567,8 @@ class Registries {
   }
 
   async pypi(name) {
-    return this.cached('pypi:' + name.toLowerCase(), async () => {
-      const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/json');
+    return this.cached(this.key('pypi:' + name.toLowerCase()), async () => {
+      const res = await fetchJson(this.endpoints.pypi + encodeURIComponent(name) + '/json');
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;
@@ -575,4 +628,4 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES, TTL_MS: DEFAULT_TTL_MS };
+module.exports = { DEFAULT_ENDPOINTS, ECOSYSTEM_ENDPOINTS, Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES, TTL_MS: DEFAULT_TTL_MS };

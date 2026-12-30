@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
-const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
+const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
@@ -87,7 +87,16 @@ function loadData() {
 const VALUED = {
   '--cache': (f, v) => { f.cache = v; },
   '--fail-on': (f, v) => { f.failOn = v; },
-  '--registry': (f, v) => { f.registry = v; },
+  // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
+  // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
+  '--registry': (f, v) => {
+    if (String(v).includes('=')) {
+      const at = String(v).indexOf('=');
+      f.registryMap[String(v).slice(0, at).trim().toLowerCase()] = String(v).slice(at + 1).trim();
+      return;
+    }
+    f.registry = v;
+  },
   '--range': (f, v) => { f.range = v; },
   '--config': (f, v) => { f.config = v; },
   '--explain-rule': (f, v) => { f.explainRule = v; },
@@ -155,7 +164,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {} };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -240,6 +249,7 @@ function help() {
     '  --timeout <seconds>             stop asking after this long; what was not reached is unchecked',
     '  --max-names <n>                 refuse a tree with more names than this (default 20000)',
     '  --registry npm|pypi             for explain (default npm)',
+    '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -381,7 +391,22 @@ async function check(rootArg, flags) {
     : path.join(process.cwd(), '.slopcheck-cache.json');
   const cache = new Cache(cachePath);
   const snapshot = Snapshot.load();
-  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot });
+  // A mirror is a setting, and a setting nobody can read is a bug: the ecosystem has
+  // to be one this reads, and the endpoint has to be a URL.
+  const endpoints = {};
+  for (const [ecosystem, url] of Object.entries(flags.registryMap || {})) {
+    if (!registryEndpoints[ecosystem]) {
+      process.stderr.write('slopcheck: --registry ' + ecosystem + '=... is not an ecosystem this reads (one of: ' +
+        Object.keys(registryEndpoints).join(', ') + ')\n');
+      return 2;
+    }
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      process.stderr.write('slopcheck: --registry ' + ecosystem + '=' + url + ' is not an http(s) URL\n');
+      return 2;
+    }
+    endpoints[ecosystem] = url;
+  }
+  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints });
   // A budget for the whole run, not per request: the per-request timeout is what
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {

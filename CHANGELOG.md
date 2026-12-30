@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.1.0 - 2026-12-30
+
+Your own registry.
+
+### Added
+
+- `--registry <ecosystem>=<url>` points any of the eight registry endpoints at a
+  mirror or an internal feed, and it repeats, so one run can use an internal npm
+  mirror, an internal PyPI and the public crates.io at once.
+- Every endpoint the tool reads now lives in one table (`DEFAULT_ENDPOINTS`), so a
+  mirror is a setting rather than a second code path: the same reader, the same rules,
+  the same verdicts. Moving an ecosystem moves every endpoint it needs (npm's download
+  count is not asked of a mirror that does not serve it).
+- Answers are cached under the mirror they came from, so a mirror's answer is never
+  read back as the public registry's, or the other way round.
+- A setting that names an ecosystem this does not read, or a URL that is not http(s),
+  is refused with exit 2 before any request.
+- `--registry npm|pypi` still selects the ecosystem for `explain`, unchanged.
+
+### Tests
+
+- New `test/registry-mirror.js`: a stand-in registry on 127.0.0.1 answering for two
+  names, one of which does not exist publicly; the scan taking the mirror's answers
+  (express, which exists publicly, blocks because the mirror does not have it); the
+  mirror asked for the pinned version too; the answers cached under the mirror; the
+  same cache offline not pretending the mirror answered for the public registry; and
+  a bad ecosystem and a bad URL refused with exit 2. All seventy-six suites green.
+
 ## 7.0.0 - 2026-12-30
 
 The contract again.
