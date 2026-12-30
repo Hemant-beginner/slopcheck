@@ -1,0 +1,120 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const NAME = '.slopcheckrc.json';
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache']);
+
+// Comments are allowed so that `slopcheck init` can explain itself in the file.
+// A config you cannot read is a config nobody edits.
+function stripComments(text) {
+  let out = '';
+  let i = 0;
+  let inString = false;
+  let quote = '';
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inString) {
+      out += ch;
+      if (ch === '\\') { out += next === undefined ? '' : next; i += 2; continue; }
+      if (ch === quote) inString = false;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { inString = true; quote = ch; out += ch; i++; continue; }
+    if (ch === '/' && next === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function lineAt(text, position) {
+  return text.slice(0, position).split('\n').length;
+}
+
+function fail(message) {
+  const err = new Error(message);
+  err.configError = true;
+  return err;
+}
+
+function parse(text, file) {
+  const clean = stripComments(text);
+  let config;
+  try {
+    config = JSON.parse(clean);
+  } catch (err) {
+    const at = /position (\d+)/.exec(err.message);
+    const where = at ? ':' + lineAt(clean, Number(at[1])) : '';
+    throw fail('bad config ' + file + where + ': ' + err.message);
+  }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw fail('bad config ' + file + ': the file must contain one JSON object');
+  }
+  for (const key of Object.keys(config)) {
+    if (!KEYS.has(key)) {
+      throw fail('bad config ' + file + ': unknown key "' + key + '" (known keys: ' + [...KEYS].join(', ') + ')');
+    }
+  }
+  for (const key of ['ignore', 'ignorePaths']) {
+    if (key in config && (!Array.isArray(config[key]) || config[key].some((v) => typeof v !== 'string'))) {
+      throw fail('bad config ' + file + ': "' + key + '" must be a list of strings');
+    }
+  }
+  if ('failOn' in config && config.failOn !== 'block' && config.failOn !== 'warn') {
+    throw fail('bad config ' + file + ': "failOn" must be "block" or "warn"');
+  }
+  if ('offline' in config && typeof config.offline !== 'boolean') {
+    throw fail('bad config ' + file + ': "offline" must be true or false');
+  }
+  if ('cache' in config && typeof config.cache !== 'string') {
+    throw fail('bad config ' + file + ': "cache" must be a path');
+  }
+  return config;
+}
+
+// The nearest config wins, starting at the scanned folder and walking up.
+function find(startDir) {
+  let dir = path.resolve(startDir);
+  for (let i = 0; i < 64; i++) {
+    const candidate = path.join(dir, NAME);
+    if (fs.existsSync(candidate)) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+function load(startDir) {
+  const file = find(startDir);
+  if (!file) return { config: {}, path: null, dir: path.resolve(startDir) };
+  const config = parse(fs.readFileSync(file, 'utf8'), file);
+  return { config, path: file, dir: path.dirname(file) };
+}
+
+function starter() {
+  return `// .slopcheckrc.json - slopcheck reads this file, and the folder above it.
+// Every name listed here is never reported. Keep the list short and say why.
+{
+  // Names to leave alone, for npm or PyPI. Use "npm:name" to be exact.
+  "ignore": [],
+
+  // Folders to skip, relative to this file. Generated code, fixtures, vendor.
+  "ignorePaths": [],
+
+  // "block" stops on a blocked name, "warn" also stops on a warning.
+  "failOn": "block"
+}
+`;
+}
+
+module.exports = { NAME, KEYS, parse, find, load, starter, stripComments };

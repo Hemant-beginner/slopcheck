@@ -47,10 +47,11 @@ npx github:<owner>/slopcheck check .
 | `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
 | `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
+| `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
 | `slopcheck --version`, `--help` | | 0 |
 
 Flags: `--json`, `--summary` (markdown table), `--offline`, `--refresh`,
-`--cache <path>`, `--fail-on warn`, `--ci` (no colour).
+`--cache <path>`, `--fail-on warn`, `--ci` (no colour), `--no-config`.
 
 Exit code 2 means the scan itself did not finish: a bad path, or names that could
 not be checked because the cache was cold and `--offline` was set, or a registry
@@ -58,6 +59,31 @@ refused the request. A build should treat 2 as "not verified", never as "clean".
 
 `guard` is the honest version of "blocks the install": when a name is blocked the
 command never runs. Slopcheck does not patch npm itself.
+
+## Config
+
+`.slopcheckrc.json` in the scanned folder, or in any folder above it. The
+nearest one wins, and the header prints which file was used.
+
+```json
+// .slopcheckrc.json - comments are allowed
+{
+  "ignore": ["npm:canvas"],            // never report this name
+  "ignorePaths": ["test/fixtures"],    // skip these folders
+  "failOn": "warn",                    // block (default) or warn
+  "offline": false,
+  "cache": ".cache/slopcheck.json"
+}
+```
+
+`ignore` entries can be a bare name, which matches either registry, or
+`npm:name` / `pypi:name` to be exact. Silenced names are counted, not hidden: a
+run that ignored something says `2 name(s) ignored by config`, and `--json`
+carries the list. An unknown key or a malformed file stops the run with exit 2
+and names the problem, so a typo in the config cannot quietly do nothing. Flags
+beat the file, and `--no-config` ignores it for one run.
+
+`slopcheck init` writes a commented starter.
 
 ## What it reads
 

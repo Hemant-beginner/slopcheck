@@ -17,12 +17,13 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
   const label = rel(process.cwd(), root) || path.basename(root) || '.';
-  out.push(p('bold', 'slopcheck') + p('dim', '  ' + label));
+  const where = configPath ? p('dim', '  ·  config ' + rel(process.cwd(), configPath)) : '';
+  out.push(p('bold', 'slopcheck') + p('dim', '  ' + label) + where);
   out.push('');
   if (!results.length) out.push('  no package names found');
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);
@@ -38,6 +39,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout }
   out.push('');
   out.push('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' +
     summary.ok + ' ok  ·  ' + summary.unknown + ' unchecked');
+  if (summary.ignored > 0) {
+    out.push('  ' + p('dim', summary.ignored + ' name(s) ignored by config'));
+  }
   if (summary.unknown > 0) {
     out.push('  ' + p('warn', summary.unknown + ' name(s) could not be checked: offline with a cold cache, or the registry refused'));
   }
@@ -66,6 +70,8 @@ function renderMarkdown({ results, summary }) {
   lines.push('');
   lines.push('**' + summary.blocked + ' blocked, ' + summary.warned + ' warned, ' + summary.ok +
     ' ok, ' + summary.unknown + ' unchecked** across ' + summary.scanned + ' files.');
+  if (summary.ignored) lines.push('');
+  if (summary.ignored) lines.push(summary.ignored + ' name(s) ignored by config.');
   if (summary.blocked > 0) lines.push('');
   if (summary.blocked > 0) lines.push('Do not install until these are fixed.');
   return lines.join('\n') + '\n';

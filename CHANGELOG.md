@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.2.0 - 2026-12-30
+
+A repo can now disagree with the tool without forking it.
+
+### Added
+
+- `.slopcheckrc.json`, found in the scanned folder or any folder above it, with
+  `ignore`, `ignorePaths`, `failOn`, `offline` and `cache`. Comments are allowed,
+  so the file can explain itself.
+- `slopcheck init` writes a commented starter config and refuses to overwrite one.
+- `--no-config` runs as if no config file existed.
+- The report header names the config file it used, and a run that silenced
+  something says how many names it ignored. `--json` carries the list.
+
+### Changed
+
+- An ignored name is not looked up at all, so a silenced project is also faster.
+- Unknown keys and malformed files stop the run with exit 2 and name the problem,
+  instead of being ignored.
+
+### Tests
+
+- A config suite: init, ignore (bare and `npm:`-prefixed), `--no-config`,
+  `ignorePaths`, `failOn` from the file, the flag beating the file, bad JSON and
+  an unknown key. 22 checks total.
+
 ## 0.1.1 - 2026-12-30
 
 Two ways the tool could report success without having looked are closed.

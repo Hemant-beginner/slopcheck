@@ -7,6 +7,7 @@ const { extract } = require('./extract.js');
 const { Registries, Cache } = require('./registry.js');
 const { judgeNpm, judgePypi } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
+const configFile = require('./config.js');
 
 const VERSION = require('../package.json').version;
 
@@ -26,13 +27,14 @@ function loadData() {
 
 function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
-                  cache: null, failOn: 'block', summary: false };
+                  cache: null, failOn: null, summary: false, noConfig: false };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
     else if (arg === '--offline') flags.offline = true;
     else if (arg === '--refresh') flags.refresh = true;
     else if (arg === '--ci') flags.ci = true;
+    else if (arg === '--no-config') flags.noConfig = true;
     else if (arg === '--fix') flags.fix = true;
     else if (arg === '--summary') flags.summary = true;
     else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
@@ -57,6 +59,7 @@ function help() {
     'USAGE',
     '  slopcheck check [path]         scan a project (default: .)',
     '  slopcheck guard -- <command>   scan first, run the command only if clean',
+    '  slopcheck init                 write a starter .slopcheckrc.json here',
     '  slopcheck --version | --help',
     '',
     'OPTIONS',
@@ -68,6 +71,16 @@ function help() {
     '  --cache <path>     cache file (default ./.slopcheck-cache.json)',
     '  --fail-on <level>  block (default) or warn',
     '  --ci               plain output, no colour',
+    '  --no-config        ignore .slopcheckrc.json for this run',
+    '',
+    'CONFIG',
+    '  .slopcheckrc.json in the scanned folder or any folder above it:',
+    '    ignore       names never reported ("npm:name" to be exact)',
+    '    ignorePaths  folders to skip, relative to the config file',
+    '    failOn       "block" or "warn"',
+    '    offline      true to never touch the network',
+    '    cache        path to the cache file',
+    '  Flags beat the config file. slopcheck init writes a commented starter.',
     '',
     'EXIT CODES',
     '  0  every package is real',
@@ -89,6 +102,20 @@ async function check(rootArg, flags) {
     process.stderr.write('slopcheck: no such path: ' + root + '\n');
     return 2;
   }
+  let cfg = { config: {}, path: null, dir: root };
+  if (!flags.noConfig) {
+    try {
+      const startDir = fs.statSync(root).isFile() ? path.dirname(root) : root;
+      cfg = configFile.load(startDir);
+    } catch (err) {
+      process.stderr.write('slopcheck: ' + err.message + '\n');
+      return 2;
+    }
+  }
+  const config = cfg.config || {};
+  const failOn = flags.failOn || config.failOn || 'block';
+  const offline = flags.offline || config.offline === true;
+
   const data = loadData();
   const scan = extract(root);
   if (!scan.filesScanned) {
@@ -97,12 +124,30 @@ async function check(rootArg, flags) {
       '  looked for package.json, requirements*.txt, *.js/.ts and *.py\n');
     return 2;
   }
-  const cache = new Cache(flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopcheck-cache.json'));
-  const registries = new Registries({ cache, offline: flags.offline, refresh: flags.refresh });
+  const cachePath = flags.cache ? path.resolve(flags.cache)
+    : config.cache ? path.resolve(cfg.dir || root, config.cache)
+    : path.join(process.cwd(), '.slopcheck-cache.json');
+  const cache = new Cache(cachePath);
+  const registries = new Registries({ cache, offline, refresh: flags.refresh });
+
+  // Names the config silences are counted, never hidden: a run that ignored
+  // something says so, or the next person reads it as a clean pass.
+  const ignoreKeys = new Set((config.ignore || []).map(String));
+  const ignoredRoots = (config.ignorePaths || []).map((p) => path.resolve(cfg.dir || root, String(p)));
+  const isIgnored = (pkg) => ignoreKeys.has(pkg.name) || ignoreKeys.has(pkg.ecosystem + ':' + pkg.name);
+  const underIgnored = (file) => ignoredRoots.some((base) => file === base || file.startsWith(base + path.sep));
+  const ignored = [];
+  const work = [];
+  for (const pkg of scan.packages) {
+    if (isIgnored(pkg)) { ignored.push(pkg.ecosystem + ':' + pkg.name); continue; }
+    const occurrences = (pkg.occurrences || []).filter((o) => !underIgnored(o.file));
+    if (!occurrences.length) continue;
+    work.push({ ...pkg, occurrences });
+  }
 
   const results = [];
   let downloadLookups = 0;
-  for (const pkg of scan.packages) {
+  for (const pkg of work) {
     let info;
     if (pkg.ecosystem === 'npm') {
       info = await registries.npm(pkg.name);
@@ -135,7 +180,8 @@ async function check(rootArg, flags) {
     ok: results.filter((r) => r.verdict === 'ok').length,
     unknown: results.filter((r) => r.verdict === 'unknown').length,
     scanned: scan.filesScanned,
-    networkCalls: registries.networkCalls
+    networkCalls: registries.networkCalls,
+    ignored: ignored.length
   };
 
   if (flags.summary) {
@@ -145,6 +191,8 @@ async function check(rootArg, flags) {
       version: VERSION,
       root,
       filesScanned: scan.filesScanned,
+      config: cfg.path,
+      ignored,
       summary,
       packages: results.map((r) => ({
         name: r.name,
@@ -160,9 +208,9 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
-    printReport({ root, results, summary, colour });
+    printReport({ root, results, summary, colour, configPath: cfg.path });
   }
-  if (flags.failOn === 'warn') return summary.blocked + summary.warned > 0 ? 1 : 0;
+  if (failOn === 'warn') return summary.blocked + summary.warned > 0 ? 1 : 0;
   if (summary.blocked > 0) return 1;
   // Nothing blocked, but some names were never verified: the scan is incomplete.
   if (summary.unknown > 0) return 2;
@@ -209,7 +257,8 @@ function guard(argv) {
     process.stderr.write('slopcheck guard: give a command after --\n');
     return 2;
   }
-  return check('.', { json: false, offline: false, refresh: false, ci: false, color: null, fix: false, cache: null, failOn: 'block' }).then((code) => {
+  return check('.', { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
+    cache: null, failOn: null, summary: false, noConfig: false }).then((code) => {
     if (code !== 0) {
       process.stderr.write('slopcheck: install blocked, nothing was run\n');
       return code;
@@ -219,12 +268,24 @@ function guard(argv) {
   });
 }
 
+function init() {
+  const file = path.join(process.cwd(), configFile.NAME);
+  if (fs.existsSync(file)) {
+    process.stderr.write('slopcheck: ' + configFile.NAME + ' already exists here, not overwriting it\n');
+    return 2;
+  }
+  fs.writeFileSync(file, configFile.starter());
+  process.stdout.write('wrote ' + configFile.NAME + '\n');
+  return 0;
+}
+
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
   if (flags.help || (!rest.length && !flags.version)) { process.stdout.write(help() + '\n'); return; }
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];
-  if (command === 'check') process.exitCode = await check(rest[1], flags);
+  if (command === 'init') process.exitCode = init();
+  else if (command === 'check') process.exitCode = await check(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1));
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
