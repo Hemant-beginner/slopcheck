@@ -2,6 +2,35 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.3.0 - 2026-12-30
+
+Credentials for a private feed.
+
+### Added
+
+- `--registry-token-file <file>`: one JSON object of ecosystem to token, and
+  `SLOPCHECK_<ECOSYSTEM>_TOKEN` in the environment. Both are read at start, held in
+  memory and turned into a header at request time.
+- Each ecosystem gets the header it wants: npm a bearer header, NuGet its API key
+  header, PyPI basic auth with `__token__` when the token carries no user, and basic or
+  bearer for the rest.
+- A token is only sent to a private endpoint (a mirror or a feed). A token meant for an
+  internal mirror is never sent to a public registry.
+- The token is never written to the config, the cache, a report, a SARIF file, the
+  audit page or a log line.
+- A token file that cannot be read, is not one JSON object, or names an ecosystem this
+  does not read, is exit 2 before anything is asked.
+
+### Tests
+
+- New `test/credentials.js`: a private registry that answers only with the bearer
+  header, so the header is observed rather than assumed. Without a token the feed
+  refuses and the name is `unknown` (exit 2, never clean); with the token from the
+  environment and from a file the name is checked; the token appears in neither stdout,
+  stderr nor the cache; a missing, malformed or misnamed token file is exit 2; and the
+  header table is checked per ecosystem, including that a public endpoint gets no
+  header at all. All seventy-eight suites green.
+
 ## 7.2.0 - 2026-12-30
 
 Feeds by scope and by name.

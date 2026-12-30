@@ -96,6 +96,7 @@ const VALUED = {
     if (at < 1) { f.feedError = 'needs a selector and a URL, like @acme=https://npm.internal/'; return; }
     f.feeds.push({ selector: String(v).slice(0, at).trim(), url: String(v).slice(at + 1).trim() });
   },
+  '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -171,7 +172,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -258,6 +259,7 @@ function help() {
     '  --registry npm|pypi             for explain (default npm)',
     '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
     '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
+    '  --registry-token-file <file>    tokens for private feeds, never written anywhere',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -441,7 +443,42 @@ async function check(rootArg, flags) {
     }
     feeds.names[selector.slice(0, colon).toLowerCase() + ':' + selector.slice(colon + 1).toLowerCase()] = base;
   }
-  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints, feeds });
+  // A token is read here, held in memory and used to build a header at request time.
+  // It is never written to the config, the cache, a report or a log line, and it is
+  // only sent to a private endpoint.
+  const tokens = {};
+  for (const ecosystem of Object.keys(registryEndpoints)) {
+    const fromEnv = process.env['SLOPCHECK_' + ecosystem.toUpperCase() + '_TOKEN'];
+    if (fromEnv) tokens[ecosystem] = fromEnv;
+  }
+  if (flags.registryTokenFile) {
+    let raw = null;
+    try {
+      raw = fs.readFileSync(path.resolve(flags.registryTokenFile), 'utf8');
+    } catch (err) {
+      process.stderr.write('slopcheck: cannot read the token file ' + flags.registryTokenFile + ' (' + (err.code || err.message) + ')\n');
+      return 2;
+    }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      process.stderr.write('slopcheck: the token file must be one JSON object of ecosystem -> token\n');
+      return 2;
+    }
+    for (const [ecosystem, token] of Object.entries(parsed)) {
+      const key = String(ecosystem).toLowerCase();
+      if (!registryEndpoints[key]) {
+        process.stderr.write('slopcheck: the token file names ' + ecosystem + ', which is not an ecosystem this reads\n');
+        return 2;
+      }
+      if (typeof token !== 'string' || !token) {
+        process.stderr.write('slopcheck: the token for ' + ecosystem + ' must be text\n');
+        return 2;
+      }
+      tokens[key] = token;
+    }
+  }
+  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot, endpoints, feeds, tokens });
   // A budget for the whole run, not per request: the per-request timeout is what
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {

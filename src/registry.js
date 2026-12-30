@@ -87,13 +87,13 @@ class Limiter {
   }
 }
 
-async function fetchJson(url, { timeoutMs = 10000 } = {}) {
+async function fetchJson(url, { timeoutMs = 10000, headers = null } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'user-agent': UA, accept: 'application/json' }
+      headers: { 'user-agent': UA, accept: 'application/json', ...(headers || {}) }
     });
     if (res.status === 404) return { status: 404, body: null };
     if (res.status === 429 || res.status >= 500) {
@@ -108,11 +108,11 @@ async function fetchJson(url, { timeoutMs = 10000 } = {}) {
   }
 }
 
-async function fetchText(url, { timeoutMs = 10000 } = {}) {
+async function fetchText(url, { timeoutMs = 10000, headers = null } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { 'user-agent': UA, accept: 'text/plain' } });
+    const res = await fetch(url, { signal: controller.signal, headers: { 'user-agent': UA, accept: 'text/plain', ...(headers || {}) } });
     if (res.status === 200) return { status: 200, body: await res.text() };
     return { status: res.status, body: null };
   } catch (e) {
@@ -154,7 +154,7 @@ const ECOSYSTEM_ENDPOINTS = {
 };
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {}, feeds = null } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, endpoints = {}, feeds = null, tokens = null } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -177,6 +177,9 @@ class Registries {
     this.endpoints = { ...DEFAULT_ENDPOINTS };
     this.mirrors = new Set();
     this.feeds = feeds ? { scopes: { ...(feeds.scopes || {}) }, names: { ...(feeds.names || {}) } } : null;
+    // A token per ecosystem. It is held here and used to build a header at request
+    // time; it is never written to a report, a cache entry or a log line.
+    this.tokens = tokens ? { ...tokens } : {};
     for (const [ecosystem, url] of Object.entries(endpoints || {})) {
       for (const name of ECOSYSTEM_ENDPOINTS[ecosystem] || []) {
         const base = String(url).endsWith('/') ? String(url) : String(url) + '/';
@@ -220,6 +223,23 @@ class Registries {
     const mirrored = [...this.mirrors];
     if (!mirrored.length) return base;
     return base + '#' + mirrored.sort().map((n) => n + '=' + this.endpoints[n]).join('|');
+  }
+
+  // The header a private registry needs, and only for a private one: a token is
+  // never sent to a public registry, because a token meant for an internal mirror
+  // has no business travelling to the internet.
+  authFor(ecosystem, url) {
+    const token = this.tokens[ecosystem];
+    if (!token) return null;
+    if (!this.mirrors.size && !this.feeds) return null;
+    const isPrivate = [...this.mirrors].some((n) => this.endpoints[n] === url) ||
+      (this.feeds && (Object.values(this.feeds.scopes).includes(url) || Object.values(this.feeds.names).includes(url)));
+    if (!isPrivate) return null;
+    const basic = (value) => 'Basic ' + Buffer.from(value).toString('base64');
+    if (ecosystem === 'npm') return { authorization: 'Bearer ' + token };
+    if (ecosystem === 'nuget') return { 'x-nuget-apikey': token };
+    if (ecosystem === 'pypi') return { authorization: basic(token.includes(':') ? token : '__token__:' + token) };
+    return { authorization: token.includes(':') ? basic(token) : 'Bearer ' + token };
   }
 
   // Which endpoint name a URL belongs to, for the comparison above. A feed URL is not
@@ -299,7 +319,7 @@ class Registries {
   async npm(name) {
     const base = this.baseFor('npm', 'npm', name);
     return this.cached(this.key('npm:' + name, base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'));
+      const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'), { headers: this.authFor('npm', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;
@@ -399,7 +419,7 @@ class Registries {
   async crates(name) {
     const base = this.baseFor('cargo', 'cargo', name);
     return this.cached(this.key('cargo:' + name, base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name));
+      const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('cargo', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.crate) return res;
       const c = res.body.crate;
@@ -428,7 +448,7 @@ class Registries {
   async goModule(path_) {
     return this.cached('go:' + path_, async () => {
       const encoded = path_.split('/').map(encodeURIComponent).join('/');
-      const res = await fetchText(this.endpoints.go + encoded + '/@v/list');
+      const res = await fetchText(this.endpoints.go + encoded + '/@v/list', { headers: this.authFor('go', this.endpoints.go) });
       if (res.status === 404 || res.status === 410) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const versions = (res.body || '').split('\n').filter((line) => line.trim().length);
@@ -478,7 +498,7 @@ class Registries {
     const path_ = groupId.split('.').join('/') + '/' + artifactId;
     const base = this.baseFor('maven', 'maven', groupId + ':' + artifactId);
     return this.cached(this.key('maven:' + groupId + ':' + artifactId, base), async () => {
-      const res = await fetchText(base + path_ + '/maven-metadata.xml');
+      const res = await fetchText(base + path_ + '/maven-metadata.xml', { headers: this.authFor('maven', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const versions = [...String(res.body).matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]);
@@ -494,7 +514,7 @@ class Registries {
   async npmVersion(name, version) {
     const base = this.baseFor('npm', 'npm', name);
     return this.cached(this.key('npmv:' + name + '@' + version, base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name) + '/' + encodeURIComponent(version));
+      const res = await fetchJson(base + encodeURIComponent(name) + '/' + encodeURIComponent(version), { headers: this.authFor('npm', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const dist = res.body.dist || {};
@@ -518,7 +538,7 @@ class Registries {
   async nuget(name) {
     const base = this.baseFor('nuget', 'nuget', name);
     return this.cached(this.key('nuget:' + name.toLowerCase(), base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name.toLowerCase()) + '/index.json');
+      const res = await fetchJson(base + encodeURIComponent(name.toLowerCase()) + '/index.json', { headers: this.authFor('nuget', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
       const versions = res.body.versions.map(String);
@@ -544,7 +564,7 @@ class Registries {
   async packagist(name) {
     const base = this.baseFor('packagist', 'packagist', name);
     return this.cached(this.key('packagist:' + name.toLowerCase(), base), async () => {
-      const res = await fetchJson(base + name.toLowerCase() + '.json');
+      const res = await fetchJson(base + name.toLowerCase() + '.json', { headers: this.authFor('packagist', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.packages) return res;
       const versions = res.body.packages[name.toLowerCase()] || res.body.packages[Object.keys(res.body.packages)[0]] || [];
@@ -570,7 +590,7 @@ class Registries {
   async rubygems(name) {
     const base = this.baseFor('rubygems', 'rubygems', name);
     return this.cached(this.key('rubygems:' + name, base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name) + '.json');
+      const res = await fetchJson(base + encodeURIComponent(name) + '.json', { headers: this.authFor('rubygems', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body) return res;
       const doc = res.body;
@@ -595,7 +615,7 @@ class Registries {
   async pypi(name) {
     const base = this.baseFor('pypi', 'pypi', name);
     return this.cached(this.key('pypi:' + name.toLowerCase(), base), async () => {
-      const res = await fetchJson(base + encodeURIComponent(name) + '/json');
+      const res = await fetchJson(base + encodeURIComponent(name) + '/json', { headers: this.authFor('pypi', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200) return res;
       const doc = res.body;

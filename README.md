@@ -303,6 +303,21 @@ to its own feed, and everything else still goes to the public registry or the mi
 so a private scope does not blind the scan to the rest of the tree. Each feed's answers
 are cached under that feed.
 
+A private feed that wants a token gets one from a file or the environment:
+
+```bash
+slopcheck check . --registry npm=https://npm.internal/ --registry-token-file ~/.slopcheck-tokens.json
+SLOPCHECK_NPM_TOKEN=... slopcheck check . --registry npm=https://npm.internal/
+```
+
+The file is one JSON object of ecosystem to token (`{"npm": "...", "pypi": "..."}`).
+A token is held in memory, turned into the header that ecosystem wants at request time
+(npm a bearer header, NuGet its API key header, the others basic or bearer), and it is
+never written to the config, the cache, a report or a log line. It is also only sent to
+a private endpoint: a token meant for an internal mirror does not travel to the public
+registry. A token file that cannot be read, or that names an ecosystem this tool does
+not read, is exit 2 rather than a scan without the token.
+
 ## One policy, many repositories
 
 ```bash
@@ -932,7 +947,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-seven suites, no network. `test/run.js` covers distance, extraction and
+Seventy-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
