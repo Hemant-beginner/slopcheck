@@ -840,6 +840,26 @@ function nugetId(raw) {
 // 11.3.0: Swift Package Manager. Package.resolved pins a package by repository,
 // not by a name a registry holds, so the URL travels with the finding: it is what
 // the lookup asks about. Two shapes exist, and both are read.
+// 11.4.0: CocoaPods. Podfile.lock lists what was installed under PODS:, one
+// indented entry per pod, sometimes with a subspec (`Firebase/Core`) and sometimes
+// with a version in brackets. The name before the slash is the pod.
+function fromPodfileLock(file) {
+  const found = [];
+  const lines = readLines(file);
+  let inPods = false;
+  lines.forEach((line, i) => {
+    if (/^PODS:\s*$/.test(line)) { inPods = true; return; }
+    if (inPods && /^[A-Z]/.test(line) && !/^PODS:/.test(line)) { inPods = false; return; }
+    if (!inPods) return;
+    const entry = line.match(/^\s+-\s+"?([A-Za-z0-9_.+-]+)(?:\/[^"\s]+)?"?(?:\s+\(([^)]+)\))?/);
+    if (!entry) return;
+    const name = entry[1];
+    const version = entry[2] && /^[0-9]/.test(entry[2]) ? entry[2].split(' ')[0] : null;
+    found.push({ name, ecosystem: 'cocoapods', file, line: i + 1, source: 'lock', kind: 'lock', version, spec: null });
+  });
+  return found;
+}
+
 function fromPackageResolved(file) {
   const found = [];
   let doc;
@@ -1476,6 +1496,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'Podfile.lock') found.push(...fromPodfileLock(file));
     else if (base === 'Package.resolved') found.push(...fromPackageResolved(file));
     else if (base === 'mix.lock') {
       const mix = fromMixLock(file);

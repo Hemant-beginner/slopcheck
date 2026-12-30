@@ -151,7 +151,8 @@ const DEFAULT_ENDPOINTS = {
   go: 'https://proxy.golang.org/',
   pub: 'https://pub.dev/api/',
   hex: 'https://hex.pm/api/',
-  swift: 'https://api.github.com/'
+  swift: 'https://api.github.com/',
+  cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -168,7 +169,8 @@ const ECOSYSTEM_ENDPOINTS = {
   go: ['go'],
   pub: ['pub'],
   hex: ['hex'],
-  swift: ['swift']
+  swift: ['swift'],
+  cocoapods: ['cocoapods']
 };
 
 // The owner/repo pair a Swift package identity points at. A package is named by
@@ -627,6 +629,22 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.4.0: CocoaPods. The trunk API answers one pod in one request, which is
+  // what a scan of eight pods needs. The CDN's whole-index shards are not read
+  // here: their format glues the last version of one pod to the name of the next,
+  // and a mis-parsed index would produce exactly the false "does not exist" this
+  // block exists to prevent. The tool's own cache is the local cache.
+  async cocoapods(name) {
+    const base = this.baseFor('cocoapods', 'cocoapods', name);
+    return this.cached(this.key('cocoapods:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('cocoapods', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
+      const versions = res.body.versions.map((v) => String(v.name || '')).filter(Boolean);
+      return { status: 200, body: { name, latest: versions[versions.length - 1] || null, versions } };
+    });
+  }
+
   // 11.3.0: Swift Package Manager has no package registry. The repository is the
   // registry, so the question "does this name exist" becomes "does this repository
   // have tags", and a rate limit is a state of its own: it is reported as unchecked

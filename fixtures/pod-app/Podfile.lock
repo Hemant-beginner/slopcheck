@@ -1,0 +1,8 @@
+PODS:
+  - Alamofire (5.8.1)
+  - SDWebImage (5.18.1)
+  - NotARealPodXyz (1.0.0)
+
+DEPENDENCIES:
+  - Alamofire
+  - SDWebImage

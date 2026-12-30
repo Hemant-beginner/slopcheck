@@ -59,7 +59,8 @@
                 "nuget",
                 "pub",
                 "hex",
-                "swift"
+                "swift",
+                "cocoapods"
               ]
             }
           }

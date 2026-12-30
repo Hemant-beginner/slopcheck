@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -526,6 +526,19 @@ function judgeMaven(name, info, ctx) {
 // 11.3.0: a Swift package is a repository, and a repository is asked for its
 // tags. The identity is not a name anybody registers, so the only honest answer
 // to "does it exist" is whether the repository is there and has versions.
+// 11.4.0: a pod is a name the trunk holds, so the question is the same one npm
+// gets. The difference is only where the answer comes from.
+function judgeCocoapods(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'the CocoaPods trunk') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on the CocoaPods trunk' };
+  }
+  const versions = (info.body && info.body.versions) || [];
+  return { verdict: 'ok', rule: 'clean', reason: 'real pod' + (versions.length ? ', ' + versions.length + ' version(s)' : '') };
+}
+
 function judgeSwift(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.notARepository) {
@@ -710,7 +723,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -746,4 +759,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

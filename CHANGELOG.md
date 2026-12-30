@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.4.0 - 2026-12-31
+
+CocoaPods.
+
+### Added
+
+- **`Podfile.lock` is read** and each pod is checked against the CocoaPods
+  trunk, one pod per request. A subspec (`Alamofire/Core`) is read as its pod. A
+  pod nobody could ask about is unchecked with the reason, never missing: the
+  tool's own cache is the local cache, so a cold one costs time and never
+  produces a false block.
+- An iOS app joins the corpus (`fixtures/corpus/ios-app`), and
+  `fixtures/pod-app` proves an invented pod blocks.
+
+### Not done, and why
+
+- The plan asked for a shipped slice of the CDN index. The CDN's shard files
+  concatenate the last version of one pod with the name of the next
+  (`AsciiNumberTools/0.0.2AuroraIMUI/0.1.0/`), so a naive reader invents names and
+  drops real ones. Shipping a mis-parsed index would produce exactly the false
+  "does not exist" this block exists to prevent, so the trunk API answers per pod
+  instead and the shipped index was dropped rather than faked.
+
 ## 11.3.0 - 2026-12-31
 
 Swift Package Manager: the repository is the registry.

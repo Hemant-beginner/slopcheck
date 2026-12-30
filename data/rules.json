@@ -17,7 +17,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     },
     {
@@ -96,7 +97,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     },
     {
@@ -122,7 +124,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     },
     {
@@ -176,7 +179,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     },
     {
@@ -205,7 +209,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     },
     {
@@ -223,7 +228,8 @@
         "nuget",
         "pub",
         "hex",
-        "swift"
+        "swift",
+        "cocoapods"
       ]
     }
   ]
