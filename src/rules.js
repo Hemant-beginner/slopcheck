@@ -266,9 +266,11 @@ function timedOutReason() {
 const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy' };
 
 function applyWrongEcosystem(result, ctx) {
-  if (result.verdict !== 'block' && result.verdict !== 'unknown') return result;
-  // Only a name that is nowhere on its own registry is worth this question.
-  if (result.rule !== 'not-on-registry' && result.rule !== 'unknown') return result;
+  // Only a name the registry answered "not here" for is worth this question. A name
+  // nobody could check is not a name that is missing: claiming it belongs to another
+  // ecosystem would be a guess, and a wrong one for every real package nobody
+  // recorded (redis is on PyPI and on npm).
+  if (result.verdict !== 'block' || result.rule !== 'not-on-registry') return result;
   const name = String(result.name || '');
   const bare = name.toLowerCase();
   for (const [ecosystem, names] of Object.entries(ctx.otherNames || {})) {

@@ -13,7 +13,7 @@ const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
 function report(dir, name, packages) {
   fs.mkdirSync(dir, { recursive: true });
   const doc = {
-    schemaVersion: 6, version: '6.9.0', root: dir, filesScanned: 1, config: null, ignored: [], skipped: 0,
+    schemaVersion: 7, version: '6.9.0', root: dir, filesScanned: 1, config: null, ignored: [], skipped: 0,
     summary: { blocked: 0, warned: 0, ok: 0, unknown: 0, scanned: packages.length },
     packages: packages.map((p) => ({
       name: p.name, ecosystem: p.ecosystem || 'npm', verdict: p.verdict, rule: p.verdict === 'ok' ? 'clean' : 'not-on-registry',

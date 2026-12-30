@@ -269,9 +269,10 @@ composer writes (`^99.0` becomes `^11.30.0`).
 slopcheck corpus
 ```
 
-Scans the real projects shipped with the tool - a Rails app, a Laravel app, a
-Symfony skeleton, Spring PetClinic and an ASP.NET Core API - and reports any block
-or warning as a false positive, because every name in them is real. Names it could not judge offline are counted apart:
+Scans the real projects shipped with the tool - a Next.js app, a Django app, a Rust
+CLI, a Go service, a Rails app, a Laravel app, a Symfony skeleton, Spring PetClinic and
+an ASP.NET Core API, so all eight ecosystems - and reports any block or warning as a
+false positive, because every name in them is real. Names it could not judge offline are counted apart:
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
@@ -904,7 +905,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-seven suites, no network. `test/run.js` covers distance, extraction and
+Seventy-five suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

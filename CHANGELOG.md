@@ -2,6 +2,42 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.0.0 - 2026-12-30
+
+The contract again.
+
+### Added
+
+- Schema 7: the eight ecosystems (`maven` and `nuget` join the six), provenance
+  (`evidence.provenance`, `summary.provenance`), the maintainer record
+  (`evidence.maintainers`, `summary.maintainerChanges`), the policy in force
+  (`policyFile`) and the lock comparison (`schema/diff-lock.schema.json`) are all in
+  the contract, and `docs/CONTRACT.md` states what schema 7 adds, the promise for 7.x
+  and what a 6.x reader does with a 7.x document.
+- Every JSON document the tool writes now says `schemaVersion: 7`: check, explain,
+  audit, fix, merge, diff-lock, doctor, policy lint, cache and benchmark.
+- The corpus now covers eight ecosystems: an npm app, a Django app, a Rust CLI and a
+  Go service join Rails, Laravel, Symfony, Spring PetClinic and the ASP.NET Core API.
+
+### Fixed
+
+- A name nobody could check was claimed to belong to another ecosystem: `redis` in a
+  requirements file came back as "not on PyPI, but it is an npm package" during an
+  offline corpus run, because the wrong-ecosystem rule fired on an unchecked name as
+  well as on a registry's "not here". It now fires only on a real not-found answer.
+  The new corpus projects found this; no unit test had.
+
+### Changed
+
+- Nothing is removed and no verdict changes. The new keys are additions, and a reader
+  that ignores keys it does not know needs no change at all.
+
+### Tests
+
+- Every suite that pins the schema number now pins 7, the wrong-ecosystem suite covers
+  a not-found answer from the cache rather than an unchecked name, and the corpus
+  test covers the four new projects. All seventy-five test files green.
+
 ## 6.9.0 - 2026-12-30
 
 The merged report gets a page.
@@ -21,7 +57,7 @@ The merged report gets a page.
 
 - New `test/report-html.js`: two roots becoming one page with both verdicts, the
   file and line, the source list, no `<script>`, no `<link>`, no URL; and a clean
-  merge saying so. All seventy-eight suites green.
+  merge saying so. All seventy-eight test files green.
 
 ## 6.8.0 - 2026-12-30
 

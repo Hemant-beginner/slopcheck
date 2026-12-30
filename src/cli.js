@@ -32,7 +32,8 @@ const { doctor, renderDoctor } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
-const SCHEMA_VERSION = 6;
+// 7 adds provenance, the maintainer record and the shared policy to the contract.
+const SCHEMA_VERSION = 7;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed

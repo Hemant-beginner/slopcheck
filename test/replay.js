@@ -30,7 +30,7 @@ function comparable(doc) {
   const first = run(['check', 'fixtures/ranges', '--offline', '--cache', CACHE, '--record', record, '--json', '--ci']);
   assert.strictEqual(first.status, 1);
   const recorded = JSON.parse(fs.readFileSync(record, 'utf8'));
-  assert.strictEqual(recorded.schemaVersion, 6);
+  assert.strictEqual(recorded.schemaVersion, 7);
   assert.ok(Object.keys(recorded.answers).length > 5, 'the record should carry the answers the run used');
 
   // A cold cache, no --offline: the replay itself must keep the network off.
@@ -61,7 +61,7 @@ function comparable(doc) {
     name: 'x', dependencies: { notapackagethatanyonehaseverpublished: '^1.0.0' }
   }));
   const record = path.join(dir, 'run.json');
-  fs.writeFileSync(record, JSON.stringify({ schemaVersion: 6, version: '3.0.0', root: '.', answers: {} }));
+  fs.writeFileSync(record, JSON.stringify({ schemaVersion: 7, version: '3.0.0', root: '.', answers: {} }));
   const res = run(['check', project, '--replay', record, '--cache', path.join(dir, 'cold.json'), '--ci']);
   assert.strictEqual(res.status, 2, 'a name the record does not cover is unchecked, exit 2');
   assert.match(res.stdout, /could not be checked/);

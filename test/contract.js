@@ -94,13 +94,13 @@ function validate(value, schema, at = '$') {
 {
   const res = run(['check', 'fixtures/pins', '--offline', '--cache', CACHE, '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 6, 'check --json carries schemaVersion 6');
+  assert.strictEqual(doc.schemaVersion, 7, 'check --json carries schemaVersion 6');
   const errors = validate(doc, CHECK_SCHEMA);
   assert.deepStrictEqual(errors, [], 'check --json must match its schema: ' + errors.slice(0, 3).join('; '));
 
   const explainRes = run(['explain', 'chalk', '--offline', '--cache', CACHE, '--json']);
   const explainDoc = JSON.parse(explainRes.stdout);
-  assert.strictEqual(explainDoc.schemaVersion, 6, 'explain --json carries schemaVersion 6');
+  assert.strictEqual(explainDoc.schemaVersion, 7, 'explain --json carries schemaVersion 6');
   const explainErrors = validate(explainDoc, EXPLAIN_SCHEMA);
   assert.deepStrictEqual(explainErrors, [], 'explain --json must match its schema: ' + explainErrors.slice(0, 3).join('; '));
   console.log('  ok   both JSON outputs carry schemaVersion 4 and match the shipped schema');
@@ -154,10 +154,10 @@ console.log('contract suite passed');
     { cwd: ROOT, encoding: 'utf8' });
   const merged = spawnSync(process.execPath, [CLI, 'report', '--merge', one, '--json'], { cwd: ROOT, encoding: 'utf8' });
   const doc = JSON.parse(merged.stdout);
-  assert.strictEqual(doc.schemaVersion, 6);
-  assert.strictEqual(mergeSchema.title.includes('(v6)'), true);
-  assert.strictEqual(mergeSchema.properties.schemaVersion.const, 6);
+  assert.strictEqual(doc.schemaVersion, 7);
+  assert.strictEqual(mergeSchema.title.includes('(v7)'), true);
+  assert.strictEqual(mergeSchema.properties.schemaVersion.const, 7);
   for (const key of mergeSchema.required) assert.ok(key in doc, 'the merged report has ' + key);
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   the merged report is schema 6 and carries what the schema requires');
+  console.log('  ok   the merged report is schema 7 and carries what the schema requires');
 }

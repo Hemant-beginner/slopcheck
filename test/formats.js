@@ -31,7 +31,7 @@ function run(targets, extra) {
   const doc = JSON.parse(fs.readFileSync(json, 'utf8'));
   const findings = doc.packages.filter((p) => p.verdict !== 'ok' && !p.accepted);
   const expected = findings.reduce((n, p) => n + p.occurrences.length, 0);
-  assert.strictEqual(doc.schemaVersion, 6);
+  assert.strictEqual(doc.schemaVersion, 7);
 
   const s = JSON.parse(fs.readFileSync(sarif, 'utf8'));
   assert.strictEqual(s.version, '2.1.0');

@@ -156,7 +156,8 @@ not cooperate.
   project asked an unchecked name to mean.
 - **The diagnostics are stable.** `doctor`, `policy lint`, `cache`, `benchmark`
   and `corpus` all carry `schemaVersion: 6` with their `checks`, `cases`, `rows`
-  or `findings` list.
+  or `findings` list. From 7.0.0 they carry `schemaVersion: 7`; nothing else about
+  them changed.
 
 ## The compatibility promise for 6.x
 
@@ -174,3 +175,54 @@ Within 6.x:
   registry keeps being checked by the same one.
 - **The replay promise holds.** A run recorded with `--record` replays with
   `--replay` to the same verdicts, reasons, counts and exit code, with no network.
+
+## What schema 7 adds
+
+Schema 7 says what the tool learned in the 6.x line, without changing the shape of
+anything a 6.x reader already reads.
+
+- **Eight ecosystems.** `ecosystem` is one of `npm`, `pypi`, `cargo`, `go`,
+  `rubygems`, `packagist`, `maven`, `nuget`, in `check --json` and in a merged report.
+- **Provenance.** `evidence.provenance` is `null` unless the run asked
+  (`--provenance`), and then `{ status, version, predicateType }`, where `status` is
+  `attested`, `none`, `not-checked` or `not-supported`. `summary.provenance` counts
+  the four. `--require-provenance` can turn `none` into the `unattested-release`
+  warning and `not-checked` into `unknown`.
+- **Who can publish it.** `evidence.maintainers` is the record compared against the
+  shipped snapshot: `{ recorded, current, added, removed }`, `null` when there was
+  nothing to compare. `summary.maintainerChanges` counts the names whose set moved.
+- **The policy in force.** `policyFile` names the shared policy that was read, or
+  `null`. A policy file is the same shape as the config, validated the same way, and
+  wins over the repository's file for every key it sets.
+- **A lock comparison.** `slopcheck diff-lock a.lock b.lock --json` emits
+  `schema/diff-lock.schema.json`: the two sides with their format and package count,
+  the names added, removed and moved, and a summary whose `jumps` counts the moves
+  worth reading. It is a report, not a gate: exit 0 with changes, 2 when a side
+  cannot be read.
+- **The merged page.** `report --merge ... --html <file>` writes one self-contained
+  page for the whole merge. It is the same data as the merged JSON, in the form a
+  person reads.
+
+## The compatibility promise for 7.x
+
+Within 7.x:
+
+- **Nothing is removed.** A field that exists in 7.0.0 stays, with the same name and
+  the same meaning, until 8.0.0.
+- **Additions are allowed**, and a reader must ignore keys it does not know.
+- **The exit codes do not change.** 0 clean, 1 a finding at the level `--fail-on`
+  names, 2 something could not be checked.
+- **A verdict never becomes quieter.** A rule may be added or a threshold tuned in a
+  minor, and when that happens the changelog says which findings it changes.
+- **An opt-in stays opt-in.** `--provenance`, `--require-provenance`, `--min-age` and
+  a shared policy change verdicts only when a run asks for them.
+- **The replay promise holds.** A run recorded with `--record` replays with `--replay`
+  to the same verdicts, reasons, counts and exit code, with no network.
+
+## A 6.x reader on a 7.x document
+
+`schemaVersion` is `7`, so a reader that pins the number must accept it. Everything a
+6.x reader read is still there with the same name and meaning; the new keys
+(`policyFile`, `evidence.provenance`, `evidence.maintainers`,
+`summary.maintainerChanges`, `summary.provenance`) are additions, and a reader that
+ignores unknown keys needs no change at all.
