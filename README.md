@@ -380,6 +380,19 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## A scheduled run that remembers
+
+```bash
+slopcheck monitor --state .slopcheck-state.json
+```
+
+The monitor keeps the findings it has already reported, and the date it first saw each one.
+The first run records what is there and passes, so a scheduler does not fail on its first
+night for findings it inherited; after that only a finding that was not there last time
+fails the run, and a finding that is no longer found is reported `GONE` and dropped from
+the memory. A state file nobody can read is exit 2 before the scan, and is left untouched.
+`--state` with `--history` is a refusal: one run keeps one memory.
+
 ## Two bills of materials from one scan
 
 ```bash

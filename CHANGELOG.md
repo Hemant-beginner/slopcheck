@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.6.0 - 2026-12-30
+
+A scheduled run with a memory of its own.
+
+### Added
+
+- `slopcheck monitor --state <file>`: the monitor keeps the findings it has already
+  reported and the date it first saw each one, in a state file of its own, rather than
+  reading the last entry of a bounded history. The first run records what is there and
+  passes; after that only a finding that was not there last time fails the run.
+- A finding that is no longer found is reported `GONE` and dropped from the memory, so a
+  fixed problem does not haunt the state file for ever.
+- The state is written whole through a temporary file and renamed: a run killed mid-write
+  leaves the previous state, not half of a new one.
+
+### Changed
+
+- A state file nobody can read is exit 2 before the scan, and is left exactly as it was.
+  Reporting every finding as new, or none, would both be a lie.
+- `--state` with `--history` is exit 2: one run keeps one memory.
+- `test/monitor-state.js` covers the first run, the second run of the same tree and its
+  preserved dates, a genuinely new finding, a resolved one, a corrupt state file, the
+  two-memory refusal, and an unchecked name on a first run.
+
 ## 9.5.0 - 2026-12-30
 
 The same inventory in SPDX.

@@ -10,6 +10,7 @@ const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
 const spdx = require('./spdx.js');
+const monitorState = require('./monitor.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
@@ -196,6 +197,7 @@ const VALUED = {
   '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
   '--sbom': (f, v) => { f.sbom = v; },
   '--sbom-format': (f, v) => { f.sbomFormat = v; },
+  '--state': (f, v) => { f.state = v; },
   '--history': (f, v) => { f.history = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
   '--registry': (f, v) => {
@@ -315,6 +317,7 @@ function help() {
     '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopcheck scan-diff a.json b.json   what changed between two scans',
     '  slopcheck monitor [path]        a scheduled run: fails only on a new finding',
+    '  slopcheck monitor --state <f>   ...with a memory of its own across runs',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck hook install --pre-push   the same for pushing',
@@ -1495,11 +1498,70 @@ function diffLockCommand(args, flags) {
   return 0;
 }
 
+// 9.6.0: the monitor with a state file. First run records what is there and passes, so a
+// scheduler does not fail on its first night for findings it inherited; after that, only a
+// finding that was not there last time fails the run. A finding that went away is reported
+// as resolved, because a monitor that only ever adds is a monitor nobody trusts.
+async function monitorWithState(target, flags) {
+  const file = path.resolve(flags.state === true || flags.state === '' ? path.join(target, monitorState.STATE_NAME) : flags.state);
+  const read = monitorState.read(file);
+  if (read.error) {
+    process.stderr.write('slopcheck: ' + read.error + '\n');
+    return 2;
+  }
+  const collected = await check(target, { ...flags, collect: true, quiet: true, state: null });
+  if (!collected || !collected.results) return collected === 0 ? 0 : 2;
+  const findings = collected.results
+    .filter((r) => (r.verdict === 'block' || r.verdict === 'warn') && !r.accepted)
+    .map((r) => ({ id: r.ecosystem + ':' + r.name, verdict: r.verdict, reason: r.reason }));
+  const at = new Date().toISOString();
+  const compared = monitorState.compare(read.state, findings, at);
+  const unchecked = collected.summary.unknown;
+  const firstRun = read.fresh;
+  const status = unchecked > 0 ? 2 : (!firstRun && compared.fresh.length) ? 1 : 0;
+  try {
+    monitorState.write(file, compared.next);
+  } catch (err) {
+    process.stderr.write('slopcheck: could not write the monitor state to ' + file + ' (' + (err.code || err.message) + ')\n');
+    return 2;
+  }
+  if (!flags.quiet || compared.fresh.length || compared.resolved.length || status === 2) {
+    const lines = [];
+    lines.push('slopcheck  monitor  ' + path.resolve(target));
+    lines.push('');
+    if (firstRun) lines.push('  first recorded run: ' + findings.length + ' finding(s) recorded as known');
+    else if (!compared.fresh.length) {
+      lines.push('  no new finding since ' + (read.state.updatedAt || 'the last run') + ' (' + findings.length + ' known)');
+    }
+    for (const finding of (firstRun ? findings : compared.fresh)) {
+      lines.push('  ' + (firstRun ? 'KNOWN' : 'NEW  ') + ' ' + finding.id.padEnd(40) + finding.verdict + '  ' + finding.reason);
+    }
+    for (const finding of compared.resolved) {
+      lines.push('  GONE  ' + finding.id.padEnd(40) + 'no longer found');
+    }
+    if (unchecked) lines.push('  ' + unchecked + ' name(s) could not be checked');
+    lines.push('');
+    lines.push('  ' + compared.next.runs + ' run(s) recorded in ' + file);
+    lines.push('  exit ' + status + (status === 1 ? ': a finding that was not there last time'
+      : status === 2 ? ': something could not be checked' : ': nothing new'));
+    process.stdout.write(lines.join('\n') + '\n');
+  }
+  return status;
+}
+
 // `slopcheck monitor`: the run a scheduler makes. It scans, records itself in the
 // history, and fails only on a finding that was not in the last recorded run, so a
 // nightly job is quiet about the problems the team already knows about.
 async function monitorCommand(args, flags) {
   const target = (args || []).filter((a) => a && !a.startsWith('-'))[0] || '.';
+  // 9.6.0: --state is a memory of its own, narrower than the history: the findings already
+  // reported and since when. Asking for both is asking one run to keep two memories that
+  // can disagree, so it is a refusal.
+  if (flags.state && flags.history) {
+    process.stderr.write('slopcheck: monitor keeps one memory: --state or --history, not both\n');
+    return 2;
+  }
+  if (flags.state) return monitorWithState(target, flags);
   const file = flags.history ? path.resolve(flags.history) : path.join(path.resolve(target), '.slopcheck-history.jsonl');
   const prior = history.read(file);
   if (prior.error) {
