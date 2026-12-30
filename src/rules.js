@@ -244,6 +244,43 @@ const RULES = {
   unknown: 'The registry could not be asked, so nothing is known either way.'
 };
 
+// rubygems.org publishes a download count, so the npm shape works here: a name
+// one keystroke from a popular gem, with no audience of its own, is a typosquat.
+function judgeRubygems(name, info, ctx) {
+  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known gem' };
+  if (info && info.refused) {
+    return { verdict: 'unknown', rule: 'unknown', reason: 'rubygems.org refused' + (info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : '') + ', so nothing was checked' };
+  }
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    const near = nearest(name, ctx.popular, 2);
+    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not a gem on rubygems.org' + hint, near };
+  }
+  const body = info.body;
+  const near = nearest(name, ctx.popular, 2);
+  const downloads = typeof body.downloads === 'number' ? body.downloads : null;
+  if (near && near.distance === 1) {
+    const small = downloads === null || downloads < SMALL_WEEKLY;
+    return {
+      verdict: small ? 'block' : 'warn',
+      rule: 'near-name',
+      reason: 'one keystroke from ' + near.name +
+        (downloads === null ? ', downloads unknown' : ', ' + fmtCount(downloads) + ' downloads'),
+      near
+    };
+  }
+  const age = daysSince(body.created);
+  if (age !== null && age <= FRESH_DAYS && !body.hasProjectUrls && (downloads === null || downloads < 1000)) {
+    return {
+      verdict: 'warn',
+      rule: 'new-and-thin',
+      reason: 'pushed ' + Math.max(0, Math.round(age)) + ' days ago with no project links'
+    };
+  }
+  return { verdict: 'ok', rule: 'clean', reason: 'real gem' + (downloads !== null ? ', ' + fmtCount(downloads) + ' downloads' : '') };
+}
+
 // crates.io: total and recent downloads are published, so the npm shape works.
 function judgeCargo(name, info, ctx) {
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known crate' };
@@ -312,4 +349,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };

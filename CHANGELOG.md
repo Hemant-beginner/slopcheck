@@ -2,6 +2,32 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.1.0 - 2026-12-30
+
+Ruby.
+
+### Added
+
+- `Gemfile`, `Gemfile.lock` and `*.gemspec` are read: `gem "name"` lines, the
+  `GEM` section's specs in a lock file (never `PATH` or `GIT`), and both
+  `add_dependency` and `add_development_dependency` in a gemspec. A gem with
+  `path:`, `git:`, `github:`, `branch:`, `ref:` or `tag:` is not on rubygems.org
+  by design, so it is not checked.
+- `rubygems.org` as a registry: one JSON document per gem, carrying the version,
+  the download count, the first push and whether it has a project link.
+- The `rubygems` rules: a missing gem blocks and names the gem it probably meant; a
+  gem one keystroke from a popular one with no audience of its own blocks; a new
+  gem with no project links warns.
+- `data/top-rubygems.json`, 224 gems in common use, so a well-known gem needs no
+  request and a typo has something to be near.
+
+### Tests
+
+- New `test/rubygems.js`: a Gemfile with a path and a git gem left alone, a lock
+  file read from its GEM section only, a gemspec's two kinds of dependency, the
+  three rule shapes, the fixture scanning end to end offline, and a gem outside
+  the popular list judged on the registry's answer. All sixty-one suites green.
+
 ## 5.0.0 - 2026-12-30
 
 The contract again, and this closes the 4.1.0 to 5.0.0 block.

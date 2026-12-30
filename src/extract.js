@@ -516,6 +516,62 @@ function fromSetupPy(file) {
   return found;
 }
 
+
+// Ruby. A Gemfile names gems, a Gemfile.lock lists what was resolved, and a
+// gemspec declares what the gem itself needs. A gem with a path: or git: is not
+// on rubygems.org by design, so it is not a name to check.
+const GEM_SPEC_LOCAL = /\b(path|git|github|branch|ref|tag)\s*:/;
+
+function fromGemfile(file) {
+  const found = [];
+  const lines = readLines(file);
+  lines.forEach((raw, i) => {
+    const line = raw.split('#')[0].trim();
+    if (!line || !/^gem\s/.test(line)) return;
+    const m = line.match(/^gem\s+['"]([^'"]+)['"](.*)$/);
+    if (!m) return;
+    const rest = m[2] || '';
+    if (GEM_SPEC_LOCAL.test(rest)) return;
+    const version = (rest.match(/['"](\d+(?:\.\d+)*)['"]/) || [])[1] || null;
+    found.push({ name: m[1], ecosystem: 'rubygems', file, line: i + 1, source: 'manifest',
+      version, spec: version ? null : null });
+  });
+  return found;
+}
+
+// Gemfile.lock: only the GEM section's specs are registry gems. PATH and GIT
+// sections are local or remote checkouts, and their names are not on rubygems.org.
+function fromGemfileLock(file) {
+  const found = [];
+  const lines = readLines(file);
+  let section = null;
+  let inSpecs = false;
+  lines.forEach((raw, i) => {
+    if (/^[A-Z]+\s*$/.test(raw.trim())) { section = raw.trim(); inSpecs = false; return; }
+    if (section !== 'GEM') return;
+    if (/^\s{2}specs:\s*$/.test(raw)) { inSpecs = true; return; }
+    if (!inSpecs) return;
+    const m = raw.match(/^ {4}([A-Za-z0-9._-]+) \(([^)]+)\)\s*$/);
+    if (!m) { if (/^ {4}\S/.test(raw)) return; inSpecs = raw.startsWith('    ') ? inSpecs : false; return; }
+    found.push({ name: m[1], ecosystem: 'rubygems', file, line: i + 1, source: 'lock',
+      version: m[2].split('-')[0] || null, spec: null });
+  });
+  return found;
+}
+
+function fromGemspec(file) {
+  const found = [];
+  const lines = readLines(file);
+  lines.forEach((raw, i) => {
+    const line = raw.split('#')[0];
+    const m = line.match(/add_(?:runtime_|development_)?dependency\s*\(?\s*['"]([^'"]+)['"]/);
+    if (!m) return;
+    found.push({ name: m[1], ecosystem: 'rubygems', file, line: i + 1, source: 'gemspec',
+      version: null, spec: null });
+  });
+  return found;
+}
+
 function fromCargoToml(file) {
   const found = [];
   const lines = readLines(file);
@@ -710,6 +766,9 @@ function extract(root, { only = null } = {}) {
     else if (base === 'setup.cfg') found.push(...fromSetupCfg(file));
     else if (base === 'setup.py') found.push(...fromSetupPy(file));
     else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
+    else if (base === 'Gemfile') found.push(...fromGemfile(file));
+    else if (base === 'Gemfile.lock') found.push(...fromGemfileLock(file));
+    else if (/\.gemspec$/.test(base)) found.push(...fromGemspec(file));
     else if (base === 'poetry.lock' || base === 'uv.lock') found.push(...fromTomlLock(file, 'pypi'));
     else if (base === 'Cargo.lock') found.push(...fromTomlLock(file, 'cargo'));
     else if (base === 'Pipfile.lock') found.push(...fromPipfileLock(file));
@@ -723,7 +782,7 @@ function extract(root, { only = null } = {}) {
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier,
+  extract, walk, packageNameFromSpecifier, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod
 };

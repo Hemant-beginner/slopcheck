@@ -202,6 +202,20 @@ and is validated against `schema/audit.schema.json`. A transitive package is not
 an orphan: something does ask for it, and `check` already asks whether that name
 is real.
 
+## Ruby
+
+`Gemfile`, `Gemfile.lock` and `*.gemspec` are read, and the names are checked
+against rubygems.org. A gem with `path:` or `git:` is not on rubygems.org by
+design, so it is not checked and not reported. `vendor/` is skipped like every
+other dependency folder.
+
+```bash
+slopcheck check .          # a mixed repository is one run
+```
+
+A gem one keystroke from a popular one with almost no downloads blocks; a gem
+that does not exist blocks and names the gem it probably meant.
+
 ## Your own scopes
 
 If your packages live in your own scope, say so once in `.slopcheckrc.json`:
@@ -718,7 +732,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty suites, no network. `test/run.js` covers distance, extraction and
+Sixty-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -744,8 +758,8 @@ covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` cov
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, and
-`test/benchmark.js` covers `slopcheck benchmark`. The rest cover one feature each -
+`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, and `test/rubygems.js`
+covers Ruby. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

@@ -376,6 +376,32 @@ class Registries {
     });
   }
 
+  // rubygems.org answers one JSON document per gem: the version, the download
+  // count, and when it was first pushed. A gem that does not exist is a 404.
+  async rubygems(name) {
+    return this.cached('rubygems:' + name, async () => {
+      const res = await fetchJson('https://rubygems.org/api/v1/gems/' + encodeURIComponent(name) + '.json');
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body) return res;
+      const doc = res.body;
+      return {
+        status: 200,
+        body: {
+          name: doc.name,
+          description: doc.info || '',
+          latest: doc.version || null,
+          downloads: doc.downloads || 0,
+          latestPublished: doc.version_created_at || null,
+          created: doc.created_at || null,
+          // rubygems has no project links field here, but a homepage is the same
+          // signal: a gem with a home page is a gem somebody means.
+          hasProjectUrls: Boolean(doc.homepage_uri || doc.source_code_uri || doc.documentation_uri),
+          repository: Boolean(doc.source_code_uri)
+        }
+      };
+    });
+  }
+
   async pypi(name) {
     return this.cached('pypi:' + name.toLowerCase(), async () => {
       const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/json');
