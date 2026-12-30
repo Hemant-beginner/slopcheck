@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.0.0 - 2026-12-31
+
+One page for one name, and the block is proved.
+
+### Added
+
+- **`slopwright explain --family <name>`**: every fact this tool holds about a
+  name on one page - the registry's answer and which surface gave it, the verdict
+  and the rule behind it, the family of names one edit away, the nearest popular
+  names, and what the recorded snapshot remembers. `--json` gives the document
+  the page is rendered from.
+- **Every claim names its field.** A page line carries the path it was read from
+  (`popular.weekly`, `recorded.maintainers`), and the value is read from the
+  document at render time, so a claim with no field behind it prints
+  `(not recorded)` rather than a stale sentence.
+- **Twenty golden pages** checked in at `test/fixtures/pages/`: the corpus's
+  most-depended names, topped up with the fixtures' most-depended names because
+  the corpus itself names fifteen distinct packages. `test/family.js` re-renders
+  each page, compares it to the checked-in one, and checks every claim against the
+  field it names.
+- The page states its own limits: no code scanning, no vulnerability data, and no
+  sentence about anybody's intent.
+
 ## 12.9.0 - 2026-12-31
 
 The evidence budget: every finding says where it came from.

@@ -19,6 +19,8 @@ const crossEco = require('./cross.js');
 const installScript = require('./installscript.js');
 const signatures = require('./signatures.js');
 const evidence = require('./evidence.js');
+const family = require('./family.js');
+
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
@@ -269,6 +271,7 @@ const BOOLEAN = {
   '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
   '--cross-ecosystem': (f) => { f.crossEcosystem = true; },
+  '--family': (f) => { f.family = true; },
   '--provenance': (f) => { f.provenance = true; },
   '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
   '--json': (f) => { f.json = true; },
@@ -341,6 +344,7 @@ function help() {
     '  slopwright check [path]          scan a project (default: .)',
     '  slopwright check --watch         scan again whenever a manifest changes',
     '  slopwright explain <name>        show the evidence for one name',
+    '  slopwright explain --family <name>  every fact about a name, its family and its history, on one page',
     '  slopwright explain --all [path]  the evidence for every finding, in one page',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
@@ -2962,6 +2966,40 @@ async function explainCommand(nameArg, flags) {
     : path.join(process.cwd(), '.slopwright-cache.json');
   const cache = new Cache(cachePath);
   const registries = new Registries({ cache, offline: flags.offline || config.offline === true, refresh: flags.refresh });
+  if (flags.family) {
+    // 13.0.0: one page for one name. A name on the bundled list is answered from the
+    // list itself, so the page is the same page every time it is rendered; anything
+    // else is asked for and the page says which surface answered.
+    const data = loadData();
+    const wanted = registry;
+    const known = wanted === 'npm' ? data.npmTop.has(nameArg)
+      : data.pypiTop.has(nameArg.toLowerCase().replace(/[._-]+/g, '-'));
+    const info = known ? null : (wanted === 'npm' ? await registries.npm(nameArg) : await registries.pypi(nameArg));
+    const verdict = wanted === 'npm'
+      ? judgeNpm(nameArg, info, { popular: data.npmPopular, topNames: data.npmTop })
+      : judgePypi(nameArg, info, { popular: data.pypiPopular, topNames: data.pypiTop });
+    const entry = (wanted === 'npm' ? data.npmPopular : data.pypiPopular)
+      .find((p) => p.name.toLowerCase() === nameArg.toLowerCase());
+    const record = Snapshot.load().peek(wanted + ':' + nameArg);
+    const answer = known ? 'bundled list' : (info && info.fromCache ? 'cache' : info && info.fromSnapshot ? 'snapshot' : 'registry');
+    const doc = family.build({
+      name: nameArg,
+      ecosystem: wanted,
+      data,
+      facts: { popular: entry ? { weekly: entry.weekly || 0, latest: entry.latest || null } : null },
+      verdict: verdict.verdict,
+      rule: verdict.rule,
+      reason: verdict.reason,
+      source: answer,
+      recorded: record && record.body
+        ? { latest: record.body.latest || null, maintainers: record.body.maintainers || [] }
+        : null
+    });
+    cache.save();
+    if (flags.json) process.stdout.write(JSON.stringify(doc, null, 2) + '\n');
+    else process.stdout.write(family.render(doc));
+    return doc.verdict === 'block' ? 1 : doc.verdict === 'unknown' ? 2 : 0;
+  }
   const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry, range: flags.range || null });
   cache.save();
   if (flags.json) {
