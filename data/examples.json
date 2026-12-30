@@ -91,6 +91,12 @@
       "ecosystem": "pypi",
       "verdict": "block",
       "why": "OpenCV's module is imported as `cv2`, and PyPI has no project by that name; the distribution is `opencv-python`. No edit distance can know this, so the table does."
+    },
+    "low-adoption": {
+      "name": "react-codeshift",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The name exists and is 350 days old with 26 downloads a week: the shape of a package registered to prove a point, which is what a hallucinated name looks like once someone claims it."
     }
   }
 }

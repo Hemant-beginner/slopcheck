@@ -95,7 +95,22 @@ function exactCargo(spec) {
   return m ? m[1] : null;
 }
 
-function fromPackageJson(file) {
+// 10.2.0: a dependency whose value names a place rather than a published package
+// is not a name to look up. A `workspace:*` sent to npm comes back 404, and the
+// tool would report a local package as one that does not exist.
+const NOT_A_REGISTRY_SPEC = /^(workspace:|file:|link:|portal:|catalog:|git\+|git:|github:|https?:|ssh:|git@|\.{0,2}\/|~\/)/i;
+
+// An npm alias names the package it installs: "npm:@scope/name@^2".
+function aliasTarget(spec) {
+  const m = String(spec || '').match(/^npm:(@?[^@\s]+)(?:@.+)?$/);
+  return m ? m[1] : null;
+}
+
+function skippedEntry(name, file, line, why) {
+  return { name, file, line, why };
+}
+
+function fromPackageJson(file, skipped = []) {
   const found = [];
   let pkg;
   try { pkg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
@@ -109,12 +124,20 @@ function fromPackageJson(file) {
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
     const deps = pkg[field];
     if (!deps || typeof deps !== 'object') continue;
-    for (const name of Object.keys(deps)) {
+    for (const rawName of Object.keys(deps)) {
+      const spec = typeof deps[rawName] === 'string' ? deps[rawName] : null;
+      // A workspace, a folder, a git ref or a tarball is not a registry name.
+      if (spec && NOT_A_REGISTRY_SPEC.test(spec.trim())) {
+        skipped.push(skippedEntry(rawName, file, lineOf(rawName), 'not from a public registry'));
+        continue;
+      }
+      const target = spec ? aliasTarget(spec) : null;
+      const name = target || rawName;
       found.push({
-        name, ecosystem: 'npm', file, line: lineOf(name), source: field,
+        name, ecosystem: 'npm', file, line: lineOf(rawName), source: field,
         dev: field === 'devDependencies',
-        version: exactNpm(deps[name]),
-        spec: typeof deps[name] === 'string' ? deps[name] : null
+        version: exactNpm(spec),
+        spec: target ? spec.replace(/^npm:[^@]*/, '') : spec
       });
     }
   }
@@ -150,13 +173,17 @@ function walkOverrides(node, found, file, lineOf, source) {
   }
 }
 
-function fromRequirements(file) {
+function fromRequirements(file, skipped = []) {
   const found = [];
   const lines = readLines(file);
   lines.forEach((raw, i) => {
     const line = raw.split('#')[0].trim();
     if (!line) return;
-    if (/^(-r|-c|-e|--|git\+|https?:|\/)/i.test(line)) return;
+    if (/^(-r|-c|-e|--|git\+|https?:|\/)/i.test(line)) {
+      // An editable install or a URL is a place, not a published name.
+      if (/^(-e|--editable|git\+|https?:)/i.test(line)) skipped.push(skippedEntry(line, file, i + 1, 'not from a public registry'));
+      return;
+    }
     const m = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)/);
     if (!m) return;
     const rest = line.slice(m[0].length);
@@ -260,7 +287,143 @@ const JS_PATTERNS = [
   { pattern: /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g, statement: false }
 ];
 
-function fromJavaScript(file) {
+// 10.2.0: a specifier that matches a tsconfig `paths` entry is a file in this
+// project, not a package. `@components/Header` is the most common false block in
+// the most common kind of repository, and it is not a name anybody publishes.
+// 10.2.0: the names that travel through prose. The documented incident in this
+// niche did not spread through a manifest; it spread through agent skill files
+// that hundreds of repositories copied, each carrying an install command. A
+// manifest reader sees none of that, so the files people actually copy are read
+// too, and a name found there is advisory rather than a gate.
+const PROSE_MANAGERS = [
+  { re: /\bnpm\s+(?:i|install|add)\s+([^\n`&|;#]+)/g, ecosystem: 'npm' },
+  { re: /\bnpx\s+(?:-y\s+|--yes\s+)?([^\n`&|;#]+)/g, ecosystem: 'npm' },
+  { re: /\bpnpm\s+(?:add|install|dlx)\s+([^\n`&|;#]+)/g, ecosystem: 'npm' },
+  { re: /\byarn\s+add\s+([^\n`&|;#]+)/g, ecosystem: 'npm' },
+  { re: /\bbun\s+(?:add|x)\s+([^\n`&|;#]+)/g, ecosystem: 'npm' },
+  { re: /\bpip3?\s+install\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\buv\s+(?:add|pip\s+install)\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\buvx\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\bpipx\s+(?:run|install)\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\bpoetry\s+add\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\bpdm\s+add\s+([^\n`&|;#]+)/g, ecosystem: 'pypi' },
+  { re: /\bcargo\s+(?:add|install)\s+([^\n`&|;#]+)/g, ecosystem: 'cargo' },
+  { re: /\bgo\s+get\s+([^\n`&|;#]+)/g, ecosystem: 'go' },
+  { re: /\bgem\s+install\s+([^\n`&|;#]+)/g, ecosystem: 'rubygems' },
+  { re: /\bbundle\s+add\s+([^\n`&|;#]+)/g, ecosystem: 'rubygems' }
+];
+
+// A shell word that is not a package name: a flag, a redirect, a variable, a
+// path, a URL, or the next command in the same line.
+function proseName(token, ecosystem) {
+  // A sentence's full stop is punctuation, not part of a name.
+  let word = String(token).replace(/^['"`]+|['"`,;).:!?]+$/g, '');
+  if (!word || word.startsWith('-') || word.startsWith('$') || word.startsWith('/')) return null;
+  if (/^(&&|\|\||\||;|>|<|\.\.?\/)/.test(word)) return null;
+  if (/^(https?:|git\+|file:|workspace:)/.test(word)) return null;
+  if (word.includes('=') || word.includes('*')) return null;
+  if (/[()<>{}[\]"'`|\\]/.test(word)) return null;
+  if (/\.(txt|json|lock|toml|cfg|ini|md|yml|yaml|py|js|ts)$/i.test(word)) return null;
+  // npm scopes keep their slash; everything else stops at the version marker.
+  const at = word.indexOf('@', word.startsWith('@') ? 1 : 0);
+  if (at > 0) word = word.slice(0, at);
+  if (ecosystem === 'pypi') word = word.replace(/\[[^\]]*\]$/, '');
+  if (!word || !/[A-Za-z]/.test(word)) return null;
+  if (ecosystem === 'go') return word.includes('.') ? word : null;
+  return word;
+}
+
+// Only the places a command is written as a command: a fenced block, an inline
+// code span, a workflow's `run:` step, or a file that is nothing but commands.
+// A changelog's prose says "npm install used to ...", and reading that as a
+// dependency is how a checker earns its reputation for noise.
+function commandLines(file, text) {
+  const base = path.basename(file);
+  const ext = path.extname(file).toLowerCase();
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  if (ext === '.md' || ext === '.mdx' || ext === '.mdc') {
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced) { out.push({ text: line, line: i + 1 }); return; }
+      // An inline code span is a command somebody can copy.
+      const spans = line.match(/`[^`]+`/g);
+      if (spans) for (const span of spans) out.push({ text: span.slice(1, -1), line: i + 1 });
+    });
+    return out;
+  }
+  if (ext === '.yml' || ext === '.yaml') {
+    lines.forEach((line, i) => {
+      const m = line.match(/^\s*-?\s*run:\s*(.+)$/);
+      if (m) out.push({ text: m[1], line: i + 1 });
+    });
+    return out;
+  }
+  if (base === 'Dockerfile' || /^Dockerfile\./.test(base)) {
+    lines.forEach((line, i) => {
+      const m = line.match(/^\s*RUN\s+(.+)$/i);
+      if (m) out.push({ text: m[1], line: i + 1 });
+    });
+    return out;
+  }
+  lines.forEach((line, i) => out.push({ text: line, line: i + 1 }));
+  return out;
+}
+
+function fromProse(file) {
+  const found = [];
+  const text = readFile(file);
+  if (!text) return found;
+  const lines = commandLines(file, text);
+  lines.forEach(({ text: line, line: number }) => {
+    for (const { re, ecosystem } of PROSE_MANAGERS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        const tokens = m[1].split(/\s+/).filter(Boolean);
+        for (let t = 0; t < tokens.length; t++) {
+          // The word after a flag is the flag's argument, not a package.
+          if (tokens[t].startsWith('-')) continue;
+          const name = proseName(tokens[t], ecosystem);
+          if (!name) continue;
+          if (NODE_BUILTINS.has(name)) continue;
+          if (t > 0 && tokens[t - 1].startsWith('-')) continue;
+          found.push({ name, ecosystem, file, line: number, source: 'prose' });
+        }
+      }
+    }
+  });
+  return found;
+}
+
+function tsconfigAliases(files) {
+  const prefixes = new Set();
+  for (const file of files) {
+    const base = path.basename(file);
+    if (base !== 'tsconfig.json' && base !== 'jsconfig.json') continue;
+    let doc;
+    try { doc = JSON.parse(readFile(file).replace(/\/\/.*$/gm, '')); } catch (e) { continue; }
+    const options = (doc && doc.compilerOptions) || {};
+    for (const key of Object.keys(options.paths || {})) {
+      const prefix = String(key).replace(/\/\*$/, '').replace(/\*$/, '').replace(/\/$/, '');
+      if (prefix) prefixes.add(prefix);
+    }
+  }
+  return prefixes;
+}
+
+function isAliasedSpecifier(name, prefixes) {
+  for (const prefix of prefixes) {
+    if (name === prefix || name.startsWith(prefix + '/')) return true;
+    // A one-letter prefix like "@" would swallow every scope, so it only counts
+    // when the whole specifier is a file under it.
+    if (prefix === '@' || prefix === '~') continue;
+  }
+  return false;
+}
+
+function fromJavaScript(file, prefixes = new Set()) {
   const found = [];
   const lines = stripJsComments(readFile(file)).split(/\r?\n/);
   lines.forEach((line, i) => {
@@ -273,6 +436,7 @@ function fromJavaScript(file) {
         const name = packageNameFromSpecifier(m[1]);
         if (!name || NODE_BUILTINS.has(name)) continue;
         if (!SPECIFIER_SHAPE.test(name)) continue;
+        if (isAliasedSpecifier(name, prefixes)) continue;
         found.push({ name, ecosystem: 'npm', file, line: i + 1, source: 'import' });
       }
     }
@@ -997,6 +1161,11 @@ function dedupe(items) {
   return [...seen.values()];
 }
 
+// Files people copy commands out of. A workflow only counts under .github,
+// because every other YAML is data rather than instructions.
+const PROSE_EXT = new Set(['.md', '.mdx', '.mdc', '.sh']);
+const PROSE_NAMES = new Set(['AGENTS.md', 'CLAUDE.md', 'SKILL.md', '.cursorrules', 'Dockerfile', 'Makefile']);
+
 function extract(root, { only = null } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
@@ -1007,13 +1176,15 @@ function extract(root, { only = null } = {}) {
     files = [];
   }
   const found = [];
+  const skipped = [];
   // Local module names come from the whole tree; only the chosen files are read.
   const localNames = localModuleNames(files);
+  const prefixes = tsconfigAliases(files);
   const scanFiles = only ? files.filter((file) => only.has(path.resolve(file))) : files;
   for (const file of scanFiles) {
     const base = path.basename(file);
     const ext = path.extname(file).toLowerCase();
-    if (base === 'package.json') found.push(...fromPackageJson(file));
+    if (base === 'package.json') found.push(...fromPackageJson(file, skipped));
     else if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') found.push(...fromPackageLock(file));
     else if (base === 'yarn.lock') found.push(...fromYarnLock(file));
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));
@@ -1039,11 +1210,14 @@ function extract(root, { only = null } = {}) {
     else if (base === 'Pipfile.lock') found.push(...fromPipfileLock(file));
     else if (base === 'go.sum') found.push(...fromGoSum(file));
     else if (base === 'go.mod') found.push(...fromGoMod(file));
-    else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file));
+    else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file, skipped));
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
-    else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file));
+    else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file, prefixes));
+    else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
+    else if (PROSE_NAMES.has(base) || /^Dockerfile\./.test(base)) found.push(...fromProse(file));
+    else if ((ext === '.yml' || ext === '.yaml') && /[\\/]\.github[\\/]workflows[\\/]/.test(file)) found.push(...fromProse(file));
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found) };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped };
 }
 
 module.exports = {

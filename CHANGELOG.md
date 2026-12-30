@@ -6,6 +6,40 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.2.0 - 2026-12-31
+
+Stop blocking what is not a package, and read the files a wrong name travels
+through.
+
+### Added
+
+- **Prose, agent files and workflows are read.** `README.md`, `AGENTS.md`,
+  `CLAUDE.md`, `SKILL.md`, `.cursorrules`, `.mdx`/`.mdc`, shell scripts,
+  `Dockerfile` and `.github/workflows/*.yml` are scanned for install commands
+  (`npm i/install/add`, `npx`, `pnpm`, `yarn add`, `bun`, `pip install`, `uv`,
+  `uvx`, `pipx`, `poetry`, `pdm`, `cargo add`, `go get`, `gem install`,
+  `bundle add`). Only fenced blocks, inline code spans, `run:` steps and `RUN`
+  lines count, so a changelog's prose is not read as a dependency. A name found
+  only in prose is a `warn` and says so (`documented command, not a manifest`);
+  `"prose": "block"` in the config makes it gate.
+- **`low-adoption`.** A package that exists, is under a year old and has under a
+  hundred downloads a week is a `warn`. This is the shape of a registered
+  hallucination, and it is why `react-codeshift` is no longer reported as fine.
+  npm only: PyPI publishes no download counts, and a rule that guessed is worse
+  than a rule that stays where the evidence is.
+
+### Fixed
+
+- **A spec that does not resolve through a public registry is skipped, not
+  looked up.** `workspace:`, `file:`, `link:`, `portal:`, `catalog:`, `git+`,
+  `github:`, `http(s):` and relative paths are counted in the summary
+  (`N spec(s) skipped: not from a public registry`) instead of being sent to a
+  registry and reported as a name that does not exist. An npm alias
+  (`"@acme/core": "npm:@acme/core@^2.0.0"`) is checked under the name that
+  installs.
+- **`tsconfig.json` / `jsconfig.json` path aliases are the project's own names.**
+  `@components/Header` and `@/lib/x` are no longer reported as packages.
+
 ## 10.1.0 - 2026-12-31
 
 A repair is written only when the evidence proves it, and the import names that

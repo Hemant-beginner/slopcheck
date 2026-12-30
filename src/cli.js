@@ -1175,6 +1175,22 @@ async function check(rootArg, flags) {
       (rule.reason ? ': ' + rule.reason : '') + ')';
   }
 
+  // 10.2.0: a name found in prose is advisory. A README and an agent skill file
+  // are where a wrong install command spreads, but they are also where people
+  // write examples, so the finding is reported and does not gate the build until
+  // the project asks it to. `prose: "block"` in the config is that ask.
+  const proseMode = (config && config.prose) || 'warn';
+  if (proseMode !== 'block') {
+    for (const result of results) {
+      if (result.verdict !== 'block') continue;
+      const occ = result.occurrences || [];
+      if (!occ.length || !occ.every((o) => o.source === 'prose')) continue;
+      result.verdict = 'warn';
+      result.prose = true;
+      result.reason = result.reason + ' (documented command, not a manifest)';
+    }
+  }
+
   // Per-rule policy: a project can decide that a rule blocks, warns, or is off.
   // A rule that is off is counted and reported, never dropped in silence.
   const policy = config.rules && typeof config.rules === 'object' ? config.rules : null;
@@ -1345,6 +1361,7 @@ async function check(rootArg, flags) {
     ok: results.filter((r) => r.verdict === 'ok').length,
     unknown: results.filter((r) => r.verdict === 'unknown').length,
     scanned: scan.filesScanned,
+    notFromRegistry: (scan.notFromRegistry || []).length,
     networkCalls: registries.networkCalls,
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
@@ -2213,6 +2230,9 @@ async function checkMany(roots, flags) {
     const doc = buildJunit({ sections: sections.map((s) => ({ root: s.root, results: s.results || [], filesScanned: s.filesScanned })), version: VERSION });
     fs.writeFileSync(file, doc);
     process.stdout.write('  wrote ' + file + ' (' + sections.length + ' suite(s))\n');
+  }
+  if (summary.notFromRegistry > 0) {
+    process.stdout.write('  ' + summary.notFromRegistry + ' spec(s) skipped: not from a public registry (workspace, file, git, url, editable)\n');
   }
   if (summary.unknown > 0) process.stdout.write('  ' + summary.unknown + ' name(s) could not be checked\n');
   if (summary.blocked > 0) process.stdout.write('  do not install until these are fixed\n');

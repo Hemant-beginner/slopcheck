@@ -85,6 +85,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }
+  if (summary.notFromRegistry > 0) {
+    out.push('  ' + p('dim', summary.notFromRegistry + ' spec(s) skipped: not from a public registry (workspace, file, git, url, editable)'));
+  }
   if (summary.silencedByPolicy > 0) {
     out.push('  ' + p('dim', summary.silencedByPolicy + ' finding(s) turned off by the rule policy'));
   }
@@ -153,6 +156,7 @@ function renderMarkdown({ results, summary }) {
     ' ok, ' + summary.unknown + ' unchecked** across ' + summary.scanned + ' files.');
   if (summary.ignored) lines.push('');
   if (summary.skipped) lines.push(summary.skipped + ' lockfile name(s) not checked (raise `--max-lock`).');
+  if (summary.notFromRegistry) lines.push(summary.notFromRegistry + ' spec(s) skipped: not from a public registry.');
   if (summary.ignored) lines.push(summary.ignored + ' name(s) ignored by config.');
   if (summary.blocked > 0) lines.push('');
   if (summary.blocked > 0) lines.push('Do not install until these are fixed.');

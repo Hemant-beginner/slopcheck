@@ -222,6 +222,16 @@ function judgeNpm(name, info, ctx) {
         (body.hasInstallScript ? ', has an install script' : '')
     };
   }
+  // 10.2.0: a name that exists but nobody uses. This is the shape of a
+  // registered hallucination rather than a typo, and it is the rule that catches
+  // it: a placeholder package, published months ago, with no audience.
+  if (age !== null && age <= 365 && weekly !== null && weekly < 100) {
+    return {
+      verdict: 'warn',
+      rule: 'low-adoption',
+      reason: 'exists, first published ' + Math.round(age) + ' days ago, ' + fmtCount(weekly) + ' downloads/week'
+    };
+  }
   if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000 &&
       weekly !== null && weekly < SMALL_WEEKLY) {
     return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
@@ -442,6 +452,7 @@ function applyWrongEcosystem(result, ctx) {
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
+  'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
@@ -638,6 +649,10 @@ const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nu
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
+  // PyPI publishes no download counts, so the audience half of this rule cannot
+  // be measured there, and a rule that guessed would be worse than a rule that
+  // stays where the evidence is.
+  'low-adoption': { severity: 'warn', ecosystems: ['npm'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },

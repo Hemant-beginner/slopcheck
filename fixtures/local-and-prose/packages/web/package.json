@@ -1,0 +1,9 @@
+{
+  "name": "@acme/web",
+  "dependencies": {
+    "@acme/ui": "workspace:*",
+    "local-lib": "git+https://github.com/acme/local-lib.git",
+    "here": "file:../here",
+    "@acme/core": "npm:@acme/core@^2.0.0"
+  }
+}

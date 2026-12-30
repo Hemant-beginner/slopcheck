@@ -26,6 +26,14 @@
       ]
     },
     {
+      "id": "low-adoption",
+      "sentence": "The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "unsatisfiable-range",
       "sentence": "The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.",
       "severity": "block",

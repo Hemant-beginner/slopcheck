@@ -1,0 +1,7 @@
+{
+  "name": "local-and-prose",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
