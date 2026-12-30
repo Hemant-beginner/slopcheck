@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, rubyRangeToSemver } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -692,6 +692,18 @@ async function check(rootArg, flags) {
     const window = queue.slice(start, start + windowSize);
     results.push(...await scanWindow(window));
     windows++;
+  }
+
+  // A name from the wrong ecosystem: the install fails for a reason that looks like
+  // a typo, so it is named for what it is.
+  const otherNames = {
+    npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
+    rubygems: data.rubygemsTop, packagist: data.packagistTop
+  };
+  for (const result of results) {
+    const wrong = applyWrongEcosystem(result, { otherNames });
+    if (wrong === result) continue;
+    Object.assign(result, wrong);
   }
 
   // Dependency age as policy: a release published yesterday has had no time to

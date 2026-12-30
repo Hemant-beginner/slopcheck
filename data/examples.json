@@ -8,6 +8,12 @@
       "verdict": "block",
       "why": "PyPI has no such project, and `requests` is one transposition away."
     },
+    "wrong-ecosystem": {
+      "name": "requests",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "Not an npm package, but it is a PyPI package: the manifest mixes ecosystems."
+    },
     "unsatisfiable-range": {
       "name": "react",
       "ecosystem": "npm",

@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.7.0 - 2026-12-30
+
+A name copied from the wrong manifest.
+
+### Added
+
+- The `wrong-ecosystem` rule: a name that is not on the registry its manifest asks
+  about, but is a package in another ecosystem, is reported as what it is - "not on
+  npm, but it is a PyPI package - this manifest mixes ecosystems" - instead of
+  reading as a typo. It applies to a block or an unknown verdict only, and never
+  replaces a bigger finding like a security-holding name.
+- The check costs nothing: the popular lists the tool already ships are the
+  evidence, so no extra request is made.
+
+### Tests
+
+- New `test/wrong-ecosystem.js`: the rule in isolation, a PyPI name in an npm
+  manifest, an npm name in a requirements file, an unknown name staying unknown,
+  and the rule being in the rule list and the generated docs. All sixty-seven
+  suites green.
+
 ## 5.6.0 - 2026-12-30
 
 The false-positive check, as a command.

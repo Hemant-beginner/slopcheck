@@ -647,7 +647,9 @@ and `--max-lock 0` removes it.
    names with lookalike characters folded (`0`/`o`, `1`/`i`/`l`, `5`/`s`, `3`/`e`)
    and a trailing plural ignored, so `b0to3`, `jeIlyfish` and `chalks` are each
    one step from the name they are imitating.
-4. **A scope one keystroke from a real one** - `@tyeps/lodash` exists, installs,
+4. **A name from another ecosystem** - `requests` in a `package.json` - installs
+   nothing and fails in a way that looks like a typo. It is reported as what it is.
+5. **A scope one keystroke from a real one** - `@tyeps/lodash` exists, installs,
    and is not lodash. Block, and suggest `@types/lodash` when the package inside
    the scope is a real one.
 5. **Brand new and thin** - created in the last 30 days, one maintainer, under
@@ -790,7 +792,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-six suites, no network. `test/run.js` covers distance, extraction and
+Sixty-seven suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -819,8 +821,8 @@ covers what an unchecked name means, `test/report-merge.js` covers
 `report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
-covers ranges in Ruby and PHP, and `test/corpus-command.js` covers
-`slopcheck corpus`. The rest cover one feature each -
+covers ranges in Ruby and PHP, `test/corpus-command.js` covers
+`slopcheck corpus`, and `test/wrong-ecosystem.js` covers the wrong-ecosystem rule. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

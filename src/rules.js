@@ -252,6 +252,34 @@ function rubyRangeToSemver(spec) {
   return null;
 }
 
+// A name that is not on the registry its manifest asks about, but is a package in
+// another ecosystem, is its own finding: somebody copied a name from the wrong
+// file, and the install fails for a reason that looks like a typo and is not.
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', go: 'the Go module proxy' };
+
+function applyWrongEcosystem(result, ctx) {
+  if (result.verdict !== 'block' && result.verdict !== 'unknown') return result;
+  // Only a name that is nowhere on its own registry is worth this question.
+  if (result.rule !== 'not-on-registry' && result.rule !== 'unknown') return result;
+  const name = String(result.name || '');
+  const bare = name.toLowerCase();
+  for (const [ecosystem, names] of Object.entries(ctx.otherNames || {})) {
+    if (ecosystem === result.ecosystem) continue;
+    const hit = names.has(bare) || names.has(bare.replace(/[._-]+/g, '-'));
+    if (!hit) continue;
+    return {
+      ...result,
+      verdict: 'block',
+      rule: 'wrong-ecosystem',
+      reason: 'not on ' + (ECOSYSTEM_NAMES[result.ecosystem] || result.ecosystem) + ', but it is a ' +
+        (ECOSYSTEM_NAMES[ecosystem] || ecosystem) + ' package - this manifest mixes ecosystems',
+      otherEcosystem: ecosystem,
+      near: result.near || null
+    };
+  }
+  return result;
+}
+
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
@@ -259,6 +287,7 @@ const RULES = {
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
+  'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
   'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
   'new-and-thin': 'The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.',
@@ -392,4 +421,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { rubyRangeToSemver, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
+module.exports = { rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES };
