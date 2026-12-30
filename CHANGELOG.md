@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.7.0 - 2026-12-30
+
+What a lock bump changed.
+
+### Added
+
+- `slopcheck diff-lock a.lock b.lock` reads two locks and reports the names added,
+  the names removed and the versions that moved. A move is flagged when the major
+  changed, when a `0.x` minor changed, or when the version went backwards; the rest
+  are listed without a flag.
+- Every lock format the scanner reads is read here: npm's lock (v1 and v2/v3), yarn,
+  pnpm, Cargo, poetry, composer, `Gemfile.lock` and NuGet's `packages.lock.json`. The
+  format is recognised from the content as well as the file name, so a copy under
+  another name still reads as the lock it is.
+- `--json` emits `schema/diff-lock.schema.json`. It is a review, not a gate: exit 0
+  with changes, exit 2 when a side cannot be read, and never an empty diff in place
+  of a refusal.
+
+### Tests
+
+- New `test/diff-lock.js`: what counts as a jump, an npm bump end to end with the
+  JSON on its schema, every supported format read, no change stated as no change, and
+  an unreadable lock refused with exit 2. All seventy-six suites green.
+
 ## 6.6.0 - 2026-12-30
 
 Who can publish it.

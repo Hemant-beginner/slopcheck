@@ -7,6 +7,7 @@ const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
+const lockdiff = require('./lockdiff.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -185,6 +186,7 @@ function help() {
     '  slopcheck explain <name>        show the evidence for one name',
     '  slopcheck explain --all [path]  the evidence for every finding, in one page',
     '  slopcheck audit [path]          packages in the lock that nothing asks for',
+    '  slopcheck diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopcheck guard -- <command>    scan, then run the command only if clean',
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck hook install --pre-push   the same for pushing',
@@ -1189,6 +1191,27 @@ async function check(rootArg, flags) {
 // --dry-run prints this list and stops there.
 // Every verdict says what it was built from, so a reader can tell "checked and
 // clean" from "nothing was asked".
+// `slopcheck diff-lock a.lock b.lock`: two locks, side by side, as a review.
+function diffLockCommand(args, flags) {
+  const files = (args || []).filter((a) => a && !a.startsWith('-'));
+  if (files.length !== 2) {
+    process.stderr.write('slopcheck: diff-lock takes two lock files: slopcheck diff-lock a.lock b.lock\n');
+    return 2;
+  }
+  const result = lockdiff.diff(files[0], files[1]);
+  if (!result.ok) {
+    process.stderr.write('slopcheck: ' + result.reason + '\n');
+    return 2;
+  }
+  if (flags.json) {
+    const { ok, ...rest } = result;
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...rest }, null, 2) + '\n');
+    return 0;
+  }
+  process.stdout.write(lockdiff.render(result));
+  return 0;
+}
+
 function evidenceFor(result) {
   const info = result.info || null;
   // A name on the bundled popular list is known without a request, and the
@@ -1949,6 +1972,7 @@ async function main(argv) {
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
+  else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
   else {
     process.stderr.write('slopcheck: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;

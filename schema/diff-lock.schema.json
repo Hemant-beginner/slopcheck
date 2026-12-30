@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopcheck diff-lock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "version", "from", "to", "added", "removed", "changed", "summary"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 6 },
+    "version": { "type": "string" },
+    "from": { "$ref": "#/definitions/side" },
+    "to": { "$ref": "#/definitions/side" },
+    "added": { "type": "array", "items": { "$ref": "#/definitions/entry" } },
+    "removed": { "type": "array", "items": { "$ref": "#/definitions/entry" } },
+    "changed": { "type": "array", "items": { "$ref": "#/definitions/move" } },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "removed", "changed", "jumps"],
+      "properties": {
+        "added": { "type": "integer", "minimum": 0 },
+        "removed": { "type": "integer", "minimum": 0 },
+        "changed": { "type": "integer", "minimum": 0 },
+        "jumps": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "definitions": {
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "format", "packages"],
+      "properties": {
+        "file": { "type": "string" },
+        "format": { "type": "string" },
+        "packages": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "from", "to", "jump"],
+      "properties": {
+        "name": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "jump": { "type": ["string", "null"], "enum": ["major", "pre-1.0 minor", "downgrade", null] }
+      }
+    }
+  }
+}

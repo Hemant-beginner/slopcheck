@@ -130,6 +130,11 @@ Schema 5 said what the tool knows about a change and a group of scans. Schema 6
 says what it knows about six ecosystems, and what a run did when the network did
 not cooperate.
 
+- **A lock comparison.** `slopcheck diff-lock a.lock b.lock --json` emits
+  `schema/diff-lock.schema.json`: the two sides with their format and package count,
+  the names added, removed and moved, and a summary whose `jumps` counts the moves
+  worth reading. It is a report, not a gate: the exit code is 0 with changes and 2
+  when a side cannot be read.
 - **The ecosystem list.** `ecosystem` is one of `npm`, `pypi`, `cargo`, `go`,
   `rubygems`, `packagist`, `maven`, `nuget`, in `check --json` and in a merged
   report. Schema 6 shipped with the first six; `maven` (6.1.0) and `nuget` (6.3.0)
