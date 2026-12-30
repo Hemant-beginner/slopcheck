@@ -1,13 +1,31 @@
 name: slopcheck
+
+# The action, on a project that should pass.
+#
+# It is not run on the repository root on purpose: this repository ships fixtures that are
+# broken on purpose (fixtures/before, fixtures/lockfile-dirty, the corpus of real projects),
+# so a scan of `.` blocks by design and could never pass. Proving that the action *fails*
+# those belongs in self-test.yml, where each failing case has its own job and its own
+# assertion. A check that is green because it was pointed away from the work is a check
+# nobody should trust, so this job scans a real project and prints the verdict it got.
 on:
   push:
   pull_request:
 
 jobs:
   check:
+    name: the action passes a clean project
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ./
+      - id: scan
+        uses: ./
         with:
-          path: .
+          path: fixtures/clean
+          # Deterministic on purpose: the bundled snapshot answers, so a red build here
+          # means the tool changed, not that the registry had a bad minute.
+          args: --offline
+      - name: the verdict the action reported
+        run: |
+          echo "verdict: ${{ steps.scan.outputs.verdict }}"
+          echo "blocked: ${{ steps.scan.outputs.blocked }}  warned: ${{ steps.scan.outputs.warned }}"

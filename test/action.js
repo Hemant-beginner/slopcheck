@@ -26,41 +26,56 @@ const yaml = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
   console.log('  ok   action.yml declares its inputs, outputs and shell');
 }
 
-// 2. Pull the run block out of the YAML and execute it.
-function runBlock() {
+// 2. Pull every run block out of the YAML and execute them in order, the way the runner
+//    does. Since 10.0.1 the action is two steps: the scan, which carries the exit code, and
+//    the report, which runs whatever that code was and sets the outputs. A test that only
+//    ran the first step would have missed the outputs being empty in exactly the case a
+//    caller needs them, which is what happened on the runner.
+function runBlocks() {
   const lines = yaml.split('\n');
-  const start = lines.findIndex((l) => /^\s+run:\s*\|/.test(l));
-  assert.ok(start > 0, 'no run block found');
-  const indent = lines[start].match(/^\s*/)[0].length;
-  const body = [];
-  for (let i = start + 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.trim() && line.match(/^\s*/)[0].length <= indent) break;
-    body.push(line.slice(indent + 2));
+  const blocks = [];
+  for (let start = 0; start < lines.length; start++) {
+    if (!/^\s+run:\s*\|/.test(lines[start])) continue;
+    const indent = lines[start].match(/^\s*/)[0].length;
+    const body = [];
+    for (let i = start + 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.trim() && line.match(/^\s*/)[0].length <= indent) break;
+      body.push(line.slice(indent + 2));
+    }
+    blocks.push(body.join('\n'));
   }
-  return body.join('\n');
+  assert.ok(blocks.length >= 2, 'the action has a scan step and a report step, found ' + blocks.length);
+  return blocks;
 }
 
 function simulate(env) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-action-'));
-  const script = path.join(dir, 'step.sh');
-  fs.writeFileSync(script, runBlock());
   const out = path.join(dir, 'outputs.txt');
   const summary = path.join(dir, 'summary.md');
   fs.writeFileSync(out, '');
   fs.writeFileSync(summary, '');
-  const res = spawnSync('bash', [script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    env: { ...process.env, GITHUB_ACTION_PATH: ROOT, RUNNER_TEMP: dir, GITHUB_OUTPUT: out,
-           GITHUB_STEP_SUMMARY: summary, ...env }
-  });
-  return { res, dir, out: fs.readFileSync(out, 'utf8'), summary: fs.readFileSync(summary, 'utf8') };
+  const steps = [];
+  for (const [index, block] of runBlocks().entries()) {
+    const script = path.join(dir, 'step-' + index + '.sh');
+    fs.writeFileSync(script, block);
+    const res = spawnSync('bash', [script], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_ACTION_PATH: ROOT, RUNNER_TEMP: dir, GITHUB_OUTPUT: out,
+             GITHUB_STEP_SUMMARY: summary, ...env }
+    });
+    steps.push(res);
+  }
+  // The action fails if any step failed; the runner does not stop at the first one here
+  // because the report step is `if: always()`.
+  const failed = steps.find((res) => res.status !== 0);
+  return { res: failed || steps[steps.length - 1], steps, dir, out: fs.readFileSync(out, 'utf8'), summary: fs.readFileSync(summary, 'utf8') };
 }
 
 // 3. A project with fake names fails the step and sets the outputs.
 {
-  const { res, dir, out, summary } = simulate({
+  const { res, steps, dir, out, summary } = simulate({
     SLOPCHECK_PATH: 'fixtures/before', SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400',
     SLOPCHECK_SARIF: 'slopcheck.sarif', SLOPCHECK_ANNOTATIONS: 'true', SLOPCHECK_ARGS: '--offline --cache ' + CACHE
   });
@@ -69,6 +84,8 @@ function simulate(env) {
   assert.ok(/^verdict=block$/m.test(out), 'verdict output: ' + out);
   assert.ok(/^warned=0$/m.test(out), 'warned output: ' + out);
   assert.ok(/^sarif-file=slopcheck\.sarif$/m.test(out), 'sarif output: ' + out);
+  assert.strictEqual(steps.length, 2, 'both steps ran, even though the scan failed');
+  assert.strictEqual(steps[1].status, 0, 'the report step succeeds after a failed scan: ' + steps[1].stderr);
   assert.ok(/## Slopcheck/.test(summary), 'the job summary should hold the table');
   assert.ok(/lodahs/.test(summary), 'and name the blocked package');
   const sarif = JSON.parse(fs.readFileSync(path.join(ROOT, 'slopcheck.sarif'), 'utf8'));

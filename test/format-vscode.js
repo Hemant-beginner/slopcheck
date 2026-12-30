@@ -18,18 +18,33 @@ function run(args) {
 }
 const LINE = /^(.+):(\d+):(\d+): (error|warning|information): ([a-z]+):(\S+) - (.+)$/;
 
+// A cache of its own for each case: the two runs this file compares must see the same
+// answers. A shared cache file that one run writes and the next reads made this test pass
+// locally and fail on a runner, which is the worst kind of test.
+function cacheCopy() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-vscode-cache-'));
+  const file = path.join(dir, 'cache.json');
+  fs.copyFileSync(CACHE, file);
+  return { dir, file };
+}
+
 // 1. Every place a finding appears is one line, and the count matches the JSON. A
 //    finding in three files belongs on three lines: an editor squiggles a line, not a
 //    package.
 {
-  const json = JSON.parse(run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--json']).stdout);
+  const { dir, file } = cacheCopy();
+  const json = JSON.parse(run(['check', 'fixtures/before', '--offline', '--cache', file, '--json']).stdout);
   const expected = json.packages
     .filter((p) => ['block', 'warn', 'unknown'].includes(p.verdict))
     .reduce((n, p) => n + p.occurrences.length, 0);
-  const res = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--format', 'vscode']);
+  const res = run(['check', 'fixtures/before', '--offline', '--cache', file, '--format', 'vscode']);
   assert.strictEqual(res.status, 1, 'the exit code is unchanged by the format');
   const lines = res.stdout.trim().split('\n');
-  assert.strictEqual(lines.length, expected, 'one line per occurrence, ' + expected + ' expected');
+  // When this disagrees it is a fact about the tree or the answers, not about the format,
+  // so the failure prints both: the next person should not have to guess.
+  assert.strictEqual(lines.length, expected, 'one line per occurrence, ' + expected + ' expected; ' +
+    'the report had ' + json.packages.map((p) => p.name + ':' + p.verdict + 'x' + p.occurrences.length).join(', ') +
+    '; the format printed:\n' + res.stdout);
   for (const line of lines) {
     const m = LINE.exec(line);
     assert.ok(m, 'not a compiler line: ' + line);
@@ -41,6 +56,11 @@ const LINE = /^(.+):(\d+):(\d+): (error|warning|information): ([a-z]+):(\S+) - (
   assert.ok(pkg, 'the line names a package the report has');
   assert.strictEqual(Number(first[2]), pkg.occurrences[0].line, 'the line number is the occurrence line');
   assert.ok(first[1].startsWith('fixtures/before/'), 'the path is relative to where the command ran');
+  // The two runs must have seen the same tree and the same answers: if they did not, the
+  // count above is a coin toss and the next failure would be another runner's mystery.
+  const again = JSON.parse(run(['check', 'fixtures/before', '--offline', '--cache', file, '--json']).stdout);
+  assert.strictEqual(again.run.id, json.run.id, 'the same cache and tree give the same run before and after the format run');
+  fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   one compiler line per occurrence, with the line number from the report');
 }
 
@@ -103,6 +123,31 @@ const LINE = /^(.+):(\d+):(\d+): (error|warning|information): ([a-z]+):(\S+) - (
   const explicit = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--format', 'text']);
   assert.strictEqual(plain.stdout, explicit.stdout, '--format text is the table');
   console.log('  ok   --format text is the default table, byte for byte');
+}
+
+// 6. Under GitHub Actions the tool adds ::error annotations of its own accord. A compiler
+//    format and an annotation are both one line per finding, so the format wins: a consumer
+//    parsing `path:line:col:` would read the annotations as findings with nonsense paths.
+//    This is the defect that made the repository's own CI red on every commit.
+{
+  const { dir, file } = cacheCopy();
+  const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', file, '--format', 'vscode'],
+    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } });
+  const lines = res.stdout.trim().split('\n');
+  assert.strictEqual(lines.length, 4, 'four findings in, four compiler lines out, even on a runner:\n' + res.stdout);
+  assert.strictEqual(/^::error/m.test(res.stdout), false, 'no annotation line in a compiler format');
+  for (const line of lines) assert.ok(LINE.test(line), 'every line is a compiler line: ' + line);
+  // Asking for both explicitly is a refusal rather than a guess about which one was meant.
+  const both = spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', file,
+    '--format', 'vscode', '--github-annotations'], { cwd: ROOT, encoding: 'utf8' });
+  assert.strictEqual(both.status, 2, '--format vscode with --github-annotations is two outputs');
+  assert.match(both.stderr, /asks for another/);
+  // And the annotations are still there when nobody asked for a machine format.
+  const text = spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', file],
+    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } });
+  assert.match(text.stdout, /^::error file=fixtures\/before\/package\.json/m, 'the default output still annotates on a runner');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a compiler format under GitHub Actions prints compiler lines only');
 }
 
 console.log('format-vscode suite passed');

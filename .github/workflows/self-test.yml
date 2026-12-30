@@ -38,10 +38,17 @@ jobs:
         run: |
           echo "::error::fixtures/before contains two fake names but the action passed"
           exit 1
+      # The action's outputs are read from its report step, which runs even when the scan
+      # fails, so a caller can act on the counts of a build that did not pass.
       - name: confirm the blocked count
         if: steps.scan.outputs.blocked != '2'
         run: |
-          echo "::error::expected 2 blocked names, got ${{ steps.scan.outputs.blocked }}"
+          echo "::error::expected 2 blocked names, got '${{ steps.scan.outputs.blocked }}'"
+          exit 1
+      - name: confirm the verdict
+        if: steps.scan.outputs.verdict != 'block'
+        run: |
+          echo "::error::expected verdict block, got '${{ steps.scan.outputs.verdict }}'"
           exit 1
 
   sarif:

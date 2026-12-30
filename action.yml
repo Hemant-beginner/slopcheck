@@ -47,19 +47,22 @@ inputs:
     required: false
     default: ''
 
+# The outputs are read from the report step, not from the scan step, because a composite
+# action stops at its first failing step: reading them from the scan left them empty in
+# exactly the case a caller needs them, a build that failed.
 outputs:
   blocked:
     description: 'How many package names were blocked'
-    value: ${{ steps.scan.outputs.blocked }}
+    value: ${{ steps.report.outputs.blocked }}
   warned:
     description: 'How many package names were only a warning'
-    value: ${{ steps.scan.outputs.warned }}
+    value: ${{ steps.report.outputs.warned }}
   verdict:
     description: 'block when something was blocked, ok otherwise, error when the scan failed'
-    value: ${{ steps.scan.outputs.verdict }}
+    value: ${{ steps.report.outputs.verdict }}
   sarif-file:
     description: 'Where the SARIF file was written, empty when it was skipped'
-    value: ${{ steps.scan.outputs.sarif-file }}
+    value: ${{ steps.report.outputs.sarif-file }}
 
 runs:
   using: 'composite'
@@ -103,7 +106,18 @@ runs:
         node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check $root_args \
           --ci --fail-on "$SLOPCHECK_FAIL_ON" --max-lock "$SLOPCHECK_MAX_LOCK" \
           --json-file "$json" $sarif_args $annotation_args $extra_args $SLOPCHECK_ARGS
-        code=$?
+        # The exit code is the action's answer to "is this build clean"; the report below
+        # runs whatever it was, so a caller always gets the counts.
+        exit $?
+    - id: report
+      if: always()
+      shell: bash
+      env:
+        SLOPCHECK_PATH: ${{ inputs.path }}
+        SLOPCHECK_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        set -uo pipefail
+        json="$RUNNER_TEMP/slopcheck.json"
         if [ -s "$json" ]; then
           node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" >> "$GITHUB_STEP_SUMMARY"
           node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --text
@@ -120,4 +134,3 @@ runs:
         echo "warned=$warned" >> "$GITHUB_OUTPUT"
         echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
         echo "sarif-file=$SLOPCHECK_SARIF" >> "$GITHUB_OUTPUT"
-        exit $code

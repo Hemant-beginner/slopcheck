@@ -619,6 +619,7 @@ async function check(rootArg, flags) {
     }
     if (flags.format === 'vscode') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
+      if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
         process.stderr.write('slopcheck: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
         return 2;
@@ -1527,8 +1528,13 @@ async function check(rootArg, flags) {
           line: o.line, source: o.source })) })) }, null, 2) + '\n');
   }
 
+  // 10.0.1: annotations are a second output. Under GitHub Actions they are turned on for
+  // free, which was fine until --format vscode existed: a compiler line and an ::error
+  // annotation are both "one line per finding", and printing both broke the promise the
+  // format makes. A machine format gets the format alone.
+  const machineOutput = flags.json || flags.format === 'vscode';
   const wantAnnotations = flags.annotations === true ||
-    (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !flags.json);
+    (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !machineOutput);
   if (wantAnnotations) {
     for (const line of buildAnnotations(results)) process.stdout.write(line + '\n');
   }

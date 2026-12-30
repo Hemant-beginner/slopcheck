@@ -2,6 +2,43 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 10.0.1 - 2026-12-30
+
+The repository's own CI, green for a reason.
+
+### Fixed
+
+- **A real defect in the tool, not only in the wiring.** On a GitHub runner the tool adds
+  `::error` annotations to stdout of its own accord. `--format vscode` promises one
+  `path:line:col:` line per finding, and the annotations arrived as extra lines with paths
+  like `::error file=...`, so a consumer parsing the format read them as findings. A
+  machine format now gets the format alone, and asking for `--format vscode` together with
+  `--github-annotations` is exit 2: two outputs, one stream. The default text output still
+  annotates on a runner. This is what made the `ci` workflow red on every commit: the
+  format test compared four findings against eight lines, four of them annotations.
+- **The action's outputs were empty when the scan failed.** A composite action stops at its
+  first failing step, so reading the outputs from the scan step left `blocked` and `verdict`
+  empty in exactly the case a caller needs them. The action is now two steps: the scan,
+  which carries the exit code, and a report step with `if: always()` that writes the step
+  summary and the outputs. `self-test.yml` now asserts the count and the verdict it gets.
+
+### Changed
+
+- The `slopcheck` workflow no longer scans the repository root. This repository ships
+  fixtures that are broken on purpose, so a scan of `.` blocks by design and could never be
+  green; the job now scans `fixtures/clean` with `--offline`, so a red build means the tool
+  changed rather than that the registry had a bad minute. `self-test.yml` keeps proving the
+  failing cases, each with its own assertion.
+- `test/workflows.js` holds the workflows to that standard: every output the action declares
+  is written by a step that runs, the workflow that must pass is pointed at a project that
+  passes offline, the self-test still proves both a pass and a block with the count it
+  asserts, and every workflow has a trigger and something to run.
+- `test/action.js` runs every step of the composite action in order, not just the first, and
+  checks that the report step succeeds after a failed scan.
+- `test/format-vscode.js` gives each run its own copy of the cache, asserts the same run id
+  before and after, and prints both documents when the counts disagree, so the next
+  environment-dependent failure says what diverged instead of leaving a mystery.
+
 ## 10.0.0 - 2026-12-30
 
 The contract, frozen and checked.
