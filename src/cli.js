@@ -17,6 +17,7 @@ const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
+const { doctor, renderDoctor } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
@@ -123,6 +124,7 @@ function help() {
     '  slopcheck hook install|remove   add or remove a git pre-commit check',
     '  slopcheck init                  write a starter .slopcheckrc.json',
     '  slopcheck update-db [names]     refresh the offline snapshot',
+    '  slopcheck doctor                is this install current? data, cache, config, registries',
     '  slopcheck --explain-rule <id>   what one rule means, with a worked example',
     '  slopcheck --version | --help',
     '',
@@ -160,6 +162,7 @@ function help() {
     '  0  every name is real',
     '  1  something is blocked (or warned, with --fail-on warn)',
     '  2  the scan could not finish: bad path, nothing to scan, names unverified',
+    '     (doctor: 0 current, 1 stale, 2 broken)',
     '',
     'EXAMPLES',
     '  slopcheck check . --fix',
@@ -1232,6 +1235,33 @@ async function updateDb(names) {
   return failed ? 2 : 0;
 }
 
+// A diagnostic that cannot be read is a diagnostic nobody runs twice, so the
+// JSON shape is stable and the text is one line per check.
+async function doctorCommand(flags) {
+  const root = path.resolve(flags.changed && flags.changed !== 'HEAD' ? flags.changed : process.cwd());
+  const result = await doctor({
+    root,
+    flags,
+    dataDir: path.join(__dirname, '..', 'data'),
+    snapshotFile: require('./snapshot.js').FILE,
+    version: VERSION
+  });
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      checks: result.checks,
+      stale: result.stale,
+      summary: result.sentence,
+      exitCode: result.exitCode
+    }, null, 2) + '\n');
+  } else {
+    process.stdout.write(renderDoctor(result));
+  }
+  return result.exitCode;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1251,6 +1281,7 @@ async function main(argv) {
   const command = rest[0];
   if (command === 'init') process.exitCode = init();
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
+  else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1), flags);

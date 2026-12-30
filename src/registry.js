@@ -438,4 +438,4 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES };
+module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY, CACHE_VERSION, CACHE_MAX_ENTRIES, TTL_MS: DEFAULT_TTL_MS };

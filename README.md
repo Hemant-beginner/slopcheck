@@ -216,6 +216,18 @@ counted out loud ("1 name(s) in your private scopes, not checked"). `@acme` and
 `@acme/*` mean the same thing, and case never matters. Only that scope goes
 quiet; a fake name next to it still blocks.
 
+## Is this install current?
+
+```bash
+slopcheck doctor
+```
+
+Nine lines: the version and node, the data files, the age of the bundled
+snapshot, the config it read, the state of the cache, and whether each registry
+answers. Then one sentence: "This install is current", "This install is stale"
+with what is stale and how to fix it, or "This install is broken". Exit 0 is
+current, 1 is stale, 2 is broken. `--json` gives the same checks as data.
+
 ## A minimum age for the version in use
 
 A release published yesterday has had no time to be read by anyone. Set a floor
@@ -569,7 +581,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-five suites, no network. `test/run.js` covers distance, extraction and
+Forty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -590,7 +602,8 @@ registry that refuses, and `test/cache.js` covers the cache format and
 compaction, and `test/rule-examples.js` covers the worked examples and the docs
 table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
-your own scopes, and `test/age-policy.js` covers the minimum age. The rest cover one feature each -
+your own scopes, `test/age-policy.js` covers the minimum age, and `test/doctor.js`
+covers `slopcheck doctor`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.4.0 - 2026-12-30
+
+One command that says whether to trust what the tool just told you.
+
+### Added
+
+- `slopcheck doctor`. Nine checks: the version and node, the data files, the age
+  of the bundled snapshot, the config it read and whether it parsed, the state
+  of the cache, and a live reachability probe for npm, PyPI, crates.io and the Go
+  proxy. Then one sentence: current, stale with what is stale and the fix, or
+  broken.
+- Exit 0 current, 1 stale, 2 broken. `--json` gives the checks as data.
+- `--offline` makes the registry probes say "not asked", never "fine".
+
+### Fixed
+
+- The registry's cache lifetime is exported as `TTL_MS` so the doctor reports the
+  same number the cache actually uses, rather than a second copy of it.
+
+### Tests
+
+- New `test/doctor.js`: a current install, a snapshot 200 days old, a broken
+  snapshot, a bad config, an unreadable cache, the verdict precedence, and the
+  command run both ways from the shell. All forty-six suites green.
+
 ## 3.3.0 - 2026-12-30
 
 A release published yesterday has had no time to be read.
