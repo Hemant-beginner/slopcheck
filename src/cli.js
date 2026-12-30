@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
-const { Registries, Cache } = require('./registry.js');
+const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
+const { Snapshot } = require('./snapshot.js');
 const { judgeNpm, judgePypi } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
@@ -79,6 +80,7 @@ function help() {
     '  slopcheck guard -- <command>   scan first, run the command only if clean',
     '  slopcheck explain <name>       show the evidence for one package name',
     '  slopcheck init                 write a starter .slopcheckrc.json here',
+    '  slopcheck update-db [names]    refresh the offline snapshot from the registries',
     '  slopcheck --version | --help',
     '',
     'OPTIONS',
@@ -152,7 +154,8 @@ async function check(rootArg, flags) {
     : config.cache ? path.resolve(cfg.dir || root, config.cache)
     : path.join(process.cwd(), '.slopcheck-cache.json');
   const cache = new Cache(cachePath);
-  const registries = new Registries({ cache, offline, refresh: flags.refresh });
+  const snapshot = Snapshot.load();
+  const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot });
 
   // Names the config silences are counted, never hidden: a run that ignored
   // something says so, or the next person reads it as a clean pass.
@@ -183,26 +186,34 @@ async function check(rootArg, flags) {
     skipped = drop.size;
   }
 
-  const results = [];
-  let downloadLookups = 0;
-  for (const pkg of queue) {
-    let info;
-    if (pkg.ecosystem === 'npm') {
-      info = await registries.npm(pkg.name);
-      const known = data.npmTop.has(pkg.name);
-      if (info && info.status === 200 && !known && downloadLookups < 60) {
-        downloadLookups++;
-        const dl = await registries.npmDownloads(pkg.name);
-        if (dl && dl.status === 200) info.downloads = dl.body;
-      }
-      const verdict = judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop });
-      results.push({ ...pkg, ...verdict });
-    } else {
-      info = await registries.pypi(pkg.name);
-      const verdict = judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop });
-      results.push({ ...pkg, ...verdict });
+  // Registry metadata in parallel, then one bulk call for the download counts.
+  // A name already on the popular list is known to be real, so it needs no
+  // request at all. On a typical project that is most of the tree.
+  const known = (pkg) => (pkg.ecosystem === 'npm' ? data.npmTop.has(pkg.name)
+    : data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-')));
+  const infos = await mapLimit(queue, CONCURRENCY, async (pkg) => (
+    known(pkg) ? null : pkg.ecosystem === 'npm' ? registries.npm(pkg.name) : registries.pypi(pkg.name)
+  ));
+
+  const needDownloads = [];
+  queue.forEach((pkg, i) => {
+    const info = infos[i];
+    if (pkg.ecosystem === 'npm' && info && info.status === 200 && !data.npmTop.has(pkg.name)) {
+      needDownloads.push(pkg.name);
     }
-  }
+  });
+  const downloads = needDownloads.length ? await registries.npmDownloadsBulk(needDownloads) : new Map();
+
+  const results = queue.map((pkg, i) => {
+    const info = infos[i];
+    if (pkg.ecosystem === 'npm') {
+      if (info && info.status === 200 && downloads.has(pkg.name)) {
+        info.downloads = { weekly: downloads.get(pkg.name) };
+      }
+      return { ...pkg, ...judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }) };
+    }
+    return { ...pkg, ...judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }) };
+  });
   cache.save();
 
   if (flags.fix) {
@@ -219,6 +230,8 @@ async function check(rootArg, flags) {
     unknown: results.filter((r) => r.verdict === 'unknown').length,
     scanned: scan.filesScanned,
     networkCalls: registries.networkCalls,
+    snapshotHits: registries.snapshotHits,
+    snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
     skipped
   };
@@ -366,6 +379,47 @@ async function explainCommand(nameArg, flags) {
   return 0;
 }
 
+// Re-records the answers shipped for --offline. This is the one command that
+// writes inside the installed package, so a read-only install gets a clear error
+// instead of a stack trace.
+async function updateDb(names) {
+  const snap = Snapshot.load();
+  const keys = [...new Set([...Object.keys(snap.entries), ...names.map((n) => (
+    /^(npm|pypi):/.test(n) ? n : 'npm:' + n))])];
+  const cache = new Cache(path.join(require('os').tmpdir(), 'slopcheck-update-db.json'));
+  const registries = new Registries({ cache, refresh: true });
+  const entries = {};
+  let failed = 0;
+
+  const meta = keys.filter((k) => !k.startsWith('dl:'));
+  const infos = await mapLimit(meta, CONCURRENCY, async (key) => {
+    const [kind, ...rest] = key.split(':');
+    const name = rest.join(':');
+    return kind === 'pypi' ? registries.pypi(name) : registries.npm(name);
+  });
+  meta.forEach((key, i) => {
+    if (infos[i]) entries[key] = infos[i];
+    else failed++;
+  });
+
+  const npmNames = meta.filter((k) => k.startsWith('npm:') && entries[k] && entries[k].status === 200)
+    .map((k) => k.slice(4));
+  const downloads = npmNames.length ? await registries.npmDownloadsBulk(npmNames) : new Map();
+  for (const [name, weekly] of downloads) entries['dl:' + name] = { status: 200, body: { weekly } };
+
+  const doc = { generated: new Date().toISOString().slice(0, 10),
+    source: 'registry.npmjs.org and pypi.org, recorded answers', entries };
+  try {
+    fs.writeFileSync(require('./snapshot.js').FILE, JSON.stringify(doc, null, 0) + '\n');
+  } catch (err) {
+    process.stderr.write('slopcheck: could not write the snapshot (' + err.code + '). A read-only install cannot update it.\n');
+    return 2;
+  }
+  process.stdout.write('snapshot: ' + Object.keys(entries).length + ' entries' +
+    (failed ? ', ' + failed + ' could not be refreshed' : '') + '\n');
+  return failed ? 2 : 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -383,6 +437,7 @@ async function main(argv) {
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];
   if (command === 'init') process.exitCode = init();
+  else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest[1], flags);
   else if (command === 'guard') process.exitCode = await guard(argv.slice(argv.indexOf('guard') + 1));

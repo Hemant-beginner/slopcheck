@@ -2,9 +2,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const UA = 'slopcheck/0.1 (package-name checker; +https://github.com/)';
+const UA = 'slopcheck (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
-const MIN_GAP_MS = 120;
+const MIN_GAP_MS = 25;
+const CONCURRENCY = 8;
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -72,12 +73,14 @@ async function fetchJson(url, { timeoutMs = 10000 } = {}) {
 }
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
     this.limiter = limiter || new Limiter();
+    this.snapshot = snapshot || null;
     this.networkCalls = 0;
+    this.snapshotHits = 0;
   }
 
   async cached(key, fetcher) {
@@ -85,7 +88,15 @@ class Registries {
       const hit = this.cache.get(key);
       if (hit) return { ...hit, fromCache: true };
     }
-    if (this.offline) return null;
+    if (this.offline) {
+      // No network: fall back to the answers shipped with the tool.
+      const snap = this.snapshot ? this.snapshot.get(key) : null;
+      if (snap) {
+        this.snapshotHits++;
+        return { ...snap, fromSnapshot: true };
+      }
+      return null;
+    }
     const result = await this.limiter.run(fetcher);
     this.networkCalls++;
     if (result.status === 429) {
@@ -139,6 +150,47 @@ class Registries {
     });
   }
 
+  // The downloads endpoint takes a comma-separated list. One call per hundred
+  // names instead of one per name is most of the difference between a scan that
+  // takes a minute and one that takes seconds.
+  async npmDownloadsBulk(names) {
+    const out = new Map();
+    const wanted = names.filter((name) => {
+      const hit = this.cache.get('dl:' + name);
+      if (hit) { out.set(name, hit.body ? hit.body.weekly : null); return false; }
+      return !name.startsWith('@');
+    });
+    if (this.offline) {
+      for (const name of names) {
+        if (out.has(name)) continue;
+        const snap = this.snapshot ? this.snapshot.get('dl:' + name) : null;
+        if (snap && snap.body) { out.set(name, snap.body.weekly); this.snapshotHits++; }
+      }
+      return out;
+    }
+    for (let i = 0; i < wanted.length; i += 100) {
+      const chunk = wanted.slice(i, i + 100);
+      const url = 'https://api.npmjs.org/downloads/point/last-week/' + chunk.map(encodeURIComponent).join(',');
+      const res = await this.limiter.run(() => fetchJson(url));
+      this.networkCalls++;
+      if (res.status !== 200 || !res.body) continue;
+      // One name returns a single object; several return a map keyed by name.
+      const body = res.body;
+      if (chunk.length === 1 && typeof body.downloads === 'number') {
+        out.set(chunk[0], body.downloads);
+        this.cache.set('dl:' + chunk[0], { status: 200, body: { weekly: body.downloads, start: body.start, end: body.end } });
+        continue;
+      }
+      for (const name of chunk) {
+        const entry = body[name];
+        if (!entry || typeof entry.downloads !== 'number') continue;
+        out.set(name, entry.downloads);
+        this.cache.set('dl:' + name, { status: 200, body: { weekly: entry.downloads, start: entry.start, end: entry.end } });
+      }
+    }
+    return out;
+  }
+
   async pypi(name) {
     return this.cached('pypi:' + name.toLowerCase(), async () => {
       const res = await fetchJson('https://pypi.org/pypi/' + encodeURIComponent(name) + '/json');
@@ -176,4 +228,20 @@ function normalise(res, key) {
   return { status: 200, body: res.body };
 }
 
-module.exports = { Registries, Cache, Limiter, fetchJson, UA };
+// Runs at most `limit` promises at a time. The registry work is network bound,
+// so the pool is what turns a queue of waits into a scan that finishes.
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const workers = new Array(Math.min(limit, items.length || 1)).fill(0).map(async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+module.exports = { Registries, Cache, Limiter, fetchJson, UA, mapLimit, CONCURRENCY };

@@ -2,6 +2,43 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.6.0 - 2026-12-30
+
+Fast enough to leave on, and honest with no network.
+
+### Added
+
+- `data/snapshot.json`: 105 recorded registry answers shipped with the tool, so
+  `--offline` gives a verdict on a cold cache instead of "unknown". The report
+  says how many answers came from it and when it was recorded.
+- `slopcheck update-db [names]`: re-records the snapshot from the live
+  registries. Refuses cleanly on a read-only install.
+- `slopcheck update-db` is in the scripts as `npm run update-db`.
+
+### Changed
+
+- Registry lookups run in a pool of eight, 25ms between starts, with the 429
+  retry kept.
+- Download counts come from one bulk call per hundred names, not one call each.
+- A name on the popular list is never looked up: it is real by definition. That
+  removes most of the requests on a typical project.
+- `judgeNpm` and `judgePypi` decide a popular name before they need a registry
+  answer, so offline works for known names.
+
+### Measured here
+
+- 300 popular names: 43ms, zero requests.
+- Express's own 47 names, cold cache: 0.99s. Warm: 46ms.
+- `update-db` over 105 names: 3.9s.
+
+### Tests
+
+- An offline suite: the snapshot is dated and well formed and stays under 3 MB, a
+  cold cache with `--offline` blocks the demo names, an unrecorded name stays
+  unknown and exits 2, the pool keeps order and caps at six, bulk downloads read
+  from the cache and skip scoped names, and 60 popular names scan with zero
+  requests. 52 checks total.
+
 ## 0.5.0 - 2026-12-30
 
 It shows up where the work happens: the pull request.

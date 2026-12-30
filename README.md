@@ -49,6 +49,7 @@ npx github:<owner>/slopcheck check .
 | `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
 | `slopcheck explain <name>` | show the evidence for one name: facts, nearest names, the rule that decided | 0 ok, 1 blocked, 2 unknown |
 | `slopcheck init` | write a commented `.slopcheckrc.json` here | 0, or 2 if one exists |
+| `slopcheck update-db [names]` | refresh the offline snapshot from the registries | 0, 2 if some could not be refreshed |
 | `slopcheck --version`, `--help` | | 0 |
 
 Flags: `--json`, `--json-file <path>`, `--summary` (markdown table), `--sarif
@@ -178,6 +179,25 @@ The action fails the job when a name is blocked, writes a table into the job
 summary, annotates the diff, leaves a SARIF 2.1.0 file for code scanning, and
 exposes `blocked`, `warned`, `verdict` and `sarif-file` outputs. `docs/ACTION.md`
 lists what has been tested here and what can only be tested on the first push.
+
+## Speed, and working offline
+
+Three things keep a scan short:
+
+- **Known names cost nothing.** A name on the bundled popular list is real by
+  definition, so it is never looked up. On a typical project that is most of the
+  tree: 300 popular names scan in about 40ms with zero requests.
+- **The rest go in parallel**, eight at a time, 25ms between request starts, with
+  the existing retry on 429. The 47 names in Express's own tree scan in about a
+  second on a cold cache; the second run is instant.
+- **Download counts come in bulk**, one request per hundred names instead of one
+  per name.
+
+`--offline` never touches the network and answers from the cache, then from
+`data/snapshot.json`: recorded registry answers shipped with the tool (105 names,
+20 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+than guessing. `slopcheck update-db` re-records the snapshot from the live
+registries; a read-only install says so instead of failing with a stack trace.
 
 ## Cache and rate limits
 

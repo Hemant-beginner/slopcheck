@@ -39,6 +39,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   out.push('');
   out.push('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' +
     summary.ok + ' ok  ·  ' + summary.unknown + ' unchecked');
+  if (summary.snapshotHits > 0) {
+    out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));
+  }
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }

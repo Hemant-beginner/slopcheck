@@ -22,6 +22,8 @@ function fmtCount(n) {
 // info: { status, body } from the registry, plus { downloads } for npm.
 // ctx: { popular: [{name, weekly}], topNames: Set, offline }
 function judgeNpm(name, info, ctx) {
+  // A name on the popular list is real whether or not the network was asked.
+  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
@@ -29,7 +31,6 @@ function judgeNpm(name, info, ctx) {
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
   }
   const body = info.body;
-  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   const description = (body.description || '').toLowerCase();
   const isHolding = description.includes('security holding package') || /-security$/.test(body.latest || '');
   if (isHolding) {
@@ -73,15 +74,16 @@ function judgeNpm(name, info, ctx) {
 }
 
 function judgePypi(name, info, ctx) {
-  if (!info) return { verdict: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   const normal = name.toLowerCase().replace(/[._-]+/g, '-');
+  // A name on the popular list is real whether or not the network was asked.
+  if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;
-  if (ctx.topNames.has(normal)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
   const near = nearest(name, ctx.popular, 2);
   if (near && near.distance === 1) {
     // PyPI publishes no download counts, so one edit alone is a warning.
