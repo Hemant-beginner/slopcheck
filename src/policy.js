@@ -84,7 +84,12 @@ function waiverReport(ignores, opts = {}) {
 
 function check(id, status, detail) { return { id, status, detail }; }
 
-function lint({ root, flags }) {
+// 13.6.0: a rule may be marked deprecated in the catalogue with a replacement. A
+// policy naming one is told which rule to use instead, because a rule removed without
+// a path leaves a policy referring to nothing, which reads as a rule that stopped
+// firing. The catalogue is a parameter so the warning can be proved without inventing
+// a deprecated rule in the shipped list.
+function lint({ root, flags }, catalogue = null) {
   const checks = [];
   const warnings = [];
   const errors = [];
@@ -188,9 +193,23 @@ function lint({ root, flags }) {
   // The rule policy: known rules, known severities. The parser already refuses
   // both, so this line is the proof that it did.
   const rules = config.rules || {};
-  checks.push(check('rules', 'ok', Object.keys(rules).length
-    ? Object.entries(rules).map(([id, sev]) => id + '=' + sev).join(', ')
-    : 'no rule overrides'));
+  const shipped = catalogue || require('./rules.js').catalogue();
+  const deprecatedNamed = Object.keys(rules).filter((id) => {
+    const entry = shipped.find((r) => r.id === id);
+    return Boolean(entry && entry.deprecated);
+  });
+  if (deprecatedNamed.length) {
+    const detail = deprecatedNamed.map((id) => {
+      const entry = shipped.find((r) => r.id === id);
+      return id + ' is deprecated: use ' + entry.deprecated.replacement + ' instead';
+    }).join('; ');
+    checks.push(check('rules', 'warn', detail));
+    warnings.push(detail);
+  } else {
+    checks.push(check('rules', 'ok', Object.keys(rules).length
+      ? Object.entries(rules).map(([id, sev]) => id + '=' + sev).join(', ')
+      : 'no rule overrides'));
+  }
 
   // The baseline.
   if (!flags.baseline) {

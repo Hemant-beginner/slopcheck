@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.6.0 - 2026-12-31
+
+A rule can say it has a replacement.
+
+### Added
+
+- **`deprecated: { replacement, since }`** on a rule in the catalogue, written into
+  `data/rules.json` by the same generator as the rest of it. A policy naming a
+  deprecated rule warns in `policy lint` with the replacement named, so a
+  superseded rule reads as "use this one" rather than as a rule that stopped
+  firing.
+- **The catalogue is an argument to the linter**, so the warning is proved against
+  an injected catalogue rather than by inventing a deprecated rule in the shipped
+  list. No rule in the shipped catalogue is deprecated today, and
+  `test/rule-deprecation.js` asserts exactly that, so the flag cannot appear by
+  accident and the mechanism is not a claim.
+- A policy naming a rule the catalogue does not hold at all is still refused where
+  it is read: the older promise, unchanged.
+
 ## 13.5.0 - 2026-12-31
 
 A baseline becomes dated waivers.

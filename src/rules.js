@@ -912,7 +912,11 @@ function catalogue() {
   return Object.keys(RULES).map((id) => {
     const meta = RULE_META[id];
     if (!meta) throw new Error('rule ' + id + ' has no metadata in RULE_META');
-    return { id, sentence: RULES[id], severity: meta.severity, ecosystems: meta.ecosystems.slice() };
+    const entry = { id, sentence: RULES[id], severity: meta.severity, ecosystems: meta.ecosystems.slice() };
+    // 13.6.0: a rule that has a replacement says so here, so a policy naming it can be
+    // told which one to use instead of reading as a rule that stopped firing.
+    if (meta.deprecated) entry.deprecated = { replacement: meta.deprecated.replacement, since: meta.deprecated.since || null };
+    return entry;
   });
 }
 

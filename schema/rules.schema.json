@@ -67,6 +67,24 @@
                 "cran"
               ]
             }
+          },
+          "deprecated": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "replacement"
+            ],
+            "properties": {
+              "replacement": {
+                "type": "string"
+              },
+              "since": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       }
