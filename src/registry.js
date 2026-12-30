@@ -154,7 +154,8 @@ const DEFAULT_ENDPOINTS = {
   swift: 'https://api.github.com/',
   cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/',
   hackage: 'https://hackage.haskell.org/',
-  julia: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/'
+  julia: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/',
+  conda: 'https://api.anaconda.org/package/conda-forge/'
 };
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
@@ -174,7 +175,8 @@ const ECOSYSTEM_ENDPOINTS = {
   swift: ['swift'],
   cocoapods: ['cocoapods'],
   hackage: ['hackage'],
-  julia: ['julia']
+  julia: ['julia'],
+  conda: ['conda']
 };
 
 // The owner/repo pair a Swift package identity points at. A package is named by
@@ -633,6 +635,20 @@ class Registries {
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can
   // be down while the packages themselves are fine.
+  // 11.7.0: conda. A conda name is a name in conda's own namespace, and the
+  // question is only ever "is this on anaconda.org". It is never compared with a
+  // PyPI name, because the two namespaces look the same and are not.
+  async conda(name) {
+    const base = this.baseFor('conda', 'conda', name);
+    return this.cached(this.key('conda:' + name.toLowerCase(), base), async () => {
+      const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('conda', base) });
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !res.body.name) return res;
+      const versions = Array.isArray(res.body.versions) ? res.body.versions.map(String) : [];
+      return { status: 200, body: { name: res.body.name, latest: versions[versions.length - 1] || null, versions } };
+    });
+  }
+
   // 11.6.0: Julia. The General registry is a file, not an API, and a Julia name
   // is a UUID first and a name second. So the index maps name to UUID, and the two
   // ways a package can be wrong stay apart: a name nobody registered, and a name

@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 11.7.0 - 2026-12-31
+
+Conda, and the shadowing rule made explicit.
+
+### Added
+
+- **`environment.yml` is read.** A conda name is checked against conda-forge on
+  anaconda.org; the names under a `pip:` sub-list are checked against PyPI,
+  because that is what they are.
+- **conda names and PyPI names are never compared.** A PyPI package that is not a
+  conda package blocks in a conda environment and the tool does not add "but it is
+  a PyPI package", and it never suggests a PyPI name for a conda one: the two
+  namespaces look the same and are not, and a suggestion across them is confident
+  nonsense. A test fails if that wording ever comes back.
+- A conda environment joins the corpus (`fixtures/corpus/conda-env`), and
+  `fixtures/conda-app` holds a real conda name, an invented one, a PyPI-only name
+  and a `pip:` sub-list.
+
 ## 11.6.0 - 2026-12-31
 
 Julia: the name and the UUID are two questions.

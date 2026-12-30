@@ -62,7 +62,8 @@
                 "swift",
                 "cocoapods",
                 "hackage",
-                "julia"
+                "julia",
+                "conda"
               ]
             }
           }

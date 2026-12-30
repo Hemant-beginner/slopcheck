@@ -15,7 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -872,6 +872,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'cocoapods') return registries.cocoapods(pkg.name);
       if (pkg.ecosystem === 'hackage') return registries.hackage(pkg.name);
       if (pkg.ecosystem === 'julia') return registries.julia(pkg.name, pkg.uuid);
+      if (pkg.ecosystem === 'conda') return registries.conda(pkg.name);
       return registries.goModule(pkg.name);
     });
 
@@ -1077,6 +1078,9 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'julia') {
         return withInfo({ ...pkg, ...judgeJulia(pkg.name, info, { popular: [], topNames: new Set() }) });
       }
+      if (pkg.ecosystem === 'conda') {
+        return withInfo({ ...pkg, ...judgeConda(pkg.name, info, { popular: [], topNames: new Set() }) });
+      }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(
           judgePackagist(pkg.name, info, { popular: data.packagistPopular, topNames: data.packagistTop }),
@@ -1100,7 +1104,7 @@ async function check(rootArg, flags) {
   const otherNames = {
     npm: data.npmTop, pypi: data.pypiTop, cargo: data.cratesTop,
     rubygems: data.rubygemsTop, packagist: data.packagistTop, maven: data.mavenTop, nuget: data.nugetTop,
-    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set(), hackage: new Set(), julia: new Set()
+    pub: data.pubTop, hex: data.hexTop, swift: new Set(), cocoapods: new Set(), hackage: new Set(), julia: new Set(), conda: new Set()
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });

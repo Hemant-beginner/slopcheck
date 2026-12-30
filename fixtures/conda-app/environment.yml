@@ -1,0 +1,10 @@
+name: demo
+channels:
+  - conda-forge
+dependencies:
+  - numpy=1.26.4
+  - notarealcondapkgxyz
+  - slopsquat-guard
+  - pip
+  - pip:
+    - requests==2.31.0

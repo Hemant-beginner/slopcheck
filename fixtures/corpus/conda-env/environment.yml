@@ -1,0 +1,9 @@
+name: corpus
+channels:
+  - conda-forge
+dependencies:
+  - numpy=1.26.4
+  - pandas=2.2.0
+  - pip
+  - pip:
+    - requests==2.31.0

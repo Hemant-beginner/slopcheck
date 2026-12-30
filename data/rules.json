@@ -20,7 +20,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     },
     {
@@ -110,7 +111,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     },
     {
@@ -139,7 +141,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     },
     {
@@ -196,7 +199,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     },
     {
@@ -228,7 +232,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     },
     {
@@ -249,7 +254,8 @@
         "swift",
         "cocoapods",
         "hackage",
-        "julia"
+        "julia",
+        "conda"
       ]
     }
   ]

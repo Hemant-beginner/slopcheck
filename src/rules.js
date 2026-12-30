@@ -421,7 +421,7 @@ function timedOutReason() {
 // A name that is not on the registry its manifest asks about, but is a package in
 // another ecosystem, is its own finding: somebody copied a name from the wrong
 // file, and the install fails for a reason that looks like a typo and is not.
-const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage', julia: 'the General registry' };
+const ECOSYSTEM_NAMES = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org', packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy', pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk', hackage: 'Hackage', julia: 'the General registry', conda: 'conda-forge' };
 
 function applyWrongEcosystem(result, ctx) {
   // Only a name the registry answered "not here" for is worth this question. A name
@@ -429,6 +429,9 @@ function applyWrongEcosystem(result, ctx) {
   // ecosystem would be a guess, and a wrong one for every real package nobody
   // recorded (redis is on PyPI and on npm).
   if (result.verdict !== 'block' || result.rule !== 'not-on-registry') return result;
+  // 11.7.0: a conda name is never compared with a PyPI name. The namespaces look
+  // the same and are not, and a suggestion across them is confident nonsense.
+  if (result.ecosystem === 'conda') return result;
   const name = String(result.name || '');
   const bare = name.toLowerCase();
   for (const [ecosystem, names] of Object.entries(ctx.otherNames || {})) {
@@ -535,6 +538,20 @@ function judgeMaven(name, info, ctx) {
 // the name is registered to a different UUID than the manifest pins. The second is
 // the one a name check cannot see, and it is exactly what a name-keyed registry
 // gets wrong.
+// 11.7.0: conda. The shadowing rule is explicit here: conda names and PyPI names
+// are different namespaces that look the same, so nothing in this verdict ever
+// suggests a PyPI package. Getting that wrong produces confident nonsense.
+function judgeConda(name, info, ctx) {
+  if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
+  if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'anaconda.org') };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on conda-forge, so the conda environment cannot resolve it' };
+  }
+  const versions = (info.body && info.body.versions) || [];
+  return { verdict: 'ok', rule: 'clean', reason: 'real conda package' + (versions.length ? ', ' + versions.length + ' version(s)' : '') };
+}
+
 function judgeJulia(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   if (info && info.noIndex) {
@@ -764,7 +781,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // otherwise, and the ecosystems it can fire in. This is the catalogue `--rules-json`
 // prints and docs/RULES.md is checked against, so it lives beside the sentences rather
 // than in a second list that can drift.
-const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia'];
+const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
@@ -801,4 +818,4 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

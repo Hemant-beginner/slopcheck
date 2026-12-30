@@ -850,6 +850,36 @@ function nugetId(raw) {
 // 11.6.0: Julia. Manifest.toml keys a package by its UUID as well as its name,
 // and the UUID is what actually identifies the package. Both travel with the
 // finding so the two ways a package can be wrong stay apart.
+// 11.7.0: conda. environment.yml lists conda packages, and a `pip:` sub-list names
+// PyPI packages. The two are read as what they are: a conda name is checked
+// against anaconda.org, a pip name against PyPI, and neither is ever compared with
+// the other.
+function fromEnvironmentYml(file) {
+  const found = [];
+  const lines = readLines(file);
+  let inDeps = false;
+  let inPip = false;
+  lines.forEach((line, i) => {
+    if (/^dependencies:\s*$/.test(line)) { inDeps = true; return; }
+    if (/^[A-Za-z]/.test(line) && !/^dependencies:/.test(line)) { inDeps = false; inPip = false; return; }
+    if (!inDeps) return;
+    if (/^\s*-\s*pip:\s*$/.test(line)) { inPip = true; return; }
+    const item = line.match(/^\s*-\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?:[=<>!~\s]([^#]*))?/);
+    if (!item) return;
+    const name = item[1];
+    // `- conda-forge::numpy` and `- pip` are not names in either namespace.
+    if (name === 'pip' || name === 'python') return;
+    if (inPip || /^\s{4,}-\s/.test(line)) {
+      found.push({ name, ecosystem: 'pypi', file, line: i + 1, source: 'manifest', kind: 'pip', version: null, spec: null });
+      return;
+    }
+    const version = item[2] ? item[2].trim().replace(/^=\s*/, '') : null;
+    found.push({ name, ecosystem: 'conda', file, line: i + 1, source: 'manifest', kind: 'dependencies',
+      version: version && /^[0-9]/.test(version) ? version : null, spec: version });
+  });
+  return found;
+}
+
 function fromJuliaManifest(file) {
   const found = [];
   const lines = readLines(file);
@@ -1563,6 +1593,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'pom.xml') found.push(...fromPom(file));
     else if (base === 'build.gradle' || base === 'build.gradle.kts') found.push(...fromGradle(file));
     else if (base === 'libs.versions.toml') found.push(...fromVersionCatalog(file));
+    else if (base === 'environment.yml' || base === 'environment.yaml') found.push(...fromEnvironmentYml(file));
     else if (base === 'Manifest.toml') found.push(...fromJuliaManifest(file));
     else if (base === 'stack.yaml.lock') found.push(...fromStackLock(file));
     else if (/\.cabal$/.test(base)) found.push(...fromCabalDeps(file));
