@@ -275,6 +275,24 @@ or warning as a false positive, because every name in them is real. Names it cou
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## Provenance
+
+```bash
+slopcheck check --provenance              # what proves this release, as evidence
+slopcheck check --require-provenance      # ...and a warning when nothing does
+```
+
+An npm release can publish an attestation: a signed statement of which repository
+and which build produced the tarball. npm serves that from its own registry, so the
+answer is evidence rather than something the package says about itself. `--provenance`
+reports it per package (`attested`, `none`, `not-checked`), changes no verdict, and
+counts each answer in `summary.provenance`. `--require-provenance` turns a release
+with no attestation into a warning under the `unattested-release` rule, and a release
+nobody could ask about into `unknown`, so an unchecked release never reads as proven.
+
+Only npm publishes this today. In another ecosystem the answer is `not-supported`,
+which is named rather than blamed: no mechanism is not a missing attestation.
+
 ## The evidence for every finding
 
 ```bash
@@ -843,7 +861,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-three suites, no network. `test/run.js` covers distance, extraction and
+Seventy-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -873,7 +891,7 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, `test/sarif-severity.js` covers how findings rank in code scanning, `test/timeout.js` covers `--timeout`, `test/maven.js` covers Maven, `test/gradle.js` covers Gradle, and `test/nuget.js` covers NuGet, and `test/provenance.js` covers provenance. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

@@ -181,6 +181,7 @@ Each finding keeps the file, the line and the field it came from.
 | `too-new` | `eslint@9.99.0` (npm) - The latest version went out two days ago, under a seven-day minimum age. | warn |
 | `clean` | `express` (npm) - On the registry, with a real audience, and not one edit from something else people mean. | ok |
 | `unknown` | `some-internal-package` (npm) - The registry was not asked, so nothing is known either way. This is not a pass. | unknown |
+| `unattested-release` | `left-pad` (npm) - The release carries no attestation, so nothing proves which source and build produced it. Only a finding under --require-provenance. | warn |
 
 <!-- examples:end -->
 

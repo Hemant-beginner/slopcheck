@@ -113,6 +113,8 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  '--provenance': (f) => { f.provenance = true; },
+  '--require-provenance': (f) => { f.provenance = true; f.requireProvenance = true; },
   '--json': (f) => { f.json = true; },
   '--offline': (f) => { f.offline = true; },
   '--refresh': (f) => { f.refresh = true; },
@@ -148,7 +150,8 @@ function parseArgs(argv) {
                   sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
-                  record: null, replay: null, sinceLock: null, minAge: null };
+                  record: null, replay: null, sinceLock: null, minAge: null,
+                  provenance: false, requireProvenance: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -214,6 +217,8 @@ function help() {
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
     '  --min-age <days>                warn on a version published more recently',
+    '  --provenance                    report whether the release publishes an attestation',
+    '  --require-provenance            ...and warn when it does not (npm only)',
     '  --ignore-dev                    skip dev dependencies (counted, never hidden)',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
@@ -777,6 +782,50 @@ async function check(rootArg, flags) {
       if (aged.ageUnchecked) result.ageUnchecked = true;
     }
   }
+  // Provenance: what proves which source and build produced this release. npm serves
+  // the attestation itself, so the answer comes from the registry rather than from the
+  // package. Without --require-provenance this is evidence only: no verdict changes.
+  let provenanceCounts = null;
+  if (flags.provenance) {
+    provenanceCounts = { attested: 0, none: 0, notChecked: 0, notSupported: 0 };
+    for (const result of results) {
+      if (result.ecosystem !== 'npm') {
+        result.provenance = { status: 'not-supported', ecosystem: result.ecosystem };
+        provenanceCounts.notSupported++;
+        continue;
+      }
+      const version = result.version || (result.info && result.info.body && result.info.body.latest) || null;
+      if (!version) {
+        result.provenance = { status: 'not-checked', version: null };
+        provenanceCounts.notChecked++;
+        continue;
+      }
+      const answer = await registries.npmVersion(result.name, version);
+      if (!answer || answer.status !== 200 || !answer.body) {
+        result.provenance = { status: 'not-checked', version };
+        provenanceCounts.notChecked++;
+        if (flags.requireProvenance && result.verdict === 'ok') {
+          result.verdict = 'unknown';
+          result.rule = 'unknown';
+          result.reason = 'provenance of ' + version + ' was not checked (offline, no cache entry or the registry refused)';
+        }
+        continue;
+      }
+      const attested = Boolean(answer.body.attested);
+      result.provenance = { status: attested ? 'attested' : 'none', version,
+        predicateType: answer.body.predicateType || null };
+      if (attested) {
+        provenanceCounts.attested++;
+        continue;
+      }
+      provenanceCounts.none++;
+      if (flags.requireProvenance && result.verdict !== 'block') {
+        result.verdict = 'warn';
+        result.rule = 'unattested-release';
+        result.reason = 'version ' + version + ' publishes no attestation';
+      }
+    }
+  }
   cache.save();
 
   // Why a name is here: the top-level dependency that pulled it in, when a lock
@@ -990,7 +1039,8 @@ async function check(rootArg, flags) {
     rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
     rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,
     rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length,
-    silencedByPolicy: silenced
+    silencedByPolicy: silenced,
+    provenance: provenanceCounts
   };
 
   // An age policy that could not judge a single name is a policy nobody applied,
@@ -1131,7 +1181,11 @@ function evidenceFor(result) {
     latest: body.latest || body.maxVersion || null,
     downloadsWeekly: body.downloads && typeof body.downloads.weekly === 'number' ? body.downloads.weekly : null,
     range: result.range ? { spec: result.range.spec, status: result.range.status, satisfiedBy: result.range.satisfiedBy || null } : null,
-    policy: result.policy || null
+    policy: result.policy || null,
+    provenance: result.provenance
+      ? { status: result.provenance.status, version: result.provenance.version || null,
+          predicateType: result.provenance.predicateType || null }
+      : null
   };
 }
 

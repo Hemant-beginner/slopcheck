@@ -413,6 +413,28 @@ class Registries {
     });
   }
 
+  // One published version of an npm package. The version document says whether the
+  // release carries an attestation, and which predicate it proves: npm serves that
+  // from its own registry, so it is evidence and not a claim the package makes.
+  async npmVersion(name, version) {
+    return this.cached('npmv:' + name + '@' + version, async () => {
+      const res = await fetchJson('https://registry.npmjs.org/' + encodeURIComponent(name) + '/' + encodeURIComponent(version));
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body) return res;
+      const dist = res.body.dist || {};
+      const att = dist.attestations || null;
+      return {
+        status: 200,
+        body: {
+          version: res.body.version || version,
+          attested: Boolean(att && att.provenance),
+          predicateType: (att && att.provenance && att.provenance.predicateType) || null,
+          signed: Boolean(att && att.url)
+        }
+      };
+    });
+  }
+
   // NuGet's flat container serves one small index per package id: every version,
   // oldest first. A 404 means the id does not exist, which is the whole check. The
   // registration and search services are not used: they are extra services that can

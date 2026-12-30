@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.5.0 - 2026-12-30
+
+Provenance.
+
+### Added
+
+- `--provenance` reports, per package, whether the release publishes an attestation:
+  `attested` (with the predicate it proves), `none`, `not-checked`, or `not-supported`
+  for an ecosystem with no attestation mechanism. It is evidence only: no verdict
+  changes, and every answer is counted in `summary.provenance`.
+- `--require-provenance` turns an npm release with no attestation into a warning under
+  the new `unattested-release` rule, and a release that could not be asked about into
+  `unknown`. An unchecked release never reads as proven.
+- The answer comes from npm's own registry, which serves the attestation for the
+  version, so it is evidence rather than a claim the package makes about itself.
+
+### Said out loud
+
+- Only npm publishes attestations that this reads. PyPI's PEP 740 attestations are
+  not exposed on the JSON API for the releases checked here, so they are not read
+  and PyPI reports `not-supported` rather than a guess.
+
+### Tests
+
+- New `test/provenance.js`: an attested release, an unattested one, a release nobody
+  could ask about, an ecosystem with no mechanism, the schema, and the gate under
+  `--fail-on warn`. All seventy-four suites green.
+
 ## 6.4.0 - 2026-12-30
 
 The rules the three new ecosystems need, and the corpus grown to cover them.

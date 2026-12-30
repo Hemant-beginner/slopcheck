@@ -67,6 +67,12 @@
       "ecosystem": "npm",
       "verdict": "unknown",
       "why": "The registry was not asked, so nothing is known either way. This is not a pass."
+    },
+    "unattested-release": {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The release carries no attestation, so nothing proves which source and build produced it. Only a finding under --require-provenance."
     }
   }
 }

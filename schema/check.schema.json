@@ -165,6 +165,37 @@
         "devSkipped": {
           "type": "integer",
           "minimum": 0
+        },
+        "provenance": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "attested",
+            "none",
+            "notChecked",
+            "notSupported"
+          ],
+          "properties": {
+            "attested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notChecked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notSupported": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -342,6 +373,39 @@
                   "string",
                   "null"
                 ]
+              },
+              "provenance": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "attested",
+                      "none",
+                      "not-checked",
+                      "not-supported"
+                    ]
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "predicateType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
               }
             }
           },
