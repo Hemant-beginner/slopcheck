@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.8.0 - 2026-12-30
+
+A policy file drafted from the repository.
+
+### Added
+
+- `slopcheck policy init [path]` writes a `slopcheck.policy.json` from what the tree
+  actually is: the ecosystems it found, the scopes the project publishes (root
+  `package.json` name plus every workspace package name), `failOn`, `failOnUnknown` and
+  an empty `ignore` list. Manifests only: no registry, no cache, no scan.
+- `--out <file>` writes it somewhere else, `--force` overwrites, and `--json` reports
+  what was detected, what was skipped and why.
+- The drafted file is parsed and validated against `schema/policy.schema.json` before it
+  is written, so a policy the tool hands back always lints clean, and
+  `schema/policy-init.schema.json` pins the JSON output.
+
+### Changed
+
+- A key the repository's own `.slopcheckrc.json` already sets is left out of the drafted
+  policy and named in the file's header. A policy file wins over that config, so copying
+  the key in would have silently replaced a decision the repository made for itself.
+- `test/policy-init.js` covers the monorepo draft, the refusal to overwrite, `--force`,
+  `--out`, the skipped-key rule, an empty directory, and a scan running under the file it
+  drafted.
+
 ## 8.7.0 - 2026-12-30
 
 The performance envelope, measured.

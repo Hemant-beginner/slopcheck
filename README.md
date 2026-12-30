@@ -396,6 +396,24 @@ policy file, so what is in force is always one file you can read. `slopcheck pol
 lint --policy-file <file>` reads one on its own, before any repository uses it, and
 checks it against `schema/policy.schema.json`.
 
+`slopcheck policy init` drafts that file from the repository it is run in, rather
+than handing you a blank template:
+
+```bash
+slopcheck policy init            # writes slopcheck.policy.json
+slopcheck policy init --out ../security/slopcheck-policy.json
+```
+
+It reads manifests only, no registry and no scan, and writes down what it found: the
+ecosystems in the tree, and the scopes the project publishes, taken from the root
+`package.json` and from every workspace package name. It sets `failOn`, `failOnUnknown`
+and an empty `ignore` list, and it leaves out any key the repository's own
+`.slopcheckrc.json` already sets, because a policy file wins over that file and would
+otherwise silently replace a decision the repository made for itself. The file it writes
+is validated against the policy schema before it exists, so a drafted policy always
+lints clean. `--force` overwrites an existing file; without it, an existing file is a
+refusal and exit 2.
+
 A policy can name the registries too, so a repository needs no flags at all:
 
 ```json

@@ -131,4 +131,173 @@ function renderLint(result) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, parseBaseline };
+// --- 8.8.0: `policy init` -------------------------------------------------------
+// A blank template is a form to fill in. This writes a first draft instead: it reads
+// the repository, says which ecosystems it found and which names are the project's
+// own, and sets only the keys that mean something here. Everything it writes is
+// validated against schema/policy.schema.json before the file exists, so the policy
+// it hands back always lints clean.
+const POLICY_NAME = 'slopcheck.policy.json';
+
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; }
+}
+
+// package.json "workspaces" is a list of globs. Only the plain forms are expanded: a
+// directory, or a directory with a trailing /*. Anything cleverer is left alone
+// rather than half-read, because a scope this file invents would silence real names.
+function workspaceDirs(root, manifest) {
+  const raw = manifest && manifest.workspaces;
+  const patterns = Array.isArray(raw) ? raw : raw && Array.isArray(raw.packages) ? raw.packages : [];
+  const dirs = [];
+  for (const pattern of patterns) {
+    if (typeof pattern !== 'string' || !pattern) continue;
+    if (pattern.indexOf('*') === -1) { dirs.push(pattern); continue; }
+    const base = pattern.slice(0, pattern.indexOf('*')).replace(/\/$/, '');
+    if (!base || pattern.slice(pattern.indexOf('*')).replace(/^\*/, '').replace(/\/$/, '')) continue;
+    let entries = [];
+    try { entries = fs.readdirSync(path.join(root, base), { withFileTypes: true }); } catch (e) { continue; }
+    for (const entry of entries) if (entry.isDirectory()) dirs.push(path.join(base, entry.name));
+  }
+  return dirs;
+}
+
+function detect(root) {
+  const extract = require('./extract.js');
+  const scan = extract.extract(root, {});
+  const ecosystems = [...new Set(scan.packages.map((p) => p.ecosystem))].sort();
+  const scopes = [];
+  const seen = new Set();
+  const add = (name, why) => {
+    if (typeof name !== 'string' || !name.startsWith('@')) return;
+    const scope = name.split('/')[0].toLowerCase();
+    if (!/^@[a-z0-9][a-z0-9._-]*$/.test(scope) || seen.has(scope)) return;
+    seen.add(scope);
+    scopes.push({ scope, why });
+  };
+  const manifest = readJson(path.join(root, 'package.json'));
+  if (manifest) {
+    add(manifest.name, 'package.json');
+    for (const dir of workspaceDirs(root, manifest)) {
+      const inner = readJson(path.join(root, dir, 'package.json'));
+      if (inner) add(inner.name, path.join(dir, 'package.json'));
+    }
+  }
+  return { ecosystems, scopes, filesScanned: scan.filesScanned, names: scan.packages.length };
+}
+
+function renderPolicy({ root, date, settings, found, skipped, localPath }) {
+  const lines = [];
+  lines.push('// ' + POLICY_NAME + ' - drafted by `slopcheck policy init` on ' + date + '.');
+  lines.push('// One policy for every repository that points at this file:');
+  lines.push('//   slopcheck check --policy-file ' + POLICY_NAME);
+  lines.push('// Every key here wins over a repository\'s own .slopcheckrc.json, so this file');
+  lines.push('// sets only what should be the same everywhere.');
+  lines.push('//');
+  lines.push('// Found here: ' + (found.ecosystems.length ? found.ecosystems.join(', ') : 'no manifests') +
+    ' - ' + found.names + ' name(s) in ' + found.filesScanned + ' file(s).');
+  for (const entry of found.scopes) lines.push('// Owned scope ' + entry.scope + ', from ' + entry.why + '.');
+  for (const entry of skipped) lines.push('// Left out ' + entry.key + ': ' + entry.why + '.');
+  lines.push('{');
+  const body = [];
+  if (settings.scopes) {
+    body.push('  // The names this project publishes. A name inside an owned scope is yours, so it is');
+    body.push('  // never reported as a typo and never looked up on a public registry.');
+    body.push('  "scopes": ' + JSON.stringify(settings.scopes) + ',');
+    body.push('');
+  }
+  body.push('  // Names to leave alone. Keep the list short, say why, and give it a date so a');
+  body.push('  // silence can expire:');
+  body.push('  //   { "name": "npm:lodahs", "reason": "test fixture", "until": "2026-12-31" }');
+  body.push('  "ignore": [],');
+  body.push('');
+  body.push('  // "block" stops on a blocked name; "warn" also stops on a warning.');
+  body.push('  "failOn": "block",');
+  body.push('');
+  body.push('  // A name nobody could verify is not a pass. The scan already exits 2; this makes');
+  body.push('  // it fail a build as well, which is what a shared policy is for.');
+  body.push('  "failOnUnknown": true,');
+  body.push('');
+  body.push('  // Per rule: "block", "warn" or "off". "off" still counts the finding and says so.');
+  body.push('  "rules": {}');
+  lines.push(body.join('\n'));
+  lines.push('}');
+  return lines.join('\n') + '\n';
+}
+
+function init({ root, out = null, force = false, configPath = null }) {
+  const file = path.resolve(root, out || POLICY_NAME);
+  const result = { path: file, wrote: false, settings: null, found: null, skipped: [], warnings: [], errors: [], exitCode: 0 };
+  let stat = null;
+  try { stat = fs.statSync(root); } catch (e) { stat = null; }
+  if (!stat || !stat.isDirectory()) {
+    result.errors.push('no directory at ' + root);
+    result.exitCode = 2;
+    return result;
+  }
+  if (fs.existsSync(file) && !force) {
+    result.errors.push(file + ' already exists; --force overwrites it');
+    result.exitCode = 2;
+    return result;
+  }
+
+  const found = detect(root);
+  result.found = found;
+
+  // A policy file wins over the repository's own file, so a key the local config
+  // already sets is left out rather than silently overridden from here.
+  let local = null;
+  try {
+    local = configPath ? configFile.load(root, configPath) : configFile.load(root);
+  } catch (err) {
+    result.warnings.push('the local config could not be read (' + err.message + '), so no key was checked against it');
+  }
+  const localConfig = (local && local.config) || {};
+  const localPath = local && local.path ? local.path : null;
+  const settings = {};
+  const claim = (key, value) => {
+    if (key in localConfig) {
+      result.skipped.push({ key, why: (localPath ? path.relative(root, localPath) || localPath : 'the local config') + ' already sets it' });
+      return;
+    }
+    settings[key] = value;
+  };
+  if (found.scopes.length) claim('scopes', found.scopes.map((s) => s.scope));
+  claim('ignore', []);
+  claim('failOn', 'block');
+  claim('failOnUnknown', true);
+  claim('rules', {});
+
+  const text = renderPolicy({ root, date: today(), settings, found, skipped: result.skipped, localPath });
+  // Validate what will be written, not what was meant: a policy file the tool
+  // would refuse to read is worse than no file at all.
+  const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'policy.schema.json'), 'utf8'));
+  const parsed = configFile.parse(text, file);
+  const problems = require('./schema.js').validate(schema, parsed);
+  if (problems.length) {
+    for (const problem of problems) result.errors.push(file + ': ' + problem);
+    result.exitCode = 2;
+    return result;
+  }
+  fs.writeFileSync(file, text);
+  result.settings = parsed;
+  result.wrote = true;
+  result.sentence = 'wrote ' + file + ': ' + Object.keys(parsed).length + ' setting(s) (' + Object.keys(parsed).join(', ') + ')' +
+    (found.ecosystems.length ? ', ecosystems ' + found.ecosystems.join(', ') : ', no manifests found') +
+    (result.skipped.length ? ', ' + result.skipped.length + ' key(s) left to the local config' : '');
+  return result;
+}
+
+function renderInit(result) {
+  if (!result.wrote) return result.errors.map((e) => 'slopcheck: ' + e + '\n').join('');
+  const lines = [];
+  lines.push(result.sentence);
+  for (const entry of result.found.scopes) lines.push('  owned scope ' + entry.scope + ' (from ' + entry.why + ')');
+  for (const entry of result.skipped) lines.push('  left out ' + entry.key + ': ' + entry.why);
+  for (const warning of result.warnings) lines.push('  note: ' + warning);
+  lines.push('  next: slopcheck policy lint --policy-file ' + path.relative(process.cwd(), result.path));
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { lint, renderLint, parseBaseline, init, renderInit, detect, POLICY_NAME };
+

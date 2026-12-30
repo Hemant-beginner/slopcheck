@@ -211,6 +211,7 @@ const VALUED = {
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--policy-file': (f, v) => { f.policyFile = v; },
+  '--out': (f, v) => { f.out = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--jobs': (f, v) => { f.jobs = Number(v); },
   '--timeout': (f, v) => { f.timeout = Number(v); },
@@ -318,6 +319,7 @@ function help() {
     '  slopcheck cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopcheck benchmark             measure this machine, and print the numbers',
     '  slopcheck corpus                the real projects shipped here, as a false-positive check',
+    '  slopcheck policy init [path]    draft a policy file from what this repository is',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
     '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
@@ -2106,6 +2108,34 @@ async function doctorCommand(flags) {
   return result.exitCode;
 }
 
+// 8.8.0: a policy file drafted from the repository rather than from a template. It
+// reads manifests only: no registry, no cache, no scan of the network.
+function policyInitCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  const result = policy.init({ root, out: flags.out || null, force: Boolean(flags.force), configPath: flags.config || null });
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      path: result.path,
+      wrote: result.wrote,
+      settings: result.settings,
+      detected: result.found,
+      skipped: result.skipped,
+      warnings: result.warnings,
+      errors: result.errors,
+      summary: result.sentence || result.errors.join('; '),
+      exitCode: result.exitCode
+    }, null, 2) + '\n');
+  } else if (result.wrote) {
+    process.stdout.write(policy.renderInit(result));
+  } else {
+    process.stderr.write(policy.renderInit(result));
+  }
+  return result.exitCode;
+}
+
 // The linter reads what the tool would believe, and touches nothing else: no
 // scan, no registry, no cache.
 function policyCommand(rootArg, flags) {
@@ -2367,6 +2397,7 @@ async function main(argv) {
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
+  else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
