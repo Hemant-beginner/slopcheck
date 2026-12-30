@@ -380,6 +380,18 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## Two bills of materials from one scan
+
+```bash
+slopcheck check --sbom sbom.cdx.json                        # CycloneDX 1.5
+slopcheck check --sbom sbom.spdx.json --sbom-format spdx    # SPDX 2.3
+```
+
+The same scan that judges the names writes the inventory, so the bill of materials and the
+typo check cannot disagree about what is installed. CycloneDX is the default; SPDX 2.3
+carries the same packages with their purls as external references and the verdict as the
+package comment. A format this tool does not write is exit 2 and writes no file.
+
 ## A name in another alphabet
 
 `lоdash` with a Cyrillic `о` renders as `lodash` and is a different package. The

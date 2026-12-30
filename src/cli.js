@@ -9,6 +9,7 @@ const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
 const sbom = require('./sbom.js');
+const spdx = require('./spdx.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
@@ -194,6 +195,7 @@ const VALUED = {
   },
   '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
   '--sbom': (f, v) => { f.sbom = v; },
+  '--sbom-format': (f, v) => { f.sbomFormat = v; },
   '--history': (f, v) => { f.history = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
   '--registry': (f, v) => {
@@ -371,7 +373,8 @@ function help() {
     '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
     '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
     '  --registry-token-file <file>    tokens for private feeds, never written anywhere',
-    '  --sbom <file>                   write a CycloneDX 1.5 inventory of what was scanned',
+    '  --sbom <file>                   write an inventory of what was scanned',
+    '  --sbom-format cyclonedx|spdx    which inventory format (default cyclonedx)',
     '  --history <file>                record this run, and say what changed since the last',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
@@ -1053,9 +1056,20 @@ async function check(rootArg, flags) {
   // The inventory is written before anything is reported, and even when the scan
   // found something: a bill of materials is not a verdict.
   if (flags.sbom) {
+    // 9.5.0: two formats, one scan. A format nobody implements is a refusal, not a
+    // CycloneDX file with a misleading name.
+    const format = flags.sbomFormat || 'cyclonedx';
+    if (format !== 'cyclonedx' && format !== 'spdx') {
+      process.stderr.write('slopcheck: --sbom-format ' + format + ' is not a format this tool writes (cyclonedx, spdx)\n');
+      return 2;
+    }
     try {
-      fs.writeFileSync(path.resolve(flags.sbom), JSON.stringify(sbom.build({ root, results, version: VERSION }), null, 2) + '\n');
-      process.stderr.write('slopcheck: wrote ' + flags.sbom + ' (' + results.length + ' component(s))\n');
+      const doc = format === 'spdx'
+        ? spdx.build({ root, results, version: VERSION })
+        : sbom.build({ root, results, version: VERSION });
+      fs.writeFileSync(path.resolve(flags.sbom), JSON.stringify(doc, null, 2) + '\n');
+      process.stderr.write('slopcheck: wrote ' + flags.sbom + ' (' + results.length + ' ' +
+        (format === 'spdx' ? 'package(s), SPDX 2.3' : 'component(s), CycloneDX 1.5') + ')\n');
     } catch (err) {
       process.stderr.write('slopcheck: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
       return 2;

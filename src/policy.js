@@ -388,5 +388,3 @@ function renderDiff(result, beforePath, afterPath) {
 }
 
 module.exports = { lint, renderLint, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
-
-

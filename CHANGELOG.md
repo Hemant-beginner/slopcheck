@@ -2,6 +2,31 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.5.0 - 2026-12-30
+
+The same inventory in SPDX.
+
+### Added
+
+- `--sbom-format spdx` writes an SPDX 2.3 document from the same scan that wrote the
+  CycloneDX 1.5 one: a package per result with its purl as an external reference, the
+  verdict and the files it was declared in as the package comment, and one DESCRIBES
+  relationship per package.
+- SPDXIDs are derived from the ecosystem and the name, then made unique. Two names that
+  reduce to the same slug (`a/b` and `a-b` in composer, for instance) must not collide, and
+  a hand-rolled id collides.
+
+### Changed
+
+- `--sbom-format` defaults to `cyclonedx`, so a script that passes only `--sbom` gets the
+  same file it got before. The stderr line now names the format it wrote.
+- A format this tool does not write is exit 2 and writes no file: a CycloneDX document in
+  a file named `.spdx.json` would be worse than no file.
+- `test/spdx.js` covers the document's required top-level fields, the uniqueness of the
+  ids, the relationships, the default format, that both documents describe the same purls,
+  and the refusal.
+- Trimmed the blank line at the end of `src/policy.js` that the 9.4.0 patch warned about.
+
 ## 9.4.0 - 2026-12-30
 
 A policy change you can read before it lands.
