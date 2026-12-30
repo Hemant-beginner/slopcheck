@@ -67,6 +67,11 @@ Comments stay allowed. Unknown keys keep being an error.
 Inputs `path`, `fail-on`, `max-lock`, `sarif-file`, `annotations`, `args`.
 Outputs `blocked`, `warned`, `verdict`, `sarif-file`.
 
+## Registries
+
+npm, PyPI, crates.io and the Go module proxy. A fifth registry is a minor
+version, not a breaking one.
+
 ## Not covered by this promise
 
 - Which packages are on the popular list, and what the thresholds are. Those are

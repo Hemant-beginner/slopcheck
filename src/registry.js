@@ -72,6 +72,20 @@ async function fetchJson(url, { timeoutMs = 10000 } = {}) {
   }
 }
 
+async function fetchText(url, { timeoutMs = 10000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { 'user-agent': UA, accept: 'text/plain' } });
+    if (res.status === 200) return { status: 200, body: await res.text() };
+    return { status: res.status, body: null };
+  } catch (e) {
+    return { status: 0, body: null, error: e.message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 class Registries {
   constructor({ cache, offline = false, refresh = false, limiter, snapshot } = {}) {
     this.cache = cache;
@@ -189,6 +203,41 @@ class Registries {
       }
     }
     return out;
+  }
+
+  // crates.io normalises - and _ to the same crate, and says so in the answer.
+  async crates(name) {
+    return this.cached('cargo:' + name, async () => {
+      const res = await fetchJson('https://crates.io/api/v1/crates/' + encodeURIComponent(name));
+      if (res.status === 404) return { status: 404, body: null };
+      if (res.status !== 200 || !res.body || !res.body.crate) return res;
+      const c = res.body.crate;
+      return {
+        status: 200,
+        body: {
+          name: c.name,
+          downloads: c.downloads || 0,
+          recent: c.recent_downloads || 0,
+          created: c.created_at || null,
+          updated: c.updated_at || null,
+          maxVersion: c.max_version || null,
+          repository: Boolean(c.repository)
+        }
+      };
+    });
+  }
+
+  // The Go module proxy answers with a plain text list of versions. A module
+  // that does not exist is a 404, which is the whole check for Go.
+  async goModule(path_) {
+    return this.cached('go:' + path_, async () => {
+      const encoded = path_.split('/').map(encodeURIComponent).join('/');
+      const res = await fetchText('https://proxy.golang.org/' + encoded + '/@v/list');
+      if (res.status === 404 || res.status === 410) return { status: 404, body: null };
+      if (res.status !== 200) return res;
+      const versions = (res.body || '').split('\n').filter((line) => line.trim().length);
+      return { status: 200, body: { versions: versions.length } };
+    });
   }
 
   async pypi(name) {

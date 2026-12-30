@@ -8,20 +8,24 @@ emptied it. The app dies at 2am with `Cannot find module 'lodahs'`, and the
 package is sitting in `node_modules` the whole time.
 
 Slopcheck reads a project, pulls out every package name it asks for, checks each
-one against npm and PyPI, and blocks the ones that do not exist, sit one keystroke
-from a popular package, or were published last week by a brand new account. It
-runs as a command and as a GitHub Action.
+one against npm, PyPI, crates.io or the Go module proxy, and blocks the ones that
+do not exist, sit one keystroke from a popular package, or were published last
+week by a brand new account. It runs as a command and as a GitHub Action.
 
 ```
 $ slopcheck check demo-app
 
-  BLOCK  lodahs    npm   name is held by npm security - one keystroke from lodash
-         package.json:7  index.js:4
-  BLOCK  reqeusts  pypi  not on PyPI - did you mean requests?
+  BLOCK  github.com/gin-gonic/ginn  go     no such module on the Go module proxy
+         go.mod:7
+  BLOCK  lodahs                     npm    name is held by npm security - one keystroke from lodash
+         package.json:13  index.js:4
+  BLOCK  reqeusts                   pypi   not on PyPI - did you mean requests?
          requirements.txt:2  report.py:4
-  ok     express   npm   well known package
+  BLOCK  serfe                      cargo  not on crates.io - did you mean serde?
+         Cargo.toml:8
+  ok     express                    npm    well known package
 
-  2 blocked  ·  0 warned  ·  1 ok  ·  0 unchecked
+  4 blocked  ·  0 warned  ·  4 ok  ·  0 unchecked
   do not install until these are fixed
 ```
 
@@ -140,6 +144,8 @@ beat the file, and `--no-config` ignores it for one run.
 | `pnpm-lock.yaml` | the `packages` and `snapshots` entries |
 | `pyproject.toml` | `[project] dependencies`, optional dependency arrays, `[tool.poetry.dependencies]` |
 | `Pipfile` | `[packages]` and `[dev-packages]` |
+| `Cargo.toml` | `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`, `[target.*.dependencies]`, table form, and `package =` renames |
+| `go.mod` | the `require` block and single-line `require`, including `// indirect`; the standard library and the main module are skipped |
 
 `node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
 its file and line number, so the report points at the line to change.
@@ -168,7 +174,10 @@ and `--max-lock 0` removes it.
    the scope is a real one.
 5. **Brand new and thin** - created in the last 30 days, one maintainer, under
    1,000 downloads a week. Warn, and say so if it has an install script.
-6. **Everything else** - ok.
+6. **A crate that is not on crates.io, or a Go module path that does not resolve** -
+   block, with the nearest crate as the suggestion when there is one. crates.io
+   treats `-` and `_` as the same character, so `serde-json` is `serde_json`.
+7. **Everything else** - ok.
 
 `test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
 `@tyeps/lodash`, expres, chalkk, reqeusts, python3-dateutil, colourama, b0to3 -
@@ -177,8 +186,10 @@ real packages sitting next to them (express, safe-buffer, cross-spawn, requests,
 python-dateutil) are left alone.
 
 Popularity comes from `data/top-npm.json` (625 npm names above one million weekly
-downloads, from npm's downloads API) and `data/top-pypi.json` (top 1,000 PyPI
-projects from hugovk/top-pypi-packages). Rebuild with `npm run refresh-names`.
+downloads, from npm's downloads API), `data/top-pypi.json` (top 1,000 PyPI
+projects from hugovk/top-pypi-packages) and `data/top-crates.json` (top 300
+crates by downloads, from crates.io). Rebuild the npm and PyPI lists with
+`npm run refresh-names`.
 
 ## GitHub Action
 

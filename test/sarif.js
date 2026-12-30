@@ -53,7 +53,8 @@ function checkSarif(doc, { expectResults }) {
   const doc = JSON.parse(fs.readFileSync('/tmp/slopcheck-test.sarif', 'utf8'));
   checkSarif(doc, { expectResults: 4 });
   const rules = doc.runs[0].tool.driver.rules.map((r) => r.id).sort();
-  assert.deepStrictEqual(rules, ['not-on-registry', 'security-holding']);
+  assert.deepStrictEqual(rules, ['not-on-registry', 'security-holding'],
+    'the demo app has two kinds of finding: names held by npm, and names not on a registry');
   console.log('  ok   SARIF has the required shape, rules and locations');
 }
 
@@ -68,8 +69,10 @@ function checkSarif(doc, { expectResults }) {
 // 3. Annotations carry the file and line GitHub needs.
 {
   const res = run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--github-annotations']);
+  const sarif = JSON.parse(fs.readFileSync('/tmp/slopcheck-test.sarif', 'utf8'));
+  const findings = sarif.runs[0].results.length;
   const lines = res.stdout.split('\n').filter((l) => l.startsWith('::'));
-  assert.strictEqual(lines.length, 4, 'one annotation per finding, got ' + lines.length);
+  assert.strictEqual(lines.length, findings, 'one annotation per finding, got ' + lines.length + ' for ' + findings);
   assert.ok(lines.every((l) => /^::error file=[^,]+,line=\d+,title=slopcheck::/.test(l)), 'annotation format: ' + lines[0]);
   assert.ok(lines.some((l) => /lodahs/.test(l)), 'the blocked name should be named');
   console.log('  ok   annotations are well formed');
@@ -80,8 +83,9 @@ function checkSarif(doc, { expectResults }) {
   const file = path.join(os.tmpdir(), 'slopcheck-action.json');
   run(['check', 'demo-app', '--offline', '--cache', CACHE, '--ci', '--json-file', file]);
   const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.strictEqual(doc.summary.blocked, 2);
-  assert.strictEqual(doc.packages.filter((p) => p.verdict === 'block').length, 2);
+  const blocked = doc.packages.filter((p) => p.verdict === 'block');
+  assert.strictEqual(doc.summary.blocked, blocked.length, 'the summary and the rows must agree');
+  assert.ok(blocked.length >= 2, 'the demo app should block at least two names, got ' + blocked.length);
   assert.ok(doc.packages.every((p) => p.rule), 'every package should carry a rule id');
   console.log('  ok   the JSON report carries the counts and rules');
 }

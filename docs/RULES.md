@@ -83,6 +83,19 @@ refused. Nothing is known either way, and nothing is claimed.
 
 - Verdict: **unknown**, and the run exits 2.
 
+## The same rules, four registries
+
+| Registry | Existence check | Distance rule | Audience signal |
+| --- | --- | --- | --- |
+| npm | `registry.npmjs.org` | yes | downloads a week |
+| PyPI | `pypi.org` | yes | none published, so a thin package is the signal |
+| crates.io | `crates.io/api/v1/crates` | yes | downloads in the last 90 days |
+| Go | `proxy.golang.org` | no: a module path is a URL, so a typo simply does not resolve | versions published |
+
+Go is the one registry without a distance rule, on purpose. `github.com/gin-gonic/ginn`
+is not one keystroke from `gin` in any useful sense; it is a different path, and the
+proxy's 404 is the whole answer.
+
 ## What these rules do not do
 
 - They never read the package source. A real package that turns malicious is

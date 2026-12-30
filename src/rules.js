@@ -156,4 +156,46 @@ const RULES = {
   unknown: 'The registry could not be asked, so nothing is known either way.'
 };
 
-module.exports = { judgeNpm, judgePypi, fmtCount, daysSince, RULES };
+// crates.io: total and recent downloads are published, so the npm shape works.
+function judgeCargo(name, info, ctx) {
+  if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known crate' };
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  const near = nearest(name, ctx.popular, 2);
+  if (info.status === 404) {
+    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'not on crates.io' + hint, near };
+  }
+  const body = info.body || {};
+  // crates.io treats - and _ as the same character, so serde-json is serde_json.
+  const same = (a, b) => String(a).replace(/_/g, '-') === String(b).replace(/_/g, '-');
+  if (near && near.distance === 1 && !same(near.name, name) && (body.recent || 0) < 5000) {
+    return {
+      verdict: 'block',
+      rule: 'near-name',
+      reason: 'one keystroke from ' + near.name + ' (' + fmtCount(body.recent || 0) + ' downloads in 90 days)',
+      near
+    };
+  }
+  if (near && near.distance === 1 && !same(near.name, name) && (body.recent || 0) < 50000) {
+    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
+  }
+  return {
+    verdict: 'ok',
+    rule: 'clean',
+    reason: 'real crate' + (body.maxVersion ? ', latest ' + body.maxVersion : '') +
+      (body.recent ? ', ' + fmtCount(body.recent) + ' downloads in 90 days' : '')
+  };
+}
+
+// Go: a module path is a URL, so a typo in the host or the org simply does not
+// resolve. Existence is the check; there is no name-distance rule to apply.
+function judgeGo(path_, info) {
+  if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  if (info.status === 404) {
+    return { verdict: 'block', rule: 'not-on-registry', reason: 'no such module on the Go module proxy' };
+  }
+  const versions = (info.body && info.body.versions) || 0;
+  return { verdict: 'ok', rule: 'clean', reason: 'module exists, ' + versions + ' tagged version(s)' };
+}
+
+module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, fmtCount, daysSince, RULES };

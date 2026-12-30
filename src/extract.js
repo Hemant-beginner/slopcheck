@@ -338,6 +338,62 @@ function fromPipfile(file) {
   return found;
 }
 
+
+// ---- Cargo and Go ----
+
+function fromCargoToml(file) {
+  const found = [];
+  const lines = readLines(file);
+  let section = '';
+  lines.forEach((line, i) => {
+    const head = line.match(/^\s*\[([^\]]+)\]/);
+    if (head) {
+      section = head[1].trim();
+      // [dependencies.serde] is a dependency written as its own table.
+      const table = section.match(/^(?:workspace\.|target\.[^.]+\.)?(?:dev-|build-)?dependencies\.([A-Za-z0-9_-]+)$/);
+      if (table) found.push({ name: table[1], ecosystem: 'cargo', file, line: i + 1, source: 'manifest' });
+      return;
+    }
+    const depSection = /^(workspace\.)?(dev-|build-)?dependencies$/.test(section) ||
+      /^target\.[^.]+\.(dev-|build-)?dependencies$/.test(section);
+    if (!depSection) return;
+    const m = line.match(/^\s*([A-Za-z0-9_-]+)\s*=\s*(.+)$/);
+    if (!m) return;
+    // `serde = { package = "real-name" }` means the crate is real-name.
+    const renamed = m[2].match(/package\s*=\s*["']([A-Za-z0-9_-]+)["']/);
+    found.push({ name: renamed ? renamed[1] : m[1], ecosystem: 'cargo', file, line: i + 1, source: 'manifest' });
+  });
+  return found;
+}
+
+function fromGoMod(file) {
+  const found = [];
+  const lines = readLines(file);
+  let inRequire = false;
+  let mainModule = null;
+  lines.forEach((line, i) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('//')) return;
+    const single = trimmed.match(/^module\s+(\S+)/);
+    if (single) { mainModule = single[1]; return; }
+    if (/^require\s*\($/.test(trimmed)) { inRequire = true; return; }
+    if (inRequire && trimmed === ')') { inRequire = false; return; }
+    let path_;
+    const inline = trimmed.match(/^require\s+(\S+)\s+v\S+/);
+    if (inline) path_ = inline[1];
+    else if (inRequire) {
+      const m = trimmed.match(/^(\S+)\s+v\S+/);
+      if (m) path_ = m[1];
+    }
+    if (!path_) return;
+    if (path_ === mainModule) return;
+    // The standard library has no dot in its first segment: fmt, net/http.
+    if (!path_.split('/')[0].includes('.')) return;
+    found.push({ name: path_, ecosystem: 'go', file, line: i + 1, source: 'manifest' });
+  });
+  return found;
+}
+
 function dedupe(items) {
   const seen = new Map();
   for (const item of items) {
@@ -368,6 +424,8 @@ function extract(root) {
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));
     else if (base === 'pyproject.toml') found.push(...fromPyproject(file));
     else if (base === 'Pipfile') found.push(...fromPipfile(file));
+    else if (base === 'Cargo.toml') found.push(...fromCargoToml(file));
+    else if (base === 'go.mod') found.push(...fromGoMod(file));
     else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file));
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file));
@@ -377,5 +435,6 @@ function extract(root) {
 
 module.exports = {
   extract, walk, packageNameFromSpecifier,
-  fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile
+  fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
+  fromCargoToml, fromGoMod
 };

@@ -30,7 +30,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   for (const r of results) {
     const pad = ' '.repeat(Math.max(0, width - r.name.length));
     out.push('  ' + p(r.verdict, LABEL[r.verdict]) + '  ' + r.name + pad + '  ' +
-      p('dim', r.ecosystem.padEnd(4)) + '  ' + r.reason);
+      p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason);
     const where = (r.occurrences || []).slice(0, 3)
       .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');

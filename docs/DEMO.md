@@ -38,12 +38,14 @@ cd ..
 node bin/slopcheck.js check demo-app
 ```
 
-Expected: two BLOCK lines, `lodahs` and `reqeusts`, each with the file and line,
-then `2 blocked · 0 warned · 2 ok` and "do not install until these are fixed".
+Expected: four BLOCK lines - `lodahs` (npm), `reqeusts` (PyPI), `serfe` (Cargo)
+and `github.com/gin-gonic/ginn` (Go), each with the file and line - then
+`4 blocked · 0 warned · 4 ok` and "do not install until these are fixed".
 Exit code 1.
 
-Say: it reads the manifests and the imports, and asks the registries. `lodahs`
-is a name npm emptied. `reqeusts` does not exist at all.
+Say: it reads the manifests and the imports across four registries. `lodahs` is
+a name npm emptied. `reqeusts` does not exist at all. The crate is one keystroke
+from serde, and the Go module path simply does not resolve.
 
 ## Beat 3 - the evidence (0:40-1:00)
 
@@ -65,8 +67,8 @@ npm --prefix demo-app install
 npm --prefix demo-app start
 ```
 
-Expected: `--fix` rewrites the names, the re-scan is clean, and the server
-answers `[[1,2],[3,4],[5,6]]`.
+Expected: `--fix` rewrites the npm and PyPI names (Cargo and Go are reported, not
+rewritten), the re-scan is clean, and the server answers `[[1,2],[3,4],[5,6]]`.
 
 Say: four files rewritten, the install runs, the app answers. That is the whole
 loop.

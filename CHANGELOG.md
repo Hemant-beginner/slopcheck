@@ -2,6 +2,37 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.1.0 - 2026-12-30
+
+Two more registries: Rust and Go.
+
+### Added
+
+- `Cargo.toml`: `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`,
+  `[workspace.dependencies]`, `[target.*.dependencies]`, the table form
+  (`[dependencies.serde]`), and `package = "..."` renames, where the renamed
+  crate is the one that installs.
+- `go.mod`: the `require` block and the single-line `require`, including
+  `// indirect`. The standard library and the main module are skipped, because
+  neither is a download.
+- crates.io and the Go module proxy, with the same cache, rate limiting, bulk
+  behaviour and offline snapshot as the other two registries.
+- A crates rule that understands `-` and `_` as the same character, because
+  crates.io does: `serde-json` is `serde_json`, and saying otherwise would be a
+  false positive on a real crate.
+- Go is existence-only, on purpose: a module path is a URL, so a typo does not
+  resolve and the proxy's 404 is the answer. `docs/RULES.md` explains why.
+- `data/top-crates.json`: the 300 most downloaded crates.
+- The demo app now carries a `Cargo.toml` and a `go.mod`, so the demo shows all
+  four registries blocking something: `4 blocked · 0 warned · 4 ok`.
+
+### Tests
+
+- An ecosystems suite: Cargo sections, tables and renames; go.mod require blocks,
+  indirect lines, stdlib and self; the crates `-`/`_` rule; Go existence; a full
+  offline run over a Cargo + Go project; and the four-registry demo. 116 checks
+  total across seventeen suites.
+
 ## 1.0.0 - 2026-12-30
 
 The contract stops moving.

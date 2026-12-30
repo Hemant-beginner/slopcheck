@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo } = require('./rules.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
@@ -20,11 +20,15 @@ function loadData() {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const npm = read('top-npm.json');
   const pypi = read('top-pypi.json');
+  let crates = { crates: [] };
+  try { crates = read('top-crates.json'); } catch (e) { /* optional */ }
   return {
     npmPopular: npm.packages,
     npmTop: new Set(npm.packages.map((p) => p.name)),
     pypiPopular: pypi.names.map((name, i) => ({ name, weekly: 0, rank: i })),
     pypiTop: new Set(pypi.names.map((n) => n.toLowerCase().replace(/[._-]+/g, '-'))),
+    cratesPopular: (crates.crates || []).map((c) => ({ name: c.name, weekly: c.downloads || 0 })),
+    cratesTop: new Set((crates.crates || []).map((c) => c.name)),
     generated: { npm: npm.generated, pypi: pypi.generated }
   };
 }
@@ -185,11 +189,19 @@ async function check(rootArg, flags) {
   // Registry metadata in parallel, then one bulk call for the download counts.
   // A name already on the popular list is known to be real, so it needs no
   // request at all. On a typical project that is most of the tree.
-  const known = (pkg) => (pkg.ecosystem === 'npm' ? data.npmTop.has(pkg.name)
-    : data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-')));
-  const infos = await mapLimit(queue, CONCURRENCY, async (pkg) => (
-    known(pkg) ? null : pkg.ecosystem === 'npm' ? registries.npm(pkg.name) : registries.pypi(pkg.name)
-  ));
+  const known = (pkg) => {
+    if (pkg.ecosystem === 'npm') return data.npmTop.has(pkg.name);
+    if (pkg.ecosystem === 'pypi') return data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-'));
+    if (pkg.ecosystem === 'cargo') return data.cratesTop.has(pkg.name);
+    return false; // every Go module path is worth asking the proxy about
+  };
+  const infos = await mapLimit(queue, CONCURRENCY, async (pkg) => {
+    if (known(pkg)) return null;
+    if (pkg.ecosystem === 'npm') return registries.npm(pkg.name);
+    if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
+    if (pkg.ecosystem === 'cargo') return registries.crates(pkg.name);
+    return registries.goModule(pkg.name);
+  });
 
   const needDownloads = [];
   queue.forEach((pkg, i) => {
@@ -208,7 +220,13 @@ async function check(rootArg, flags) {
       }
       return { ...pkg, ...judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }) };
     }
-    return { ...pkg, ...judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }) };
+    if (pkg.ecosystem === 'pypi') {
+      return { ...pkg, ...judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }) };
+    }
+    if (pkg.ecosystem === 'cargo') {
+      return { ...pkg, ...judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }) };
+    }
+    return { ...pkg, ...judgeGo(pkg.name, info) };
   });
   cache.save();
 

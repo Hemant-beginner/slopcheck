@@ -1,0 +1,1206 @@
+{
+ "generated": "2026-12-30",
+ "source": "crates.io api/v1/crates?sort=downloads",
+ "crates": [
+  {
+   "name": "hashbrown",
+   "downloads": 3785852274
+  },
+  {
+   "name": "syn",
+   "downloads": 3760461054
+  },
+  {
+   "name": "getrandom",
+   "downloads": 3257443061
+  },
+  {
+   "name": "bitflags",
+   "downloads": 2707514599
+  },
+  {
+   "name": "rand_core",
+   "downloads": 2690313712
+  },
+  {
+   "name": "rand",
+   "downloads": 2663023873
+  },
+  {
+   "name": "base64",
+   "downloads": 2407459817
+  },
+  {
+   "name": "libc",
+   "downloads": 2351878236
+  },
+  {
+   "name": "quote",
+   "downloads": 2337828884
+  },
+  {
+   "name": "proc-macro2",
+   "downloads": 2325406081
+  },
+  {
+   "name": "windows-sys",
+   "downloads": 2295738687
+  },
+  {
+   "name": "thiserror-impl",
+   "downloads": 2265815434
+  },
+  {
+   "name": "thiserror",
+   "downloads": 2265701625
+  },
+  {
+   "name": "indexmap",
+   "downloads": 2255382128
+  },
+  {
+   "name": "itertools",
+   "downloads": 2172229473
+  },
+  {
+   "name": "cfg-if",
+   "downloads": 2119375198
+  },
+  {
+   "name": "memchr",
+   "downloads": 2104136220
+  },
+  {
+   "name": "unicode-ident",
+   "downloads": 2075963121
+  },
+  {
+   "name": "serde",
+   "downloads": 2050447236
+  },
+  {
+   "name": "regex-syntax",
+   "downloads": 1991979406
+  },
+  {
+   "name": "itoa",
+   "downloads": 1991877596
+  },
+  {
+   "name": "rand_chacha",
+   "downloads": 1959088462
+  },
+  {
+   "name": "serde_json",
+   "downloads": 1956946699
+  },
+  {
+   "name": "serde_derive",
+   "downloads": 1956433752
+  },
+  {
+   "name": "autocfg",
+   "downloads": 1847983942
+  },
+  {
+   "name": "log",
+   "downloads": 1839452515
+  },
+  {
+   "name": "heck",
+   "downloads": 1838877924
+  },
+  {
+   "name": "once_cell",
+   "downloads": 1833313408
+  },
+  {
+   "name": "cc",
+   "downloads": 1827698476
+  },
+  {
+   "name": "regex-automata",
+   "downloads": 1782227842
+  },
+  {
+   "name": "socket2",
+   "downloads": 1763915736
+  },
+  {
+   "name": "smallvec",
+   "downloads": 1763635834
+  },
+  {
+   "name": "digest",
+   "downloads": 1734200978
+  },
+  {
+   "name": "block-buffer",
+   "downloads": 1702113278
+  },
+  {
+   "name": "rustix",
+   "downloads": 1686894350
+  },
+  {
+   "name": "cpufeatures",
+   "downloads": 1680502494
+  },
+  {
+   "name": "aho-corasick",
+   "downloads": 1647783493
+  },
+  {
+   "name": "regex",
+   "downloads": 1641955585
+  },
+  {
+   "name": "linux-raw-sys",
+   "downloads": 1588903033
+  },
+  {
+   "name": "sha2",
+   "downloads": 1555446672
+  },
+  {
+   "name": "ryu",
+   "downloads": 1554078628
+  },
+  {
+   "name": "bytes",
+   "downloads": 1538778918
+  },
+  {
+   "name": "parking_lot_core",
+   "downloads": 1536756709
+  },
+  {
+   "name": "clap",
+   "downloads": 1535909853
+  },
+  {
+   "name": "pin-project-lite",
+   "downloads": 1525173956
+  },
+  {
+   "name": "crypto-common",
+   "downloads": 1520520718
+  },
+  {
+   "name": "http",
+   "downloads": 1508068881
+  },
+  {
+   "name": "mio",
+   "downloads": 1507349583
+  },
+  {
+   "name": "parking_lot",
+   "downloads": 1500932550
+  },
+  {
+   "name": "windows_x86_64_msvc",
+   "downloads": 1490080362
+  },
+  {
+   "name": "num-traits",
+   "downloads": 1488686139
+  },
+  {
+   "name": "version_check",
+   "downloads": 1479498754
+  },
+  {
+   "name": "strsim",
+   "downloads": 1477231658
+  },
+  {
+   "name": "either",
+   "downloads": 1463682498
+  },
+  {
+   "name": "winnow",
+   "downloads": 1461394183
+  },
+  {
+   "name": "windows_x86_64_gnu",
+   "downloads": 1434774720
+  },
+  {
+   "name": "windows-targets",
+   "downloads": 1432252309
+  },
+  {
+   "name": "tokio",
+   "downloads": 1429741308
+  },
+  {
+   "name": "semver",
+   "downloads": 1427430873
+  },
+  {
+   "name": "windows_aarch64_msvc",
+   "downloads": 1425072723
+  },
+  {
+   "name": "windows_i686_msvc",
+   "downloads": 1421251098
+  },
+  {
+   "name": "windows_i686_gnu",
+   "downloads": 1419002034
+  },
+  {
+   "name": "lock_api",
+   "downloads": 1412989022
+  },
+  {
+   "name": "zerocopy",
+   "downloads": 1395263066
+  },
+  {
+   "name": "anyhow",
+   "downloads": 1393335144
+  },
+  {
+   "name": "futures-core",
+   "downloads": 1393103198
+  },
+  {
+   "name": "shlex",
+   "downloads": 1390398436
+  },
+  {
+   "name": "lazy_static",
+   "downloads": 1380012759
+  },
+  {
+   "name": "futures-util",
+   "downloads": 1375770148
+  },
+  {
+   "name": "toml",
+   "downloads": 1375643663
+  },
+  {
+   "name": "miniz_oxide",
+   "downloads": 1374861954
+  },
+  {
+   "name": "typenum",
+   "downloads": 1373931399
+  },
+  {
+   "name": "futures-task",
+   "downloads": 1372162270
+  },
+  {
+   "name": "slab",
+   "downloads": 1371332895
+  },
+  {
+   "name": "windows_aarch64_gnullvm",
+   "downloads": 1366120977
+  },
+  {
+   "name": "windows_x86_64_gnullvm",
+   "downloads": 1366007933
+  },
+  {
+   "name": "idna",
+   "downloads": 1363925595
+  },
+  {
+   "name": "scopeguard",
+   "downloads": 1356766441
+  },
+  {
+   "name": "fastrand",
+   "downloads": 1353443029
+  },
+  {
+   "name": "hyper",
+   "downloads": 1343502569
+  },
+  {
+   "name": "rustls",
+   "downloads": 1336384919
+  },
+  {
+   "name": "equivalent",
+   "downloads": 1333727680
+  },
+  {
+   "name": "percent-encoding",
+   "downloads": 1333314099
+  },
+  {
+   "name": "crossbeam-utils",
+   "downloads": 1325176718
+  },
+  {
+   "name": "generic-array",
+   "downloads": 1319100432
+  },
+  {
+   "name": "toml_datetime",
+   "downloads": 1307019774
+  },
+  {
+   "name": "errno",
+   "downloads": 1301816071
+  },
+  {
+   "name": "http-body",
+   "downloads": 1296786445
+  },
+  {
+   "name": "futures-channel",
+   "downloads": 1289879987
+  },
+  {
+   "name": "futures-sink",
+   "downloads": 1288730779
+  },
+  {
+   "name": "tracing-core",
+   "downloads": 1282248049
+  },
+  {
+   "name": "url",
+   "downloads": 1281219926
+  },
+  {
+   "name": "tracing",
+   "downloads": 1271723572
+  },
+  {
+   "name": "rustc-hash",
+   "downloads": 1263603805
+  },
+  {
+   "name": "time",
+   "downloads": 1261982964
+  },
+  {
+   "name": "ppv-lite86",
+   "downloads": 1255674766
+  },
+  {
+   "name": "toml_edit",
+   "downloads": 1242204427
+  },
+  {
+   "name": "clap_lex",
+   "downloads": 1238034344
+  },
+  {
+   "name": "futures-io",
+   "downloads": 1219991256
+  },
+  {
+   "name": "form_urlencoded",
+   "downloads": 1201838619
+  },
+  {
+   "name": "tempfile",
+   "downloads": 1191345142
+  },
+  {
+   "name": "rustversion",
+   "downloads": 1191343531
+  },
+  {
+   "name": "untrusted",
+   "downloads": 1190706487
+  },
+  {
+   "name": "rustls-webpki",
+   "downloads": 1190183291
+  },
+  {
+   "name": "uuid",
+   "downloads": 1190034442
+  },
+  {
+   "name": "serde_core",
+   "downloads": 1180891363
+  },
+  {
+   "name": "tokio-macros",
+   "downloads": 1175948183
+  },
+  {
+   "name": "nix",
+   "downloads": 1166151545
+  },
+  {
+   "name": "synstructure",
+   "downloads": 1163021268
+  },
+  {
+   "name": "chrono",
+   "downloads": 1157523194
+  },
+  {
+   "name": "pkg-config",
+   "downloads": 1155755537
+  },
+  {
+   "name": "futures-macro",
+   "downloads": 1149243062
+  },
+  {
+   "name": "fnv",
+   "downloads": 1144909304
+  },
+  {
+   "name": "unicode-width",
+   "downloads": 1143907827
+  },
+  {
+   "name": "tokio-util",
+   "downloads": 1137827272
+  },
+  {
+   "name": "h2",
+   "downloads": 1134391373
+  },
+  {
+   "name": "tokio-rustls",
+   "downloads": 1122595145
+  },
+  {
+   "name": "webpki-roots",
+   "downloads": 1121510805
+  },
+  {
+   "name": "byteorder",
+   "downloads": 1120145452
+  },
+  {
+   "name": "foldhash",
+   "downloads": 1117554004
+  },
+  {
+   "name": "clap_builder",
+   "downloads": 1110046015
+  },
+  {
+   "name": "tracing-attributes",
+   "downloads": 1109492820
+  },
+  {
+   "name": "darling_core",
+   "downloads": 1108586987
+  },
+  {
+   "name": "darling",
+   "downloads": 1108335458
+  },
+  {
+   "name": "darling_macro",
+   "downloads": 1108278690
+  },
+  {
+   "name": "reqwest",
+   "downloads": 1104451451
+  },
+  {
+   "name": "zeroize",
+   "downloads": 1104432311
+  },
+  {
+   "name": "tinyvec",
+   "downloads": 1098072539
+  },
+  {
+   "name": "anstyle",
+   "downloads": 1094139931
+  },
+  {
+   "name": "rustc_version",
+   "downloads": 1093708937
+  },
+  {
+   "name": "ring",
+   "downloads": 1093381096
+  },
+  {
+   "name": "httparse",
+   "downloads": 1092131695
+  },
+  {
+   "name": "futures",
+   "downloads": 1090320992
+  },
+  {
+   "name": "signal-hook-registry",
+   "downloads": 1087671871
+  },
+  {
+   "name": "clap_derive",
+   "downloads": 1081888722
+  },
+  {
+   "name": "nom",
+   "downloads": 1077872199
+  },
+  {
+   "name": "subtle",
+   "downloads": 1076033569
+  },
+  {
+   "name": "crc32fast",
+   "downloads": 1072855880
+  },
+  {
+   "name": "futures-executor",
+   "downloads": 1070866080
+  },
+  {
+   "name": "stable_deref_trait",
+   "downloads": 1061878152
+  },
+  {
+   "name": "ahash",
+   "downloads": 1053759319
+  },
+  {
+   "name": "flate2",
+   "downloads": 1043643459
+  },
+  {
+   "name": "wasi",
+   "downloads": 1030343854
+  },
+  {
+   "name": "tower",
+   "downloads": 1026227446
+  },
+  {
+   "name": "num-integer",
+   "downloads": 1022508504
+  },
+  {
+   "name": "time-macros",
+   "downloads": 1012592157
+  },
+  {
+   "name": "tinystr",
+   "downloads": 1003050440
+  },
+  {
+   "name": "yoke",
+   "downloads": 1002685526
+  },
+  {
+   "name": "anstream",
+   "downloads": 1000644105
+  },
+  {
+   "name": "redox_syscall",
+   "downloads": 1000077763
+  },
+  {
+   "name": "displaydoc",
+   "downloads": 998721202
+  },
+  {
+   "name": "thread_local",
+   "downloads": 991890747
+  },
+  {
+   "name": "yoke-derive",
+   "downloads": 991345646
+  },
+  {
+   "name": "zerovec",
+   "downloads": 990197603
+  },
+  {
+   "name": "litemap",
+   "downloads": 987588298
+  },
+  {
+   "name": "icu_provider",
+   "downloads": 986575031
+  },
+  {
+   "name": "time-core",
+   "downloads": 986155525
+  },
+  {
+   "name": "icu_properties_data",
+   "downloads": 985487867
+  },
+  {
+   "name": "anstyle-parse",
+   "downloads": 984740714
+  },
+  {
+   "name": "zerovec-derive",
+   "downloads": 982807595
+  },
+  {
+   "name": "icu_collections",
+   "downloads": 982702317
+  },
+  {
+   "name": "sync_wrapper",
+   "downloads": 982201001
+  },
+  {
+   "name": "icu_properties",
+   "downloads": 981702119
+  },
+  {
+   "name": "async-trait",
+   "downloads": 978887902
+  },
+  {
+   "name": "zmij",
+   "downloads": 977180791
+  },
+  {
+   "name": "writeable",
+   "downloads": 977077393
+  },
+  {
+   "name": "iana-time-zone",
+   "downloads": 975174921
+  },
+  {
+   "name": "icu_normalizer_data",
+   "downloads": 971458458
+  },
+  {
+   "name": "crossbeam-epoch",
+   "downloads": 971434975
+  },
+  {
+   "name": "hyper-rustls",
+   "downloads": 969168116
+  },
+  {
+   "name": "hex",
+   "downloads": 968294468
+  },
+  {
+   "name": "icu_normalizer",
+   "downloads": 967903486
+  },
+  {
+   "name": "tower-service",
+   "downloads": 967890320
+  },
+  {
+   "name": "phf_shared",
+   "downloads": 965620178
+  },
+  {
+   "name": "spin",
+   "downloads": 964968928
+  },
+  {
+   "name": "find-msvc-tools",
+   "downloads": 962679471
+  },
+  {
+   "name": "colorchoice",
+   "downloads": 962386391
+  },
+  {
+   "name": "zerofrom",
+   "downloads": 960274106
+  },
+  {
+   "name": "anstyle-query",
+   "downloads": 959324898
+  },
+  {
+   "name": "zerofrom-derive",
+   "downloads": 956791333
+  },
+  {
+   "name": "want",
+   "downloads": 953941938
+  },
+  {
+   "name": "serde_spanned",
+   "downloads": 952259994
+  },
+  {
+   "name": "memoffset",
+   "downloads": 951941608
+  },
+  {
+   "name": "hmac",
+   "downloads": 948581960
+  },
+  {
+   "name": "try-lock",
+   "downloads": 944083974
+  },
+  {
+   "name": "zerocopy-derive",
+   "downloads": 942932252
+  },
+  {
+   "name": "walkdir",
+   "downloads": 934094573
+  },
+  {
+   "name": "deranged",
+   "downloads": 933863502
+  },
+  {
+   "name": "num-bigint",
+   "downloads": 931345726
+  },
+  {
+   "name": "idna_adapter",
+   "downloads": 923937395
+  },
+  {
+   "name": "strum_macros",
+   "downloads": 919846837
+  },
+  {
+   "name": "mime",
+   "downloads": 918595348
+  },
+  {
+   "name": "utf8parse",
+   "downloads": 914852276
+  },
+  {
+   "name": "crossbeam-deque",
+   "downloads": 912324007
+  },
+  {
+   "name": "strum",
+   "downloads": 909598532
+  },
+  {
+   "name": "phf",
+   "downloads": 907418330
+  },
+  {
+   "name": "same-file",
+   "downloads": 906359072
+  },
+  {
+   "name": "ipnet",
+   "downloads": 901604551
+  },
+  {
+   "name": "openssl-probe",
+   "downloads": 899483843
+  },
+  {
+   "name": "tracing-subscriber",
+   "downloads": 893310442
+  },
+  {
+   "name": "bumpalo",
+   "downloads": 889630101
+  },
+  {
+   "name": "utf8_iter",
+   "downloads": 885631473
+  },
+  {
+   "name": "num-conv",
+   "downloads": 884070650
+  },
+  {
+   "name": "httpdate",
+   "downloads": 882802703
+  },
+  {
+   "name": "rustls-pki-types",
+   "downloads": 876190076
+  },
+  {
+   "name": "cfg_aliases",
+   "downloads": 872399765
+  },
+  {
+   "name": "sha1",
+   "downloads": 869455511
+  },
+  {
+   "name": "powerfmt",
+   "downloads": 865190286
+  },
+  {
+   "name": "const-oid",
+   "downloads": 860893766
+  },
+  {
+   "name": "adler2",
+   "downloads": 858509554
+  },
+  {
+   "name": "siphasher",
+   "downloads": 855506936
+  },
+  {
+   "name": "jobserver",
+   "downloads": 854118832
+  },
+  {
+   "name": "glob",
+   "downloads": 854057135
+  },
+  {
+   "name": "tinyvec_macros",
+   "downloads": 849525544
+  },
+  {
+   "name": "serde_urlencoded",
+   "downloads": 843241694
+  },
+  {
+   "name": "arrayvec",
+   "downloads": 840914249
+  },
+  {
+   "name": "pin-utils",
+   "downloads": 839749494
+  },
+  {
+   "name": "schemars",
+   "downloads": 836700346
+  },
+  {
+   "name": "object",
+   "downloads": 832309573
+  },
+  {
+   "name": "tower-layer",
+   "downloads": 829969914
+  },
+  {
+   "name": "rustls-native-certs",
+   "downloads": 829906706
+  },
+  {
+   "name": "prost",
+   "downloads": 829608393
+  },
+  {
+   "name": "unicode-segmentation",
+   "downloads": 825029171
+  },
+  {
+   "name": "windows_i686_gnullvm",
+   "downloads": 823141915
+  },
+  {
+   "name": "crossbeam-channel",
+   "downloads": 823027665
+  },
+  {
+   "name": "is_terminal_polyfill",
+   "downloads": 820466020
+  },
+  {
+   "name": "prost-derive",
+   "downloads": 814285658
+  },
+  {
+   "name": "hyper-util",
+   "downloads": 813993254
+  },
+  {
+   "name": "sharded-slab",
+   "downloads": 810670417
+  },
+  {
+   "name": "atomic-waker",
+   "downloads": 809830346
+  },
+  {
+   "name": "unicode-normalization",
+   "downloads": 808776050
+  },
+  {
+   "name": "unicode-xid",
+   "downloads": 802886751
+  },
+  {
+   "name": "proc-macro-crate",
+   "downloads": 796811674
+  },
+  {
+   "name": "wasm-bindgen",
+   "downloads": 796387889
+  },
+  {
+   "name": "wasm-bindgen-macro-support",
+   "downloads": 795562361
+  },
+  {
+   "name": "http-body-util",
+   "downloads": 795393350
+  },
+  {
+   "name": "wasm-bindgen-macro",
+   "downloads": 795309632
+  },
+  {
+   "name": "wasm-bindgen-shared",
+   "downloads": 794815916
+  },
+  {
+   "name": "tracing-log",
+   "downloads": 793094820
+  },
+  {
+   "name": "pin-project-internal",
+   "downloads": 793004174
+  },
+  {
+   "name": "pin-project",
+   "downloads": 792833031
+  },
+  {
+   "name": "tower-http",
+   "downloads": 792420022
+  },
+  {
+   "name": "rayon",
+   "downloads": 790092422
+  },
+  {
+   "name": "nu-ansi-term",
+   "downloads": 785389893
+  },
+  {
+   "name": "icu_locale_core",
+   "downloads": 784867222
+  },
+  {
+   "name": "zerotrie",
+   "downloads": 783822215
+  },
+  {
+   "name": "potential_utf",
+   "downloads": 779755610
+  },
+  {
+   "name": "rayon-core",
+   "downloads": 775664296
+  },
+  {
+   "name": "convert_case",
+   "downloads": 768980669
+  },
+  {
+   "name": "encoding_rs",
+   "downloads": 763296091
+  },
+  {
+   "name": "libloading",
+   "downloads": 762703689
+  },
+  {
+   "name": "event-listener",
+   "downloads": 761654796
+  },
+  {
+   "name": "allocator-api2",
+   "downloads": 760372182
+  },
+  {
+   "name": "minimal-lexical",
+   "downloads": 757181429
+  },
+  {
+   "name": "bit-vec",
+   "downloads": 756557166
+  },
+  {
+   "name": "num_cpus",
+   "downloads": 751029945
+  },
+  {
+   "name": "js-sys",
+   "downloads": 740120881
+  },
+  {
+   "name": "windows-link",
+   "downloads": 736791739
+  },
+  {
+   "name": "portable-atomic",
+   "downloads": 734952164
+  },
+  {
+   "name": "libm",
+   "downloads": 733352232
+  },
+  {
+   "name": "prettyplease",
+   "downloads": 725599742
+  },
+  {
+   "name": "static_assertions",
+   "downloads": 722481885
+  },
+  {
+   "name": "gimli",
+   "downloads": 722477238
+  },
+  {
+   "name": "matchers",
+   "downloads": 722019002
+  },
+  {
+   "name": "der",
+   "downloads": 721610480
+  },
+  {
+   "name": "vcpkg",
+   "downloads": 721052066
+  },
+  {
+   "name": "axum",
+   "downloads": 718919946
+  },
+  {
+   "name": "petgraph",
+   "downloads": 717266672
+  },
+  {
+   "name": "fixedbitset",
+   "downloads": 717121883
+  },
+  {
+   "name": "rustc-demangle",
+   "downloads": 716668065
+  },
+  {
+   "name": "axum-core",
+   "downloads": 712577341
+  },
+  {
+   "name": "simd-adler32",
+   "downloads": 710848996
+  },
+  {
+   "name": "derive_more",
+   "downloads": 708849777
+  },
+  {
+   "name": "paste",
+   "downloads": 703323067
+  },
+  {
+   "name": "tokio-stream",
+   "downloads": 700942860
+  },
+  {
+   "name": "phf_generator",
+   "downloads": 699653424
+  },
+  {
+   "name": "ident_case",
+   "downloads": 698149626
+  },
+  {
+   "name": "hermit-abi",
+   "downloads": 696559020
+  },
+  {
+   "name": "matchit",
+   "downloads": 692111864
+  },
+  {
+   "name": "r-efi",
+   "downloads": 691039833
+  },
+  {
+   "name": "env_logger",
+   "downloads": 689237553
+  },
+  {
+   "name": "half",
+   "downloads": 687703010
+  },
+  {
+   "name": "quick-xml",
+   "downloads": 685451601
+  },
+  {
+   "name": "signature",
+   "downloads": 682876935
+  },
+  {
+   "name": "unicode-bidi",
+   "downloads": 675696805
+  },
+  {
+   "name": "core-foundation",
+   "downloads": 671954331
+  },
+  {
+   "name": "windows-core",
+   "downloads": 671207997
+  },
+  {
+   "name": "bit-set",
+   "downloads": 670830406
+  },
+  {
+   "name": "winapi",
+   "downloads": 663172873
+  },
+  {
+   "name": "spki",
+   "downloads": 655307007
+  },
+  {
+   "name": "data-encoding",
+   "downloads": 655078167
+  },
+  {
+   "name": "termcolor",
+   "downloads": 654267439
+  },
+  {
+   "name": "addr2line",
+   "downloads": 650810107
+  },
+  {
+   "name": "rustls-pemfile",
+   "downloads": 644999049
+  },
+  {
+   "name": "ordered-float",
+   "downloads": 644154333
+  },
+  {
+   "name": "prost-types",
+   "downloads": 635261013
+  },
+  {
+   "name": "base64ct",
+   "downloads": 621296630
+  },
+  {
+   "name": "pkcs8",
+   "downloads": 615858735
+  },
+  {
+   "name": "backtrace",
+   "downloads": 605782434
+  },
+  {
+   "name": "core-foundation-sys",
+   "downloads": 604720422
+  }
+ ]
+}

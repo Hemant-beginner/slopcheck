@@ -36,7 +36,7 @@
         "required": ["name", "ecosystem", "verdict", "reason", "occurrences"],
         "properties": {
           "name": { "type": "string" },
-          "ecosystem": { "type": "string", "enum": ["npm", "pypi"] },
+          "ecosystem": { "type": "string", "enum": ["npm", "pypi", "cargo", "go"] },
           "verdict": { "type": "string", "enum": ["block", "warn", "ok", "unknown"] },
           "rule": { "type": "string" },
           "reason": { "type": "string" },
