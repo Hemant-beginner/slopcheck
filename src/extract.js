@@ -22,6 +22,10 @@ try {
   PY_STDLIB = new Set(require('../data/py-stdlib.json').modules);
 } catch (e) { /* optional */ }
 
+function readFile(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch (e) { return ''; }
+}
+
 function readLines(file) {
   try { return fs.readFileSync(file, 'utf8').split(/\r?\n/); } catch (e) { return []; }
 }
@@ -93,19 +97,87 @@ function fromRequirements(file) {
   return found;
 }
 
-function fromPython(file) {
+// A line only counts when it is shaped like an import statement. Prose in a
+// docstring that happens to start with "from the ..." is not an import, and
+// neither is "import name of your application".
+const PY_IMPORT = /^\s*import\s+([A-Za-z_][A-Za-z0-9_.]*(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?(?:\s*,\s*[A-Za-z_][A-Za-z0-9_.]*(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?)*)\s*(?:#.*)?$/;
+const PY_FROM = /^\s*from\s+([A-Za-z_][A-Za-z0-9_.]*)\s+import\s+/;
+
+function localModuleNames(files) {
+  // A project's own modules are not packages to install. flaskr, tests.helpers,
+  // and every other name that lives in the tree are skipped.
+  const names = new Set();
+  for (const file of files) {
+    const base = path.basename(file);
+    if (base.endsWith('.py')) names.add(base.slice(0, -3));
+    if (base === '__init__.py') names.add(path.basename(path.dirname(file)));
+  }
+  return names;
+}
+
+function fromPython(file, localNames = new Set()) {
   const found = [];
   const lines = readLines(file);
-  lines.forEach((line, i) => {
-    if (/^\s*#/.test(line)) return;
-    const m = line.match(/^\s*(?:from|import)\s+([A-Za-z_][A-Za-z0-9_.]*)/);
-    if (!m) return;
-    const root = m[1].split('.')[0];
-    if (!root || PY_STDLIB.has(root)) return;
+  let inDocstring = false;
+  const keep = (raw, i) => {
+    const root = raw.split('.')[0];
+    if (!root) return;
+    // _pytest and _typeshed are internals of other packages, not things to install.
+    if (root.startsWith('_')) return;
+    if (PY_STDLIB.has(root)) return;
+    if (localNames.has(root)) return;
     found.push({ name: root, ecosystem: 'pypi', file, line: i + 1, source: 'import' });
+  };
+  lines.forEach((line, i) => {
+    // A code sample inside a docstring is documentation, and installing what it
+    // mentions would be wrong.
+    const triples = (line.match(/"""|'''/g) || []).length;
+    if (inDocstring) { if (triples % 2 === 1) inDocstring = false; return; }
+    if (triples % 2 === 1) { inDocstring = true; return; }
+    if (/^\s*#/.test(line)) return;
+    const from = line.match(PY_FROM);
+    if (from) { keep(from[1], i); return; }
+    const single = line.match(PY_IMPORT);
+    if (!single) return;
+    for (const part of single[1].split(',')) {
+      keep(part.trim().split(/\s+as\s+/)[0], i);
+    }
   });
   return found;
 }
+
+// A JSDoc type import is documentation, not a dependency, so comments are
+// removed before anything is matched. Strings are respected while doing it.
+function stripJsComments(text) {
+  let out = '';
+  let i = 0;
+  let quote = '';
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += next === undefined ? '' : next; i += 2; continue; }
+      if (ch === quote) quote = '';
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; out += ch; i++; continue; }
+    if (ch === '/' && next === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+// " + module.id + " is not a package name, even when it sits inside require().
+const SPECIFIER_SHAPE = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(\/[^\s'"]*)?$/i;
 
 // `from 'x'` only counts on a line that starts an import or export statement.
 // Otherwise the word "from" inside a sentence would be read as a package.
@@ -118,7 +190,7 @@ const JS_PATTERNS = [
 
 function fromJavaScript(file) {
   const found = [];
-  const lines = readLines(file);
+  const lines = stripJsComments(readFile(file)).split(/\r?\n/);
   lines.forEach((line, i) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
@@ -128,6 +200,7 @@ function fromJavaScript(file) {
       while ((m = pattern.exec(line)) !== null) {
         const name = packageNameFromSpecifier(m[1]);
         if (!name || NODE_BUILTINS.has(name)) continue;
+        if (!SPECIFIER_SHAPE.test(name)) continue;
         found.push({ name, ecosystem: 'npm', file, line: i + 1, source: 'import' });
       }
     }
@@ -224,9 +297,17 @@ function fromPyproject(file) {
   lines.forEach((line, i) => {
     const head = line.match(/^\s*\[([^\]]+)\]/);
     if (head) { section = head[1].trim(); inArray = false; return; }
-    if (/^\s*(dependencies|[A-Za-z0-9_-]+)\s*=\s*\[/.test(line) &&
-        (/dependencies$/.test(section) || section === 'project' || /^tool\.poetry\.(group\.[^.]+\.)?dependencies$/.test(section))) inArray = true;
-    const isDepArray = inArray;
+    // Only dependency lists. A classifier such as "Programming Language :: Python"
+    // is not a package, and this is the line that used to read it as one.
+    const poetry = /^tool\.poetry\.(group\.[^.]+\.)?(dev-)?dependencies$/.test(section);
+    const depSection = poetry || section === 'project' || section === 'project.optional-dependencies';
+    // In [project] only the dependencies array counts; the classifiers array is
+    // full of prose. In the other dependency sections, any array counts.
+    const opensArray = section === 'project'
+      ? /^\s*dependencies\s*=\s*\[/.test(line)
+      : /^\s*[A-Za-z0-9_-]+\s*=\s*\[/.test(line);
+    if (depSection && opensArray) inArray = true;
+    const isDepArray = inArray && depSection;
     if (isDepArray) {
       const m = line.match(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/);
       if (m) found.push({ name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'manifest' });
@@ -277,6 +358,7 @@ function extract(root) {
     files = [];
   }
   const found = [];
+  const localNames = localModuleNames(files);
   for (const file of files) {
     const base = path.basename(file);
     const ext = path.extname(file).toLowerCase();
@@ -287,7 +369,7 @@ function extract(root) {
     else if (base === 'pyproject.toml') found.push(...fromPyproject(file));
     else if (base === 'Pipfile') found.push(...fromPipfile(file));
     else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file));
-    else if (PY_EXT.has(ext)) found.push(...fromPython(file));
+    else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file));
   }
   return { root, filesScanned: files.length, packages: dedupe(found) };

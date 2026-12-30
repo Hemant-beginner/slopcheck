@@ -1,0 +1,94 @@
+slopcheck - recorded run over a real project
+date: 2026-12-30T03:48:06Z
+project: flask 3.1.0, from the sdist
+command: slopcheck check <project> --ci
+cold cache: 281 ms
+
+
+slopcheck  /tmp/runs/flask
+
+  WARN   config_module_app      pypi  not on PyPI (imported only from test files)
+         /tmp/runs/flask/tests/test_instance_config.py:25
+  WARN   config_package_app     pypi  not on PyPI (imported only from test files)
+         /tmp/runs/flask/tests/test_instance_config.py:41
+  WARN   installed_package      pypi  not on PyPI (imported only from test files)
+         /tmp/runs/flask/tests/test_instance_config.py:92
+  WARN   site_app               pypi  not on PyPI (imported only from test files)
+         /tmp/runs/flask/tests/test_instance_config.py:73
+  WARN   site_package           pypi  not on PyPI (imported only from test files)
+         /tmp/runs/flask/tests/test_instance_config.py:107
+  ok     amqp                   pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:7
+  ok     asgiref                pypi  well known package
+         /tmp/runs/flask/pyproject.toml:40  /tmp/runs/flask/src/flask/app.py:995
+  ok     async-timeout          pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:9
+  ok     billiard               pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:11
+  ok     blinker                pypi  well known package
+         /tmp/runs/flask/pyproject.toml:28  /tmp/runs/flask/src/flask/signals.py:3  /tmp/runs/flask/examples/celery/requirements.txt:13
+  ok     celery                 pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:15  /tmp/runs/flask/examples/celery/src/task_app/__init__.py:1  /tmp/runs/flask/examples/celery/src/task_app/__init__.py:2
+  ok     click                  pypi  well known package
+         /tmp/runs/flask/pyproject.toml:27  /tmp/runs/flask/tests/test_cli.py:12  /tmp/runs/flask/tests/test_cli.py:15
+  ok     click-didyoumean       pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:24
+  ok     click-plugins          pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:26
+  ok     click-repl             pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:28
+  ok     cryptography           pypi  well known package
+         /tmp/runs/flask/src/flask/cli.py:816
+  ok     docutils               pypi  well known package
+         /tmp/runs/flask/docs/conf.py:87  /tmp/runs/flask/docs/conf.py:88
+  ok     dotenv                 pypi  real package
+         /tmp/runs/flask/tests/test_cli.py:523  /tmp/runs/flask/src/flask/cli.py:497  /tmp/runs/flask/src/flask/cli.py:739
+  ok     flask                  pypi  well known package
+         /tmp/runs/flask/examples/tutorial/pyproject.toml:10  /tmp/runs/flask/examples/javascript/pyproject.toml:9  /tmp/runs/flask/examples/celery/pyproject.toml:7
+  ok     greenlet               pypi  well known package
+         /tmp/runs/flask/tests/test_reqctx.py:11
+  ok     importlib_metadata     pypi  well known package
+         /tmp/runs/flask/src/flask/cli.py:610
+  ok     importlib-metadata     pypi  well known package
+         /tmp/runs/flask/pyproject.toml:29
+  ok     itsdangerous           pypi  well known package
+         /tmp/runs/flask/pyproject.toml:26  /tmp/runs/flask/src/flask/sessions.py:10  /tmp/runs/flask/src/flask/sessions.py:11
+  ok     jinja2                 pypi  well known package
+         /tmp/runs/flask/tests/test_blueprints.py:2  /tmp/runs/flask/tests/test_templating.py:5  /tmp/runs/flask/tests/test_templating.py:327
+  ok     Jinja2                 pypi  well known package
+         /tmp/runs/flask/pyproject.toml:25
+  ok     kombu                  pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:36
+  ok     markupsafe             pypi  well known package
+         /tmp/runs/flask/tests/test_basic.py:14  /tmp/runs/flask/tests/test_json_tag.py:6  /tmp/runs/flask/tests/test_templating.py:6
+  ok     namespace              pypi  real package
+         /tmp/runs/flask/tests/test_instance_config.py:60
+  ok     packaging              pypi  well known package
+         /tmp/runs/flask/docs/conf.py:1
+  ok     pallets_sphinx_themes  pypi  real package
+         /tmp/runs/flask/docs/conf.py:2  /tmp/runs/flask/docs/conf.py:3
+  ok     prompt-toolkit         pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:42
+  ok     pytest                 pypi  well known package
+         /tmp/runs/flask/tests/conftest.py:5  /tmp/runs/flask/tests/test_appctx.py:1  /tmp/runs/flask/tests/test_async.py:3
+  ok     python-dotenv          pypi  well known package
+         /tmp/runs/flask/pyproject.toml:41
+  ok     pytz                   pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:44
+  ok     redis                  pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:46
+  ok     six                    pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:48
+  ok     typing_extensions      pypi  well known package
+         /tmp/runs/flask/src/flask/config.py:12  /tmp/runs/flask/src/flask/sessions.py:17
+  ok     vine                   pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:50
+  ok     wcwidth                pypi  well known package
+         /tmp/runs/flask/examples/celery/requirements.txt:55
+  ok     werkzeug               pypi  well known package
+         /tmp/runs/flask/tests/test_basic.py:13  /tmp/runs/flask/tests/test_basic.py:15  /tmp/runs/flask/tests/test_basic.py:16
+  ok     Werkzeug               pypi  well known package
+         /tmp/runs/flask/pyproject.toml:24
+
+  0 blocked  ·  5 warned  ·  36 ok  ·  0 unchecked
+

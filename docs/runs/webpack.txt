@@ -1,0 +1,212 @@
+slopcheck - recorded run over a real project
+date: 2026-12-30T03:48:06Z
+project: webpack 5.97.1, from the npm tarball
+command: slopcheck check <project> --ci
+cold cache: 2979 ms
+
+
+slopcheck  /tmp/runs/webpack
+
+  WARN   prettier-2                      npm   two edits from prettier (185.6M downloads/week)
+         /tmp/runs/webpack/package.json:91
+  ok     @babel/core                     npm   real package
+         /tmp/runs/webpack/package.json:38
+  ok     @babel/preset-react             npm   real package
+         /tmp/runs/webpack/package.json:39
+  ok     @eslint/js                      npm   real package
+         /tmp/runs/webpack/package.json:40
+  ok     @stylistic/eslint-plugin        npm   real package
+         /tmp/runs/webpack/package.json:41
+  ok     @types/eslint-scope             npm   real package
+         /tmp/runs/webpack/package.json:8
+  ok     @types/estree                   npm   real package
+         /tmp/runs/webpack/package.json:9
+  ok     @types/glob-to-regexp           npm   real package
+         /tmp/runs/webpack/package.json:42
+  ok     @types/jest                     npm   real package
+         /tmp/runs/webpack/package.json:43
+  ok     @types/mime-types               npm   real package
+         /tmp/runs/webpack/package.json:44
+  ok     @types/node                     npm   real package
+         /tmp/runs/webpack/package.json:45
+  ok     @webassemblyjs/ast              npm   real package
+         /tmp/runs/webpack/package.json:10  /tmp/runs/webpack/lib/wasm-sync/WebAssemblyGenerator.js:5  /tmp/runs/webpack/lib/wasm-sync/WebAssemblyGenerator.js:6
+  ok     @webassemblyjs/wasm-edit        npm   real package
+         /tmp/runs/webpack/package.json:11  /tmp/runs/webpack/lib/wasm-sync/WebAssemblyGenerator.js:7
+  ok     @webassemblyjs/wasm-parser      npm   real package
+         /tmp/runs/webpack/package.json:12  /tmp/runs/webpack/lib/wasm-sync/WebAssemblyGenerator.js:8  /tmp/runs/webpack/lib/wasm-sync/WebAssemblyParser.js:7
+  ok     acorn                           npm   real package, 350.4M downloads/week
+         /tmp/runs/webpack/package.json:13  /tmp/runs/webpack/lib/util/registerExternalSerializer.js:7  /tmp/runs/webpack/lib/util/registerExternalSerializer.js:8
+  ok     assemblyscript                  npm   real package, 273.5k downloads/week
+         /tmp/runs/webpack/package.json:46
+  ok     babel-loader                    npm   well known package
+         /tmp/runs/webpack/package.json:47
+  ok     benchmark                       npm   real package, 559.1k downloads/week
+         /tmp/runs/webpack/package.json:48
+  ok     browserslist                    npm   real package, 284.2M downloads/week
+         /tmp/runs/webpack/package.json:14  /tmp/runs/webpack/lib/config/browserslistTargetHandler.js:5
+  ok     bundle-loader                   npm   real package, 69.3k downloads/week
+         /tmp/runs/webpack/package.json:49
+  ok     chrome-trace-event              npm   real package, 58.1M downloads/week
+         /tmp/runs/webpack/package.json:15  /tmp/runs/webpack/lib/debug/ProfilingPlugin.js:5
+  ok     coffee-loader                   npm   real package, 130.5k downloads/week
+         /tmp/runs/webpack/package.json:50
+  ok     coffeescript                    npm   well known package
+         /tmp/runs/webpack/package.json:51
+  ok     core-js                         npm   well known package
+         /tmp/runs/webpack/package.json:52
+  ok     cspell                          npm   real package, 2.1M downloads/week
+         /tmp/runs/webpack/package.json:53
+  ok     css-loader                      npm   well known package
+         /tmp/runs/webpack/package.json:54
+  ok     date-fns                        npm   well known package
+         /tmp/runs/webpack/package.json:55
+  ok     enhanced-resolve                npm   real package, 210.4M downloads/week
+         /tmp/runs/webpack/package.json:16  /tmp/runs/webpack/lib/CacheFacade.js:5  /tmp/runs/webpack/lib/FileSystemInfo.js:5
+  ok     es-module-lexer                 npm   real package, 330.1M downloads/week
+         /tmp/runs/webpack/package.json:17  /tmp/runs/webpack/lib/FileSystemInfo.js:1641
+  ok     es5-ext                         npm   real package, 13.1M downloads/week
+         /tmp/runs/webpack/package.json:56
+  ok     es6-promise-polyfill            npm   real package, 64.1k downloads/week
+         /tmp/runs/webpack/package.json:57
+  ok     eslint                          npm   well known package
+         /tmp/runs/webpack/package.json:58
+  ok     eslint-config-prettier          npm   well known package
+         /tmp/runs/webpack/package.json:59
+  ok     eslint-plugin-jest              npm   real package, 12.9M downloads/week
+         /tmp/runs/webpack/package.json:60
+  ok     eslint-plugin-jsdoc             npm   real package, 7.4M downloads/week
+         /tmp/runs/webpack/package.json:61
+  ok     eslint-plugin-n                 npm   real package, 7.6M downloads/week
+         /tmp/runs/webpack/package.json:62
+  ok     eslint-plugin-prettier          npm   real package, 29.7M downloads/week
+         /tmp/runs/webpack/package.json:63
+  ok     eslint-plugin-unicorn           npm   real package, 8.4M downloads/week
+         /tmp/runs/webpack/package.json:64
+  ok     eslint-scope                    npm   real package, 269.1M downloads/week
+         /tmp/runs/webpack/package.json:18  /tmp/runs/webpack/types.d.ts:4  /tmp/runs/webpack/lib/optimize/ConcatenatedModule.js:5
+  ok     events                          npm   real package, 134.5M downloads/week
+         /tmp/runs/webpack/package.json:19
+  ok     file-loader                     npm   well known package
+         /tmp/runs/webpack/package.json:65
+  ok     fork-ts-checker-webpack-plugin  npm   real package, 21.4M downloads/week
+         /tmp/runs/webpack/package.json:66
+  ok     glob-to-regexp                  npm   real package, 52.6M downloads/week
+         /tmp/runs/webpack/package.json:20  /tmp/runs/webpack/lib/optimize/SideEffectsFlagPlugin.js:5
+  ok     globals                         npm   well known package
+         /tmp/runs/webpack/package.json:67
+  ok     graceful-fs                     npm   real package, 317.4M downloads/week
+         /tmp/runs/webpack/package.json:21  /tmp/runs/webpack/lib/node/NodeEnvironmentPlugin.js:6  /tmp/runs/webpack/bin/webpack.js:33
+  ok     hash-wasm                       npm   real package, 3.8M downloads/week
+         /tmp/runs/webpack/package.json:68
+  ok     husky                           npm   well known package
+         /tmp/runs/webpack/package.json:69
+  ok     is-ci                           npm   real package, 20.2M downloads/week
+         /tmp/runs/webpack/package.json:70
+  ok     istanbul                        npm   real package, 838.7k downloads/week
+         /tmp/runs/webpack/package.json:71
+  ok     jest                            npm   well known package
+         /tmp/runs/webpack/package.json:72
+  ok     jest-circus                     npm   real package, 51.7M downloads/week
+         /tmp/runs/webpack/package.json:73
+  ok     jest-cli                        npm   well known package
+         /tmp/runs/webpack/package.json:74
+  ok     jest-diff                       npm   real package, 83.1M downloads/week
+         /tmp/runs/webpack/package.json:75
+  ok     jest-environment-node           npm   real package, 63.3M downloads/week
+         /tmp/runs/webpack/package.json:76
+  ok     jest-junit                      npm   real package, 8.2M downloads/week
+         /tmp/runs/webpack/package.json:77
+  ok     json-loader                     npm   real package, 1.1M downloads/week
+         /tmp/runs/webpack/package.json:78
+  ok     json-parse-even-better-errors   npm   real package, 136.1M downloads/week
+         /tmp/runs/webpack/package.json:22  /tmp/runs/webpack/lib/Compiler.js:5  /tmp/runs/webpack/lib/DllReferencePlugin.js:5
+  ok     json5                           npm   real package, 329.2M downloads/week
+         /tmp/runs/webpack/package.json:79
+  ok     less                            npm   well known package
+         /tmp/runs/webpack/package.json:80
+  ok     less-loader                     npm   real package, 6.6M downloads/week
+         /tmp/runs/webpack/package.json:81
+  ok     lint-staged                     npm   well known package
+         /tmp/runs/webpack/package.json:82
+  ok     loader-runner                   npm   real package, 42.3M downloads/week
+         /tmp/runs/webpack/package.json:23  /tmp/runs/webpack/lib/NormalModule.js:6  /tmp/runs/webpack/lib/NormalModuleFactory.js:5
+  ok     lodash                          npm   well known package
+         /tmp/runs/webpack/package.json:83
+  ok     lodash-es                       npm   real package, 65.6M downloads/week
+         /tmp/runs/webpack/package.json:84
+  ok     memfs                           npm   real package, 44.4M downloads/week
+         /tmp/runs/webpack/package.json:85
+  ok     mime-types                      npm   well known package
+         /tmp/runs/webpack/package.json:24  /tmp/runs/webpack/lib/TemplatedPathPlugin.js:5  /tmp/runs/webpack/lib/asset/AssetGenerator.js:5
+  ok     mini-css-extract-plugin         npm   real package, 15.3M downloads/week
+         /tmp/runs/webpack/package.json:86
+  ok     mini-svg-data-uri               npm   real package, 8.4M downloads/week
+         /tmp/runs/webpack/package.json:87
+  ok     neo-async                       npm   real package, 78.3M downloads/week
+         /tmp/runs/webpack/package.json:25  /tmp/runs/webpack/lib/AutomaticPrefetchPlugin.js:5  /tmp/runs/webpack/lib/CacheFacade.js:6
+  ok     nyc                             npm   real package, 7.0M downloads/week
+         /tmp/runs/webpack/package.json:88
+  ok     open-cli                        npm   real package, 254.7k downloads/week
+         /tmp/runs/webpack/package.json:89
+  ok     prettier                        npm   well known package
+         /tmp/runs/webpack/package.json:90
+  ok     pretty-format                   npm   well known package
+         /tmp/runs/webpack/package.json:92
+  ok     pug                             npm   real package, 5.0M downloads/week
+         /tmp/runs/webpack/package.json:93
+  ok     pug-loader                      npm   real package, 25.8k downloads/week
+         /tmp/runs/webpack/package.json:94
+  ok     raw-loader                      npm   real package, 3.9M downloads/week
+         /tmp/runs/webpack/package.json:95
+  ok     react                           npm   well known package
+         /tmp/runs/webpack/package.json:96
+  ok     react-dom                       npm   well known package
+         /tmp/runs/webpack/package.json:97
+  ok     rimraf                          npm   well known package
+         /tmp/runs/webpack/package.json:98
+  ok     schema-utils                    npm   real package, 127.7M downloads/week
+         /tmp/runs/webpack/package.json:26  /tmp/runs/webpack/types.d.ts:90  /tmp/runs/webpack/types.d.ts:91
+  ok     script-loader                   npm   real package, 154.4k downloads/week
+         /tmp/runs/webpack/package.json:99
+  ok     simple-git                      npm   real package, 10.4M downloads/week
+         /tmp/runs/webpack/package.json:100
+  ok     strip-ansi                      npm   real package, 674.3M downloads/week
+         /tmp/runs/webpack/package.json:101
+  ok     style-loader                    npm   well known package
+         /tmp/runs/webpack/package.json:102
+  ok     tapable                         npm   real package, 201.9M downloads/week
+         /tmp/runs/webpack/package.json:27  /tmp/runs/webpack/lib/Cache.js:5  /tmp/runs/webpack/lib/CleanPlugin.js:6
+  ok     terser                          npm   well known package
+         /tmp/runs/webpack/package.json:103
+  ok     terser-webpack-plugin           npm   real package, 47.5M downloads/week
+         /tmp/runs/webpack/package.json:28  /tmp/runs/webpack/lib/config/defaults.js:1328
+  ok     toml                            npm   real package, 22.6M downloads/week
+         /tmp/runs/webpack/package.json:104
+  ok     tooling                         npm   real package, 351 downloads/week
+         /tmp/runs/webpack/package.json:105
+  ok     ts-loader                       npm   real package, 12.8M downloads/week
+         /tmp/runs/webpack/package.json:106
+  ok     typescript                      npm   well known package
+         /tmp/runs/webpack/package.json:107
+  ok     url-loader                      npm   well known package
+         /tmp/runs/webpack/package.json:108
+  ok     wast-loader                     npm   real package, 49.1k downloads/week
+         /tmp/runs/webpack/package.json:109
+  ok     watchpack                       npm   real package, 68.5M downloads/week
+         /tmp/runs/webpack/package.json:29  /tmp/runs/webpack/lib/node/NodeWatchFileSystem.js:6
+  ok     webassembly-feature             npm   real package, 21.0k downloads/week
+         /tmp/runs/webpack/package.json:110
+  ok     webpack-cli                     npm   well known package
+         /tmp/runs/webpack/package.json:33
+  ok     webpack-sources                 npm   real package, 72.9M downloads/week
+         /tmp/runs/webpack/package.json:30  /tmp/runs/webpack/lib/BannerPlugin.js:5  /tmp/runs/webpack/lib/Compilation.js:16
+  ok     xxhashjs                        npm   well known package
+         /tmp/runs/webpack/package.json:112
+  ok     yamljs                          npm   real package, 1.5M downloads/week
+         /tmp/runs/webpack/package.json:113
+  ok     yarn-deduplicate                npm   real package, 143.5k downloads/week
+         /tmp/runs/webpack/package.json:114
+
+  0 blocked  ·  1 warned  ·  99 ok  ·  0 unchecked
+

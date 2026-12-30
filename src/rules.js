@@ -106,7 +106,8 @@ function judgeNpm(name, info, ctx) {
         (body.hasInstallScript ? ', has an install script' : '')
     };
   }
-  if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000) {
+  if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000 &&
+      weekly !== null && weekly < SMALL_WEEKLY) {
     return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
   }
   return { verdict: 'ok', rule: 'clean', reason: 'real package' + (weekly !== null ? ', ' + fmtCount(weekly) + ' downloads/week' : '') };

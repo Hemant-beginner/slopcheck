@@ -217,6 +217,23 @@ async function check(rootArg, flags) {
     if (changed) return check(rootArg, { ...flags, fix: false });
   }
 
+  // An import in a test file that is not on the registry is more often a local
+  // fixture than a typo, so it warns instead of blocking. It is still reported.
+  const isTestFile = (file) => {
+    const base = path.basename(file);
+    const dir = path.dirname(file).split(path.sep).join('/');
+    return /^(test_.*\.py|.*_test\.py|conftest\.py|.*\.(test|spec)\.[cm]?[jt]sx?)$/.test(base) ||
+      /(^|\/)(tests?|__tests__|spec)(\/|$)/.test(dir);
+  };
+  for (const result of results) {
+    if (result.verdict !== 'block') continue;
+    const occurrences = result.occurrences || [];
+    if (!occurrences.length || !occurrences.every((o) => isTestFile(o.file))) continue;
+    result.verdict = 'warn';
+    result.reason = result.reason + ' (imported only from test files)';
+    result.fromTest = true;
+  }
+
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.name.localeCompare(b.name));
   const summary = {

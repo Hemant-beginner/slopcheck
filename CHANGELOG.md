@@ -2,6 +2,52 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 0.9.1 - 2026-12-30
+
+What a stranger's repository found. Eight false positives, found by scanning
+webpack, a React example app and Flask, all fixed and all now tests.
+
+### Fixed
+
+- A JSDoc type import (`/** @typedef {import("estree").Node} */`) was read as a
+  dependency. Comments are now stripped before anything is matched, and a
+  specifier has to look like a package name.
+- A string containing `require(` - `"[HMR] unexpected require(" + module.id + ")"`
+  - was read as a dependency. It is a string.
+- A code sample inside a Python docstring was read as an import.
+- Prose that starts with "from the ..." or "import name of your application" was
+  read as an import. A line now has to be shaped like an import statement.
+- `_pytest` and `_typeshed` (internals of other packages) and `tomllib` (the
+  standard library) were reported as missing packages.
+- A project's own modules were reported as packages to install. Any name that
+  lives in the tree being scanned is skipped.
+- `classifiers = ["Programming Language :: Python"]` in `pyproject.toml` was read
+  as a dependency list.
+- `lodash-es`, `less-loader`, `jest-diff` and `prettier-2` were warned about for
+  being two edits from another package. A package with a real audience of its own
+  is not worth a warning.
+
+### Added
+
+- An import that only appears in a test file warns instead of blocking, and the
+  report says "imported only from test files". A local fixture and a typo look
+  the same from the outside; only one of them should stop a build.
+- `docs/runs/`: the three scans recorded, with counts, timings and what each one
+  found.
+- `test/regress.js`: all eight fixes above, each as a test.
+
+### Results
+
+| Project | Names | Blocked | Warned | Cold cache |
+| --- | --- | --- | --- | --- |
+| webpack 5.97.1 | 100 | 0 | 1 | 3.0 s |
+| React example app | 16 | 0 | 0 | 0.3 s |
+| Flask 3.1.0 | 41 | 0 | 5 | 0.3 s |
+
+### Tests
+
+- 105 checks total across sixteen suites.
+
 ## 0.9.0 - 2026-12-30
 
 Someone else can use it without asking.

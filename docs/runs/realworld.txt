@@ -1,0 +1,44 @@
+slopcheck - recorded run over a real project
+date: 2026-12-30T03:48:06Z
+project: gothinkster/react-redux-realworld-example-app (master), a React app
+command: slopcheck check <project> --ci
+cold cache: 263 ms
+
+
+slopcheck  /tmp/runs/realworld
+
+  ok     cross-env                 npm   well known package
+         /tmp/runs/realworld/package.json:6
+  ok     history                   npm   well known package
+         /tmp/runs/realworld/package.json:10  /tmp/runs/realworld/src/store.js:8
+  ok     marked                    npm   well known package
+         /tmp/runs/realworld/package.json:11  /tmp/runs/realworld/src/components/Article/index.js:6
+  ok     prop-types                npm   well known package
+         /tmp/runs/realworld/package.json:12
+  ok     react                     npm   well known package
+         /tmp/runs/realworld/package.json:13  /tmp/runs/realworld/src/index.js:3  /tmp/runs/realworld/src/components/App.js:3
+  ok     react-dom                 npm   well known package
+         /tmp/runs/realworld/package.json:14  /tmp/runs/realworld/src/index.js:1
+  ok     react-redux               npm   well known package
+         /tmp/runs/realworld/package.json:15  /tmp/runs/realworld/src/index.js:2  /tmp/runs/realworld/src/components/App.js:4
+  ok     react-router              npm   well known package
+         /tmp/runs/realworld/package.json:16
+  ok     react-router-dom          npm   well known package
+         /tmp/runs/realworld/package.json:17  /tmp/runs/realworld/src/index.js:6  /tmp/runs/realworld/src/components/App.js:6
+  ok     react-router-redux        npm   real package, 181.9k downloads/week
+         /tmp/runs/realworld/package.json:18  /tmp/runs/realworld/src/index.js:7  /tmp/runs/realworld/src/reducer.js:10
+  ok     react-scripts             npm   real package, 2.5M downloads/week
+         /tmp/runs/realworld/package.json:7
+  ok     redux                     npm   well known package
+         /tmp/runs/realworld/package.json:19  /tmp/runs/realworld/src/reducer.js:4  /tmp/runs/realworld/src/store.js:1
+  ok     redux-devtools-extension  npm   real package, 665.5k downloads/week
+         /tmp/runs/realworld/package.json:20  /tmp/runs/realworld/src/store.js:3
+  ok     redux-logger              npm   real package, 982.0k downloads/week
+         /tmp/runs/realworld/package.json:21  /tmp/runs/realworld/src/store.js:2
+  ok     superagent                npm   well known package
+         /tmp/runs/realworld/package.json:22  /tmp/runs/realworld/src/agent.js:2
+  ok     superagent-promise        npm   real package, 8.9k downloads/week
+         /tmp/runs/realworld/package.json:23  /tmp/runs/realworld/src/agent.js:1
+
+  0 blocked  ·  0 warned  ·  16 ok  ·  0 unchecked
+
