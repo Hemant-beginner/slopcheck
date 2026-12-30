@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.2.0 - 2026-12-31
+
+Azure DevOps: logging commands and a build-page summary.
+
+### Added
+
+- **`--format azure`** writes `##vso[task.logissue ...]` lines, so a blocked name
+  appears on the build page rather than in a log nobody opens.
+- **`--azure-summary [file]`** writes the summary the task UI shows: counts first,
+  then the blocked names with where they were found.
+- **The escaping is the feature.** `%`, `\r`, `\n`, `]` and `;` are escaped in every
+  value, `%` first so the escapes are not doubled, and `test/azure.js` runs a finding
+  whose name and reason carry all five through the writer.
+
 ## 14.1.0 - 2026-12-31
 
 The GitLab Code Quality report.
