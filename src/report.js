@@ -149,4 +149,31 @@ function renderMarkdown({ results, summary }) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { printReport, renderMarkdown, renderJobSummary, COLORS };
+// --- 9.1.0: findings on the line ---------------------------------------------------
+// A table is for a person reading a report. An editor and a CI log want the line the
+// name is on, in the shape every compiler has printed since forever:
+//   path:line:col: severity: message (rule)
+// One line per place a finding appears, because an editor puts a squiggle on a line and
+// a finding that appears in three files belongs on three lines.
+const SEVERITY = { block: 'error', warn: 'warning', unknown: 'information' };
+
+function renderVscode({ results, root }) {
+  const lines = [];
+  for (const result of results) {
+    const severity = SEVERITY[result.verdict];
+    if (!severity) continue;
+    const rule = result.rule ? ' (' + result.rule + ')' : '';
+    const message = severity + ': ' + result.ecosystem + ':' + result.name + ' - ' + result.reason + rule;
+    const where = (result.occurrences && result.occurrences.length)
+      ? result.occurrences
+      : [{ file: path.join(root, 'package.json'), line: 1 }];
+    for (const occurrence of where) {
+      const file = path.relative(process.cwd(), occurrence.file) || path.basename(occurrence.file);
+      lines.push(file + ':' + (occurrence.line || 1) + ':1: ' + message);
+    }
+  }
+  return lines.length ? lines.join('\n') + '\n' : '';
+}
+
+module.exports = { printReport, renderMarkdown, renderJobSummary, renderVscode, COLORS };
+

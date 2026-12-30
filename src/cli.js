@@ -17,7 +17,7 @@ const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
 const pep440 = require('./pep440.js');
-const { printReport, renderMarkdown, renderJobSummary } = require('./report.js');
+const { printReport, renderMarkdown, renderJobSummary, renderVscode } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
@@ -213,6 +213,7 @@ const VALUED = {
   '--min-age': (f, v) => { f.minAge = Number(v); },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
+  '--format': (f, v) => { f.format = v; },
   '--limit': (f, v) => { f.limit = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--jobs': (f, v) => { f.jobs = Number(v); },
@@ -332,6 +333,7 @@ function help() {
     'FLAGS',
     '  --json / --json-file <f>        machine readable output',
     '  --summary                       markdown table, for a pull request',
+    '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
     '  --sarif [file]                  SARIF 2.1.0 (default slopcheck.sarif)',
     '  --junit [file]                  JUnit XML, a case per finding (default slopcheck-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
@@ -527,6 +529,23 @@ async function check(rootArg, flags) {
       rules: catalogue
     }, null, 2) + '\n');
     return 0;
+  }
+
+  // 9.1.0: one output at a time, and a format this tool actually writes. A flag that
+  // names a format nobody implements would otherwise print the default table and look
+  // like it worked.
+  if (flags.format !== null && flags.format !== undefined) {
+    if (flags.format !== 'text' && flags.format !== 'vscode') {
+      process.stderr.write('slopcheck: --format ' + flags.format + ' is not a format this tool writes (text, vscode)\n');
+      return 2;
+    }
+    if (flags.format === 'vscode') {
+      const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
+      if (clash.length) {
+        process.stderr.write('slopcheck: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
+        return 2;
+      }
+    }
   }
 
   const data = loadData();
@@ -1310,7 +1329,11 @@ async function check(rootArg, flags) {
         : (ageBlind || (unknownMode === 'error' && summary.unknown > 0) ? 2 : 0)) };
   }
 
-  if (flags.summary) {
+  if (flags.format === 'vscode') {
+    // Nothing else on stdout: an editor reads this stream, and a stray table line would
+    // arrive as a finding with a nonsense path.
+    process.stdout.write(renderVscode({ results, root }));
+  } else if (flags.summary) {
     process.stdout.write(renderMarkdown({ results, summary }));
   } else if (flags.json) {
     const out = {

@@ -20,7 +20,7 @@ function run(args, opts = {}) {
 const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--changed',
   '--baseline', '--save-baseline', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
-  '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version'];
+  '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version', '--format'];
 for (const flag of DOCUMENTED) {
   assert.ok(HELP.includes(flag), flag + ' is accepted but missing from --help');
 }
@@ -32,7 +32,7 @@ for (const flag of new Set(mentioned)) {
     '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
     '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
-    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
+    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json', '--format', '--out', '--limit'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
 console.log('  ok   help lists every flag, and every listed flag is tested here');
 

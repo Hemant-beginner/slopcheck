@@ -380,6 +380,23 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## Findings on the line, not in a table
+
+```bash
+slopcheck check --format vscode
+```
+
+```
+fixtures/before/package.json:7:1: error: npm:lodahs - name is held by npm security - one keystroke from lodash (security-holding)
+fixtures/before/src/app.js:2:1: error: npm:lodahs - name is held by npm security - one keystroke from lodash (security-holding)
+```
+
+One line per place a finding appears, in the shape an editor and a CI log already read:
+`path:line:col: severity: message (rule)`. A blocked name is an `error`, a warning is a
+`warning`, and a name nobody could check is `information` while the exit code still says 2.
+A clean scan prints nothing. `--format text` is the default table, so nothing changes for
+a script that does not ask.
+
 ## Which run was this?
 
 Every `check --json` report carries a `run` record:

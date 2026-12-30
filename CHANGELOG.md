@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.1.0 - 2026-12-30
+
+Findings on the line.
+
+### Added
+
+- `check --format vscode` prints one line per place a finding appears, in the shape every
+  compiler has printed since forever: `path:line:col: severity: message (rule)`. An editor
+  squiggles the line the name is on and a CI log links to it, instead of a table a machine
+  has to parse back into positions.
+- Severity follows the verdict: a blocked name is `error`, a warning is `warning`, and a
+  name nobody could check is `information` with the exit code still saying 2. A format that
+  called everything an error would teach a reader to ignore it.
+- `--format text` is the default table, byte for byte, so a script that passes it
+  explicitly behaves as before.
+
+### Changed
+
+- An unknown `--format` is exit 2 rather than the default table wearing a new name, and
+  asking for `--format vscode` together with `--json`, `--summary`, `--sarif`, `--junit`,
+  `--html` or `--github-summary` is exit 2: one output at a time.
+- A clean scan under `--format vscode` writes nothing to stdout. A "0 findings" banner would
+  arrive in an editor as a diagnostic with a nonsense path.
+- `test/format-vscode.js` covers the line count against the JSON occurrences, the line
+  number, the three severities, the empty clean output, both refusals, and that
+  `--format text` is the default table.
+
 ## 9.0.0 - 2026-12-30
 
 The run record, and schema 9.
