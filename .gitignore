@@ -1,5 +1,7 @@
 node_modules/
 .slopwright-cache.json
 *.log
-# a generated registry index belongs to the project that made it
-.slopwright/
+# a generated registry index belongs to the project that made it. Anchored to this
+# repository's root: the fixtures ship their own indexes on purpose, and an ignore that
+# caught them made the suite pass here and fail from a clean clone.
+/.slopwright/

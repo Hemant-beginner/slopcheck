@@ -1,0 +1,6 @@
+# Hackage index slice for this fixture
+base
+aeson
+text
+containers
+bytestring

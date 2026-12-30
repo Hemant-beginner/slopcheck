@@ -1,0 +1,6 @@
+# Hackage index slice for the corpus project
+base
+aeson
+text
+containers
+bytestring
