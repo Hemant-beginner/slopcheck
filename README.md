@@ -216,6 +216,12 @@ counted out loud ("1 name(s) in your private scopes, not checked"). `@acme` and
 `@acme/*` mean the same thing, and case never matters. Only that scope goes
 quiet; a fake name next to it still blocks.
 
+## Performance, measured
+
+`docs/PERFORMANCE.md` has the numbers, measured rather than claimed: 625 names
+offline in 54 ms, this repository offline in 159 ms, this repository live in 2.6 s
+of registry latency, and what each of those does and does not say about memory.
+
 ## On a big tree
 
 ```bash
@@ -619,7 +625,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-one suites, no network. `test/run.js` covers distance, extraction and
+Fifty-two suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -642,8 +648,8 @@ table generated from them, and `test/replay.js` covers recording and replaying a
 run, and `test/since-lock.js` covers `--since-lock`, `test/private-scopes.js` covers
 your own scopes, `test/age-policy.js` covers the minimum age, `test/doctor.js`
 covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` covers the
-size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, and
-`test/streaming.js` covers the windowed scan. The rest cover one feature each -
+size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, and `test/formats.js`
+checks that JSON, SARIF, JUnit and HTML agree on the same findings. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

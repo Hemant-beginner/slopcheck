@@ -2,6 +2,33 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.0.0 - 2026-12-30
+
+The contract again, and this closes the 3.1.0 to 4.0.0 block.
+
+### Changed
+
+- **Schema 4** on `check`, `explain`, `audit`, `check --fix`, `doctor` and
+  `policy lint`. It adds what the scan knows about a project: the private scopes
+  and the age policy (`privateScoped`, `minAgeDays`, `ageJudged`,
+  `ageUnchecked`, each package's `age`), decisions with dates
+  (`baselineExpired`), and how the run was run (`jobs`, `windows`).
+  `docs/CONTRACT.md` states what 4 adds and what it keeps from 3, including the
+  replay promise.
+- **Four first-class outputs from one scan.** JSON, SARIF 2.1.0, JUnit XML and
+  HTML are produced from the same findings. On a multi-root run SARIF now gets
+  one run per root and JUnit one suite per root, so each root's findings stay
+  attached to that root.
+- **A measured performance envelope**, `docs/PERFORMANCE.md`: the numbers, the
+  method that produced them, and the limits - including that a million-name tree
+  has not been measured and no number is claimed for it.
+
+### Tests
+
+- New `test/formats.js`: JSON, SARIF, JUnit and HTML from one scan agreeing on
+  the count, one SARIF run and one JUnit suite per root on a two-root scan, and a
+  repeated scan reporting the same findings. All fifty-two suites green.
+
 ## 3.9.0 - 2026-12-30
 
 The scan holds a window, not a tree.

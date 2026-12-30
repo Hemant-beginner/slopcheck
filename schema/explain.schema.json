@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopcheck explain --json (v3)",
+  "title": "slopcheck explain --json (v4)",
   "type": "object",
   "additionalProperties": false,
   "required": [

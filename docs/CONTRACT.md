@@ -16,7 +16,8 @@ CI job that treats it as success is a CI job that will ship a typo.
 
 ## The JSON
 
-`--json` on `check`, `explain`, `audit` and `check --fix` carries `schemaVersion: 3`. The schemas are
+`--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
+carries `schemaVersion: 4`. The schemas are
 `schema/check.schema.json` and `schema/explain.schema.json`, and every JSON
 output is validated against them in the test suite.
 
@@ -69,3 +70,21 @@ nobody has to trust that the registry still says today what it said then.
 - It never installs anything, and never runs a lifecycle script.
 - It never sends anything anywhere except a registry query for a name or a
   version, and never sends the contents of your files.
+
+## What schema 4 adds
+
+Schema 3 said the same scan can be replayed. Schema 4 says what the scan knows
+about a project, in the shape a team reads it.
+
+- **Policy in the contract.** `summary.privateScoped`, `summary.minAgeDays`,
+  `summary.ageJudged`, `summary.ageUnchecked` and each package's `age` mean the
+  private scopes and the minimum age are part of the answer, not a side note.
+- **Decisions with dates.** `summary.baselineExpired` and each package's
+  `baselineExpired` say when an acceptance lapsed, so an expired silence is
+  visible in the data and not only in the text.
+- **How the run was run.** `summary.jobs` and `summary.windows`, so a run records
+  its own shape.
+- **Four first-class outputs from one scan.** JSON, SARIF 2.1.0 (`--sarif`), JUnit
+  XML (`--junit`) and HTML (`--html`) are all produced from the same findings, and
+  the counts agree: `test/formats.js` checks that they do. On a multi-root run
+  SARIF gets one run per root and JUnit one suite per root.

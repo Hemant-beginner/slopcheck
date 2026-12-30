@@ -101,7 +101,7 @@ const PAST = '2020-01-01';
   const res = run(['policy', 'lint', d]);
   assert.strictEqual(res.status, 0, 'the linter judges policy, not dependencies: ' + res.stdout);
   const json = JSON.parse(run(['policy', 'lint', d, '--json']).stdout);
-  assert.strictEqual(json.schemaVersion, 3);
+  assert.strictEqual(json.schemaVersion, 4);
   assert.strictEqual(json.exitCode, 0);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a broken dependency in the folder does not affect the lint');

@@ -23,7 +23,7 @@ const { doctor, renderDoctor } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
@@ -1050,6 +1050,16 @@ async function checkMany(roots, flags) {
   }
   process.stdout.write('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' + summary.ok +
     ' ok  ·  ' + summary.unknown + ' unchecked  across ' + sections.length + ' roots\n');
+  if (flags.sarif !== null && flags.sarif !== undefined) {
+    const file = path.resolve(flags.sarif || 'slopcheck.sarif');
+    // One SARIF run per root: a code-scanning reader shows each root's findings
+    // against that root's own paths.
+    const runs = sections.filter((sec) => !sec.error)
+      .map((sec) => buildSarif({ results: sec.results || [], version: VERSION }).runs[0]);
+    fs.writeFileSync(file, JSON.stringify({ version: '2.1.0',
+      $schema: 'https://json.schemastore.org/sarif-2.1.0.json', runs }, null, 2) + '\n');
+    process.stdout.write('  wrote ' + file + ' (' + runs.length + ' run(s))\n');
+  }
   if (flags.junit !== null && flags.junit !== undefined) {
     const file = path.resolve(flags.junit || 'slopcheck-junit.xml');
     const doc = buildJunit({ sections: sections.map((s) => ({ root: s.root, results: s.results || [], filesScanned: s.filesScanned })), version: VERSION });
