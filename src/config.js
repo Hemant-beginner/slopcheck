@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopwright init` can explain itself in the file.
@@ -235,14 +235,66 @@ function load(startDir, explicit = null) {
 // One policy, many repositories. The file is the same shape as the config, read and
 // validated the same way, and it wins over a repository's own file for every key it
 // sets: a team decides once, and every scan follows it. Flags still beat both.
-function loadPolicy(file, from) {
+// 13.1.0: policy inheritance. A team policy that every repository copies is fifty
+// policies with forty-nine versions; a policy that extends one file is one policy and
+// fifty readers. `extends` names a local file, resolved from the file that names it,
+// and the chain is flattened before anything reads the policy.
+//
+// The flattening rule is the one a person expects: a child wins on every key it sets,
+// the lists that mean "and also" are joined, and the maps are merged key by key.
+const JOINED = ['ignore', 'ignorePaths', 'scopes'];
+
+function flattenPolicy(parent, child) {
+  const out = { ...parent, ...child };
+  for (const key of JOINED) {
+    if (!(key in parent) && !(key in child)) continue;
+    const merged = [];
+    const seen = new Set();
+    for (const entry of [...(parent[key] || []), ...(child[key] || [])]) {
+      const id = typeof entry === 'string' ? entry : JSON.stringify(entry);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      merged.push(entry);
+    }
+    out[key] = merged;
+  }
+  if (parent.rules || child.rules) out.rules = { ...(parent.rules || {}), ...(child.rules || {}) };
+  if (parent.feeds || child.feeds) out.feeds = { ...(parent.feeds || {}), ...(child.feeds || {}) };
+  delete out.extends;
+  return out;
+}
+
+// The chain, in order from the outermost parent to the file that was named. A cycle
+// is refused with the names in it, because "a cycle" with no names is a puzzle rather
+// than a message.
+function loadPolicyChain(file, from, seen = [], root = null) {
   const resolved = path.resolve(from ? path.dirname(from) : process.cwd(), file);
-  if (!fs.existsSync(resolved)) throw fail('no policy file at ' + resolved);
+  const at = seen.indexOf(resolved);
+  if (at !== -1) {
+    const loop = seen.slice(at).concat(resolved);
+    throw fail('policy cycle: ' + loop.join(' -> ') + ' (each file extends the next, and the last one closes the loop)');
+  }
+  if (!fs.existsSync(resolved)) {
+    throw fail(root
+      ? 'no policy file at ' + resolved + ' (extended by ' + root + ')'
+      : 'no policy file at ' + resolved);
+  }
   const policy = parse(fs.readFileSync(resolved, 'utf8'), resolved);
   if ('policyFile' in policy) {
-    throw fail('bad policy ' + resolved + ': a policy file cannot point at another policy file');
+    throw fail('bad policy ' + resolved + ': a policy file cannot point at another policy file; use "extends" for a chain');
   }
-  return { policy, path: resolved };
+  const next = seen.concat(resolved);
+  if (!policy.extends) return { policy, path: resolved, chain: [resolved] };
+  if (typeof policy.extends !== 'string' || !policy.extends.trim()) {
+    throw fail('bad policy ' + resolved + ': "extends" must be a path to another policy file');
+  }
+  const parent = loadPolicyChain(policy.extends, resolved, next, root || resolved);
+  return { policy: flattenPolicy(parent.policy, policy), path: resolved, chain: parent.chain.concat(resolved) };
+}
+
+function loadPolicy(file, from) {
+  const loaded = loadPolicyChain(file, from);
+  return { policy: loaded.policy, path: loaded.path, chain: loaded.chain };
 }
 
 function merge(local, policy) {
@@ -301,4 +353,4 @@ function scopeOfName(name) {
   return scope.length > 1 ? scope : null;
 }
 
-module.exports = { NAME, KEYS, ECOSYSTEMS, parse, find, load, loadWithPolicy, loadPolicy, starter, stripComments, scopesOf, scopeOfName };
+module.exports = { NAME, KEYS, ECOSYSTEMS, parse, find, load, loadWithPolicy, loadPolicy, loadPolicyChain, flattenPolicy, starter, stripComments, scopesOf, scopeOfName };

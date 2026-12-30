@@ -1,0 +1,5 @@
+{
+  "ignore": [{ "name": "npm:left-pad", "reason": "org-wide, documented in RFC-14" }],
+  "rules": { "near-name": "warn" },
+  "minAgeDays": 7
+}

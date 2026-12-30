@@ -1,0 +1,1 @@
+{ "extends": "./not-there.json", "failOn": "block" }

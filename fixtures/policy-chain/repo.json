@@ -1,0 +1,5 @@
+{
+  "extends": "./team.json",
+  "ignore": [{ "name": "npm:lodahs", "reason": "test fixture in this repository" }],
+  "failOn": "warn"
+}

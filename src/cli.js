@@ -3267,11 +3267,18 @@ function policyCommand(rootArg, flags) {
     }
     const sentence = 'policy file ' + loaded.path + ': ' + keys.length + ' setting(s)' +
       (keys.length ? ' (' + keys.join(', ') + ')' : '') + ', valid against schema/policy.schema.json';
+    // 13.1.0: a policy that extends others is reported as the chain it is, because
+    // the file a reviewer opens is the last link and not the whole instruction.
+    const chain = loaded.chain || [loaded.path];
+    const extendsLine = chain.length > 1
+      ? 'extends  ' + chain.join(' -> ') + ' (' + chain.length + ' files, flattened; a child wins on every key it sets)'
+      : 'extends  none (one file)';
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
-        policyFile: loaded.path, keys, summary: sentence, exitCode: 0 }, null, 2) + '\n');
+        policyFile: loaded.path, keys, chain, summary: sentence, extends: extendsLine, exitCode: 0 }, null, 2) + '\n');
     } else {
       process.stdout.write(sentence + '\n');
+      process.stdout.write(extendsLine + '\n');
     }
     return 0;
   }

@@ -1,0 +1,6 @@
+{
+  "extends": "./org.json",
+  "ignore": [{ "name": "npm:request", "reason": "accepted by the team, ticket OPS-88" }],
+  "rules": { "low-adoption": "warn" },
+  "minAgeDays": 14
+}

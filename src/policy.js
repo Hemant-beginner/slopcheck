@@ -47,7 +47,36 @@ function lint({ root, flags }) {
   } catch (err) {
     return { checks: [check('config', 'fail', err.message)], errors: [err.message], warnings: [], exitCode: 2 };
   }
-  const config = loaded.config || {};
+  let config = loaded.config || {};
+  // 13.1.0: the policy, and everything it extends. The chain is resolved before
+  // anything below reads the policy, so a cycle or a missing parent is the first
+  // thing a reader hears about rather than a mystery further down. What the checks
+  // below read is the flattened result, which is what a scan would read.
+  const policyFile = flags.policyFile || config.policyFile || null;
+  if (policyFile) {
+    let loadedPolicy;
+    try {
+      loadedPolicy = configFile.loadPolicyChain(policyFile, loaded.path || path.join(root, 'slopwright.json'));
+    } catch (err) {
+      const detail = err.message;
+      return { checks: checks.concat([check('extends', 'fail', detail)]), errors: [detail], warnings: [], exitCode: 2 };
+    }
+    const short = (file) => path.relative(process.cwd(), file) || path.basename(file);
+    const chain = loadedPolicy.chain;
+    checks.push(check('extends', 'ok', chain.length === 1
+      ? short(chain[0]) + ' (no extends: one file)'
+      : chain.map(short).join(' -> ') + ' (' + chain.length + ' files, flattened; a child wins on every key it sets)'));
+    config = { ...config, ...loadedPolicy.policy };
+    // The flattened result, in the words of the keys it sets: this is what a scan
+    // would follow, printed so a reviewer reads one line instead of three files.
+    const rules = config.rules || {};
+    checks.push(check('flattened', 'ok',
+      'minAgeDays ' + (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0) +
+      ', failOn ' + (config.failOn || 'block') +
+      ', ' + ((config.ignore || []).length) + ' ignore(s)' +
+      ', ' + ((config.scopes || []).length) + ' scope(s)' +
+      (Object.keys(rules).length ? ', rules ' + Object.entries(rules).map(([id, sev]) => id + '=' + sev).join(' ') : ', no rule overrides')));
+  }
   const ignores = (config.ignore || []).map((e) => (typeof e === 'string' ? { name: e, until: null } : e));
   const expiredIgnores = ignores.filter((e) => e.until && e.until < today());
   const ignoreNames = new Set();

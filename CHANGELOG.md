@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.1.0 - 2026-12-31
+
+Policy inheritance: one policy, many repositories.
+
+### Added
+
+- **`extends`** in a policy file: a local path, resolved from the file that names
+  it, flattened before anything reads the policy. A child wins on every key it
+  sets, `ignore`, `ignorePaths` and `scopes` are joined rather than replaced, and
+  `rules` and `feeds` are merged key by key.
+- **A cycle is refused by name**: `policy cycle: a.json -> b.json -> a.json`,
+  with the files in the order they were followed, rather than a stack trace.
+- **A missing parent names both ends**: the file that is not there and the file
+  that extended it.
+- **`policy lint` prints the chain and the flattened result**, and a policy linted
+  on its own says whether it extends anything at all. The checks below the chain
+  read the flattened policy, which is what a scan would follow.
+
 ## 13.0.0 - 2026-12-31
 
 One page for one name, and the block is proved.
