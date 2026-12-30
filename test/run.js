@@ -58,6 +58,32 @@ test('clean fixture has nothing fake', () => {
   assert.deepStrictEqual(names, ['express', 'lodash', 'requests']);
 });
 
+test('a single file is scanned as itself', () => {
+  const file = path.join(__dirname, '..', 'fixtures', 'before', 'src', 'app.js');
+  const scan = extract(file);
+  assert.strictEqual(scan.filesScanned, 1);
+  assert.ok(scan.packages.some((p) => p.name === 'lodahs'), 'expected lodahs from ' + file);
+});
+
+test('an empty folder scans nothing', () => {
+  const os = require('os');
+  const fs = require('fs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-empty-'));
+  const scan = extract(dir);
+  assert.strictEqual(scan.filesScanned, 0);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the report header names the folder', () => {
+  const { printReport } = require('../src/report.js');
+  const lines = [];
+  const stream = { write: (s) => { lines.push(s); } };
+  printReport({ root: process.cwd(), results: [], colour: false, stream,
+    summary: { blocked: 0, warned: 0, ok: 0, unknown: 0, scanned: 0, networkCalls: 0 } });
+  const header = lines.join('');
+  assert.ok(header.includes(path.basename(process.cwd())), 'header was: ' + header.slice(0, 120));
+});
+
 const popular = [{ name: 'lodash', weekly: 190552547 }];
 const top = new Set(['lodash', 'express']);
 

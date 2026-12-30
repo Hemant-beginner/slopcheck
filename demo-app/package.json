@@ -1,0 +1,15 @@
+{
+  "name": "invoice-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small app an AI wrote, with one fabricated import",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "report": "python report.py"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "lodahs": "*"
+  }
+}

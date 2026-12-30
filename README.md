@@ -2,42 +2,62 @@
 
 **Catch the package name your AI made up, before the install runs.**
 
-An AI coding agent writes `import { chunk } from "lodahs"`. The name looks right. The install
-succeeds, because someone registered that name years ago and emptied it. The app breaks at 2am,
-or worse, the package runs a script at install time.
+An AI coding agent writes `import { chunk } from "lodahs"`. The name looks right.
+`npm install` succeeds, because someone registered that name years ago and npm
+emptied it. The app dies at 2am with `Cannot find module 'lodahs'`, and the
+package is sitting in `node_modules` the whole time.
 
-Slopcheck reads a project, pulls out every package name it asks for, checks each one against
-npm and PyPI, and blocks the ones that are fake, one keystroke away from a popular package, or
-published last week by a brand new account. It runs as a command and as a GitHub Action.
+Slopcheck reads a project, pulls out every package name it asks for, checks each
+one against npm and PyPI, and blocks the ones that do not exist, sit one keystroke
+from a popular package, or were published last week by a brand new account. It
+runs as a command and as a GitHub Action.
 
 ```
-  BLOCK  lodahs    npm   name is held by npm security - one keystroke from lodash
-         package.json:7  src/app.js:2
-  BLOCK  reqeusts  pypi  not on PyPI - did you mean requests?
-         requirements.txt:3  src/report.py:3
-  ok     express   npm   well known package
-  ok     requests  pypi  well known package
+$ slopcheck check demo-app
 
-  2 blocked  ·  0 warned  ·  2 ok
+  BLOCK  lodahs    npm   name is held by npm security - one keystroke from lodash
+         package.json:7  index.js:4
+  BLOCK  reqeusts  pypi  not on PyPI - did you mean requests?
+         requirements.txt:2  report.py:4
+  ok     express   npm   well known package
+
+  2 blocked  ·  0 warned  ·  1 ok  ·  0 unchecked
   do not install until these are fixed
 ```
 
-## Run it
+## Install
 
-Node 18 or newer. No dependencies.
+Node 18 or newer. No dependencies, nothing to build.
 
 ```bash
-node bin/slopcheck.js check .            # scan the current folder
-node bin/slopcheck.js check src --json   # machine readable
-node bin/slopcheck.js check . --fix        # rewrite blocked names to what it probably meant
-node bin/slopcheck.js guard -- npm install   # scan first, install only if clean
-node bin/slopcheck.js check . --offline  # use only the local cache
+git clone <this repo> slopcheck && cd slopcheck
+node bin/slopcheck.js check .
 ```
 
-Exit codes: `0` clean, `1` something is blocked, `2` the path could not be scanned.
+Or, once the repo is public:
 
-`guard` is what makes "blocks the install" true: the install command never runs when a name is
-blocked.
+```bash
+npx github:<owner>/slopcheck check .
+```
+
+## Commands
+
+| Command | What it does | Exit |
+| --- | --- | --- |
+| `slopcheck check [path]` | scan a folder (default `.`) and print a table | 0 clean, 1 blocked, 2 incomplete |
+| `slopcheck check . --fix` | rewrite blocked names to the package they probably meant, then re-scan | 0 when everything is fixed |
+| `slopcheck guard -- npm install` | scan first; run the command only if the scan is clean | the command's own exit code |
+| `slopcheck --version`, `--help` | | 0 |
+
+Flags: `--json`, `--summary` (markdown table), `--offline`, `--refresh`,
+`--cache <path>`, `--fail-on warn`, `--ci` (no colour).
+
+Exit code 2 means the scan itself did not finish: a bad path, or names that could
+not be checked because the cache was cold and `--offline` was set, or a registry
+refused the request. A build should treat 2 as "not verified", never as "clean".
+
+`guard` is the honest version of "blocks the install": when a name is blocked the
+command never runs. Slopcheck does not patch npm itself.
 
 ## What it reads
 
@@ -45,62 +65,60 @@ blocked.
 | --- | --- |
 | `package.json` | dependencies, devDependencies, optionalDependencies, peerDependencies |
 | `requirements*.txt`, `constraints*.txt` | one package per line, version specifiers stripped |
-| `*.py` | `import x` / `from x import y`, Python standard library skipped |
-| `*.js .mjs .cjs .jsx .ts .tsx` | `import ... from`, `export ... from`, `require()`, `import()`, Node builtins skipped |
+| `*.py` | `import x` / `from x import y`; the Python standard library is skipped |
+| `*.js .mjs .cjs .jsx .ts .tsx` | `import ... from`, `export ... from`, `require()`, `import()`; Node built-ins are skipped |
 
-Every hit keeps its file and line number, so the report points at the line that has to change.
+`node_modules`, virtualenvs, build output and `.git` are skipped. Every hit keeps
+its file and line number, so the report points at the line to change.
 
 ## The rules
 
-1. **Not on the registry** - the name returns 404. Block, and name the package it probably meant.
-2. **Held by npm security** - the registry description is "security holding package" or the only
-   version ends in `-security`. Block. npm takes over names that were typosquatted.
-3. **One keystroke from a popular package** - Damerau-Levenshtein distance 1 (add, drop, swap or
-   replace one letter) from a package with a big audience, while the suspect itself has fewer
-   than 100k downloads a week. Block.
-4. **Brand new and thin** - created in the last 30 days, one maintainer, under 1,000 downloads a
-   week. Warn (and say so if it has an install script).
-5. **Two edits away** - warn, only for names of six letters or more next to a package with more
-   than 5M weekly downloads.
+1. **Not on the registry** - the name returns 404. Block, and name the package it
+   probably meant.
+2. **Held by npm security** - the description is "security holding package" or the
+   only version ends in `-security`. Block. npm takes over names that were
+   typosquatted and leaves them empty.
+3. **One keystroke from a popular package** - Damerau-Levenshtein distance 1 (add,
+   drop, swap or replace one letter) from a package with a real audience, while
+   the suspect itself has under 100k downloads a week. Block.
+4. **Brand new and thin** - created in the last 30 days, one maintainer, under
+   1,000 downloads a week. Warn, and say so if it has an install script.
+5. **Everything else** - ok.
 
-Popularity comes from `data/top-npm.json` (625 names, weekly downloads from the npm downloads API)
-and `data/top-pypi.json` (top 1,000 PyPI projects). Rebuild both with `npm run refresh-names`.
+Popularity comes from `data/top-npm.json` (625 npm names above one million weekly
+downloads, from npm's downloads API) and `data/top-pypi.json` (top 1,000 PyPI
+projects from hugovk/top-pypi-packages). Rebuild with `npm run refresh-names`.
 
 ## GitHub Action
 
-`action.yml` is a composite action. A repository that contains this folder can be used directly:
-
 ```yaml
+name: slopcheck
+on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: your-name/slopcheck@v1
+      - uses: <owner>/slopcheck@v1
         with:
           path: .
 ```
 
-A failing check turns the pull request red before anyone installs the fake package.
+The action writes a table into the job summary, exposes `blocked` and `verdict`
+outputs, and fails the job when a name is blocked. `docs/ACTION.md` lists what has
+been tested and what has not.
 
 ## Cache and rate limits
 
-Every registry answer is cached in `.slopcheck-cache.json` for 24 hours. Requests go out one at a
-time, 120ms apart, with one retry on HTTP 429 honouring `Retry-After`. `--offline` reads the cache
-only, which is how the demo runs without depending on the network.
+Every registry answer is cached for 24 hours in `.slopcheck-cache.json`. Requests
+go out one at a time, 120ms apart, with one retry on HTTP 429 that honours
+`Retry-After`. `--offline` reads the cache only, which is how the demo runs
+without depending on the network.
 
-Neither registry publishes a hard number: npm's public registry is CDN-fronted and asks for under
-5 million requests a month; PyPI's JSON API is CDN-cached with no edge rate limit but asks for a
-descriptive User-Agent and no bursts of thousands. A scan of a normal project is 20-60 requests.
-
-## What it does not do
-
-- It does not read the code of the package. A real package that turns malicious is invisible here.
-- PyPI publishes no download counts, so the PyPI side of the near-name rule is weaker: one edit
-  from a popular name is a warning unless the package is thin (under 5 files, no project links).
-- Scoped npm packages (`@scope/name`) are checked, but the bulk downloads API does not cover them,
-  so they fall back to the warning path.
-- Monorepos with many `package.json` files are scanned, but names are deduplicated across them.
+Neither registry publishes a hard limit: npm's public registry is CDN-fronted and
+asks for under five million requests a month; PyPI's JSON API is CDN-cached with
+no edge rate limit, but asks for a descriptive User-Agent and no bursts of
+thousands. A scan of a normal project is 20-60 requests.
 
 ## Tests
 
@@ -108,4 +126,43 @@ descriptive User-Agent and no bursts of thousands. A scan of a normal project is
 npm test
 ```
 
-Checks over the distance function, the extractor and the rules. No network needed.
+Three suites, no network:
+
+- `test/run.js` - distance, extraction and every rule, including the cases that
+  would catch a regression.
+- `test/real-tree.js` - 50 real package names from the Express 4.21.2 source and
+  the requests source, replayed from recorded registry answers. Zero blocks,
+  zero warnings, or the suite fails.
+- `test/fix.js` - copies the bad fixture, runs `--fix`, asserts the rewrite, the
+  de-duplication and the clean second run.
+
+`npm run test:live` re-records the registry answers in `test/fixtures/cache.json`.
+
+## What it does not do
+
+- It does not read package source code. A real package that turns malicious is
+  invisible to this tool.
+- PyPI publishes no download counts, so its near-name rule needs a thin package
+  (under five files, no project links) before it blocks; otherwise it warns.
+- Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
+  does not cover them, so they fall back to the warning path.
+- `--fix` only touches names it has a suggestion for. It never guesses.
+
+## Layout
+
+```
+bin/slopcheck.js        entry point
+src/cli.js              arguments, commands, exit codes
+src/extract.js          finds package names in a project
+src/registry.js         npm and PyPI calls, cache, pacing
+src/distance.js         one-keystroke distance
+src/rules.js            the five rules
+src/report.js           terminal table and markdown
+data/                   popular names, Python standard library
+scripts/                refresh names, record test fixtures, action summary
+demo-app/               a small app that installs cleanly and dies at runtime
+fixtures/               a bad project and a clean project
+test/                   unit, false-positive and fix-path suites
+```
+
+MIT licensed. Changelog in `CHANGELOG.md`, contribution notes in `CONTRIBUTING.md`.

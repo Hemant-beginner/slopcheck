@@ -1,0 +1,41 @@
+name: self-test
+
+# Proves the action behaves: it must pass a clean project and fail a fake name.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  clean-project:
+    name: action passes a clean project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        uses: ./
+        with:
+          path: fixtures/clean
+      - name: report the verdict
+        run: echo "verdict=${{ steps.scan.outputs.verdict }} blocked=${{ steps.scan.outputs.blocked }}"
+
+  blocked-project:
+    name: action fails a fake package name
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        continue-on-error: true
+        uses: ./
+        with:
+          path: fixtures/before
+      - name: the action must have failed
+        if: steps.scan.outcome != 'failure'
+        run: |
+          echo "::error::fixtures/before contains two fake names but the action passed"
+          exit 1
+      - name: confirm the blocked count
+        if: steps.scan.outputs.blocked != '2'
+        run: |
+          echo "::error::expected 2 blocked names, got ${{ steps.scan.outputs.blocked }}"
+          exit 1

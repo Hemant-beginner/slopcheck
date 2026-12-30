@@ -19,7 +19,8 @@ class Cache {
   get(key) {
     const hit = this.data[key];
     if (!hit) return null;
-    if (Date.now() - hit.t > this.ttlMs) return null;
+    // A pinned entry is a recorded answer used by the tests; it never expires.
+    if (!hit.pinned && Date.now() - hit.t > this.ttlMs) return null;
     return hit.v;
   }
   set(key, value) {

@@ -1,0 +1,36 @@
+Captured on this machine, Node 22.24.0. The error comes from Node itself, so the
+same lines appear on Windows. Re-run `node index.js` once on your laptop before
+you film, and use whatever it prints.
+
+$ npm install
+added 72 packages in 453ms
+
+$ npm ls --depth=0
+invoice-demo@1.0.0
++-- express@4.22.3
+`-- lodahs@0.0.1-security
+
+$ node index.js
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module 'lodahs'
+Require stack:
+- demo-app/index.js
+    at Object.<anonymous> (demo-app/index.js:4:19) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'demo-app/index.js' ]
+}
+
+The package IS installed. That is the point: npm installed a name it could not
+fill, and Node says the module is missing anyway.
+
+Python side, same folder:
+
+$ pip install -r requirements.txt
+ERROR: Could not find a version that satisfies the requirement reqeusts==2.31.0 (from versions: none)
+ERROR: No matching distribution found for reqeusts==2.31.0
+
+$ python report.py
+ModuleNotFoundError: No module named 'reqeusts'

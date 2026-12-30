@@ -146,7 +146,14 @@ function dedupe(items) {
 }
 
 function extract(root) {
-  const files = walk(root);
+  // A path may point at one file. Scanning nothing and reporting success would
+  // read as "all clear", so a file root is scanned as itself.
+  let files;
+  try {
+    files = fs.statSync(root).isFile() ? [root] : walk(root);
+  } catch (e) {
+    files = [];
+  }
   const found = [];
   for (const file of files) {
     const base = path.basename(file);

@@ -21,7 +21,8 @@ function printReport({ root, results, summary, colour, stream = process.stdout }
   const p = makePaint(colour);
   const out = [];
   out.push('');
-  out.push(p('bold', 'slopcheck') + p('dim', '  ' + rel(process.cwd(), root)));
+  const label = rel(process.cwd(), root) || path.basename(root) || '.';
+  out.push(p('bold', 'slopcheck') + p('dim', '  ' + label));
   out.push('');
   if (!results.length) out.push('  no package names found');
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);
@@ -37,9 +38,37 @@ function printReport({ root, results, summary, colour, stream = process.stdout }
   out.push('');
   out.push('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' +
     summary.ok + ' ok  ·  ' + summary.unknown + ' unchecked');
+  if (summary.unknown > 0) {
+    out.push('  ' + p('warn', summary.unknown + ' name(s) could not be checked: offline with a cold cache, or the registry refused'));
+  }
   if (summary.blocked > 0) out.push('  ' + p('block', 'do not install until these are fixed'));
   out.push('');
   stream.write(out.join('\n') + '\n');
 }
 
-module.exports = { printReport, COLORS };
+function renderMarkdown({ results, summary }) {
+  const lines = [];
+  lines.push('### Slopcheck');
+  lines.push('');
+  if (!results.length) {
+    lines.push('No package names found.');
+    return lines.join('\n') + '\n';
+  }
+  lines.push('| Package | Registry | Verdict | Why | Where |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  for (const r of results) {
+    const where = (r.occurrences || []).slice(0, 2)
+      .map((o) => '`' + rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + '`')
+      .join('<br>');
+    const verdict = r.verdict === 'block' ? '**BLOCK**' : r.verdict === 'warn' ? 'warn' : r.verdict;
+    lines.push('| `' + r.name + '` | ' + r.ecosystem + ' | ' + verdict + ' | ' + String(r.reason).replace(/\|/g, '\\|') + ' | ' + where + ' |');
+  }
+  lines.push('');
+  lines.push('**' + summary.blocked + ' blocked, ' + summary.warned + ' warned, ' + summary.ok +
+    ' ok, ' + summary.unknown + ' unchecked** across ' + summary.scanned + ' files.');
+  if (summary.blocked > 0) lines.push('');
+  if (summary.blocked > 0) lines.push('Do not install until these are fixed.');
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { printReport, renderMarkdown, COLORS };

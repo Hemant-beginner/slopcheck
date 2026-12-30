@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache } = require('./registry.js');
 const { judgeNpm, judgePypi } = require('./rules.js');
-const { printReport } = require('./report.js');
+const { printReport, renderMarkdown } = require('./report.js');
 
 const VERSION = require('../package.json').version;
 
@@ -25,7 +25,8 @@ function loadData() {
 }
 
 function parseArgs(argv) {
-  const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false };
+  const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
+                  cache: null, failOn: 'block', summary: false };
   const rest = [];
   for (const arg of argv) {
     if (arg === '--json') flags.json = true;
@@ -33,6 +34,13 @@ function parseArgs(argv) {
     else if (arg === '--refresh') flags.refresh = true;
     else if (arg === '--ci') flags.ci = true;
     else if (arg === '--fix') flags.fix = true;
+    else if (arg === '--summary') flags.summary = true;
+    else if (arg.startsWith('--cache=')) flags.cache = arg.slice(8);
+    else if (arg === '--cache') { flags.cachePending = true; }
+    else if (flags.cachePending) { flags.cache = arg; flags.cachePending = false; }
+    else if (arg.startsWith('--fail-on=')) flags.failOn = arg.slice(10);
+    else if (arg === '--fail-on') { flags.failOnPending = true; }
+    else if (flags.failOnPending) { flags.failOn = arg; flags.failOnPending = false; }
     else if (arg === '--no-color') flags.color = false;
     else if (arg === '--color') flags.color = true;
     else if (arg === '--help' || arg === '-h') flags.help = true;
@@ -46,16 +54,32 @@ function help() {
   return [
     'slopcheck ' + VERSION + ' - catch package names that do not exist',
     '',
-    '  slopcheck check [path]        scan a project (default: .)',
-    '  slopcheck guard -- <command>  scan first, then run the command only if clean',
+    'USAGE',
+    '  slopcheck check [path]         scan a project (default: .)',
+    '  slopcheck guard -- <command>   scan first, run the command only if clean',
+    '  slopcheck --version | --help',
     '',
-    '  --json      machine readable output',
-    '  --fix       rewrite blocked names to the package they probably meant',
-    '  --offline   use only the local cache (for demos and CI without network)',
-    '  --refresh   ignore the cache and ask the registries again',
-    '  --ci        plain output, no colour',
+    'OPTIONS',
+    '  --json             machine readable output',
+    '  --summary          markdown table (for a pull request comment)',
+    '  --fix              rewrite blocked names to the package they probably meant',
+    '  --offline          use only the local cache (demos, CI without network)',
+    '  --refresh          ignore the cache and ask the registries again',
+    '  --cache <path>     cache file (default ./.slopcheck-cache.json)',
+    '  --fail-on <level>  block (default) or warn',
+    '  --ci               plain output, no colour',
     '',
-    '  exit 0 clean, 1 blocked, 2 could not scan'
+    'EXIT CODES',
+    '  0  every package is real',
+    '  1  something is blocked (or warned, with --fail-on warn)',
+    '  2  the path could not be scanned, or some names could not be checked',
+    '',
+    'EXAMPLES',
+    '  slopcheck check .',
+    '  slopcheck check . --fix',
+    '  slopcheck check . --json --offline',
+    '  slopcheck guard -- npm install',
+    '  slopcheck guard -- pip install -r requirements.txt'
   ].join('\n');
 }
 
@@ -67,7 +91,13 @@ async function check(rootArg, flags) {
   }
   const data = loadData();
   const scan = extract(root);
-  const cache = new Cache(path.join(process.cwd(), '.slopcheck-cache.json'));
+  if (!scan.filesScanned) {
+    // Never let an empty scan look like a pass.
+    process.stderr.write('slopcheck: nothing to scan in ' + root + '\n' +
+      '  looked for package.json, requirements*.txt, *.js/.ts and *.py\n');
+    return 2;
+  }
+  const cache = new Cache(flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopcheck-cache.json'));
   const registries = new Registries({ cache, offline: flags.offline, refresh: flags.refresh });
 
   const results = [];
@@ -108,7 +138,9 @@ async function check(rootArg, flags) {
     networkCalls: registries.networkCalls
   };
 
-  if (flags.json) {
+  if (flags.summary) {
+    process.stdout.write(renderMarkdown({ results, summary }));
+  } else if (flags.json) {
     const out = {
       version: VERSION,
       root,
@@ -130,7 +162,11 @@ async function check(rootArg, flags) {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
     printReport({ root, results, summary, colour });
   }
-  return summary.blocked > 0 ? 1 : 0;
+  if (flags.failOn === 'warn') return summary.blocked + summary.warned > 0 ? 1 : 0;
+  if (summary.blocked > 0) return 1;
+  // Nothing blocked, but some names were never verified: the scan is incomplete.
+  if (summary.unknown > 0) return 2;
+  return 0;
 }
 
 // Rewrites the recorded lines in place. Only names with a suggestion are touched.
@@ -173,7 +209,7 @@ function guard(argv) {
     process.stderr.write('slopcheck guard: give a command after --\n');
     return 2;
   }
-  return check('.', { json: false, offline: false, refresh: false, ci: false, color: null }).then((code) => {
+  return check('.', { json: false, offline: false, refresh: false, ci: false, color: null, fix: false, cache: null, failOn: 'block' }).then((code) => {
     if (code !== 0) {
       process.stderr.write('slopcheck: install blocked, nothing was run\n');
       return code;

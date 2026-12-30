@@ -1,23 +1,57 @@
 name: 'Slopcheck'
-description: 'Fail the build when a package name does not exist or impersonates a popular one'
+description: 'Fail the build when a package name does not exist, is one keystroke from a popular package, or was published last week by a new account'
 author: 'Hemant Choudhary'
 branding:
   icon: 'shield'
   color: 'red'
+
 inputs:
   path:
-    description: 'Folder to scan'
+    description: 'Folder to scan, relative to the repository root'
     required: false
     default: '.'
   fail-on:
     description: 'block (default) or warn'
     required: false
     default: 'block'
+  args:
+    description: 'Extra arguments for slopcheck check, for example --offline'
+    required: false
+    default: ''
+
+outputs:
+  blocked:
+    description: 'How many package names were blocked'
+    value: ${{ steps.scan.outputs.blocked }}
+  verdict:
+    description: 'block when something was blocked, ok otherwise, error when the scan failed'
+    value: ${{ steps.scan.outputs.verdict }}
+
 runs:
   using: 'composite'
   steps:
-    - name: Check package names
+    - id: scan
       shell: bash
       env:
+        SLOPCHECK_PATH: ${{ inputs.path }}
         SLOPCHECK_FAIL_ON: ${{ inputs.fail-on }}
-      run: node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check "${{ inputs.path }}"
+        SLOPCHECK_ARGS: ${{ inputs.args }}
+      run: |
+        set -uo pipefail
+        json="$RUNNER_TEMP/slopcheck.json"
+        node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check "$SLOPCHECK_PATH" \
+          --json --fail-on "$SLOPCHECK_FAIL_ON" $SLOPCHECK_ARGS > "$json"
+        code=$?
+        if [ -s "$json" ]; then
+          node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" >> "$GITHUB_STEP_SUMMARY"
+          node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --text
+          blocked=$(node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --field blocked)
+          verdict=$(node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" --field verdict)
+        else
+          echo "Slopcheck could not scan \`$SLOPCHECK_PATH\`." >> "$GITHUB_STEP_SUMMARY"
+          blocked=0
+          verdict=error
+        fi
+        echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        exit $code
