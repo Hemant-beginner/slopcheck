@@ -11,6 +11,31 @@ const ALIASES = (() => {
   } catch (e) { return {}; }
 })();
 
+// 12.4.0: the families of names that sit one edit apart in the popular list,
+// shipped as data by scripts/families.js. A family is a fact about the list, and
+// the hint says so: three names one edit apart are three places the typo could
+// have come from, not three accusations.
+const FAMILIES = (() => {
+  try {
+    return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'families.json'), 'utf8')).families || {};
+  } catch (e) { return {}; }
+})();
+
+function familyOf(ecosystem, name) {
+  const families = FAMILIES[ecosystem];
+  if (!families) return null;
+  for (const family of families) {
+    if (family.includes(name)) return family;
+  }
+  return null;
+}
+
+function familyHint(ecosystem, name) {
+  const family = familyOf(ecosystem, name);
+  if (!family || family.length < 3) return '';
+  return ' (one of ' + family.length + ' names one edit apart in the same family: ' + family.join(', ') + ')';
+}
+
 function aliasKey(name) {
   return String(name).toLowerCase().replace(/[._-]+/g, '-');
 }
@@ -168,7 +193,7 @@ function judgeNpm(name, info, ctx) {
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
-    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('npm', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
   }
   const body = info.body;
@@ -265,7 +290,7 @@ function judgePypi(name, info, ctx) {
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
     const near = nearest(name, ctx.popular, 2);
-    const hint = near ? ' - did you mean ' + near.name + '?' : '';
+    const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('pypi', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;

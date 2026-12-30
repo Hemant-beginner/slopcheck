@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.4.0 - 2026-12-31
+
+Typosquat families: a hint that names the family, not one name.
+
+### Added
+
+- **`data/families.json`**, built by `scripts/families.js`: the popular lists
+  clustered once by edit distance, 48 families across npm, PyPI and crates.io.
+  Every member is a name on the list it came from, and the test fails if the
+  shipped file drifts from the clustering.
+- **The hint names the family.** A typo one edit from `ext` now reads
+  `did you mean ext? (one of 3 names one edit apart in the same family: ext,
+  next, nuxt)`. A family is a fact about the list, not a judgement about a
+  package, and the sentence says that rather than implying three accusations.
+
 ## 12.3.0 - 2026-12-31
 
 Attestation per version, in the two ecosystems that publish one.
