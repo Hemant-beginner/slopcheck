@@ -160,7 +160,7 @@ function fromPackageJson(file, skipped = [], catalogs = new Map()) {
         const catalog = spec.trim().match(/^catalog:(.*)$/);
         const pinned = catalog ? catalogs.get(rawName) : null;
         if (pinned) {
-          found.push({ name: rawName, ecosystem: 'npm', file, line: lineOf(rawName), source: field,
+          found.push({ name: rawName, ecosystem: 'npm', file, line: lineOf(rawName), source: field, kind: field,
             dev: field === 'devDependencies', version: exactNpm(pinned), spec: pinned });
           continue;
         }
@@ -171,7 +171,7 @@ function fromPackageJson(file, skipped = [], catalogs = new Map()) {
       const target = spec ? aliasTarget(spec) : null;
       const name = target || rawName;
       found.push({
-        name, ecosystem: 'npm', file, line: lineOf(rawName), source: field,
+        name, ecosystem: 'npm', file, line: lineOf(rawName), source: field, kind: field,
         dev: field === 'devDependencies',
         // 10.4.0: a peer is a requirement on somebody else's tree, so it is
         // judged as a range the project has to satisfy, not as a name to install.
@@ -212,7 +212,7 @@ function walkOverrides(node, found, file, lineOf, source) {
   for (const [key, value] of Object.entries(node)) {
     const name = nameFromOverrideKey(key);
     // The line is the one holding the key as written: "**/prettier" is not "prettier".
-    if (name) found.push({ name, ecosystem: 'npm', file, line: lineOf(name) || lineOf(key), source, version: null, spec: typeof value === 'string' ? value : null, override: true });
+    if (name) found.push({ name, ecosystem: 'npm', file, line: lineOf(name) || lineOf(key), source, kind: source, version: null, spec: typeof value === 'string' ? value : null, override: true });
     if (value && typeof value === 'object') walkOverrides(value, found, file, lineOf, source);
   }
 }
@@ -232,7 +232,7 @@ function fromRequirements(file, skipped = []) {
     if (!m) return;
     const rest = line.slice(m[0].length);
     found.push({
-      name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'requirements',
+      name: m[1], ecosystem: 'pypi', file, line: i + 1, source: 'requirements', kind: 'requirements',
       version: exactPy(rest),
       spec: rest.trim() || null
     });
@@ -269,7 +269,7 @@ function fromPython(file, localNames = new Set()) {
     if (root.startsWith('_')) return;
     if (PY_STDLIB.has(root)) return;
     if (localNames.has(root)) return;
-    found.push({ name: root, ecosystem: 'pypi', file, line: i + 1, source: 'import' });
+    found.push({ name: root, ecosystem: 'pypi', file, line: i + 1, source: 'import', kind: 'import' });
   };
   lines.forEach((line, i) => {
     // A code sample inside a docstring is documentation, and installing what it
@@ -992,7 +992,7 @@ function fromComposerJson(file) {
     if (!deps || typeof deps !== 'object') continue;
     for (const [name, spec] of Object.entries(deps)) {
       if (COMPOSER_PLATFORM.test(name)) continue;
-      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'manifest',
+      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'manifest', kind: field,
         dev: field === 'require-dev', version: null, spec: typeof spec === 'string' ? spec : null });
     }
   }
@@ -1000,7 +1000,7 @@ function fromComposerJson(file) {
   // this project provides that package, so nothing by that name is downloaded.
   if (doc.replace && typeof doc.replace === 'object') {
     for (const [name, spec] of Object.entries(doc.replace)) {
-      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'replace',
+      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'replace', kind: 'replace',
         version: null, spec: typeof spec === 'string' ? spec : null, override: true });
     }
   }
@@ -1231,11 +1231,11 @@ function dedupe(items) {
   for (const item of items) {
     const key = item.ecosystem + ':' + item.name;
     if (!seen.has(key)) {
-      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, source: item.source }] });
+      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, source: item.source, kind: item.kind || null }] });
       continue;
     }
     const prev = seen.get(key);
-    prev.occurrences.push({ file: item.file, line: item.line, source: item.source });
+    prev.occurrences.push({ file: item.file, line: item.line, source: item.source, kind: item.kind || null });
     // A manifest pin is the version to check; a lock entry only says what was
     // installed, and an installed version came from the registry by definition.
     if (!prev.version && item.version) {

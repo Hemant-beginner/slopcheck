@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // Comments are allowed so that `slopwright init` can explain itself in the file.
@@ -93,6 +93,10 @@ function parse(text, file) {
   // 10.2.0: a name found in prose is advisory unless the project says otherwise.
   if ('prose' in config && !SEVERITIES.has(config.prose)) {
     throw fail('bad config ' + file + ': "prose" must be "block", "warn" or "off"');
+  }
+  // 10.7.0: how a dev-only finding is treated.
+  if ('dev' in config && !SEVERITIES.has(config.dev)) {
+    throw fail('bad config ' + file + ': "dev" must be "block", "warn" or "off"');
   }
   if ('failOn' in config && config.failOn !== 'block' && config.failOn !== 'warn') {
     throw fail('bad config ' + file + ': "failOn" must be "block" or "warn"');

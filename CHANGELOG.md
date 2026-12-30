@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.7.0 - 2026-12-31
+
+A dev dependency that is wrong is a different problem from one that ships.
+
+### Added
+
+- **The dependency kind travels with the finding.** Every occurrence carries the
+  field it came from (`dependencies`, `devDependencies`, `peerDependencies`,
+  `optionalDependencies`, `overrides`, `resolutions`, `pnpm.overrides`,
+  `replace`, `requirements`, `import`), the JSON carries `kinds` on the package
+  and `kind` on the occurrence, and the report tags anything that is not a plain
+  shipping dependency: `BLOCK expresss npm ... [devDependencies]`.
+- **`dev` policy.** `"dev": "warn" | "block" | "off"` decides what a dev-only
+  finding is worth. The same name blocks in `dependencies` and warns in
+  `devDependencies`, and `dev: off` reports the name as accepted with the reason
+  rather than dropping it in silence.
+
 ## 10.6.0 - 2026-12-31
 
 bun writes two lockfiles and only one of them can be read.

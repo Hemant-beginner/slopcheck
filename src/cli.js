@@ -1361,6 +1361,33 @@ async function check(rootArg, flags) {
     if (flags.json) process.stderr.write(note); else process.stdout.write(note);
   }
 
+  // 10.7.0: a dev dependency that is wrong is a different problem from one that
+  // ships, so the kind travels with the finding and the project can decide. The
+  // rule that found it stays the rule; this is a policy about where it was found.
+  {
+    for (const result of results) {
+      const kinds = [...new Set((result.occurrences || []).map((o) => o.kind).filter(Boolean))];
+      result.kinds = kinds;
+      result.dev = Boolean(result.dev) || (kinds.length > 0 && kinds.every((k) => k === 'devDependencies'));
+    }
+    const devPolicy = config && config.dev;
+    if (devPolicy) {
+      for (const result of results) {
+        if (!result.dev || result.verdict === 'ok' || result.verdict === 'unknown') continue;
+        if (devPolicy === 'off') { result.accepted = true; result.verdict = 'ok'; result.reason = result.reason + ' (a dev dependency, ignored by policy)'; continue; }
+        if (devPolicy === 'warn' && result.verdict === 'block') {
+          result.verdict = 'warn';
+          result.policy = 'dev-warn';
+          result.reason = result.reason + ' (a dev dependency, so a warning by policy)';
+        } else if (devPolicy === 'block' && result.verdict === 'warn') {
+          result.verdict = 'block';
+          result.policy = 'dev-block';
+          result.reason = result.reason + ' (a dev dependency, raised to a block by policy)';
+        }
+      }
+    }
+  }
+
   // 10.4.0: a peer requirement is the one constraint that can make a correct name
   // unusable, and reporting it as a typo sends somebody hunting for a misspelling
   // that is not there. The name is right; the tree does not provide it.
@@ -1541,7 +1568,9 @@ async function check(rootArg, flags) {
         ignoreExpired: r.ignoreExpired || null,
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         evidence: evidenceFor(r),
+        kinds: r.kinds || [],
         occurrences: (r.occurrences || []).map((o) => ({
+          kind: o.kind || null,
           file: path.relative(root, o.file) || path.basename(o.file),
           line: o.line,
           source: o.source || 'source'

@@ -31,8 +31,12 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   for (const r of results) {
     const pad = ' '.repeat(Math.max(0, width - r.name.length));
     const label = r.accepted ? 'ACCEPT' : LABEL[r.verdict];
+    // 10.7.0: where the name was asked for is part of the finding. A dev-only
+    // typo and one that ships are the same rule and a different problem.
+    const kinds = (r.kinds || []).filter((k) => k !== 'dependencies' && k !== 'requirements' && k !== 'import' && k !== 'manifest');
+    const kindTag = kinds.length ? '  [' + kinds.join(', ') + ']' : '';
     out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + r.name + pad + '  ' +
-      p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason);
+      p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason + p('dim', kindTag));
     const where = (r.occurrences || []).slice(0, 3)
       .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');

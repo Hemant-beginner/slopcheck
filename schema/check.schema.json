@@ -273,6 +273,12 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
@@ -537,6 +543,12 @@
           },
           "dev": {
             "type": "boolean"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
