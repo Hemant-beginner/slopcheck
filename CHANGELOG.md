@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.7.0 - 2026-12-30
+
+`--fix` in a JVM pom and a .NET project.
+
+### Added
+
+- A blocked Maven coordinate is repaired inside its own `<dependency>` block: the
+  groupId and artifactId are rewritten together, and a same-named artifact under
+  another group is left alone. The dry run shows the line that changes and its
+  replacement.
+- A blocked NuGet id is repaired in its `Include="..."` attribute, in a project file or
+  a `packages.config`, with the version left exactly as it was.
+- Every other ecosystem keeps the name fix it had. A range finding is still repaired
+  only by the range path, and a name with no suggestion is still left alone.
+
+### Tests
+
+- New `test/fix-jvm-dotnet.js`: a dry run that writes nothing and shows the right line,
+  an applied Maven fix that repairs one block and not the same artifact under another
+  group, a NuGet id repaired with its version untouched, and a name with no suggestion
+  left alone. All eighty-two suites green.
+
 ## 7.6.0 - 2026-12-30
 
 The bill of materials.

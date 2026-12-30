@@ -1351,6 +1351,59 @@ function evidenceFor(result) {
   };
 }
 
+// A name fix in each ecosystem's own shape. A Maven coordinate is two elements inside
+// one <dependency> block, so it cannot be a text replacement of "group:artifact"; a
+// NuGet id is an attribute value. Everything else is the name as a word.
+function replaceNameInFile(text, from, to, ecosystem, nearLine) {
+  if (ecosystem === 'maven') {
+    const [fromGroup, fromArtifact] = String(from).split(':');
+    const [toGroup, toArtifact] = String(to).split(':');
+    if (!fromGroup || !fromArtifact || !toGroup || !toArtifact) return null;
+    const parts = text.split(/(<dependency>)/);
+    let best = null;
+    let bestDistance = Infinity;
+    for (let i = 1; i < parts.length; i += 2) {
+      const head = parts[i];
+      const body = parts[i + 1] || '';
+      const end = body.indexOf('</dependency>');
+      if (end === -1) continue;
+      const block = body.slice(0, end);
+      const group = (/<groupId>\s*([^<]+?)\s*<\/groupId>/.exec(block) || [])[1];
+      const artifact = (/<artifactId>\s*([^<]+?)\s*<\/artifactId>/.exec(block) || [])[1];
+      if (group !== fromGroup || artifact !== fromArtifact) continue;
+      // The occurrence's own line picks the block when a coordinate appears twice.
+      const line = text.slice(0, parts.slice(0, i).join('').length + head.length).split('\n').length;
+      const distance = nearLine ? Math.abs(line - nearLine) : 0;
+      if (distance < bestDistance) { best = { i, block, body, end, line }; bestDistance = distance; }
+    }
+    if (!best) return null;
+    const nextBlock = best.block
+      .replace(/(<groupId>\s*)[^<]+/, '$1' + toGroup)
+      .replace(/(<artifactId>\s*)[^<]+/, '$1' + toArtifact);
+    const nextBody = nextBlock + best.body.slice(best.end);
+    parts[best.i + 1] = nextBody;
+    const after = (nextBlock.match(/<artifactId>[^<]+/) || [''])[0];
+    const beforeArtifact = (best.block.match(/<artifactId>[^<]+/) || [''])[0];
+    void after; void beforeArtifact;
+    const changedLine = text.split('\n').findIndex((l, i) => i >= best.line && l.includes(beforeArtifact.replace(/<\/?artifactId>\s*/g, '').trim()));
+    return { text: parts.join(''), line: changedLine === -1 ? best.line + 1 : changedLine + 1 };
+  }
+  if (ecosystem === 'nuget') {
+    // Include="Id", in a project file or a packages.config id attribute.
+    const pattern = new RegExp('(\\bInclude\\s*=\\s*"|\\bid\\s*=\\s*")' + from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"', 'gi');
+    if (!pattern.test(text)) return null;
+    const next = text.replace(pattern, (match, prefix) => prefix + to + '"');
+    const at = text.indexOf(from);
+    return { text: next, line: text.slice(0, at === -1 ? 0 : at).split('\n').length };
+  }
+  const escaped = String(from).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g');
+  if (!pattern.test(text)) return null;
+  const next = text.replace(pattern, '$1' + to);
+  const at = text.indexOf(from);
+  return { text: next, line: text.slice(0, at === -1 ? 0 : at).split('\n').length };
+}
+
 function planFixes(results) {
   const fixes = results.filter((r) => r.verdict === 'block' && r.near && r.near.name);
   const plan = [];
@@ -1361,17 +1414,14 @@ function planFixes(results) {
       try { text = fs.readFileSync(occ.file, 'utf8'); } catch (e) { continue; }
       if (!files.has(occ.file)) files.set(occ.file, text);
       const current = files.get(occ.file);
-      const escaped = fix.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const next = current.replace(
-        new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'),
-        '$1' + fix.near.name);
-      if (next === current) continue;
-      const line = text.slice(0, text.indexOf(current)).length;
-      const lineNumber = occ.line || (line + 1);
-      const before = (text.split(/\r?\n/)[lineNumber - 1] || '').trim();
-      const after = before.split(fix.name).join(fix.near.name);
+      const replaced = replaceNameInFile(current, fix.name, fix.near.name, fix.ecosystem, occ.line);
+      if (!replaced || replaced.text === current) continue;
+      const next = replaced.text;
+      const lineNumber = replaced.line || occ.line || null;
+      const before = (text.split(/\r?\n/)[(lineNumber || 1) - 1] || '').trim();
+      const after = (next.split(/\r?\n/)[(lineNumber || 1) - 1] || '').trim();
       files.set(occ.file, next);
-      plan.push({ file: occ.file, line: lineNumber, from: fix.name, to: fix.near.name, before, after });
+      plan.push({ file: occ.file, line: lineNumber, from: fix.name, to: fix.near.name, before, after, ecosystem: fix.ecosystem });
     }
   }
   // A range nobody can install is repaired to the newest published version, in
@@ -1555,10 +1605,8 @@ function applyFixes(results, { dryRun = false } = {}) {
       }
       continue;
     }
-    const escaped = change.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    let next = text.replace(
-      new RegExp('(^|[^A-Za-z0-9._/-])' + escaped + '(?=$|[^A-Za-z0-9._/-])', 'g'),
-      '$1' + change.to);
+    const replaced = replaceNameInFile(text, change.from, change.to, change.ecosystem, change.line);
+    let next = replaced ? replaced.text : text;
     if (/requirements.*\.txt$/i.test(change.file)) {
       const seen = new Set();
       next = next.split(/\r?\n/).filter((line) => {
