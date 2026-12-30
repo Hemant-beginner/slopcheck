@@ -237,6 +237,19 @@ exit 2 and nothing checked, because a scan that quietly checks a prefix of a
 monorepo and calls it clean is worse than no scan. Raise the ceiling, or scan a
 folder at a time.
 
+## A job summary for GitHub Actions
+
+```bash
+slopcheck check . --github-summary
+```
+
+Appends a markdown summary to `$GITHUB_STEP_SUMMARY`, or to a file you name. It
+carries the table, the counts, and the lines a reader needs to know what was not
+checked: unchecked names, private scopes skipped, names unchanged since an older
+lock, names this diff did not add. A second scan in the same job appends its own
+section. Asked for with nowhere to write it, the run exits 2 rather than showing
+an empty summary that looks clean.
+
 ## In a CI that reads JUnit
 
 ```bash
@@ -692,7 +705,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Fifty-seven suites, no network. `test/run.js` covers distance, extraction and
+Fifty-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -718,8 +731,8 @@ covers `slopcheck doctor`, `test/junit.js` covers `--junit`, `test/scale.js` cov
 size knobs, `test/baseline-dates.js` covers dated baselines, `test/policy-lint.js` covers `slopcheck policy lint`, `test/streaming.js` covers the windowed scan, `test/formats.js`
 checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.js` covers `--diff`, `test/unknown-policy.js`
 covers what an unchecked name means, `test/report-merge.js` covers
-`report --merge`, `test/ignore-add.js` covers `ignore add`, and
-`test/hooks-targets.js` covers the two hooks and `--staged`. The rest cover one feature each -
+`report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, and
+`test/github-summary.js` covers `--github-summary`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

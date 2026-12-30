@@ -98,6 +98,26 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   stream.write(out.join('\n') + '\n');
 }
 
+// The GitHub job summary: the same table as --summary, plus the lines a reader
+// needs to know what was and was not checked. Appended, never overwritten, so a
+// job with several scans shows all of them.
+function renderJobSummary({ results, summary, root, version }) {
+  const lines = [];
+  lines.push('## slopcheck ' + version);
+  lines.push('');
+  lines.push('`' + root + '`');
+  lines.push('');
+  lines.push(renderMarkdown({ results, summary }).replace(/^### Slopcheck\n\n/, '').replace(/\n$/, ''));
+  if (summary.unknown > 0) {
+    lines.push('');
+    lines.push('> ' + summary.unknown + ' name(s) could not be checked. An unchecked name is not a clean one.');
+  }
+  if (summary.privateScoped > 0) lines.push('> ' + summary.privateScoped + ' name(s) in your private scopes, not checked.');
+  if (summary.sinceSkipped > 0) lines.push('> ' + summary.sinceSkipped + ' name(s) unchanged since the older lock, not re-checked.');
+  if (summary.diffSkipped > 0) lines.push('> ' + summary.diffSkipped + ' name(s) not added by this diff, not re-checked.');
+  return lines.join('\n') + '\n';
+}
+
 function renderMarkdown({ results, summary }) {
   const lines = [];
   lines.push('### Slopcheck');
@@ -126,4 +146,4 @@ function renderMarkdown({ results, summary }) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { printReport, renderMarkdown, COLORS };
+module.exports = { printReport, renderMarkdown, renderJobSummary, COLORS };

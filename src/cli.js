@@ -11,7 +11,7 @@ const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
 const pep440 = require('./pep440.js');
-const { printReport, renderMarkdown } = require('./report.js');
+const { printReport, renderMarkdown, renderJobSummary } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
@@ -72,6 +72,7 @@ const VALUED = {
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
   '--reason': (f, v) => { f.reason = v; },
+  '--github-summary': (f, v) => { f.githubSummary = v; },
   '--until': (f, v) => { f.until = v; },
   '--baseline': (f, v) => { f.baseline = v; },
   '--save-baseline': (f, v) => { f.saveBaseline = v; },
@@ -127,6 +128,7 @@ function parseArgs(argv) {
       if (arg === '--junit') { flags.junit = 'slopcheck-junit.xml'; continue; }
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
       if (arg === '--diff') { flags.diff = 'HEAD'; continue; }
+      if (arg === '--github-summary') { flags.githubSummary = 'env'; continue; }
       continue;
     }
     rest.push(arg);
@@ -161,6 +163,7 @@ function help() {
     '  --junit [file]                  JUnit XML, a case per finding (default slopcheck-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
+    '  --github-summary [file]         a job summary (default $GITHUB_STEP_SUMMARY)',
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
@@ -926,6 +929,20 @@ async function check(rootArg, flags) {
     const doc = buildJunit({ sections: [{ root, results, filesScanned: scan.filesScanned }], version: VERSION });
     fs.writeFileSync(file, doc);
     process.stdout.write('  wrote ' + file + ' (' + (doc.match(/<testcase /g) || []).length + ' test case(s))\n');
+  }
+
+  // The job summary goes to $GITHUB_STEP_SUMMARY unless a file is named. A flag
+  // that asked for a summary and found nowhere to put it is a failure, not a
+  // quiet no-op: the CI would show nothing and look clean.
+  if (flags.githubSummary !== null && flags.githubSummary !== undefined) {
+    const target = flags.githubSummary === 'env' ? process.env.GITHUB_STEP_SUMMARY : flags.githubSummary;
+    if (!target) {
+      process.stderr.write('slopcheck: --github-summary needs GITHUB_STEP_SUMMARY to be set, or a file name\n');
+      return 2;
+    }
+    const file = path.resolve(target);
+    fs.appendFileSync(file, renderJobSummary({ results, summary, root, version: VERSION }));
+    process.stdout.write('  wrote the job summary to ' + file + '\n');
   }
 
   if (flags.html) {

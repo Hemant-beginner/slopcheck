@@ -2,6 +2,28 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 4.6.0 - 2026-12-30
+
+The summary a GitHub job shows.
+
+### Added
+
+- `--github-summary [file]`: appends a markdown job summary to
+  `$GITHUB_STEP_SUMMARY` (or the file you name) with the findings table, the
+  counts, and what was not checked: unchecked names, private scopes skipped, names
+  unchanged since an older lock, names this diff did not add. A second scan in the
+  same job appends its own section.
+- Asked for with nowhere to write it - no file name and no `$GITHUB_STEP_SUMMARY` -
+  the run exits 2 with the reason, instead of showing an empty summary that looks
+  clean.
+
+### Tests
+
+- New `test/github-summary.js`: the document's shape and caveats, a named file
+  holding two scans in order, the environment variable being used, the nowhere-to-
+  write failure, and the summary agreeing with `--json` on the counts. All
+  fifty-eight suites green.
+
 ## 4.5.0 - 2026-12-30
 
 A hook that looks at the right thing.
