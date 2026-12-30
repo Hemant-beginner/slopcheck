@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.4.0 - 2026-12-31
+
+Waiver budgets: a cap on how much a policy tolerates being ignored.
+
+### Added
+
+- **`waiverBudget`**, a count per ecosystem plus an optional `total`. Going over
+  it exits 2 in `policy lint` and in a scan, with the count and the cap named:
+  `over the waiver budget: 2 npm waiver(s), cap 1 - a policy everyone waives is
+  not a policy`.
+- **Counted from the resolved policy**, so a chain that spreads its waivers
+  across three files is judged as the one list it becomes rather than as three
+  files each under the cap.
+- A budget naming something that is not an ecosystem this tool reads is refused
+  where it is read, rather than being silently ignored.
+
 ## 13.3.0 - 2026-12-31
 
 Waivers with owners: a silence is somebody's decision.

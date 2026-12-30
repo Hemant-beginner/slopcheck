@@ -1,0 +1,23 @@
+{
+  "policyVersion": 1,
+  "waiverBudget": {
+    "npm": 3,
+    "total": 4
+  },
+  "ignore": [
+    {
+      "name": "npm:lodahs",
+      "reason": "documented",
+      "until": "2027-01-31",
+      "owner": "ops-team",
+      "ticket": "OPS-1"
+    },
+    {
+      "name": "npm:expresss",
+      "reason": "documented",
+      "until": "2027-01-31",
+      "owner": "ops-team",
+      "ticket": "OPS-1"
+    }
+  ]
+}

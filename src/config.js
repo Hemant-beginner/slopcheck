@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends', 'policyVersion']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends', 'policyVersion', 'waiverBudget']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // 13.2.0: the policy document version this build reads. One, until a shape changes.
@@ -158,6 +158,24 @@ function parse(text, file) {
   }
   // A minimum age in days for the version in use. Whole days, never negative:
   // a policy with a fraction of a day is a policy nobody can reason about.
+  // 13.4.0: how many waivers a policy tolerates, in total or per ecosystem. A policy
+  // everyone waives is not a policy, and a cap is the only way to see that before the
+  // waivers are the policy.
+  if ('waiverBudget' in config) {
+    const budget = config.waiverBudget;
+    if (!budget || typeof budget !== 'object' || Array.isArray(budget)) {
+      throw fail('bad config ' + file + ': "waiverBudget" must be an object of ecosystem: count');
+    }
+    for (const [key, value] of Object.entries(budget)) {
+      if (!Number.isInteger(value) || value < 0) {
+        throw fail('bad config ' + file + ': waiverBudget.' + key + ' must be a whole number, 0 or more');
+      }
+      if (key !== 'total' && !ECOSYSTEMS.includes(key)) {
+        throw fail('bad config ' + file + ': waiverBudget names "' + key + '", which is not an ecosystem this reads (one of: ' +
+          ['total'].concat(ECOSYSTEMS).join(', ') + ')');
+      }
+    }
+  }
   if ('policyVersion' in config && (!Number.isInteger(config.policyVersion) || config.policyVersion < 1)) {
     throw fail('bad config ' + file + ': "policyVersion" must be a whole number, 1 or more');
   }

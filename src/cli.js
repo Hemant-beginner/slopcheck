@@ -527,6 +527,17 @@ async function check(rootArg, flags) {
     }
   }
   const config = cfg.config || {};
+  // 13.4.0: the waiver budget, enforced by the scan as well as the linter. A project
+  // whose silences have outgrown its own cap is a policy nobody is following, and a
+  // scan that quietly carried on would be the one place it went unseen.
+  if (config.waiverBudget) {
+    const ignores = (config.ignore || []).map((e) => (typeof e === 'string' ? { name: e } : e));
+    const counted = require('./policy.js').budgetReport(ignores, config.waiverBudget);
+    if (!counted.ok) {
+      process.stderr.write('slopwright: ' + counted.detail + '\n');
+      return 2;
+    }
+  }
   const failOn = flags.failOn || config.failOn || 'block';
   // What a name nobody could verify means here: an incomplete scan (the default,
   // exit 2), a failure (exit 1), or a note (exit 0). A CI that runs offline on
@@ -3285,17 +3296,22 @@ function policyCommand(rootArg, flags) {
     const waiverLine = !waivers.count ? 'waivers  none: nothing is silenced'
       : waivers.problems.length ? 'warn     waivers  ' + waivers.problems.join('; ')
         : 'waivers  ' + waivers.count + ' complete: each has a reason, an owner and a date';
-    const exitCode = waivers.problems.length ? 1 : 0;
+    // 13.4.0: the budget, counted the same way the linter counts it.
+    const budget = loaded.policy.waiverBudget || null;
+    const counted = budget ? policy.budgetReport(ignores, budget) : null;
+    const budgetLine = !counted ? null : (counted.ok ? 'budget   ' + counted.detail : 'FAIL     budget   ' + counted.detail);
+    const exitCode = counted && !counted.ok ? 2 : waivers.problems.length ? 1 : 0;
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
         policyFile: loaded.path, keys, chain, policyVersion: loaded.policy.policyVersion || null,
-        waivers: { count: waivers.count, problems: waivers.problems },
+        waivers: { count: waivers.count, problems: waivers.problems }, budget: counted,
         summary: sentence, extends: extendsLine, exitCode }, null, 2) + '\n');
     } else {
       process.stdout.write(sentence + '\n');
       process.stdout.write(versionLine + '\n');
       process.stdout.write(extendsLine + '\n');
       process.stdout.write(waiverLine + '\n');
+      if (budgetLine) process.stdout.write(budgetLine + '\n');
     }
     return exitCode;
   }

@@ -1,0 +1,13 @@
+{
+  "policyVersion": 1,
+  "extends": "./base.json",
+  "ignore": [
+    {
+      "name": "npm:expresss",
+      "reason": "documented",
+      "until": "2027-01-31",
+      "owner": "ops-team",
+      "ticket": "OPS-1"
+    }
+  ]
+}

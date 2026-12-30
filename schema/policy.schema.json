@@ -119,6 +119,14 @@
     "extends": {
       "type": "string",
       "description": "A local path to another policy this one builds on. Resolved from this file."
+    },
+    "waiverBudget": {
+      "type": "object",
+      "description": "How many waivers this policy tolerates, in total or per ecosystem. Going over it is a refusal.",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
     }
   }
 }

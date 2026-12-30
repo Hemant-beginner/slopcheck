@@ -33,6 +33,28 @@ function parseBaseline(doc, file) {
   return { entries, duplicates, saved: doc.saved || null, error: null };
 }
 
+// 13.4.0: how many waivers a policy tolerates. Counted from the resolved policy, so a
+// chain that spreads its silences across three files is counted as the one list it
+// becomes. Over the cap is a refusal: a policy everybody waives is not a policy.
+function budgetReport(ignores, budget) {
+  const counts = { total: (ignores || []).length };
+  for (const entry of ignores || []) {
+    const at = String(entry.name || '').indexOf(':');
+    if (at < 1) continue;
+    const ecosystem = String(entry.name).slice(0, at).toLowerCase();
+    counts[ecosystem] = (counts[ecosystem] || 0) + 1;
+  }
+  const over = [];
+  for (const [key, cap] of Object.entries(budget || {})) {
+    const used = counts[key] || 0;
+    if (used > cap) over.push(used + ' ' + (key === 'total' ? 'waiver(s) in total' : key + ' waiver(s)') + ', cap ' + cap);
+  }
+  const detail = over.length
+    ? 'over the waiver budget: ' + over.join('; ') + ' - a policy everyone waives is not a policy'
+    : Object.entries(budget || {}).map(([key, cap]) => key + ' ' + (counts[key] || 0) + '/' + cap).join(', ');
+  return { ok: over.length === 0, detail, counts };
+}
+
 // 13.3.0: what a waiver must carry to be one. Used by the linter and by a policy
 // linted on its own, so the two cannot disagree about what a complete waiver is. An
 // expiry that has passed is reported where dates are read, once.
@@ -132,6 +154,21 @@ function lint({ root, flags }) {
   // of the three failures is named with the name it applies to: a silence with no
   // reason is a trap, one with no expiry is permanent by accident, and one whose date
   // has passed is not a waiver at all any more.
+  // 13.4.0: the budget. Counted from the resolved policy - the ignores this file ends
+  // up with after every extends - rather than from the files it came from, because the
+  // question is how many silences this project has, not how they are spread.
+  const budget = config.waiverBudget || null;
+  if (budget) {
+    const counted = budgetReport(ignores, budget);
+    if (!counted.ok) {
+      checks.push(check('budget', 'fail', counted.detail));
+      errors.push(counted.detail);
+      const sentence = 'The policy is broken: ' + errors[0];
+      return { checks, errors, warnings, sentence, exitCode: 2 };
+    }
+    checks.push(check('budget', 'ok', counted.detail));
+  }
+
   const report = waiverReport(ignores);
   if (!report.count) {
     checks.push(check('waivers', 'ok', 'none: nothing is silenced'));
@@ -462,4 +499,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, waiverReport, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, budgetReport, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
