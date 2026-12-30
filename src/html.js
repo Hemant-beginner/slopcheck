@@ -35,11 +35,12 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
       range = `<div class="range ${esc(r.range.status)}">${detail}</div>`;
     }
     const policy = r.policy ? `<div class="policy">policy: ${esc(r.policy)}</div>` : '';
+    const via = r.parents && r.parents.length ? `<div class="via">via ${esc(r.parents.join(', '))}</div>` : '';
     return `      <tr class="row ${LEVEL[r.verdict]}">
         <td><span class="tag">${esc(r.verdict === 'block' ? 'BLOCK' : r.verdict === 'warn' ? 'WARN' : r.verdict)}</span></td>
         <td class="name">${esc(r.name)}</td>
         <td class="eco">${esc(r.ecosystem)}</td>
-        <td>${esc(r.reason)}${range}${policy}</td>
+        <td>${esc(r.reason)}${range}${via}${policy}</td>
         <td class="where">${where}</td>
       </tr>`;
   }).join('\n');
@@ -93,6 +94,7 @@ function renderHtml({ root, results, summary, version, configPath = null }) {
   .range { margin-top:6px; font-family: ui-monospace, monospace; font-size:12px; color:var(--muted); }
   .range.unsatisfied { color:var(--red); }
   .range.satisfied { color:#3c5a00; }
+  .via { margin-top:4px; font-size:12px; color:var(--muted); }
   .policy { margin-top:4px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
   footer { max-width:1100px; margin:26px auto 0; color:var(--muted); font-size:12px; }
   .bar { height:6px; border-radius:3px; background:var(--line); max-width:1100px; margin:26px auto 0; overflow:hidden; display:flex; }

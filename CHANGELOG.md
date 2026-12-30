@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.1.0 - 2026-12-30
+
+A finding in a lockfile now says which dependency pulled it in.
+
+### Added
+
+- A transitive finding names the top-level dependency that leads to it, read from
+  `package-lock.json`: the terminal prints `via express`, `--json` carries
+  `parents`, and the HTML report shows it under the reason. The answer is the
+  nearest top-level dependency, found by walking the lock's declared dependencies
+  from the root rather than by guessing from the install path.
+- Both lock shapes are read: v2/v3 `packages` maps and the v1 nested tree.
+- A name that nothing requires, and a project with no lockfile at all, produce no
+  parent rather than an invented one. A name that is itself top-level carries an
+  empty list.
+
+### Tests
+
+- New `test/parents.js`: a v3 lock, a name two levels deep still pointing at the
+  top-level package, an orphan with no parent, a v1 lock, a project with no
+  lockfile, and an end-to-end run where the terminal, the JSON and the lock line
+  agree. All thirty-four suites green.
+
 ## 2.0.0 - 2026-12-30
 
 The contract: what a caller can rely on, written down and tested.

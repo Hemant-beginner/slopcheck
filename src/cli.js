@@ -8,6 +8,7 @@ const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
+const parents = require('./parents.js');
 const pep440 = require('./pep440.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
@@ -414,6 +415,17 @@ async function check(rootArg, flags) {
   });
   cache.save();
 
+  // Why a name is here: the top-level dependency that pulled it in, when a lock
+  // file can say. A name with no parent is reported as having none, never guessed.
+  let graph = null;
+  try { graph = parents.build(root); } catch (e) { graph = null; }
+  if (graph) {
+    for (const result of results) {
+      const via = graph.parentsOf(result.name);
+      if (via.length) result.parents = via;
+    }
+  }
+
   // Per-rule policy: a project can decide that a rule blocks, warns, or is off.
   // A rule that is off is counted and reported, never dropped in silence.
   const policy = config.rules && typeof config.rules === 'object' ? config.rules : null;
@@ -537,6 +549,7 @@ async function check(rootArg, flags) {
         reason: r.reason,
         accepted: Boolean(r.accepted),
         policy: r.policy || null,
+        parents: r.parents || [],
         range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         evidence: evidenceFor(r),
         occurrences: (r.occurrences || []).map((o) => ({

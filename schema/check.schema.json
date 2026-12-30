@@ -287,6 +287,12 @@
                 ]
               }
             }
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

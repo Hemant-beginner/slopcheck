@@ -37,6 +37,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
       .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');
     if (where) out.push('         ' + p('dim', where));
+    if (r.parents && r.parents.length) out.push('         ' + p('dim', 'via ' + r.parents.join(', ')));
   }
   out.push('');
   // Accepted names are counted separately, so the numbers match the exit code.

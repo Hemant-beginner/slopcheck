@@ -280,6 +280,11 @@ An exact pin is a version with one right answer: `"lodash": "4.17.21"`,
 `requests==2.31.0`, `serde = "=1.0.215"`, `require github.com/spf13/cobra v1.8.0`.
 A range - `^4.17.21`, `>=1.2,<2`, `1.26.*`, `"1.2"`, or Cargo's bare `"1.0"`,
 which means `^1.0` - is not a pin, and is left alone rather than guessed at.
+When a `package-lock.json` can say which top-level dependency pulled a transitive
+name in, the report prints `via express` under it, and `--json` carries
+`parents`. A name nothing requires has no parent, and the tool says nothing
+rather than guessing one.
+
 Lockfile names are marked `(lock)` in the report, because that is the one that
 actually gets installed. A lockfile can carry thousands of names, so by default
 the first 400 lockfile-only names are checked and the rest are counted as
@@ -425,7 +430,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-three suites, no network. `test/run.js` covers distance, extraction and
+Thirty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -438,7 +443,8 @@ covers the per-rule policy, and `test/explain-range.js` covers explain's range
 evidence, and `test/multi-root.js` covers several roots in one run, and `test/tags.js` covers
 npm dist-tags, and `test/go-replace.js` covers go.mod `replace`, and `test/contract.js` covers the
 exit codes, the schema version, the evidence on every verdict, and a tree of every
-popular name scanned cold. The rest cover one feature each -
+popular name scanned cold, and `test/parents.js` covers the parent of a
+transitive finding. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
