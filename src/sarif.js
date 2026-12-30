@@ -2,10 +2,11 @@
 const path = require('path');
 const { RULES } = require('./rules.js');
 
-const RULE_IDS = ['not-on-registry', 'security-holding', 'scope-typo', 'near-name', 'near-name-two-edits', 'new-and-thin', 'clean', 'unknown'];
+const RULE_IDS = ['not-on-registry', 'unsatisfiable-range', 'security-holding', 'scope-typo', 'near-name', 'near-name-two-edits', 'new-and-thin', 'clean', 'unknown'];
 
 function ruleLevel(rule) {
-  if (rule === 'not-on-registry' || rule === 'security-holding' || rule === 'near-name' || rule === 'scope-typo') return 'error';
+  if (rule === 'not-on-registry' || rule === 'unsatisfiable-range' || rule === 'security-holding' ||
+    rule === 'near-name' || rule === 'scope-typo') return 'error';
   if (rule === 'near-name-two-edits' || rule === 'new-and-thin') return 'warning';
   return 'note';
 }

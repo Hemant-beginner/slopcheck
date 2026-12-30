@@ -254,7 +254,13 @@ and `--max-lock 0` removes it.
    version asked for is not on the registry, so the install would fail at
    download time. Block, and name the registry: `version 9.9.9 is not published
    on npm`. Only exact pins are asked about, in all four registries.
-8. **Everything else** - ok.
+8. **A range nothing published satisfies** - `"react": "^20.0.0"` while the
+   newest published version is 19.3.1. The range is compared with the versions
+   the registry actually has, and the block names the latest real one. Only
+   shapes this tool reads are judged: caret, tilde, x-ranges, comparisons,
+   hyphen ranges and plain versions. A union, a tag, an alias, `git+`, `file:`
+   and `workspace:` are reported as not checked, never as wrong.
+9. **Everything else** - ok.
 
 `test/corpus.js` replays fourteen real incidents - lodahs, crossenv,
 `@tyeps/lodash`, expres, chalkk, reqeusts, python3-dateutil, colourama, b0to3 -
@@ -323,11 +329,16 @@ Three things keep a scan short:
 - **Download counts come in bulk**, one request per hundred names instead of one
   per name.
 - **A pinned version is one more request**, and only for packages that are
-  pinned. A range costs nothing, because there is nothing to ask.
+  pinned.
+- **A range costs nothing when the latest published version fits it**, because
+  `data/top-npm.json` carries that version for every popular name. Only a range
+  the latest version does not fit costs one request, and then the full published
+  list is what decides it. That is the case worth asking about: an older version
+  might still be inside the range.
 
 `--offline` never touches the network and answers from the cache, then from
-`data/snapshot.json`: recorded registry answers shipped with the tool (120 names
-and version answers, 23 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
+`data/snapshot.json`: recorded registry answers shipped with the tool (168 names,
+their published version lists, and the pinned-version answers, 235 KB, dated). A name nobody recorded stays `unknown` and the run exits 2 rather
 than guessing. `slopcheck update-db` re-records the snapshot from the live
 registries; a read-only install says so instead of failing with a stack trace.
 
@@ -349,11 +360,12 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Twenty-three suites, no network. `test/run.js` covers distance, extraction and
+Twenty-four suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
-block or warning. `test/versions.js` covers exact pins: what counts as one, what
-does not, and the verdict for each answer. The rest cover one feature each -
+block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
+covers ranges: every shape it judges, every shape it refuses to, and the verdict
+for each. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

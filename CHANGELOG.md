@@ -2,6 +2,42 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 1.9.0 - 2026-12-30
+
+A range is a set of versions, and sometimes nothing published is inside it.
+
+### Added
+
+- A dependency range is judged against the versions the registry publishes.
+  `"react": "^20.0.0"` blocks when the newest published version is 19.3.1, and
+  the reason names it: "no published version satisfies ^20.0.0 (latest is
+  19.3.1)". 1.8.0 checked one exact pin; this checks the range around it.
+- Caret, tilde, x-ranges, comparisons, hyphen ranges, partial versions and
+  wildcards are resolved. npm's prerelease rule is followed: a prerelease only
+  matches a range that names one of the same major.minor.patch, so `^4.17.0`
+  does not pull in `5.0.0-beta.1`.
+- A union (`||`), a tag (`latest`), an alias (`npm:`), `git+`, `file:` and
+  `workspace:` are reported as not checked, never as wrong. A spec that names a
+  place rather than a version is not reported as a range at all.
+- `--json` carries `range: {spec, status, satisfiedBy}` per package and
+  `summary.rangesChecked`, `rangesUnsatisfiable`, `rangesUnchecked`. The terminal
+  report says how many ranges it checked, and how many it could not.
+
+### Speed
+
+- `data/top-npm.json` now carries the latest published version of each popular
+  name, so a range the latest version fits costs no request at all. Only a range
+  the latest version does not fit costs one request, and then the full published
+  list decides it. A project of 60 popular names with fitting ranges still scans
+  with zero requests, in about 40ms.
+
+### Tests
+
+- New `test/ranges.js`: every shape it judges and every shape it refuses, the
+  prerelease rule, the verdict for a satisfied, empty and unread range, an
+  offline end-to-end run over `fixtures/ranges`, and a check that a fitting range
+  on a popular name makes no request. All twenty-four suites green.
+
 ## 1.8.0 - 2026-12-30
 
 A name that exists can still be asked for at a version that does not.

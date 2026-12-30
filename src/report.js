@@ -50,6 +50,12 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.snapshotHits > 0) {
     out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));
   }
+  if (summary.rangesChecked > 0) {
+    out.push('  ' + p('dim', summary.rangesChecked + ' range(s) checked against the versions the registry publishes'));
+  }
+  if (summary.rangesUnchecked > 0) {
+    out.push('  ' + p('dim', summary.rangesUnchecked + ' range(s) not checked: a shape this tool does not read, or no recorded version list'));
+  }
   if (summary.skipped > 0) {
     out.push('  ' + p('dim', summary.skipped + ' lockfile name(s) not checked (raise --max-lock)'));
   }

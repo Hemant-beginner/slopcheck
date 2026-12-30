@@ -96,6 +96,18 @@
         "accepted": {
           "type": "integer",
           "minimum": 0
+        },
+        "rangesChecked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rangesUnsatisfiable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rangesUnchecked": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -166,6 +178,33 @@
           },
           "accepted": {
             "type": "boolean"
+          },
+          "range": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "spec",
+              "status"
+            ],
+            "properties": {
+              "spec": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "satisfied",
+                  "unsatisfied",
+                  "unchecked"
+                ]
+              },
+              "satisfiedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       }

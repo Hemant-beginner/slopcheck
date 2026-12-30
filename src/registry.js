@@ -149,6 +149,9 @@ class Registries {
           latest: latest || null,
           maintainers: (doc.maintainers || []).map((m) => (typeof m === 'string' ? m : m.name)),
           versionCount: doc.versions ? Object.keys(doc.versions).length : 0,
+          // The whole list, so a range can be judged against what actually
+          // exists. It costs nothing extra: this response already carried it.
+          versions: doc.versions ? Object.keys(doc.versions) : [],
           hasInstallScript: Boolean(scripts.preinstall || scripts.install || scripts.postinstall),
           repository: version && version.repository ? true : Boolean(doc.repository)
         }

@@ -17,6 +17,20 @@ install has run.
 - Verdict: **block**, with the nearest popular name as the suggestion.
 - `--fix` rewrites the name when there is a suggestion.
 
+## `unsatisfiable-range`
+
+The name is real, but nothing the registry publishes sits inside the range the
+project asks for, so `npm install` cannot resolve it. The range is compared with
+the versions the registry actually has: the bundled latest version first, and the
+full published list when that is not enough.
+
+- Example: `"react": "^20.0.0"` while the newest published version is `19.3.1`.
+- Verdict: **block**, naming the range and the latest real version.
+- Only shapes this tool reads are judged: caret, tilde, x-ranges, comparisons,
+  hyphen ranges and plain versions. A union (`||`), an alias (`npm:`), a tag
+  (`latest`), `git+`, `file:` and `workspace:` are reported as not checked, never
+  as wrong.
+
 ## `security-holding`
 
 npm has taken the name over and serves an empty placeholder from it. The package

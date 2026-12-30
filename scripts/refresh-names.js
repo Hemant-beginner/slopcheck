@@ -56,6 +56,23 @@ async function main() {
   }
   const all = [...new Set([...seed, ...searched.keys()])];
   const downloads = await downloadsFor(all);
+  // The latest published version of each name, so a dependency range can be
+  // judged without a request. One small request per name, once, here.
+  const latest = {};
+  const names = Object.entries(downloads).filter(([, weekly]) => weekly >= MIN_WEEKLY).map(([name]) => name);
+  for (let i = 0; i < names.length; i += 8) {
+    await Promise.all(names.slice(i, i + 8).map(async (name) => {
+      try {
+        const res = await fetch('https://registry.npmjs.org/' + encodeURIComponent(name).replace('%40', '@') + '/latest',
+          { headers: { 'user-agent': 'slopcheck-refresh/0.1', accept: 'application/json' } });
+        if (res.ok) {
+          const body = await res.json();
+          if (body && body.version) latest[name] = body.version;
+        }
+      } catch (e) { /* a name without a latest version is left alone */ }
+    }));
+    await new Promise((r) => setTimeout(r, 200));
+  }
   const packages = Object.entries(downloads)
     .filter(([, weekly]) => weekly >= MIN_WEEKLY)
     .map(([name, weekly]) => ({ name, weekly }))

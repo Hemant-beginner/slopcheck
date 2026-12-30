@@ -170,9 +170,35 @@ function applyPin(result, versionInfo, version, registry) {
   return { ...result, reason: result.reason + ', version ' + version + ' published' };
 }
 
+// A range is a set of versions. When nothing the registry publishes is in that
+// set, the install cannot succeed, whatever the name is worth. `range` is what
+// semver.pick returned, or null when there was nothing to read.
+function applyRange(result, range) {
+  if (!range) return result;
+  // A name that is already wrong is the finding; its range does not matter.
+  if (range.status === 'unsatisfied' && result.verdict !== 'block') {
+    return {
+      verdict: 'block',
+      rule: 'unsatisfiable-range',
+      reason: 'no published version satisfies ' + range.spec +
+        (range.latest ? ' (latest is ' + range.latest + ')' : ''),
+      near: result.near,
+      range
+    };
+  }
+  if (range.status === 'satisfied') {
+    if (result.verdict === 'block') return { ...result, range };
+    return { ...result, reason: result.reason + ', ' + range.spec + ' satisfied by ' + range.satisfiedBy, range };
+  }
+  // A shape this tool does not read is reported as not checked, and the name
+  // verdict it already had stands.
+  return { ...result, range };
+}
+
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
+  'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
@@ -244,4 +270,4 @@ function judgeGo(path_, info, versionInfo, version) {
   };
 }
 
-module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, fmtCount, daysSince, RULES };
+module.exports = { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange, fmtCount, daysSince, RULES };

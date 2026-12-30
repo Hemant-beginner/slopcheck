@@ -6,7 +6,8 @@ const { spawnSync } = require('child_process');
 const { extract } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin } = require('./rules.js');
+const { judgeNpm, judgePypi, judgeCargo, judgeGo, applyPin, applyRange } = require('./rules.js');
+const { pick, parseRange, satisfies } = require('./semver.js');
 const { printReport, renderMarkdown } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
@@ -26,6 +27,9 @@ function loadData() {
   return {
     npmPopular: npm.packages,
     npmTop: new Set(npm.packages.map((p) => p.name)),
+    // The latest published version of each popular name, so a range can be
+    // judged without a request in the common case.
+    npmLatest: new Map(npm.packages.filter((p) => p.latest).map((p) => [p.name, p.latest])),
     pypiPopular: pypi.names.map((name, i) => ({ name, weekly: 0, rank: i })),
     pypiTop: new Set(pypi.names.map((n) => n.toLowerCase().replace(/[._-]+/g, '-'))),
     cratesPopular: (crates.crates || []).map((c) => ({ name: c.name, weekly: c.downloads || 0 })),
@@ -293,14 +297,59 @@ async function check(rootArg, flags) {
     });
   }
 
+  // A range is judged in two steps, cheapest first. A name whose packument we
+  // already fetched is judged against its full version list. A popular name
+  // costs nothing: its bundled latest version answers the question whenever it
+  // fits the range. Only a range the latest version does not fit costs one
+  // request, because then an older version might still be inside it.
+  const ranges = new Map();
+  const rangeQueue = [];
+  // A spec that names a place rather than a version - an alias, a git ref, a
+  // folder, a tarball - is not a registry range at all, so it is not reported as
+  // one either.
+  const LOCAL_SPEC = /^(npm:|git\+|git:|file:|link:|workspace:|https?:|\.{0,2}\/)/;
+  queue.forEach((pkg, i) => {
+    if (pkg.ecosystem !== 'npm' || !pkg.spec || pkg.version) return;
+    if (infos[i] && infos[i].status !== 200) return;  // the name problem is the answer
+    if (LOCAL_SPEC.test(pkg.spec.trim())) return;
+    rangeQueue.push({ pkg, i });
+  });
+  if (rangeQueue.length) {
+    const answers = await mapLimit(rangeQueue, CONCURRENCY, async (entry) => {
+      const spec = entry.pkg.spec;
+      // A union, a tag, or any other shape this tool does not read is reported
+      // as not checked. Nothing is asked about it, and nothing is claimed.
+      if (!parseRange(spec)) return { status: 'unchecked', spec };
+      const info = infos[entry.i];
+      const list = info && info.status === 200 && info.body ? info.body.versions : null;
+      if (Array.isArray(list) && list.length) return pick(list, spec);
+
+      const bundled = data.npmLatest.get(entry.pkg.name) || null;
+      if (bundled) {
+        const quick = pick([bundled], spec);
+        if (quick.status === 'satisfied') return quick;
+      }
+      const fetched = await registries.npm(entry.pkg.name);
+      if (!infos[entry.i]) infos[entry.i] = fetched;
+      const full = fetched && fetched.status === 200 && fetched.body ? fetched.body.versions : null;
+      if (Array.isArray(full) && full.length) return pick(full, spec);
+      // No version list, so nothing was proved either way.
+      return { status: 'unchecked', spec, latest: bundled };
+    });
+    rangeQueue.forEach((entry, k) => ranges.set(entry.pkg.name, answers[k]));
+  }
+
   const results = queue.map((pkg, i) => {
     const info = infos[i];
     if (pkg.ecosystem === 'npm') {
       if (info && info.status === 200 && downloads.has(pkg.name)) {
         info.downloads = { weekly: downloads.get(pkg.name) };
       }
-      return { ...pkg, ...applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
-        pins.get('npm:' + pkg.name), pkg.version, 'npm') };
+      return {
+        ...pkg,
+        ...applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
+          pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get(pkg.name))
+      };
     }
     if (pkg.ecosystem === 'pypi') {
       return { ...pkg, ...applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
@@ -380,7 +429,10 @@ async function check(rootArg, flags) {
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
     ignored: ignored.length,
     skipped,
-    accepted
+    accepted,
+    rangesChecked: results.filter((r) => r.range && r.range.status !== 'unchecked').length,
+    rangesUnsatisfiable: results.filter((r) => r.range && r.range.status === 'unsatisfied').length,
+    rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length
   };
 
   if (flags.summary) {
@@ -402,6 +454,7 @@ async function check(rootArg, flags) {
         rule: r.rule,
         reason: r.reason,
         accepted: Boolean(r.accepted),
+        range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         occurrences: (r.occurrences || []).map((o) => ({
           file: path.relative(root, o.file) || path.basename(o.file),
           line: o.line,

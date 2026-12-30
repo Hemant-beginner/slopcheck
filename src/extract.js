@@ -109,7 +109,11 @@ function fromPackageJson(file) {
     const deps = pkg[field];
     if (!deps || typeof deps !== 'object') continue;
     for (const name of Object.keys(deps)) {
-      found.push({ name, ecosystem: 'npm', file, line: lineOf(name), source: field, version: exactNpm(deps[name]) });
+      found.push({
+        name, ecosystem: 'npm', file, line: lineOf(name), source: field,
+        version: exactNpm(deps[name]),
+        spec: typeof deps[name] === 'string' ? deps[name] : null
+      });
     }
   }
   return found;
@@ -461,6 +465,7 @@ function dedupe(items) {
       prev.line = item.line;
       prev.file = item.file;
     }
+    if (!prev.spec && item.spec) prev.spec = item.spec;
   }
   return [...seen.values()];
 }

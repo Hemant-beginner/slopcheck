@@ -85,12 +85,14 @@ async function bulkTest() {
   console.log('  ok   bulk downloads read from the cache, scoped names included');
 }
 
-// 6. A project made of popular names needs no network at all.
+// 6. A project made of popular names needs no network at all: the bundled latest
+// version answers the range question, so nothing is looked up.
 function knownTest() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-known-'));
   const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'top-npm.json'), 'utf8'));
   const deps = {};
-  for (const pkg of data.packages.slice(0, 60)) deps[pkg.name] = '^1.0.0';
+  const withLatest = data.packages.filter((p) => p.latest).slice(0, 60);
+  for (const pkg of withLatest) deps[pkg.name] = '^' + pkg.latest;
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'known', dependencies: deps }, null, 2));
   const started = Date.now();
   const res = run(['check', dir, '--json', '--cache', path.join(dir, 'cache.json'), '--ci']);
@@ -101,6 +103,19 @@ function knownTest() {
   assert.ok(took < 5000, '60 known names took ' + took + 'ms');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   60 popular names scanned with zero requests in ' + took + 'ms');
+
+  // The same list with a range the latest version does not fit: that is the one
+  // case worth a request, because an older version might still be inside it.
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-known2-'));
+  const deps2 = {};
+  for (const pkg of withLatest) deps2[pkg.name] = '^0.0.1';
+  fs.writeFileSync(path.join(dir2, 'package.json'), JSON.stringify({ name: 'known2', dependencies: deps2 }, null, 2));
+  const res2 = run(['check', dir2, '--json', '--offline', '--cache', path.join(dir2, 'cache.json'), '--ci']);
+  const doc2 = JSON.parse(res2.stdout);
+  assert.ok(doc2.summary.rangesUnchecked > 0 || doc2.summary.blocked > 0,
+    'a range the latest version does not fit must not pass silently');
+  fs.rmSync(dir2, { recursive: true, force: true });
+  console.log('  ok   a range the latest version does not fit is not passed silently');
 }
 
 (async () => {

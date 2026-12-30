@@ -14,6 +14,7 @@ const TARGETS = [
   'fixtures/before',
   'fixtures/clean',
   'fixtures/pins',
+  'fixtures/ranges',
   'demo-app'
 ];
 const CACHE_FILE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
