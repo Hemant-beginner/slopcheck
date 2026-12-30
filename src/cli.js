@@ -8,6 +8,7 @@ const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryE
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
+const sbom = require('./sbom.js');
 const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
@@ -165,6 +166,7 @@ const VALUED = {
     f.feeds.push({ selector: String(v).slice(0, at).trim(), url: String(v).slice(at + 1).trim() });
   },
   '--registry-token-file': (f, v) => { f.registryTokenFile = v; },
+  '--sbom': (f, v) => { f.sbom = v; },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -240,7 +242,7 @@ function parseArgs(argv) {
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
-                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null };
+                  provenance: false, requireProvenance: false, policyFile: null, registryMap: {}, feeds: [], feedError: null, registryTokenFile: null, sbom: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -328,6 +330,7 @@ function help() {
     '  --registry <eco>=<url>          point an ecosystem at a mirror (repeatable)',
     '  --feed <selector>=<url>         a feed for one scope (@acme) or one name (repeatable)',
     '  --registry-token-file <file>    tokens for private feeds, never written anywhere',
+    '  --sbom <file>                   write a CycloneDX 1.5 inventory of what was scanned',
     '  --no-config                     ignore .slopcheckrc.json for this run',
     '  --ci / --color / --no-color     plain output / force colour either way',
     '  --force                         hook install: add to an existing hook',
@@ -944,6 +947,17 @@ async function check(rootArg, flags) {
       result.verdict = 'warn';
       result.rule = 'maintainer-changed';
       result.reason = maintainers.reason(change);
+    }
+  }
+  // The inventory is written before anything is reported, and even when the scan
+  // found something: a bill of materials is not a verdict.
+  if (flags.sbom) {
+    try {
+      fs.writeFileSync(path.resolve(flags.sbom), JSON.stringify(sbom.build({ root, results, version: VERSION }), null, 2) + '\n');
+      process.stderr.write('slopcheck: wrote ' + flags.sbom + ' (' + results.length + ' component(s))\n');
+    } catch (err) {
+      process.stderr.write('slopcheck: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
+      return 2;
     }
   }
   cache.save();

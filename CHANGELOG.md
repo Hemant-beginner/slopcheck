@@ -2,6 +2,37 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.6.0 - 2026-12-30
+
+The bill of materials.
+
+### Added
+
+- `--sbom <file>` writes a CycloneDX 1.5 inventory from the same scan: `bomFormat`,
+  `specVersion`, a random `serialNumber`, `version: 1`, metadata with the tool and the
+  root, and one component per package the scan saw.
+- Each component carries its purl per ecosystem (`pkg:npm/%40acme/ui@1.0.0`,
+  `pkg:maven/org.springframework/spring-core@6.1.0`, `pkg:composer/vendor/name@v`,
+  `pkg:gem/name@v`, `pkg:golang/module@v`, `pkg:nuget/Name@v`), its version when a
+  manifest states one, and properties for the ecosystem, the verdict and the file and
+  line that declared it.
+- A blocked name is in the inventory, marked with its verdict: a bill of materials is
+  not a verdict.
+- An SBOM that cannot be written is exit 2, not a scan that pretends it wrote one.
+
+### Said out loud
+
+- The document is checked against the shape CycloneDX 1.5 requires at the top level and
+  per component. The full official JSON Schema is not run against it, because that
+  needs a JSON-Schema engine this tool does not ship.
+
+### Tests
+
+- New `test/sbom.js`: the purl for each of the eight ecosystems, the document's required
+  fields, one component per package against the same scan's JSON, the declaring file and
+  verdict properties, a blocked name present, an unwritable path refused with exit 2, and
+  an empty scan producing an empty inventory. All eighty-one suites green.
+
 ## 7.5.0 - 2026-12-30
 
 `doctor` checks the feeds.

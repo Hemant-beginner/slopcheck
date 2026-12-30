@@ -276,6 +276,20 @@ false positive, because every name in them is real. Names it could not judge off
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
+## The bill of materials
+
+```bash
+slopcheck check . --sbom sbom.json
+```
+
+The same scan that judges the names writes a CycloneDX 1.5 inventory: one component per
+package, its purl per ecosystem (`pkg:npm/%40acme/ui@1.0.0`,
+`pkg:maven/org.springframework/spring-core@6.1.0`), its version when a manifest states
+one, and the file that declared it as a property. A blocked name is in the inventory
+too, marked with its verdict: a bill of materials is not a verdict, and a team wants to
+see what is installed as well as what is wrong. An SBOM nobody could write is exit 2
+rather than a quiet success.
+
 ## Your own registry
 
 ```bash
@@ -957,7 +971,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Eighty suites, no network. `test/run.js` covers distance, extraction and
+Eighty-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
