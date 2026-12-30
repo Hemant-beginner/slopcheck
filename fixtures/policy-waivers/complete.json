@@ -1,0 +1,12 @@
+{
+  "policyVersion": 1,
+  "ignore": [
+    {
+      "name": "npm:lodahs",
+      "reason": "test fixture in this repository",
+      "until": "2027-01-31",
+      "owner": "hchoudhary",
+      "ticket": "OPS-16"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "policyVersion": 1,
+  "ignore": [
+    {
+      "name": "npm:left-pad",
+      "reason": "documented in RFC-14",
+      "until": "2027-01-31",
+      "ticket": "OPS-15"
+    }
+  ]
+}

@@ -91,6 +91,14 @@ function parse(text, file) {
       if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) {
         throw fail('bad config ' + file + ': ignore[' + i + '] "until" must be a date, YYYY-MM-DD');
       }
+      // 13.3.0: a waiver is somebody's decision. The owner is the reviewer who took
+      // it and the ticket is where it was taken, so a silence has a person behind it
+      // rather than nobody's.
+      for (const key of ['owner', 'ticket']) {
+        if (key in entry && (typeof entry[key] !== 'string' || !entry[key].trim())) {
+          throw fail('bad config ' + file + ': ignore[' + i + '] "' + key + '" must be a name or a reference, as text');
+        }
+      }
     });
   }
   // 10.2.0: a name found in prose is advisory unless the project says otherwise.

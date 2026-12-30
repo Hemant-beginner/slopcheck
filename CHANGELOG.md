@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.3.0 - 2026-12-31
+
+Waivers with owners: a silence is somebody's decision.
+
+### Added
+
+- **`owner` and `ticket` on an ignore entry**, and `ignore add --owner --ticket`.
+  The reviewer who took the decision and where it was taken are written next to the
+  reason and the date, so a waiver has a person behind it.
+- **`policy lint` judges every waiver** and names the ones that fail: no reason, no
+  expiry, no owner, and an expiry that has passed. A waiver with all four lints
+  clean, and the line says what makes it complete.
+- A policy linted on its own (`--policy-file`) reports the same waivers, from the
+  same function the linter uses, so the two cannot disagree.
+- An expiry that has passed is reported once: in the linter it is the date check's
+  line, and a policy linted alone says it in the waiver line.
+
 ## 13.2.0 - 2026-12-31
 
 Policy versions: the document says which shape it is.

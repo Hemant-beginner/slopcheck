@@ -3,7 +3,10 @@
   "ignore": [
     {
       "name": "npm:left-pad",
-      "reason": "org-wide, documented in RFC-14"
+      "reason": "org-wide, documented in RFC-14",
+      "owner": "security-team",
+      "ticket": "OPS-108",
+      "until": "2027-06-30"
     }
   ],
   "rules": {

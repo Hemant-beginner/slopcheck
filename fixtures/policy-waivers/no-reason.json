@@ -1,0 +1,11 @@
+{
+  "policyVersion": 1,
+  "ignore": [
+    {
+      "name": "npm:reqeusts",
+      "until": "2027-01-31",
+      "owner": "ops-team",
+      "ticket": "OPS-12"
+    }
+  ]
+}

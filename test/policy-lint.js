@@ -41,7 +41,10 @@ const PAST = '2020-01-01';
 // 2. Things that have lapsed are warnings, not silence.
 {
   const d = dir({
-    '.slopwrightrc.json': JSON.stringify({ ignore: [{ name: 'npm:lodahs', until: PAST }, { name: 'npm:reqeusts' }] }),
+    '.slopwrightrc.json': JSON.stringify({ ignore: [
+      { name: 'npm:lodahs', until: PAST, reason: 'fixture', owner: 'team', ticket: 'X-1' },
+      { name: 'npm:reqeusts', until: FUTURE, reason: 'fixture', owner: 'team', ticket: 'X-2' }
+    ] }),
     'baseline.json': JSON.stringify({ saved: '2026-12-30', names: [{ name: 'pypi:reqeusts', until: PAST }] })
   });
   const res = run(['policy', 'lint', d, '--baseline', path.join(d, 'baseline.json')]);

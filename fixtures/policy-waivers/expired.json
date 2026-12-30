@@ -1,0 +1,12 @@
+{
+  "policyVersion": 1,
+  "ignore": [
+    {
+      "name": "npm:expresss",
+      "reason": "accepted in 2020",
+      "until": "2020-01-01",
+      "owner": "ops-team",
+      "ticket": "OPS-14"
+    }
+  ]
+}

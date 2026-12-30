@@ -73,7 +73,9 @@ function addEntry(rawText, entry) {
   }
   const serialised = '{"name": ' + JSON.stringify(name) +
     (entry.reason ? ', "reason": ' + JSON.stringify(entry.reason) : '') +
-    (entry.until ? ', "until": ' + JSON.stringify(entry.until) : '') + '}';
+    (entry.until ? ', "until": ' + JSON.stringify(entry.until) : '') +
+    (entry.owner ? ', "owner": ' + JSON.stringify(entry.owner) : '') +
+    (entry.ticket ? ', "ticket": ' + JSON.stringify(entry.ticket) : '') + '}';
   const start = findKey(rawText, 'ignore');
   if (start < 0) {
     // No ignore key yet: put one after the opening brace, on its own lines.
@@ -91,7 +93,7 @@ function addEntry(rawText, entry) {
   return { text: rawText.slice(0, span.start + 1) + body + rawText.slice(span.end - 1) };
 }
 
-function add({ root, configPath, name, reason, until }) {
+function add({ root, configPath, name, reason, until, owner, ticket }) {
   const file = configPath ? require('path').resolve(configPath) : (configFile.find(root) || require('path').join(root, configFile.NAME));
   let raw = '';
   if (fs.existsSync(file)) {
@@ -100,7 +102,7 @@ function add({ root, configPath, name, reason, until }) {
   } else {
     raw = configFile.starter();
   }
-  const result = addEntry(raw, { name, reason, until });
+  const result = addEntry(raw, { name, reason, until, owner, ticket });
   if (result.error) return { ...result, file };
   // The edit is only written once the result parses as a config, so a broken
   // insertion can never land on disk.

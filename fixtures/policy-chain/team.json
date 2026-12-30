@@ -1,6 +1,16 @@
 {
   "extends": "./org.json",
-  "ignore": [{ "name": "npm:request", "reason": "accepted by the team, ticket OPS-88" }],
-  "rules": { "low-adoption": "warn" },
+  "ignore": [
+    {
+      "name": "npm:request",
+      "reason": "accepted by the team, ticket OPS-88",
+      "owner": "ops-team",
+      "ticket": "OPS-109",
+      "until": "2027-03-31"
+    }
+  ],
+  "rules": {
+    "low-adoption": "warn"
+  },
   "minAgeDays": 14
 }

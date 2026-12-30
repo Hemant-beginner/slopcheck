@@ -33,6 +33,33 @@ function parseBaseline(doc, file) {
   return { entries, duplicates, saved: doc.saved || null, error: null };
 }
 
+// 13.3.0: what a waiver must carry to be one. Used by the linter and by a policy
+// linted on its own, so the two cannot disagree about what a complete waiver is. An
+// expiry that has passed is reported where dates are read, once.
+function waiverReport(ignores, opts = {}) {
+  const waivers = (ignores || []).map((entry) => ({
+    name: entry.name,
+    reason: entry.reason || null,
+    until: entry.until || null,
+    owner: entry.owner || null,
+    ticket: entry.ticket || null
+  }));
+  const problems = [];
+  const noReason = waivers.filter((w) => !w.reason);
+  const noExpiry = waivers.filter((w) => !w.until);
+  const noOwner = waivers.filter((w) => !w.owner);
+  if (noReason.length) problems.push(noReason.length + ' with no reason: ' + noReason.map((w) => w.name).join(', '));
+  if (noExpiry.length) problems.push(noExpiry.length + ' with no expiry: ' + noExpiry.map((w) => w.name).join(', '));
+  if (noOwner.length) problems.push(noOwner.length + ' with no owner: ' + noOwner.map((w) => w.name).join(', '));
+  // The linter reports an expired waiver in its own date check, so it asks for this
+  // one to stay quiet; a policy linted on its own has no other line to say it.
+  if (opts.expired) {
+    const past = waivers.filter((w) => w.until && w.until < today());
+    if (past.length) problems.push(past.length + ' whose expiry has passed: ' + past.map((w) => w.name + ' (until ' + w.until + ')').join(', '));
+  }
+  return { count: waivers.length, problems, waivers };
+}
+
 function check(id, status, detail) { return { id, status, detail }; }
 
 function lint({ root, flags }) {
@@ -100,6 +127,20 @@ function lint({ root, flags }) {
     warnings.push(detail);
   } else {
     checks.push(check('ignores', 'ok', ignores.length ? 'none expired' : 'none to expire'));
+  }
+  // 13.3.0: a waiver is somebody's decision, so it says who, why and until when. Each
+  // of the three failures is named with the name it applies to: a silence with no
+  // reason is a trap, one with no expiry is permanent by accident, and one whose date
+  // has passed is not a waiver at all any more.
+  const report = waiverReport(ignores);
+  if (!report.count) {
+    checks.push(check('waivers', 'ok', 'none: nothing is silenced'));
+  } else if (report.problems.length) {
+    const detail = report.problems.join('; ');
+    checks.push(check('waivers', 'warn', detail));
+    warnings.push(detail);
+  } else {
+    checks.push(check('waivers', 'ok', report.count + ' complete: each has a reason, an owner and a date'));
   }
   if (duplicateIgnores.length) {
     const detail = 'listed twice: ' + duplicateIgnores.join(', ');
@@ -421,4 +462,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };

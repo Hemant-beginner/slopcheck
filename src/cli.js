@@ -243,6 +243,8 @@ const VALUED = {
   '--replay': (f, v) => { f.replay = v; },
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
+  '--owner': (f, v) => { f.owner = v; },
+  '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
   '--format': (f, v) => { f.format = v; },
@@ -3277,15 +3279,25 @@ function policyCommand(rootArg, flags) {
     const extendsLine = chain.length > 1
       ? 'extends  ' + chain.join(' -> ') + ' (' + chain.length + ' files, flattened; a child wins on every key it sets)'
       : 'extends  none (one file)';
+    // 13.3.0: the waivers in the file, judged the same way the linter judges them.
+    const ignores = (loaded.policy.ignore || []).map((e) => (typeof e === 'string' ? { name: e } : e));
+    const waivers = policy.waiverReport(ignores, { expired: true });
+    const waiverLine = !waivers.count ? 'waivers  none: nothing is silenced'
+      : waivers.problems.length ? 'warn     waivers  ' + waivers.problems.join('; ')
+        : 'waivers  ' + waivers.count + ' complete: each has a reason, an owner and a date';
+    const exitCode = waivers.problems.length ? 1 : 0;
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
-        policyFile: loaded.path, keys, chain, policyVersion: loaded.policy.policyVersion || null, summary: sentence, extends: extendsLine, exitCode: 0 }, null, 2) + '\n');
+        policyFile: loaded.path, keys, chain, policyVersion: loaded.policy.policyVersion || null,
+        waivers: { count: waivers.count, problems: waivers.problems },
+        summary: sentence, extends: extendsLine, exitCode }, null, 2) + '\n');
     } else {
       process.stdout.write(sentence + '\n');
       process.stdout.write(versionLine + '\n');
       process.stdout.write(extendsLine + '\n');
+      process.stdout.write(waiverLine + '\n');
     }
-    return 0;
+    return exitCode;
   }
   const result = policy.lint({ root, flags });
   if (flags.json) {
@@ -3399,14 +3411,18 @@ function ignoreCommand(args, flags) {
     configPath: flags.config || null,
     name,
     reason: flags.reason,
-    until: flags.until || null
+    until: flags.until || null,
+    owner: flags.owner || null,
+    ticket: flags.ticket || null
   });
   if (result.error) {
     process.stderr.write('slopwright ignore add: ' + result.error + '\n');
     return 2;
   }
   process.stdout.write('  ignored ' + name + ' in ' + result.file +
-    (flags.until ? ', until ' + flags.until : '') + '\n');
+    (flags.until ? ', until ' + flags.until : '') +
+    (flags.owner ? ', owner ' + flags.owner : '') +
+    (flags.ticket ? ', ticket ' + flags.ticket : '') + '\n');
   return 0;
 }
 
