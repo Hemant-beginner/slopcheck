@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { builtinModules } = require('module');
+const manifestsLib = require('./manifests.js');
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.hg', '.svn', 'dist', 'build', 'out', '.next', '.nuxt',
@@ -1578,7 +1579,7 @@ function dedupe(items) {
 const PROSE_EXT = new Set(['.md', '.mdx', '.mdc', '.sh']);
 const PROSE_NAMES = new Set(['AGENTS.md', 'CLAUDE.md', 'SKILL.md', '.cursorrules', 'Dockerfile', 'Makefile']);
 
-function extract(root, { only = null } = {}) {
+function extract(root, { only = null, manifests = null } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
   let files;
@@ -1587,18 +1588,31 @@ function extract(root, { only = null } = {}) {
   } catch (e) {
     files = [];
   }
-  const found = [];
-  const skipped = [];
-  // A lock this tool cannot read is reported, never silently treated as empty.
-  const refusedLocks = [];
   // Local module names come from the whole tree; only the chosen files are read.
   const localNames = localModuleNames(files);
   const prefixes = tsconfigAliases(files);
   const catalogs = workspaceCatalogs(files);
   const scanFiles = only ? files.filter((file) => only.has(path.resolve(file))) : files;
-  for (const file of scanFiles) {
-    const base = path.basename(file);
-    const ext = path.extname(file).toLowerCase();
+
+  // 15.2.0: three readers take facts from the rest of the tree, so their answers
+  // are only reusable while those facts are the same. The hash covers both.
+  const contextHash = (base, ext) => {
+    if (!manifests) return null;
+    if (base === 'package.json') {
+      return manifestsLib.sha([...catalogs].map(([key, value]) => key + '=' + JSON.stringify(value)).sort().join('\n'));
+    }
+    if (PY_EXT.has(ext)) return manifestsLib.sha([...localNames].sort().join('\n'));
+    if (JS_EXT.has(ext)) return manifestsLib.sha([...prefixes].sort().join('\n'));
+    return null;
+  };
+
+  // One file, read through the reader that knows its shape. The result is what
+  // the manifest record stores, so a later scan can take it without parsing.
+  const parseOne = (file, base, ext) => {
+    const found = [];
+    const skipped = [];
+    // A lock this tool cannot read is reported, never silently treated as empty.
+    const refusedLocks = [];
     if (base === 'package.json') found.push(...fromPackageJson(file, skipped, catalogs));
     else if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') found.push(...fromPackageLock(file));
     else if (base === 'yarn.lock') found.push(...fromYarnLock(file));
@@ -1661,6 +1675,37 @@ function extract(root, { only = null } = {}) {
     else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
     else if (PROSE_NAMES.has(base) || /^Dockerfile\./.test(base)) found.push(...fromProse(file));
     else if ((ext === '.yml' || ext === '.yaml') && /[\\/]\.github[\\/]workflows[\\/]/.test(file)) found.push(...fromProse(file));
+    return { found, skipped, refusedLocks };
+  };
+
+  const found = [];
+  const skipped = [];
+  const refusedLocks = [];
+  for (const file of scanFiles) {
+    const base = path.basename(file);
+    const ext = path.extname(file).toLowerCase();
+    let plan = null;
+    if (manifests) {
+      if (manifests.owns(file)) continue;
+      plan = manifests.lookup(file, contextHash(base, ext));
+      if (plan.state === 'unchanged' || plan.state === 'identical') {
+        const reused = manifests.reuse(file, plan);
+        found.push(...reused.found);
+        skipped.push(...reused.skipped);
+        refusedLocks.push(...reused.refusedLocks);
+        continue;
+      }
+    }
+    const parsed = parseOne(file, base, ext);
+    found.push(...parsed.found);
+    skipped.push(...parsed.skipped);
+    refusedLocks.push(...parsed.refusedLocks);
+    // Only a file that contributed something is recorded. A file with no reader,
+    // or one whose reader found nothing, has no answer worth keeping, and keeping
+    // it would put a hash in the report for a file the tool did not judge.
+    if (manifests && (parsed.found.length || parsed.skipped.length || parsed.refusedLocks.length)) {
+      manifests.store(file, plan, parsed);
+    }
   }
   return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks };
 }

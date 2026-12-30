@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -64,6 +64,15 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     if (provenance.snapshot) parts.push(provenance.snapshot + ' from the snapshot' + (provenance.snapshotDate ? ' of ' + provenance.snapshotDate : ''));
     if (provenance.refused) parts.push(provenance.refused + ' refused');
     out.push('  ' + p('dim', 'answers: ' + parts.join(', ')));
+  }
+  // 15.2.0: which manifests were read and which were taken from the record, with
+  // the hash of each, so "skipped" is something a person can check.
+  if (manifests && manifests.files && manifests.files.length) {
+    const rows = manifests.files.map((row) => Object.assign({}, row, { file: path.resolve(root, row.file) }));
+    for (const line of require('./manifests.js').render(
+      { read: manifests.read, skipped: manifests.skipped, files: rows }, { root })) {
+      out.push(p('dim', line));
+    }
   }
   if (summary.snapshotHits > 0) {
     out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));

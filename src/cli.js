@@ -13,6 +13,7 @@ const spdx = require('./spdx.js');
 const monitorState = require('./monitor.js');
 const contract = require('./contract.js');
 const history = require('./history.js');
+const manifests = require('./manifests.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
@@ -735,7 +736,27 @@ async function check(rootArg, flags) {
   }
 
   const data = loadData();
-  const scan = extract(root, { only });
+  const cachePath = flags.cache ? path.resolve(flags.cache)
+    : config.cache ? path.resolve(cfg.dir || root, config.cache)
+    : path.join(process.cwd(), '.slopwright-cache.json');
+  // 15.2.0: what each manifest hashed to last time, so a file that has not
+  // changed is not parsed again. The record sits beside the cache, and a record
+  // that cannot be read is said out loud rather than quietly costing a full scan.
+  const manifestPath = manifests.recordPath(cachePath);
+  const manifestRead = manifests.read(manifestPath);
+  if (manifestRead.error) {
+    process.stderr.write('slopwright: ' + manifestRead.error + '; every manifest will be read again\n');
+  }
+  const manifestSession = manifests.session({ file: manifestPath, entries: manifestRead.entries, narrowed: Boolean(only) });
+  const scan = extract(root, { only, manifests: manifestSession });
+  const manifestReport = manifestSession.finish();
+  if (manifestReport.files.length) {
+    try { manifests.write(manifestPath, manifestReport.entries); }
+    catch (err) {
+      process.stderr.write('slopwright: could not write the manifest record at ' + manifestPath +
+        ' (' + (err.code || err.message) + '); the next scan will read every file again\n');
+    }
+  }
   if (changed && !only.size) {
     process.stdout.write('\n  nothing changed since ' + changed.ref + ', nothing to check\n\n');
     return 0;
@@ -754,9 +775,6 @@ async function check(rootArg, flags) {
     }
     return 2;
   }
-  const cachePath = flags.cache ? path.resolve(flags.cache)
-    : config.cache ? path.resolve(cfg.dir || root, config.cache)
-    : path.join(process.cwd(), '.slopwright-cache.json');
   const cache = new Cache(cachePath);
   const snapshot = Snapshot.load();
   const registryOptions = buildRegistryOptions(flags);
@@ -1838,7 +1856,18 @@ async function check(rootArg, flags) {
     provenance: provenanceCounts,
     installScripts: installScript.counts(results),
     signatures: signatures.counts(results),
-    maintainerChanges
+    maintainerChanges,
+    // 15.2.0: the hash of every manifest this scan read, and whether it was read
+    // at all. A person who does not believe "unchanged" can check the hash.
+    manifests: {
+      read: manifestReport.read,
+      skipped: manifestReport.skipped,
+      files: manifestReport.files.map((row) => ({
+        file: path.relative(root, row.file).split(path.sep).join('/') || row.file,
+        hash: row.hash,
+        state: row.state
+      }))
+    }
   };
 
   // An age policy that could not judge a single name is a policy nobody applied,
@@ -1975,7 +2004,7 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
-    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance() });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests });
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {

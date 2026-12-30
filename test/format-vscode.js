@@ -121,7 +121,11 @@ function cacheCopy() {
 {
   const plain = run(['check', 'fixtures/before', '--offline', '--cache', CACHE]);
   const explicit = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--format', 'text']);
-  assert.strictEqual(plain.stdout, explicit.stdout, '--format text is the table');
+  // 15.2.0: the manifest section says what the record held on the run that printed
+  // it, and the first of these two runs writes the record the second reads. The
+  // claim here is about the table, so the section is set aside.
+  const table = (out) => out.split('\n').filter((line) => !/^\s+manifests:|^\s{4}[0-9a-f]{12}\s/.test(line)).join('\n');
+  assert.strictEqual(table(plain.stdout), table(explicit.stdout), '--format text is the table');
   console.log('  ok   --format text is the default table, byte for byte');
 }
 

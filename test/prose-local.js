@@ -19,6 +19,12 @@ function run(args, cwd = ROOT) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd, encoding: 'utf8' });
 }
 
+// A verdict line names a package; a path in the manifest section is a file. The
+// two are different claims, so the checks below read the verdict lines.
+function judged(out, name) {
+  return new RegExp('^\\s+(BLOCK|WARN|\\?|ok)\\s+' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s', 'm').test(out);
+}
+
 function copy() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-prose-'));
   fs.cpSync(FIXTURE, d, { recursive: true });
@@ -30,10 +36,10 @@ function copy() {
 {
   const d = copy();
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.ok(!/@components\/Header/.test(res.stdout), 'a tsconfig path alias is not a package:\n' + res.stdout);
-  assert.ok(!/@acme\/ui\b/.test(res.stdout), 'a workspace spec is not a package:\n' + res.stdout);
-  assert.ok(!/local-lib/.test(res.stdout), 'a git dependency is not a package:\n' + res.stdout);
-  assert.ok(!/myhelpers/.test(res.stdout), 'a first-party module is not a package:\n' + res.stdout);
+  assert.ok(!judged(res.stdout, '@components/Header'), 'a tsconfig path alias is not a package:\n' + res.stdout);
+  assert.ok(!judged(res.stdout, '@acme/ui'), 'a workspace spec is not a package:\n' + res.stdout);
+  assert.ok(!judged(res.stdout, 'local-lib'), 'a git dependency is not a package:\n' + res.stdout);
+  assert.ok(!judged(res.stdout, 'myhelpers'), 'a first-party module is not a package:\n' + res.stdout);
   assert.match(res.stdout, /3 spec\(s\) skipped, not from a public registry/, 'and the skips are counted:\n' + res.stdout);
   assert.match(res.stdout, /ok\s+react\b/, 'a real package is still checked');
   assert.match(res.stdout, /BLOCK\s+numpy_fastops/, 'a made-up module is still blocked');
@@ -49,7 +55,7 @@ function copy() {
   }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.match(res.stdout, /lodahs/, 'the alias target is the name that installs, and it is checked:\n' + res.stdout);
-  assert.ok(!/@acme\/core/.test(res.stdout), 'the alias key itself is not looked up');
+  assert.ok(!judged(res.stdout, '@acme/core'), 'the alias key itself is not looked up');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   an npm alias is read as the package it installs');
 }

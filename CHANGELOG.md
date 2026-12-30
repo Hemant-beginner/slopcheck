@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.2.0 - 2026-12-31
+
+Unchanged files, by hash rather than by git.
+
+### Added
+
+- **A content hash per manifest**, kept in `.slopwright-manifests.json` beside the
+  cache, with the packages that were extracted from the file. A file whose size
+  and mtime both match the record is not opened at all; a file that was touched
+  but hashes the same is read once to hash it and never parsed again. `--changed`
+  needs git; this needs only the file, so it works on a shallow checkout and on a
+  machine with no repository.
+- **The hash is printed**, one line per manifest that contributes a name, with
+  `unchanged, not read`, `same bytes, not parsed` or `changed, read again`.
+  `sha256sum` gives the same value, so a skip is checkable rather than a claim.
+- **The record covers the tree facts a reader depends on**: pnpm catalogs for
+  `package.json`, the set of local module names for Python imports, and tsconfig
+  aliases for JavaScript imports. A new `helpers.py` invalidates the Python file
+  that imports it, so a recorded parse cannot outlive the tree it was read in.
+- `--json` carries the same hashes under `summary.manifests`, and a narrowed scan
+  (`--changed`, `--staged`) keeps the record of the files it never looked at.
+
+### Fixed
+
+- A manifest record that cannot be read is named on stderr and costs a full read;
+  it is never treated as an empty, clean record.
+
 ## 15.1.3 - 2026-12-31
 
 The changelog entries 15.1.1 and 15.1.2 left out.

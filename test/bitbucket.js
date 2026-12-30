@@ -86,7 +86,9 @@ function finding(i, verdict = 'block') {
   const out = path.join(dir, 'report.json');
   const res = run(['check', project, '--offline', '--cache', path.join(dir, 'cache.json'), '--format', 'bitbucket', '--out', out]);
   assert.ok([1, 2].includes(res.status), 'the run finishes: ' + res.stderr);
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'cache.json');
+  // The cache and the manifest record live in this directory too, and both are
+  // dotfiles nobody counts as a report.
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'cache.json' && !f.startsWith('.'));
   assert.strictEqual(files.length, 3, 'three files for 250 annotations: ' + files.join(', '));
   assert.match(res.stderr, /3 more file|2 more file|250 annotation/, 'and the run says how many: ' + res.stderr);
   fs.rmSync(dir, { recursive: true, force: true });
