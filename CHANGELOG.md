@@ -2,6 +2,30 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.8.0 - 2026-12-30
+
+How findings rank in code scanning.
+
+### Added
+
+- Every SARIF rule carries a `security-severity` score, and so does every finding:
+  error 8.0, warning 5.0, note 2.0. GitHub ranks code-scanning alerts by it.
+- A finding's score follows the level it actually got, so a rule a project raised
+  to a block ranks as one and a rule it lowered ranks down.
+
+### Fixed
+
+- The SARIF rule list was a hand-written copy that had drifted: `too-new` and
+  `wrong-ecosystem` were missing from the metadata. It is now taken from the rule
+  list itself, and a test asserts every rule is there - a rule that vanishes from
+  the metadata goes quiet without anyone deciding that.
+
+### Tests
+
+- New `test/sarif-severity.js`: every rule present, every rule rankable, a raised
+  rule ranking as a block and a lowered one as a warning, and a finding with no
+  policy taking its rule's own level. All sixty-eight suites green.
+
 ## 5.7.0 - 2026-12-30
 
 A name copied from the wrong manifest.

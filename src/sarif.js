@@ -2,14 +2,21 @@
 const path = require('path');
 const { RULES } = require('./rules.js');
 
-const RULE_IDS = ['not-on-registry', 'unsatisfiable-range', 'security-holding', 'scope-typo', 'near-name', 'near-name-two-edits', 'new-and-thin', 'clean', 'unknown'];
+// Every rule the tool knows, taken from the rule list itself: a new rule that is
+// not added here would vanish from the SARIF metadata, which is how a rule goes
+// quiet without anyone deciding it should.
+const RULE_IDS = Object.keys(RULES);
 
 function ruleLevel(rule) {
   if (rule === 'not-on-registry' || rule === 'unsatisfiable-range' || rule === 'security-holding' ||
-    rule === 'near-name' || rule === 'scope-typo') return 'error';
-  if (rule === 'near-name-two-edits' || rule === 'new-and-thin') return 'warning';
+    rule === 'near-name' || rule === 'scope-typo' || rule === 'wrong-ecosystem') return 'error';
+  if (rule === 'near-name-two-edits' || rule === 'new-and-thin' || rule === 'too-new') return 'warning';
   return 'note';
 }
+
+// GitHub ranks code-scanning alerts by this number, 0 to 10. It follows the level
+// the finding actually got, so a rule a project raised to a block ranks as one.
+const SECURITY_SEVERITY = { error: '8.0', warning: '5.0', note: '2.0' };
 
 function uri(file) {
   return path.relative(process.cwd(), file).split(path.sep).join('/');
@@ -22,7 +29,8 @@ function buildSarif({ results, version }) {
     id,
     name: id.replace(/(^|-)([a-z])/g, (m, dash, ch) => ch.toUpperCase()),
     shortDescription: { text: RULES[id] },
-    defaultConfiguration: { level: ruleLevel(id) }
+    defaultConfiguration: { level: ruleLevel(id) },
+    properties: { 'security-severity': SECURITY_SEVERITY[ruleLevel(id)] || '2.0' }
   }));
 
   const findings = [];
@@ -36,9 +44,13 @@ function buildSarif({ results, version }) {
       if (result.policy) properties.policy = result.policy;
       if (result.range) properties.range = result.range.status;
       if (result.parents && result.parents.length) properties.via = result.parents.join(', ');
+      const level = result.verdict === 'block' ? 'error' : result.verdict === 'warn' ? 'warning' : 'note';
+      // The rank a reader sees follows the level this finding actually got, which
+      // is the policy's answer when a project raised or lowered the rule.
+      properties['security-severity'] = SECURITY_SEVERITY[level];
       const finding = {
         ruleId: rule,
-        level: result.verdict === 'block' ? 'error' : result.verdict === 'warn' ? 'warning' : 'note',
+        level,
         message: { text: result.name + ': ' + result.reason },
         locations: [{
           physicalLocation: {

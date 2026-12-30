@@ -335,6 +335,15 @@ lock, names this diff did not add. A second scan in the same job appends its own
 section. Asked for with nowhere to write it, the run exits 2 rather than showing
 an empty summary that looks clean.
 
+## How findings rank in code scanning
+
+SARIF carries a `security-severity` score for every rule and every finding, so
+GitHub ranks the alerts instead of listing them. The score follows the level the
+finding actually got: an error is 8.0, a warning 5.0, a note 2.0. A project that
+raises a rule to a block ranks it as one, and one that lowers it ranks it down.
+Every rule the tool knows appears in the metadata, so a new rule cannot go quiet
+because somebody forgot a list.
+
 ## In a CI that reads JUnit
 
 ```bash
@@ -792,7 +801,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-seven suites, no network. `test/run.js` covers distance, extraction and
+Sixty-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -822,7 +831,8 @@ covers what an unchecked name means, `test/report-merge.js` covers
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
 `test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
 covers ranges in Ruby and PHP, `test/corpus-command.js` covers
-`slopcheck corpus`, and `test/wrong-ecosystem.js` covers the wrong-ecosystem rule. The rest cover one feature each -
+`slopcheck corpus`, `test/wrong-ecosystem.js` covers the wrong-ecosystem rule, and
+`test/sarif-severity.js` covers how findings rank in code scanning. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
