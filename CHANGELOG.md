@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 12.6.0 - 2026-12-31
+
+Install scripts: information, never a verdict.
+
+### Added
+
+- **Every name now carries an install-script answer** in `evidence.installScript`:
+  `present`, `none` or `unknown`. npm publishes `preinstall`/`install`/
+  `postinstall` in its packument, and crates.io lists `build.rs` among a
+  version's notable files, so both are read rather than guessed at.
+- **Unknown is a real answer.** PyPI and the other registries publish no such
+  flag, and a crate whose answer carries no file list is reported as unknown
+  rather than assumed clean. The line in the report says how many names nobody
+  could answer for.
+- **No verdict moves.** A package with an install script is exactly as clean as
+  one without: native modules and build steps are ordinary, and a report that
+  called every one of them a finding would be noise.
+
 ## 12.5.0 - 2026-12-31
 
 Cross-ecosystem squatting: what the other registries say about a popular name.

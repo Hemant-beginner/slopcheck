@@ -537,6 +537,10 @@ class Registries {
           maxVersion: c.max_version || null,
           latestPublished: (newest && newest.created_at) || c.updated_at || null,
           repository: Boolean(c.repository),
+          // 12.6.0: crates.io lists the notable files of a version, and a build
+          // script is one of them. It is a fact the registry publishes, so it is
+          // read rather than guessed at; null means the answer did not carry it.
+          hasBuildScript: newest && newest.notable_files ? Boolean(newest.notable_files.build) : null,
           // A yanked version can still be installed when it is pinned, but a new
           // resolve will not choose it, so it is not part of what a range can use.
           versions: (res.body.versions || []).filter((v) => v && v.num && !v.yanked).map((v) => v.num)

@@ -74,6 +74,19 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   if (summary.rangesUnchecked > 0) {
     out.push('  ' + p('dim', summary.rangesUnchecked + ' range(s) not checked: a shape this tool does not read, or no recorded version list'));
   }
+  // 12.6.0: an install script runs code on the machine that installs the package.
+  // That is information, so it is printed as information: a line naming the
+  // packages, and a line saying how many could not be answered at all.
+  const scripts = summary.installScripts;
+  if (scripts && scripts.present > 0) {
+    const named = results.filter((r) => r.installScript && r.installScript.status === 'present')
+      .map((r) => r.name + (r.installScript.where ? ' (' + r.installScript.where + ')' : ''));
+    const shown = named.slice(0, 8).join(', ') + (named.length > 8 ? ', and ' + (named.length - 8) + ' more' : '');
+    out.push('  ' + p('dim', scripts.present + ' package(s) run code at install time: ' + shown));
+  }
+  if (scripts && scripts.unknown > 0) {
+    out.push('  ' + p('dim', scripts.unknown + ' name(s): whether they run code at install time is unknown, because that registry publishes no flag for it'));
+  }
   if (summary.diffSkipped > 0) {
     out.push('  ' + p('dim', summary.diffSkipped + ' name(s) not added by this diff, not re-checked'));
   }

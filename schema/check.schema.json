@@ -212,6 +212,29 @@
             "type": "integer",
             "minimum": 0
           }
+        },
+        "installScripts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "present",
+            "none",
+            "unknown"
+          ],
+          "properties": {
+            "present": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -547,6 +570,38 @@
                     "sentence": {
                       "type": "string"
                     }
+                  }
+                }
+              },
+              "installScript": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "present",
+                      "none",
+                      "unknown"
+                    ]
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }

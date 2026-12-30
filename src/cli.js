@@ -16,6 +16,7 @@ const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
+const installScript = require('./installscript.js');
 const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const { pick, parseRange } = require('./semver.js');
@@ -1156,6 +1157,11 @@ async function check(rootArg, flags) {
     if (look !== result) Object.assign(result, look);
   }
 
+  // 12.6.0: whether the release runs code at install time. This is information, so
+  // it is attached to every name and changes no verdict: an install script is how
+  // native modules are built, and calling that a fault would be wrong.
+  for (const result of results) result.installScript = installScript.answer(result);
+
   // 12.5.0: cross-ecosystem squatting. A name popular here and newly claimed in
   // another registry is evidence, so this asks a question the name did not have to
   // answer for itself. It is opt-in because it costs a request per registry per name,
@@ -1713,6 +1719,7 @@ async function check(rootArg, flags) {
     rangesUnchecked: results.filter((r) => r.range && r.range.status === 'unchecked').length,
     silencedByPolicy: silenced,
     provenance: provenanceCounts,
+    installScripts: installScript.counts(results),
     maintainerChanges
   };
 
@@ -2218,7 +2225,8 @@ function evidenceFor(result) {
           added: result.maintainers.added, removed: result.maintainers.removed }
       : null,
     // 12.5.0: what the other registries said about the same name, when the run asked.
-    crossEcosystem: result.crossEcosystem || null
+    crossEcosystem: result.crossEcosystem || null,
+    installScript: result.installScript || null
   };
 }
 
