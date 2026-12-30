@@ -1,0 +1,2508 @@
+{
+ "generated": "2026-12-30",
+ "source": "npm downloads API (last week) over a seed list plus npm search results",
+ "threshold": 1000000,
+ "count": 625,
+ "packages": [
+  {
+   "name": "semver",
+   "weekly": 1186252916
+  },
+  {
+   "name": "minimatch",
+   "weekly": 975909839
+  },
+  {
+   "name": "debug",
+   "weekly": 963712450
+  },
+  {
+   "name": "ms",
+   "weekly": 774178187
+  },
+  {
+   "name": "commander",
+   "weekly": 753092621
+  },
+  {
+   "name": "tslib",
+   "weekly": 663655553
+  },
+  {
+   "name": "chalk",
+   "weekly": 634182960
+  },
+  {
+   "name": "ajv",
+   "weekly": 541974052
+  },
+  {
+   "name": "glob",
+   "weekly": 495044096
+  },
+  {
+   "name": "typescript",
+   "weekly": 477058750
+  },
+  {
+   "name": "react-is",
+   "weekly": 472651185
+  },
+  {
+   "name": "postcss",
+   "weekly": 463954544
+  },
+  {
+   "name": "esbuild",
+   "weekly": 460819574
+  },
+  {
+   "name": "zod",
+   "weekly": 458962632
+  },
+  {
+   "name": "mime-db",
+   "weekly": 442146163
+  },
+  {
+   "name": "iconv-lite",
+   "weekly": 436938943
+  },
+  {
+   "name": "ws",
+   "weekly": 429662542
+  },
+  {
+   "name": "mime-types",
+   "weekly": 424774193
+  },
+  {
+   "name": "nanoid",
+   "weekly": 421259392
+  },
+  {
+   "name": "content-type",
+   "weekly": 413418351
+  },
+  {
+   "name": "p-locate",
+   "weekly": 405104305
+  },
+  {
+   "name": "js-tokens",
+   "weekly": 400454582
+  },
+  {
+   "name": "js-yaml",
+   "weekly": 389721986
+  },
+  {
+   "name": "undici",
+   "weekly": 383954665
+  },
+  {
+   "name": "yargs",
+   "weekly": 380262316
+  },
+  {
+   "name": "cross-spawn",
+   "weekly": 376773601
+  },
+  {
+   "name": "argparse",
+   "weekly": 374783847
+  },
+  {
+   "name": "cookie",
+   "weekly": 361837861
+  },
+  {
+   "name": "webidl-conversions",
+   "weekly": 341177657
+  },
+  {
+   "name": "uuid",
+   "weekly": 333460075
+  },
+  {
+   "name": "path-to-regexp",
+   "weekly": 328307019
+  },
+  {
+   "name": "negotiator",
+   "weekly": 318321778
+  },
+  {
+   "name": "vite",
+   "weekly": 315536707
+  },
+  {
+   "name": "yaml",
+   "weekly": 310402195
+  },
+  {
+   "name": "fs-extra",
+   "weekly": 306239481
+  },
+  {
+   "name": "get-intrinsic",
+   "weekly": 305359614
+  },
+  {
+   "name": "globals",
+   "weekly": 304764805
+  },
+  {
+   "name": "has-symbols",
+   "weekly": 303787564
+  },
+  {
+   "name": "pretty-format",
+   "weekly": 302475719
+  },
+  {
+   "name": "gopd",
+   "weekly": 300736489
+  },
+  {
+   "name": "react",
+   "weekly": 295045991
+  },
+  {
+   "name": "statuses",
+   "weekly": 291526394
+  },
+  {
+   "name": "dotenv",
+   "weekly": 290104623
+  },
+  {
+   "name": "node-fetch",
+   "weekly": 287105926
+  },
+  {
+   "name": "react-dom",
+   "weekly": 280039259
+  },
+  {
+   "name": "chokidar",
+   "weekly": 279584891
+  },
+  {
+   "name": "qs",
+   "weekly": 268953834
+  },
+  {
+   "name": "side-channel",
+   "weekly": 267407589
+  },
+  {
+   "name": "object-inspect",
+   "weekly": 266928296
+  },
+  {
+   "name": "safer-buffer",
+   "weekly": 262987368
+  },
+  {
+   "name": "http-errors",
+   "weekly": 252229319
+  },
+  {
+   "name": "call-bound",
+   "weekly": 251790393
+  },
+  {
+   "name": "accepts",
+   "weekly": 250098084
+  },
+  {
+   "name": "parse5",
+   "weekly": 249683511
+  },
+  {
+   "name": "encodeurl",
+   "weekly": 246962006
+  },
+  {
+   "name": "minimist",
+   "weekly": 235123826
+  },
+  {
+   "name": "has-tostringtag",
+   "weekly": 234322069
+  },
+  {
+   "name": "on-finished",
+   "weekly": 232897492
+  },
+  {
+   "name": "finalhandler",
+   "weekly": 230715306
+  },
+  {
+   "name": "chai",
+   "weekly": 230174000
+  },
+  {
+   "name": "depd",
+   "weekly": 229112521
+  },
+  {
+   "name": "type-is",
+   "weekly": 227923585
+  },
+  {
+   "name": "content-disposition",
+   "weekly": 227923130
+  },
+  {
+   "name": "media-typer",
+   "weekly": 226774001
+  },
+  {
+   "name": "espree",
+   "weekly": 225333580
+  },
+  {
+   "name": "send",
+   "weekly": 225252714
+  },
+  {
+   "name": "rolldown",
+   "weekly": 224505967
+  },
+  {
+   "name": "fresh",
+   "weekly": 224409701
+  },
+  {
+   "name": "form-data",
+   "weekly": 224117314
+  },
+  {
+   "name": "ipaddr.js",
+   "weekly": 221932699
+  },
+  {
+   "name": "execa",
+   "weekly": 221499927
+  },
+  {
+   "name": "raw-body",
+   "weekly": 221148566
+  },
+  {
+   "name": "serve-static",
+   "weekly": 220951230
+  },
+  {
+   "name": "mime",
+   "weekly": 215048574
+  },
+  {
+   "name": "eslint",
+   "weekly": 213305612
+  },
+  {
+   "name": "vitest",
+   "weekly": 209872013
+  },
+  {
+   "name": "setprototypeof",
+   "weekly": 209633203
+  },
+  {
+   "name": "bytes",
+   "weekly": 209526363
+  },
+  {
+   "name": "range-parser",
+   "weekly": 209343439
+  },
+  {
+   "name": "body-parser",
+   "weekly": 207432944
+  },
+  {
+   "name": "express",
+   "weekly": 206259783
+  },
+  {
+   "name": "pako",
+   "weekly": 202140616
+  },
+  {
+   "name": "playwright",
+   "weekly": 201742587
+  },
+  {
+   "name": "sharp",
+   "weekly": 201021204
+  },
+  {
+   "name": "tailwindcss",
+   "weekly": 200713689
+  },
+  {
+   "name": "toidentifier",
+   "weekly": 200131360
+  },
+  {
+   "name": "escape-html",
+   "weekly": 199812546
+  },
+  {
+   "name": "levn",
+   "weekly": 199757690
+  },
+  {
+   "name": "merge-descriptors",
+   "weekly": 195526223
+  },
+  {
+   "name": "lodash",
+   "weekly": 190552547
+  },
+  {
+   "name": "ee-first",
+   "weekly": 187639431
+  },
+  {
+   "name": "vary",
+   "weekly": 187621940
+  },
+  {
+   "name": "unpipe",
+   "weekly": 187036574
+  },
+  {
+   "name": "diff",
+   "weekly": 186755880
+  },
+  {
+   "name": "etag",
+   "weekly": 186218682
+  },
+  {
+   "name": "parseurl",
+   "weekly": 185758402
+  },
+  {
+   "name": "prettier",
+   "weekly": 185561245
+  },
+  {
+   "name": "clsx",
+   "weekly": 178101305
+  },
+  {
+   "name": "saxes",
+   "weekly": 177579086
+  },
+  {
+   "name": "rimraf",
+   "weekly": 177073281
+  },
+  {
+   "name": "proxy-addr",
+   "weekly": 172083364
+  },
+  {
+   "name": "forwarded",
+   "weekly": 167224794
+  },
+  {
+   "name": "jsdom",
+   "weekly": 166512640
+  },
+  {
+   "name": "rollup",
+   "weekly": 165256047
+  },
+  {
+   "name": "restore-cursor",
+   "weekly": 163162396
+  },
+  {
+   "name": "cli-cursor",
+   "weekly": 163097527
+  },
+  {
+   "name": "has-property-descriptors",
+   "weekly": 161001978
+  },
+  {
+   "name": "define-data-property",
+   "weekly": 158602537
+  },
+  {
+   "name": "call-bind",
+   "weekly": 156568511
+  },
+  {
+   "name": "tsx",
+   "weekly": 154159782
+  },
+  {
+   "name": "lucide-react",
+   "weekly": 153646629
+  },
+  {
+   "name": "decimal.js",
+   "weekly": 150950060
+  },
+  {
+   "name": "which-typed-array",
+   "weekly": 147118693
+  },
+  {
+   "name": "lodash.merge",
+   "weekly": 144573940
+  },
+  {
+   "name": "set-function-length",
+   "weekly": 143600536
+  },
+  {
+   "name": "is-regex",
+   "weekly": 142260573
+  },
+  {
+   "name": "is-callable",
+   "weekly": 141152476
+  },
+  {
+   "name": "mkdirp",
+   "weekly": 140959627
+  },
+  {
+   "name": "marked",
+   "weekly": 139771846
+  },
+  {
+   "name": "available-typed-arrays",
+   "weekly": 138088787
+  },
+  {
+   "name": "is-typed-array",
+   "weekly": 136853638
+  },
+  {
+   "name": "sax",
+   "weekly": 135986437
+  },
+  {
+   "name": "htmlparser2",
+   "weekly": 135895799
+  },
+  {
+   "name": "cors",
+   "weekly": 133533445
+  },
+  {
+   "name": "axios",
+   "weekly": 133329826
+  },
+  {
+   "name": "rxjs",
+   "weekly": 131845443
+  },
+  {
+   "name": "protobufjs",
+   "weekly": 131620017
+  },
+  {
+   "name": "object.assign",
+   "weekly": 130673853
+  },
+  {
+   "name": "axe-core",
+   "weekly": 130325520
+  },
+  {
+   "name": "prop-types",
+   "weekly": 128461654
+  },
+  {
+   "name": "ora",
+   "weekly": 127972784
+  },
+  {
+   "name": "es-abstract",
+   "weekly": 127483938
+  },
+  {
+   "name": "arg",
+   "weekly": 126406734
+  },
+  {
+   "name": "is-date-object",
+   "weekly": 125591489
+  },
+  {
+   "name": "regexp.prototype.flags",
+   "weekly": 124558061
+  },
+  {
+   "name": "sprintf-js",
+   "weekly": 123403935
+  },
+  {
+   "name": "typed-array-buffer",
+   "weekly": 123157688
+  },
+  {
+   "name": "is-string",
+   "weekly": 122261580
+  },
+  {
+   "name": "hermes-parser",
+   "weekly": 122103447
+  },
+  {
+   "name": "is-boolean-object",
+   "weekly": 122070780
+  },
+  {
+   "name": "is-number-object",
+   "weekly": 122034176
+  },
+  {
+   "name": "internal-slot",
+   "weekly": 122029108
+  },
+  {
+   "name": "is-bigint",
+   "weekly": 121610177
+  },
+  {
+   "name": "eslint-plugin-react-hooks",
+   "weekly": 121481737
+  },
+  {
+   "name": "is-shared-array-buffer",
+   "weekly": 121206793
+  },
+  {
+   "name": "functions-have-names",
+   "weekly": 120384823
+  },
+  {
+   "name": "pg",
+   "weekly": 119504501
+  },
+  {
+   "name": "array-buffer-byte-length",
+   "weekly": 118718813
+  },
+  {
+   "name": "string.prototype.trim",
+   "weekly": 117391984
+  },
+  {
+   "name": "has-proto",
+   "weekly": 117347848
+  },
+  {
+   "name": "unbox-primitive",
+   "weekly": 117277463
+  },
+  {
+   "name": "typed-array-length",
+   "weekly": 116869969
+  },
+  {
+   "name": "is-weakref",
+   "weekly": 116826785
+  },
+  {
+   "name": "tar",
+   "weekly": 116805019
+  },
+  {
+   "name": "typed-array-byte-offset",
+   "weekly": 116780634
+  },
+  {
+   "name": "is-map",
+   "weekly": 116055357
+  },
+  {
+   "name": "safe-array-concat",
+   "weekly": 115817579
+  },
+  {
+   "name": "is-set",
+   "weekly": 115673375
+  },
+  {
+   "name": "terser",
+   "weekly": 114635814
+  },
+  {
+   "name": "typed-array-byte-length",
+   "weekly": 113856233
+  },
+  {
+   "name": "date-fns",
+   "weekly": 112246657
+  },
+  {
+   "name": "d3-time-format",
+   "weekly": 109014815
+  },
+  {
+   "name": "dayjs",
+   "weekly": 108460703
+  },
+  {
+   "name": "react-refresh",
+   "weekly": 107157889
+  },
+  {
+   "name": "dompurify",
+   "weekly": 106483660
+  },
+  {
+   "name": "express-rate-limit",
+   "weekly": 105432327
+  },
+  {
+   "name": "fast-xml-parser",
+   "weekly": 101849757
+  },
+  {
+   "name": "destroy",
+   "weekly": 101539125
+  },
+  {
+   "name": "reselect",
+   "weekly": 99995382
+  },
+  {
+   "name": "zustand",
+   "weekly": 99874561
+  },
+  {
+   "name": "prompts",
+   "weekly": 98778136
+  },
+  {
+   "name": "next",
+   "weekly": 98414066
+  },
+  {
+   "name": "safe-stable-stringify",
+   "weekly": 97964842
+  },
+  {
+   "name": "web-vitals",
+   "weekly": 96772750
+  },
+  {
+   "name": "immer",
+   "weekly": 94493714
+  },
+  {
+   "name": "object.values",
+   "weekly": 92717474
+  },
+  {
+   "name": "array.prototype.flatmap",
+   "weekly": 91298704
+  },
+  {
+   "name": "globby",
+   "weekly": 90928894
+  },
+  {
+   "name": "utils-merge",
+   "weekly": 90825657
+  },
+  {
+   "name": "core-js",
+   "weekly": 90816568
+  },
+  {
+   "name": "node-int64",
+   "weekly": 87607160
+  },
+  {
+   "name": "object.entries",
+   "weekly": 85051197
+  },
+  {
+   "name": "regenerator-runtime",
+   "weekly": 83942967
+  },
+  {
+   "name": "style-to-object",
+   "weekly": 82899596
+  },
+  {
+   "name": "methods",
+   "weekly": 82051870
+  },
+  {
+   "name": "pino",
+   "weekly": 81583150
+  },
+  {
+   "name": "bidi-js",
+   "weekly": 80973922
+  },
+  {
+   "name": "jsonwebtoken",
+   "weekly": 79976987
+  },
+  {
+   "name": "eslint-plugin-react",
+   "weekly": 78947307
+  },
+  {
+   "name": "react-router",
+   "weekly": 77320419
+  },
+  {
+   "name": "autoprefixer",
+   "weekly": 77293745
+  },
+  {
+   "name": "eslint-plugin-import",
+   "weekly": 76576376
+  },
+  {
+   "name": "jest-haste-map",
+   "weekly": 75994982
+  },
+  {
+   "name": "regjsparser",
+   "weekly": 73932442
+  },
+  {
+   "name": "bare-events",
+   "weekly": 72063258
+  },
+  {
+   "name": "workerd",
+   "weekly": 71721036
+  },
+  {
+   "name": "cac",
+   "weekly": 70032523
+  },
+  {
+   "name": "lodash.debounce",
+   "weekly": 70023237
+  },
+  {
+   "name": "recharts",
+   "weekly": 69847968
+  },
+  {
+   "name": "bn.js",
+   "weekly": 69838164
+  },
+  {
+   "name": "array-flatten",
+   "weekly": 68545174
+  },
+  {
+   "name": "framer-motion",
+   "weekly": 67973952
+  },
+  {
+   "name": "decimal.js-light",
+   "weekly": 67210080
+  },
+  {
+   "name": "webpack",
+   "weekly": 67079105
+  },
+  {
+   "name": "fast-check",
+   "weekly": 66675439
+  },
+  {
+   "name": "redux",
+   "weekly": 66137459
+  },
+  {
+   "name": "fast-safe-stringify",
+   "weekly": 66044945
+  },
+  {
+   "name": "react-hook-form",
+   "weekly": 65142150
+  },
+  {
+   "name": "ast-types-flow",
+   "weekly": 65076599
+  },
+  {
+   "name": "xml2js",
+   "weekly": 64924030
+  },
+  {
+   "name": "deep-eql",
+   "weekly": 64818359
+  },
+  {
+   "name": "graphql",
+   "weekly": 64456320
+  },
+  {
+   "name": "react-redux",
+   "weekly": 63623127
+  },
+  {
+   "name": "babel-jest",
+   "weekly": 63519291
+  },
+  {
+   "name": "compression",
+   "weekly": 62463527
+  },
+  {
+   "name": "preact",
+   "weekly": 61519093
+  },
+  {
+   "name": "eslint-config-prettier",
+   "weekly": 60112526
+  },
+  {
+   "name": "ejs",
+   "weekly": 59430245
+  },
+  {
+   "name": "react-markdown",
+   "weekly": 59381156
+  },
+  {
+   "name": "oxlint",
+   "weekly": 58243626
+  },
+  {
+   "name": "bare-path",
+   "weekly": 57812091
+  },
+  {
+   "name": "big-integer",
+   "weekly": 57554375
+  },
+  {
+   "name": "bare-stream",
+   "weekly": 57385245
+  },
+  {
+   "name": "luxon",
+   "weekly": 57073454
+  },
+  {
+   "name": "jest-watcher",
+   "weekly": 56375281
+  },
+  {
+   "name": "bare-url",
+   "weekly": 56232694
+  },
+  {
+   "name": "style-to-js",
+   "weekly": 55194733
+  },
+  {
+   "name": "redux-thunk",
+   "weekly": 54023124
+  },
+  {
+   "name": "uglify-js",
+   "weekly": 54006391
+  },
+  {
+   "name": "react-router-dom",
+   "weekly": 53055204
+  },
+  {
+   "name": "highlight.js",
+   "weekly": 52606544
+  },
+  {
+   "name": "react-day-picker",
+   "weekly": 52435019
+  },
+  {
+   "name": "jest",
+   "weekly": 52417515
+  },
+  {
+   "name": "three",
+   "weekly": 52107250
+  },
+  {
+   "name": "jest-cli",
+   "weekly": 52012001
+  },
+  {
+   "name": "immutable",
+   "weekly": 51168578
+  },
+  {
+   "name": "serialize-javascript",
+   "weekly": 51141719
+  },
+  {
+   "name": "tweetnacl",
+   "weekly": 49839172
+  },
+  {
+   "name": "prismjs",
+   "weekly": 49208801
+  },
+  {
+   "name": "flow-parser",
+   "weekly": 48579872
+  },
+  {
+   "name": "he",
+   "weekly": 48256327
+  },
+  {
+   "name": "rou3",
+   "weekly": 47893664
+  },
+  {
+   "name": "tmpl",
+   "weekly": 47838039
+  },
+  {
+   "name": "citty",
+   "weekly": 47784439
+  },
+  {
+   "name": "ts-node",
+   "weekly": 47599851
+  },
+  {
+   "name": "husky",
+   "weekly": 46896362
+  },
+  {
+   "name": "got",
+   "weekly": 46853795
+  },
+  {
+   "name": "nodemailer",
+   "weekly": 46604759
+  },
+  {
+   "name": "react-transition-group",
+   "weekly": 46150227
+  },
+  {
+   "name": "is-arguments",
+   "weekly": 45957208
+  },
+  {
+   "name": "enquirer",
+   "weekly": 45889648
+  },
+  {
+   "name": "inquirer",
+   "weekly": 45344040
+  },
+  {
+   "name": "underscore",
+   "weekly": 45315030
+  },
+  {
+   "name": "classnames",
+   "weekly": 44771729
+  },
+  {
+   "name": "cross-fetch",
+   "weekly": 44462432
+  },
+  {
+   "name": "cli-table3",
+   "weekly": 44455979
+  },
+  {
+   "name": "hoist-non-react-statics",
+   "weekly": 44337130
+  },
+  {
+   "name": "ioredis",
+   "weekly": 43224265
+  },
+  {
+   "name": "moment",
+   "weekly": 42719129
+  },
+  {
+   "name": "oniguruma-to-es",
+   "weekly": 41824035
+  },
+  {
+   "name": "busboy",
+   "weekly": 41683495
+  },
+  {
+   "name": "js-cookie",
+   "weekly": 41204929
+  },
+  {
+   "name": "pdf-lib",
+   "weekly": 41073147
+  },
+  {
+   "name": "jake",
+   "weekly": 40912858
+  },
+  {
+   "name": "metro",
+   "weekly": 40191642
+  },
+  {
+   "name": "markdown-it",
+   "weekly": 39046684
+  },
+  {
+   "name": "lint-staged",
+   "weekly": 38424308
+  },
+  {
+   "name": "meow",
+   "weekly": 38307638
+  },
+  {
+   "name": "sass",
+   "weekly": 38128409
+  },
+  {
+   "name": "mri",
+   "weekly": 38041194
+  },
+  {
+   "name": "stripe",
+   "weekly": 37155916
+  },
+  {
+   "name": "fast-diff",
+   "weekly": 36546694
+  },
+  {
+   "name": "motion",
+   "weekly": 36446374
+  },
+  {
+   "name": "cross-env",
+   "weekly": 35598708
+  },
+  {
+   "name": "babel-plugin-react-compiler",
+   "weekly": 34675953
+  },
+  {
+   "name": "d3",
+   "weekly": 34400775
+  },
+  {
+   "name": "connect",
+   "weekly": 34072063
+  },
+  {
+   "name": "boxen",
+   "weekly": 33741276
+  },
+  {
+   "name": "oxfmt",
+   "weekly": 33459998
+  },
+  {
+   "name": "winston",
+   "weekly": 33446388
+  },
+  {
+   "name": "msw",
+   "weekly": 32852619
+  },
+  {
+   "name": "radix-ui",
+   "weekly": 32826615
+  },
+  {
+   "name": "lodash.throttle",
+   "weekly": 32762326
+  },
+  {
+   "name": "formidable",
+   "weekly": 32237926
+  },
+  {
+   "name": "react-resizable-panels",
+   "weekly": 32084121
+  },
+  {
+   "name": "cheerio",
+   "weekly": 32014640
+  },
+  {
+   "name": "redis-parser",
+   "weekly": 31610427
+  },
+  {
+   "name": "validator",
+   "weekly": 31459436
+  },
+  {
+   "name": "deep-equal",
+   "weekly": 31437616
+  },
+  {
+   "name": "multer",
+   "weekly": 30940213
+  },
+  {
+   "name": "superagent",
+   "weekly": 30458373
+  },
+  {
+   "name": "slugify",
+   "weekly": 30248610
+  },
+  {
+   "name": "tsyringe",
+   "weekly": 29393181
+  },
+  {
+   "name": "joi",
+   "weekly": 28598148
+  },
+  {
+   "name": "mysql2",
+   "weekly": 28311501
+  },
+  {
+   "name": "oauth4webapi",
+   "weekly": 28209625
+  },
+  {
+   "name": "css-loader",
+   "weekly": 28023828
+  },
+  {
+   "name": "ts-jest",
+   "weekly": 28019453
+  },
+  {
+   "name": "csv-parse",
+   "weekly": 27998221
+  },
+  {
+   "name": "react-i18next",
+   "weekly": 27925268
+  },
+  {
+   "name": "png-js",
+   "weekly": 26919520
+  },
+  {
+   "name": "jpeg-js",
+   "weekly": 26803754
+  },
+  {
+   "name": "prisma",
+   "weekly": 26792043
+  },
+  {
+   "name": "vue",
+   "weekly": 26174890
+  },
+  {
+   "name": "react-devtools-core",
+   "weekly": 25962749
+  },
+  {
+   "name": "openid-client",
+   "weekly": 25826176
+  },
+  {
+   "name": "fastify",
+   "weekly": 25806977
+  },
+  {
+   "name": "html2canvas",
+   "weekly": 25604255
+  },
+  {
+   "name": "regexp-tree",
+   "weekly": 25584686
+  },
+  {
+   "name": "supertest",
+   "weekly": 25579475
+  },
+  {
+   "name": "helmet",
+   "weekly": 25214307
+  },
+  {
+   "name": "react-native",
+   "weekly": 24852814
+  },
+  {
+   "name": "socket.io",
+   "weekly": 24838953
+  },
+  {
+   "name": "engine.io",
+   "weekly": 24425414
+  },
+  {
+   "name": "papaparse",
+   "weekly": 24404774
+  },
+  {
+   "name": "react-docgen-typescript",
+   "weekly": 24345637
+  },
+  {
+   "name": "colors",
+   "weekly": 24265068
+  },
+  {
+   "name": "react-smooth",
+   "weekly": 23654787
+  },
+  {
+   "name": "fuzzysort",
+   "weekly": 23596403
+  },
+  {
+   "name": "react-reconciler",
+   "weekly": 23372849
+  },
+  {
+   "name": "sha.js",
+   "weekly": 23281693
+  },
+  {
+   "name": "bare-buffer",
+   "weekly": 22599446
+  },
+  {
+   "name": "pdfkit",
+   "weekly": 22295069
+  },
+  {
+   "name": "npm",
+   "weekly": 22162291
+  },
+  {
+   "name": "mustache",
+   "weekly": 22072692
+  },
+  {
+   "name": "redis",
+   "weekly": 21904448
+  },
+  {
+   "name": "style-loader",
+   "weekly": 21868307
+  },
+  {
+   "name": "css-to-react-native",
+   "weekly": 21757012
+  },
+  {
+   "name": "babel-loader",
+   "weekly": 21499493
+  },
+  {
+   "name": "jspdf",
+   "weekly": 21248086
+  },
+  {
+   "name": "bcryptjs",
+   "weekly": 20599877
+  },
+  {
+   "name": "canvg",
+   "weekly": 20559782
+  },
+  {
+   "name": "mongodb",
+   "weekly": 20342374
+  },
+  {
+   "name": "babel-plugin-react-native-web",
+   "weekly": 20302691
+  },
+  {
+   "name": "agent-cli-detector",
+   "weekly": 20120310
+  },
+  {
+   "name": "verror",
+   "weekly": 19993895
+  },
+  {
+   "name": "onnxruntime-common",
+   "weekly": 19248060
+  },
+  {
+   "name": "format",
+   "weekly": 19118244
+  },
+  {
+   "name": "sanitize-html",
+   "weekly": 18750010
+  },
+  {
+   "name": "react-native-screens",
+   "weekly": 18576262
+  },
+  {
+   "name": "graphql-tag",
+   "weekly": 18457970
+  },
+  {
+   "name": "react-native-is-edge-to-edge",
+   "weekly": 18448276
+  },
+  {
+   "name": "react-freeze",
+   "weekly": 17843387
+  },
+  {
+   "name": "html-minifier-terser",
+   "weekly": 17823223
+  },
+  {
+   "name": "jsprim",
+   "weekly": 17713002
+  },
+  {
+   "name": "react-native-reanimated",
+   "weekly": 17691317
+  },
+  {
+   "name": "postcss-loader",
+   "weekly": 17570216
+  },
+  {
+   "name": "jsep",
+   "weekly": 17350083
+  },
+  {
+   "name": "react-native-worklets",
+   "weekly": 17328413
+  },
+  {
+   "name": "react-error-boundary",
+   "weekly": 17296004
+  },
+  {
+   "name": "lodash.get",
+   "weekly": 17213704
+  },
+  {
+   "name": "ulid",
+   "weekly": 16795759
+  },
+  {
+   "name": "class-validator",
+   "weekly": 16727648
+  },
+  {
+   "name": "qrcode.react",
+   "weekly": 16701920
+  },
+  {
+   "name": "morgan",
+   "weekly": 16553883
+  },
+  {
+   "name": "expo-modules-jsi",
+   "weekly": 16540177
+  },
+  {
+   "name": "sandbox-cli-detector",
+   "weekly": 16037092
+  },
+  {
+   "name": "react-native-svg",
+   "weekly": 15955327
+  },
+  {
+   "name": "chart.js",
+   "weekly": 15785667
+  },
+  {
+   "name": "hls.js",
+   "weekly": 15276800
+  },
+  {
+   "name": "astro",
+   "weekly": 15273846
+  },
+  {
+   "name": "react-stately",
+   "weekly": 15064749
+  },
+  {
+   "name": "react-aria",
+   "weekly": 15048393
+  },
+  {
+   "name": "cookie-parser",
+   "weekly": 14916127
+  },
+  {
+   "name": "type",
+   "weekly": 14821037
+  },
+  {
+   "name": "recma-stringify",
+   "weekly": 14648571
+  },
+  {
+   "name": "recma-parse",
+   "weekly": 14645377
+  },
+  {
+   "name": "sade",
+   "weekly": 14603984
+  },
+  {
+   "name": "shimmer",
+   "weekly": 14525771
+  },
+  {
+   "name": "isomorphic-fetch",
+   "weekly": 13557660
+  },
+  {
+   "name": "solid-js",
+   "weekly": 13509671
+  },
+  {
+   "name": "stylelint",
+   "weekly": 13359970
+  },
+  {
+   "name": "react-native-web",
+   "weekly": 13339427
+  },
+  {
+   "name": "yup",
+   "weekly": 13268178
+  },
+  {
+   "name": "nodemon",
+   "weekly": 13130747
+  },
+  {
+   "name": "react-native-drawer-layout",
+   "weekly": 13077184
+  },
+  {
+   "name": "ramda",
+   "weekly": 13069827
+  },
+  {
+   "name": "puppeteer",
+   "weekly": 13036369
+  },
+  {
+   "name": "graphql-ws",
+   "weekly": 12874370
+  },
+  {
+   "name": "leaflet",
+   "weekly": 12789132
+  },
+  {
+   "name": "jquery",
+   "weekly": 12762183
+  },
+  {
+   "name": "cli-progress",
+   "weekly": 12600254
+  },
+  {
+   "name": "xlsx",
+   "weekly": 12239796
+  },
+  {
+   "name": "pacote",
+   "weekly": 12132705
+  },
+  {
+   "name": "pprof-format",
+   "weekly": 12096372
+  },
+  {
+   "name": "request",
+   "weekly": 11888411
+  },
+  {
+   "name": "ext",
+   "weekly": 11751349
+  },
+  {
+   "name": "bmp-js",
+   "weekly": 11701937
+  },
+  {
+   "name": "react-textarea-autosize",
+   "weekly": 11701729
+  },
+  {
+   "name": "styled-components",
+   "weekly": 11700222
+  },
+  {
+   "name": "react-test-renderer",
+   "weekly": 11622229
+  },
+  {
+   "name": "mocha",
+   "weekly": 11539032
+  },
+  {
+   "name": "less",
+   "weekly": 11492935
+  },
+  {
+   "name": "echarts",
+   "weekly": 11464705
+  },
+  {
+   "name": "svelte",
+   "weekly": 11403559
+  },
+  {
+   "name": "react-icons",
+   "weekly": 11374359
+  },
+  {
+   "name": "typical",
+   "weekly": 11288775
+  },
+  {
+   "name": "remark",
+   "weekly": 10880457
+  },
+  {
+   "name": "dd-trace",
+   "weekly": 10797971
+  },
+  {
+   "name": "tuf-js",
+   "weekly": 10790202
+  },
+  {
+   "name": "history",
+   "weekly": 10641183
+  },
+  {
+   "name": "supabase",
+   "weekly": 10471121
+  },
+  {
+   "name": "react-draggable",
+   "weekly": 10293687
+  },
+  {
+   "name": "hyphen",
+   "weekly": 10247137
+  },
+  {
+   "name": "canvas",
+   "weekly": 10064209
+  },
+  {
+   "name": "mutation-testing-metrics",
+   "weekly": 10023503
+  },
+  {
+   "name": "mutation-testing-report-schema",
+   "weekly": 10020599
+  },
+  {
+   "name": "expo-dev-launcher",
+   "weekly": 9994193
+  },
+  {
+   "name": "weapon-regex",
+   "weekly": 9979426
+  },
+  {
+   "name": "webpack-cli",
+   "weekly": 9960470
+  },
+  {
+   "name": "mutation-testing-elements",
+   "weekly": 9913544
+  },
+  {
+   "name": "file-loader",
+   "weekly": 9830618
+  },
+  {
+   "name": "sinon",
+   "weekly": 9807146
+  },
+  {
+   "name": "lit-html",
+   "weekly": 9747019
+  },
+  {
+   "name": "passport",
+   "weekly": 9613114
+  },
+  {
+   "name": "sitemap",
+   "weekly": 9575412
+  },
+  {
+   "name": "jmespath",
+   "weekly": 9473166
+  },
+  {
+   "name": "koa",
+   "weekly": 9458021
+  },
+  {
+   "name": "cron",
+   "weekly": 9448199
+  },
+  {
+   "name": "argue-cli",
+   "weekly": 9447814
+  },
+  {
+   "name": "suspend-react",
+   "weekly": 9293817
+  },
+  {
+   "name": "livekit-client",
+   "weekly": 9292849
+  },
+  {
+   "name": "ink",
+   "weekly": 9225828
+  },
+  {
+   "name": "shelljs",
+   "weekly": 9174185
+  },
+  {
+   "name": "react-lifecycles-compat",
+   "weekly": 9164910
+  },
+  {
+   "name": "update-notifier",
+   "weekly": 9130012
+  },
+  {
+   "name": "tesseract.js-core",
+   "weekly": 9119732
+  },
+  {
+   "name": "react-pdf",
+   "weekly": 9086390
+  },
+  {
+   "name": "graphql-request",
+   "weekly": 9059736
+  },
+  {
+   "name": "tesseract.js",
+   "weekly": 9048152
+  },
+  {
+   "name": "chromatic",
+   "weekly": 8754636
+  },
+  {
+   "name": "twilio",
+   "weekly": 8717059
+  },
+  {
+   "name": "graphql-config",
+   "weekly": 8709497
+  },
+  {
+   "name": "eslint-plugin-testing-library",
+   "weekly": 8671979
+  },
+  {
+   "name": "pptxgenjs",
+   "weekly": 8610601
+  },
+  {
+   "name": "yuku",
+   "weekly": 8583284
+  },
+  {
+   "name": "react-compiler-runtime",
+   "weekly": 8563907
+  },
+  {
+   "name": "react-easy-router",
+   "weekly": 8339268
+  },
+  {
+   "name": "react-leaflet",
+   "weekly": 8307342
+  },
+  {
+   "name": "bcrypt",
+   "weekly": 8249230
+  },
+  {
+   "name": "mongoose",
+   "weekly": 8092392
+  },
+  {
+   "name": "sift",
+   "weekly": 8081641
+  },
+  {
+   "name": "bin-links",
+   "weekly": 7907603
+  },
+  {
+   "name": "eslint-plugin-playwright",
+   "weekly": 7751688
+  },
+  {
+   "name": "google-protobuf",
+   "weekly": 7501086
+  },
+  {
+   "name": "reserved-identifiers",
+   "weekly": 7315576
+  },
+  {
+   "name": "react-hotkeys-hook",
+   "weekly": 7032067
+  },
+  {
+   "name": "node-cron",
+   "weekly": 6938967
+  },
+  {
+   "name": "react-native-url-polyfill",
+   "weekly": 6936732
+  },
+  {
+   "name": "react-window",
+   "weekly": 6926535
+  },
+  {
+   "name": "javascript-natural-sort",
+   "weekly": 6904742
+  },
+  {
+   "name": "log4js",
+   "weekly": 6831785
+  },
+  {
+   "name": "util.promisify",
+   "weekly": 6792412
+  },
+  {
+   "name": "zone.js",
+   "weekly": 6729139
+  },
+  {
+   "name": "typeorm",
+   "weekly": 6382508
+  },
+  {
+   "name": "stats.js",
+   "weekly": 6350345
+  },
+  {
+   "name": "bootstrap",
+   "weekly": 6328903
+  },
+  {
+   "name": "prism-react-renderer",
+   "weekly": 6043225
+  },
+  {
+   "name": "nock",
+   "weekly": 5983361
+  },
+  {
+   "name": "react-easy-crop",
+   "weekly": 5770575
+  },
+  {
+   "name": "react-promise-suspense",
+   "weekly": 5746965
+  },
+  {
+   "name": "express-session",
+   "weekly": 5742933
+  },
+  {
+   "name": "react-datepicker",
+   "weekly": 5735264
+  },
+  {
+   "name": "url-loader",
+   "weekly": 5733665
+  },
+  {
+   "name": "knex",
+   "weekly": 5614789
+  },
+  {
+   "name": "cypress",
+   "weekly": 5525960
+  },
+  {
+   "name": "oxlint-plugin-react-doctor",
+   "weekly": 5504980
+  },
+  {
+   "name": "passport-jwt",
+   "weekly": 5436805
+  },
+  {
+   "name": "react-chartjs-2",
+   "weekly": 5297193
+  },
+  {
+   "name": "getopts",
+   "weekly": 5296071
+  },
+  {
+   "name": "react-helmet-async",
+   "weekly": 5287451
+  },
+  {
+   "name": "mapbox-gl",
+   "weekly": 5268636
+  },
+  {
+   "name": "antd",
+   "weekly": 5256854
+  },
+  {
+   "name": "react-dnd",
+   "weekly": 5138657
+  },
+  {
+   "name": "jasmine-core",
+   "weekly": 5114623
+  },
+  {
+   "name": "bunyan",
+   "weekly": 5083746
+  },
+  {
+   "name": "react-dnd-html5-backend",
+   "weekly": 4983340
+  },
+  {
+   "name": "oxc-transform-react",
+   "weekly": 4866759
+  },
+  {
+   "name": "graphql-scalars",
+   "weekly": 4706838
+  },
+  {
+   "name": "react-popper",
+   "weekly": 4645587
+  },
+  {
+   "name": "kafkajs",
+   "weekly": 4602998
+  },
+  {
+   "name": "rate-limiter-flexible",
+   "weekly": 4472860
+  },
+  {
+   "name": "html-react-parser",
+   "weekly": 4439987
+  },
+  {
+   "name": "identifier-regex",
+   "weekly": 4421580
+  },
+  {
+   "name": "to-valid-identifier",
+   "weekly": 4378835
+  },
+  {
+   "name": "expo-sqlite",
+   "weekly": 4356534
+  },
+  {
+   "name": "react-property",
+   "weekly": 4313931
+  },
+  {
+   "name": "unwasm",
+   "weekly": 4221087
+  },
+  {
+   "name": "babylon",
+   "weekly": 4219296
+  },
+  {
+   "name": "react-phone-number-input",
+   "weekly": 4183577
+  },
+  {
+   "name": "react-toastify",
+   "weekly": 4150679
+  },
+  {
+   "name": "react-image-crop",
+   "weekly": 4057128
+  },
+  {
+   "name": "relay-runtime",
+   "weekly": 4041463
+  },
+  {
+   "name": "amqplib",
+   "weekly": 4023608
+  },
+  {
+   "name": "jimp",
+   "weekly": 3979016
+  },
+  {
+   "name": "cli-table",
+   "weekly": 3968379
+  },
+  {
+   "name": "react-intl",
+   "weekly": 3916907
+  },
+  {
+   "name": "typed-function",
+   "weekly": 3883442
+  },
+  {
+   "name": "pm2",
+   "weekly": 3832262
+  },
+  {
+   "name": "cloudevents",
+   "weekly": 3823769
+  },
+  {
+   "name": "is",
+   "weekly": 3797678
+  },
+  {
+   "name": "dagre",
+   "weekly": 3750176
+  },
+  {
+   "name": "nuxt",
+   "weekly": 3694871
+  },
+  {
+   "name": "react-use",
+   "weekly": 3694700
+  },
+  {
+   "name": "sequelize",
+   "weekly": 3664356
+  },
+  {
+   "name": "mobx",
+   "weekly": 3583934
+  },
+  {
+   "name": "react-doctor",
+   "weekly": 3548213
+  },
+  {
+   "name": "react-qr-code",
+   "weekly": 3537282
+  },
+  {
+   "name": "react-virtualized-auto-sizer",
+   "weekly": 3523732
+  },
+  {
+   "name": "slate-react",
+   "weekly": 3446997
+  },
+  {
+   "name": "embedded-postgres",
+   "weekly": 3426213
+  },
+  {
+   "name": "react-universal-interface",
+   "weekly": 3406520
+  },
+  {
+   "name": "antlr4",
+   "weekly": 3326777
+  },
+  {
+   "name": "js2xmlparser",
+   "weekly": 3119639
+  },
+  {
+   "name": "ag-grid-react",
+   "weekly": 3098885
+  },
+  {
+   "name": "vitest-browser-react",
+   "weekly": 3082984
+  },
+  {
+   "name": "react-quill",
+   "weekly": 3075740
+  },
+  {
+   "name": "chance",
+   "weekly": 2948422
+  },
+  {
+   "name": "stylus",
+   "weekly": 2945617
+  },
+  {
+   "name": "karma",
+   "weekly": 2907039
+  },
+  {
+   "name": "react-base16-styling",
+   "weekly": 2889302
+  },
+  {
+   "name": "react-shallow-renderer",
+   "weekly": 2883739
+  },
+  {
+   "name": "react-helmet",
+   "weekly": 2835197
+  },
+  {
+   "name": "elegant-spinner",
+   "weekly": 2805647
+  },
+  {
+   "name": "kysely-codegen",
+   "weekly": 2778296
+  },
+  {
+   "name": "promise.allsettled",
+   "weekly": 2774760
+  },
+  {
+   "name": "ioredis-mock",
+   "weekly": 2697244
+  },
+  {
+   "name": "listr",
+   "weekly": 2659052
+  },
+  {
+   "name": "eslint-config-standard",
+   "weekly": 2596938
+  },
+  {
+   "name": "cuint",
+   "weekly": 2548053
+  },
+  {
+   "name": "jest-axe",
+   "weekly": 2538691
+  },
+  {
+   "name": "is-lite",
+   "weekly": 2529012
+  },
+  {
+   "name": "avsc",
+   "weekly": 2523000
+  },
+  {
+   "name": "cf",
+   "weekly": 2493272
+  },
+  {
+   "name": "apexcharts",
+   "weekly": 2488688
+  },
+  {
+   "name": "oracledb",
+   "weekly": 2443163
+  },
+  {
+   "name": "cropperjs",
+   "weekly": 2414895
+  },
+  {
+   "name": "karma-jasmine",
+   "weekly": 2388757
+  },
+  {
+   "name": "size-limit",
+   "weekly": 2373371
+  },
+  {
+   "name": "i18next-cli",
+   "weekly": 2367988
+  },
+  {
+   "name": "react-copy-to-clipboard",
+   "weekly": 2358540
+  },
+  {
+   "name": "highcharts",
+   "weekly": 2354899
+  },
+  {
+   "name": "zx",
+   "weekly": 2335715
+  },
+  {
+   "name": "vitest-axe",
+   "weekly": 2294336
+  },
+  {
+   "name": "graphql-http",
+   "weekly": 2229954
+  },
+  {
+   "name": "react-confetti",
+   "weekly": 2220967
+  },
+  {
+   "name": "xxhashjs",
+   "weekly": 2148851
+  },
+  {
+   "name": "mobx-react",
+   "weekly": 2132291
+  },
+  {
+   "name": "tree-sitter-javascript",
+   "weekly": 2124861
+  },
+  {
+   "name": "react-merge-refs",
+   "weekly": 2116981
+  },
+  {
+   "name": "launchdarkly-js-client-sdk",
+   "weekly": 2113418
+  },
+  {
+   "name": "convex-test",
+   "weekly": 2102141
+  },
+  {
+   "name": "sqlite3",
+   "weekly": 2095286
+  },
+  {
+   "name": "echarts-for-react",
+   "weekly": 2094428
+  },
+  {
+   "name": "css-vendor",
+   "weekly": 2011550
+  },
+  {
+   "name": "react-innertext",
+   "weekly": 1996244
+  },
+  {
+   "name": "react-tooltip",
+   "weekly": 1989873
+  },
+  {
+   "name": "flatpickr",
+   "weekly": 1983101
+  },
+  {
+   "name": "react-scan",
+   "weekly": 1961494
+  },
+  {
+   "name": "bull",
+   "weekly": 1927780
+  },
+  {
+   "name": "selenium-webdriver",
+   "weekly": 1903494
+  },
+  {
+   "name": "react-onclickoutside",
+   "weekly": 1889903
+  },
+  {
+   "name": "mime-format",
+   "weekly": 1870045
+  },
+  {
+   "name": "e2e",
+   "weekly": 1823928
+  },
+  {
+   "name": "react-native-maps",
+   "weekly": 1801393
+  },
+  {
+   "name": "node-pg-migrate",
+   "weekly": 1788890
+  },
+  {
+   "name": "graphql-query-complexity",
+   "weekly": 1786112
+  },
+  {
+   "name": "create-react-class",
+   "weekly": 1785678
+  },
+  {
+   "name": "lowdb",
+   "weekly": 1781086
+  },
+  {
+   "name": "react-rnd",
+   "weekly": 1774909
+  },
+  {
+   "name": "http-reasons",
+   "weekly": 1761069
+  },
+  {
+   "name": "react-plaid-link",
+   "weekly": 1750105
+  },
+  {
+   "name": "node-mocks-http",
+   "weekly": 1725180
+  },
+  {
+   "name": "faker",
+   "weekly": 1716038
+  },
+  {
+   "name": "graphql-playground-html",
+   "weekly": 1686169
+  },
+  {
+   "name": "y-indexeddb",
+   "weekly": 1678484
+  },
+  {
+   "name": "wordnet-db",
+   "weekly": 1674883
+  },
+  {
+   "name": "react-kapsule",
+   "weekly": 1660762
+  },
+  {
+   "name": "imask",
+   "weekly": 1642711
+  },
+  {
+   "name": "graphql-subscriptions",
+   "weekly": 1630707
+  },
+  {
+   "name": "react-to-print",
+   "weekly": 1619939
+  },
+  {
+   "name": "javascript-obfuscator",
+   "weekly": 1603545
+  },
+  {
+   "name": "lottie-react-native",
+   "weekly": 1589166
+  },
+  {
+   "name": "unescape-js",
+   "weekly": 1581408
+  },
+  {
+   "name": "react-slick",
+   "weekly": 1493911
+  },
+  {
+   "name": "coffeescript",
+   "weekly": 1479455
+  },
+  {
+   "name": "react-google-recaptcha",
+   "weekly": 1465802
+  },
+  {
+   "name": "react-resize-detector",
+   "weekly": 1452889
+  },
+  {
+   "name": "jstat",
+   "weekly": 1434869
+  },
+  {
+   "name": "playwright-bdd",
+   "weekly": 1419520
+  },
+  {
+   "name": "js-file-download",
+   "weekly": 1392757
+  },
+  {
+   "name": "react-responsive",
+   "weekly": 1388899
+  },
+  {
+   "name": "react-input-autosize",
+   "weekly": 1385225
+  },
+  {
+   "name": "launchdarkly-react-client-sdk",
+   "weekly": 1375680
+  },
+  {
+   "name": "graphql-depth-limit",
+   "weekly": 1357724
+  },
+  {
+   "name": "pyodide",
+   "weekly": 1325865
+  },
+  {
+   "name": "normalize.css",
+   "weekly": 1323587
+  },
+  {
+   "name": "react-bootstrap",
+   "weekly": 1319135
+  },
+  {
+   "name": "redux-mock-store",
+   "weekly": 1307779
+  },
+  {
+   "name": "level-supports",
+   "weekly": 1276910
+  },
+  {
+   "name": "graphql-language-service",
+   "weekly": 1268218
+  },
+  {
+   "name": "csrf",
+   "weekly": 1264077
+  },
+  {
+   "name": "sequelize-cli",
+   "weekly": 1263556
+  },
+  {
+   "name": "mysql",
+   "weekly": 1257768
+  },
+  {
+   "name": "ollama",
+   "weekly": 1243759
+  },
+  {
+   "name": "cli-tableau",
+   "weekly": 1239761
+  },
+  {
+   "name": "redux-saga",
+   "weekly": 1236509
+  },
+  {
+   "name": "react-rx",
+   "weekly": 1176684
+  },
+  {
+   "name": "mastra",
+   "weekly": 1175816
+  },
+  {
+   "name": "showdown",
+   "weekly": 1165265
+  },
+  {
+   "name": "ink-testing-library",
+   "weekly": 1161386
+  },
+  {
+   "name": "cli",
+   "weekly": 1157145
+  },
+  {
+   "name": "react-calendar",
+   "weekly": 1156376
+  },
+  {
+   "name": "postcss-cli",
+   "weekly": 1154931
+  },
+  {
+   "name": "neo4j-driver-bolt-connection",
+   "weekly": 1153115
+  },
+  {
+   "name": "type-graphql",
+   "weekly": 1150260
+  },
+  {
+   "name": "react-responsive-carousel",
+   "weekly": 1134538
+  },
+  {
+   "name": "focus-trap-react",
+   "weekly": 1129310
+  },
+  {
+   "name": "react-cookie",
+   "weekly": 1076920
+  },
+  {
+   "name": "enzyme",
+   "weekly": 1075854
+  },
+  {
+   "name": "yet-another-react-lightbox",
+   "weekly": 1073085
+  },
+  {
+   "name": "auth",
+   "weekly": 1071481
+  },
+  {
+   "name": "promptfoo",
+   "weekly": 1066985
+  },
+  {
+   "name": "react-imask",
+   "weekly": 1056715
+  },
+  {
+   "name": "react-native-webrtc",
+   "weekly": 1014586
+  }
+ ]
+}

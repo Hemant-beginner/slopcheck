@@ -1,0 +1,9 @@
+{
+  "name": "invoice-demo",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2",
+    "lodahs": "^1.0.0"
+  }
+}

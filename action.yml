@@ -1,0 +1,23 @@
+name: 'Slopcheck'
+description: 'Fail the build when a package name does not exist or impersonates a popular one'
+author: 'Hemant Choudhary'
+branding:
+  icon: 'shield'
+  color: 'red'
+inputs:
+  path:
+    description: 'Folder to scan'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'block (default) or warn'
+    required: false
+    default: 'block'
+runs:
+  using: 'composite'
+  steps:
+    - name: Check package names
+      shell: bash
+      env:
+        SLOPCHECK_FAIL_ON: ${{ inputs.fail-on }}
+      run: node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check "${{ inputs.path }}"

@@ -1,0 +1,15 @@
+{
+  "name": "slopcheck",
+  "version": "0.1.0",
+  "description": "Catch package names an AI made up, before the install runs.",
+  "license": "MIT",
+  "bin": { "slopcheck": "bin/slopcheck.js" },
+  "main": "src/cli.js",
+  "scripts": {
+    "test": "node test/run.js",
+    "refresh-names": "node scripts/refresh-names.js",
+    "demo": "node bin/slopcheck.js check fixtures/before"
+  },
+  "engines": { "node": ">=18" },
+  "files": ["bin", "src", "data", "action.yml", "README.md"]
+}
