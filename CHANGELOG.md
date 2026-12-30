@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.3.0 - 2026-12-31
+
+Bitbucket Code Insights.
+
+### Added
+
+- **`--format bitbucket [--out <file>]`** writes the report Bitbucket reads: type,
+  result, typed data rows and one annotation per finding, each with a stable
+  `external_id` so a second pipeline updates the annotation instead of adding a copy.
+- **More annotations than one request accepts becomes more than one file.** The API
+  takes 100 per request, so 250 findings are written as a report plus two more pages,
+  and the run says how many files it wrote rather than truncating quietly.
+- A writer, not an uploader: the tool writes files and stops, so a pipeline step
+  posts them with whatever token that project uses. Nothing here needs one.
+
 ## 14.2.0 - 2026-12-31
 
 Azure DevOps: logging commands and a build-page summary.

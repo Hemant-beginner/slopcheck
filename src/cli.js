@@ -23,6 +23,7 @@ const family = require('./family.js');
 const bundle = require('./bundle.js');
 const gitlab = require('./gitlab.js');
 const azure = require('./azure.js');
+const bitbucket = require('./bitbucket.js');
 
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
@@ -390,6 +391,7 @@ function help() {
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
     '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
     '  --format azure                  Azure DevOps logging commands, with --azure-summary [file]',
+    '  --format bitbucket              a Code Insights report and its annotations, as files to upload',
     '  --sarif [file]                  SARIF 2.1.0 (default slopwright.sarif)',
     '  --junit [file]                  JUnit XML, a case per finding (default slopwright-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
@@ -690,11 +692,11 @@ async function check(rootArg, flags) {
   // names a format nobody implements would otherwise print the default table and look
   // like it worked.
   if (flags.format !== null && flags.format !== undefined) {
-    if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'gitlab' && flags.format !== 'azure') {
-      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, gitlab, azure)\n');
+    if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'gitlab' && flags.format !== 'azure' && flags.format !== 'bitbucket') {
+      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, gitlab, azure, bitbucket)\n');
       return 2;
     }
-    if (flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure') {
+    if (flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
       if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
@@ -1870,6 +1872,23 @@ async function check(rootArg, flags) {
     // Nothing else on stdout: an editor reads this stream, and a stray table line would
     // arrive as a finding with a nonsense path.
     process.stdout.write(renderVscode({ results, root }));
+  } else if (flags.format === 'bitbucket') {
+    // 14.3.0: the report and its annotations, as files a pipeline step uploads. More
+    // annotations than one request accepts becomes more than one file, and the count is
+    // said out loud rather than truncated.
+    const built = bitbucket.build(results, { root, version: VERSION });
+    const out = flags.out ? path.resolve(flags.out) : path.join(root, 'slopwright-bitbucket.json');
+    fs.writeFileSync(out, JSON.stringify(built.report, null, 2) + '\n');
+    let written = 1;
+    for (let i = 1; i < built.pages.length; i++) {
+      const page = out.replace(/\.json$/, '') + '.annotations-' + (i + 1) + '.json';
+      fs.writeFileSync(page, JSON.stringify({ annotations: built.pages[i] }, null, 2) + '\n');
+      written++;
+    }
+    process.stderr.write('slopwright: wrote ' + out + (written > 1
+      ? ' and ' + (written - 1) + ' more file(s): ' + built.annotations.length + ' annotation(s), ' +
+        bitbucket.ANNOTATIONS_PER_REQUEST + ' per request'
+      : '') + '\n');
   } else if (flags.format === 'azure') {
     // 14.2.0: logging commands for the job log, and the summary the build page shows.
     for (const line of azure.buildLogging(results, { root })) process.stdout.write(line + '\n');
@@ -1989,7 +2008,7 @@ async function check(rootArg, flags) {
   // free, which was fine until --format vscode existed: a compiler line and an ::error
   // annotation are both "one line per finding", and printing both broke the promise the
   // format makes. A machine format gets the format alone.
-  const machineOutput = flags.json || flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure';
+  const machineOutput = flags.json || flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket';
   const wantAnnotations = flags.annotations === true ||
     (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !machineOutput);
   if (wantAnnotations) {
