@@ -114,7 +114,7 @@ function snapshotAt(dirPath, generated, entries) {
   assert.match(out.stdout, /This install is current/);
   const json = run(['doctor', '--offline', '--json']);
   const doc = JSON.parse(json.stdout);
-  assert.strictEqual(doc.schemaVersion, 5);
+  assert.strictEqual(doc.schemaVersion, 6);
   assert.ok(Array.isArray(doc.checks) && doc.checks.length >= 9);
   assert.strictEqual(typeof doc.summary, 'string');
   console.log('  ok   doctor runs offline from the command line, text and JSON');

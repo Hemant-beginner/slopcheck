@@ -56,7 +56,7 @@ const BASE = ['explain', '--all', 'fixtures/before', '--offline', '--cache', CAC
 {
   const res = run(BASE.concat(['--json']));
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 5);
+  assert.strictEqual(doc.schemaVersion, 6);
   assert.strictEqual(doc.findings.length, 2);
   const lodahs = doc.findings.find((f) => f.name === 'lodahs');
   assert.strictEqual(lodahs.rule, 'security-holding');

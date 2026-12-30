@@ -2,6 +2,29 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.0.0 - 2026-12-30
+
+The contract again, and this closes the 5.1.0 to 6.0.0 block.
+
+### Changed
+
+- **Schema 6** on every JSON output. `ecosystem` is now one of `npm`, `pypi`,
+  `cargo`, `go`, `rubygems`, `packagist`, in `check --json` and in a merged report.
+  `docs/CONTRACT.md` states what 6 adds: six ecosystems, the two new rules
+  (`too-new`, `wrong-ecosystem`), what a run could not do (`--timeout` produces
+  `unknown` with the reason, `summary.failOnUnknown` records what the project
+  asked an unchecked name to mean), and the diagnostics' stable shapes.
+- **A written compatibility promise for 6.x**: nothing removed within the major,
+  additions allowed and readers ignore unknown keys, exit codes keep their meaning,
+  a verdict never becomes quieter without the changelog naming the findings it
+  changes, a new ecosystem is an addition and never changes which registry checks
+  a name, and the replay promise holds.
+
+### Tests
+
+- The contract test now asserts schema 6 for the merged report as well. All
+  sixty-nine suites green.
+
 ## 5.9.0 - 2026-12-30
 
 A scan that never hangs.

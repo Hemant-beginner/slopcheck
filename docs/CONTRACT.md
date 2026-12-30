@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 5`. The schemas are
+carries `schemaVersion: 6`. The schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
 and every JSON output is validated against them in the test suite.
@@ -123,3 +123,39 @@ Within 5.x:
 
 6.0.0 is where a field may be removed or a meaning may change, and it says so in
 its changelog.
+
+## What schema 6 adds
+
+Schema 5 said what the tool knows about a change and a group of scans. Schema 6
+says what it knows about six ecosystems, and what a run did when the network did
+not cooperate.
+
+- **Six ecosystems.** `ecosystem` is one of `npm`, `pypi`, `cargo`, `go`,
+  `rubygems`, `packagist`, in `check --json` and in a merged report.
+- **Two new rules.** `too-new` (a release younger than the policy's minimum) and
+  `wrong-ecosystem` (a name that is a package in another ecosystem). Every rule
+  has a worked example in `docs/RULES.md`, generated from `data/examples.json`.
+- **What a run could not do.** `--timeout` produces names with verdict `unknown`
+  and a reason that says they were not reached within the budget, so a run that
+  ran out of time is `2`, never `0`. `summary.failOnUnknown` records what the
+  project asked an unchecked name to mean.
+- **The diagnostics are stable.** `doctor`, `policy lint`, `cache`, `benchmark`
+  and `corpus` all carry `schemaVersion: 6` with their `checks`, `cases`, `rows`
+  or `findings` list.
+
+## The compatibility promise for 6.x
+
+Within 6.x:
+
+- **Nothing is removed.** A field that exists in 6.0.0 stays, with the same name
+  and the same meaning, until 7.0.0.
+- **Additions are allowed**, and a reader must ignore keys it does not know.
+- **The exit codes do not change.** 0 clean, 1 a finding at the level `--fail-on`
+  names, 2 something could not be checked. `--fail-on-unknown` chooses between 1
+  and 2 for an unchecked name; it never invents a third meaning.
+- **A verdict never becomes quieter.** A rule may be added or a threshold tuned in
+  a minor, and when that happens the changelog says which findings it changes.
+- **A new ecosystem is an addition, not a change.** A name that was checked by one
+  registry keeps being checked by the same one.
+- **The replay promise holds.** A run recorded with `--record` replays with
+  `--replay` to the same verdicts, reasons, counts and exit code, with no network.
