@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 8.6.0 - 2026-12-30
+
+As a module.
+
+### Added
+
+- `require('slopcheck')` (package `main` is now `src/index.js`) exports `scan`, `check`
+  (the same function), `extract`, `catalogue`, `RULES`, `VERSION` and `API_VERSION`.
+- `scan(root, options)` returns one object - `{ root, results, summary, filesScanned,
+  ignored, skipped, cfg, exitCode }` - and prints nothing, never touches
+  `process.exitCode`, and takes the flags by their own names.
+- `API_VERSION` moves when the exported shape changes and not before, so a caller can pin
+  the surface it depends on.
+- `test/module-api.js` pins the exported names, their types, the returned object's keys,
+  every finding's keys, that a programmatic scan prints nothing, and that `process.exitCode`
+  is left alone.
+
+### Tests
+
+- New `test/module-api.js`. All ninety-one test files green.
+
 ## 8.5.0 - 2026-12-30
 
 The rule catalogue as data.

@@ -2387,6 +2387,6 @@ async function main(argv) {
   }
 }
 
-module.exports = { main, check, parseArgs, explainCommand };
+module.exports = { main, check, parseArgs, explainCommand, VERSION };
 
 if (require.main === module) main(process.argv.slice(2));

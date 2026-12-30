@@ -455,6 +455,24 @@ nobody could ask about into `unknown`, so an unchecked release never reads as pr
 Only npm publishes this today. In another ecosystem the answer is `not-supported`,
 which is named rather than blamed: no mechanism is not a missing attestation.
 
+## As a module
+
+```js
+const { scan, API_VERSION } = require('slopcheck');
+
+const result = await scan('packages/web', { offline: false, failOn: 'warn' });
+if (result.exitCode !== 0) throw new Error('slopcheck: ' + result.summary.blocked + ' blocked');
+```
+
+`require('slopcheck')` gives a program the same scan the command line runs, without the
+command line: it prints nothing, never touches `process.exitCode`, and returns one object:
+`{ root, results, summary, filesScanned, ignored, skipped, cfg, exitCode }`. The options are
+the flags by their own names (`offline`, `cache`, `failOn`, `ignoreDev`, `minAge`, `rules`,
+`scopes`, `config`, `policyFile`, `registryMap`, `feeds`, `tokens`, `history`, `sbom`,
+`provenance`). It also exports `extract`, `catalogue`, `RULES`, `VERSION` and
+`API_VERSION`, which moves when this shape changes and not before. `test/module-api.js`
+pins the exports and the returned object, so a change to the surface is a decision.
+
 ## The rules as data
 
 ```bash
@@ -1039,7 +1057,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Ninety suites, no network. `test/run.js` covers distance, extraction and
+Ninety-one suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
