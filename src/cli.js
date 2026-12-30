@@ -481,6 +481,33 @@ async function check(rootArg, flags) {
   }
 
   if (flags.fix || flags.dryRun) {
+    // --json makes the plan data instead of a write: a bot can apply it, and a
+    // reviewer can read it first. It never changes a file on its own.
+    if (flags.json) {
+      const plan = planFixes(results);
+      const out = {
+        schemaVersion: SCHEMA_VERSION,
+        version: VERSION,
+        root,
+        dryRun: true,
+        plan: plan.map((change) => ({
+          file: path.relative(root, change.file) || path.basename(change.file),
+          line: change.line,
+          kind: change.kind === 'spec' ? 'version' : 'name',
+          from: change.from,
+          to: change.to,
+          before: change.before || null,
+          after: change.after || null
+        })),
+        summary: {
+          changes: plan.length,
+          files: new Set(plan.map((c) => c.file)).size,
+          blocked: results.filter((r) => r.verdict === 'block').length
+        }
+      };
+      process.stdout.write(JSON.stringify(out, null, 2) + '\n');
+      return results.some((r) => r.verdict === 'block') ? 1 : 0;
+    }
     const changed = applyFixes(results, { dryRun: flags.dryRun });
     if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
     if (flags.dryRun) return results.some((r) => r.verdict === 'block') ? 1 : 0;

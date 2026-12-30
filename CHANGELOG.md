@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.6.0 - 2026-12-30
+
+The fix is a plan before it is a write.
+
+### Added
+
+- `--fix --json` emits the change plan as data: every change with its file, line,
+  `kind` (`name` or `version`), the old text, the new text, and the line before
+  and after. `summary` counts the changes, the files and what is still blocked.
+- `--json` never writes, even with `--fix`. A bot applies the plan; a reviewer
+  reads it first. The schema is `schema/fix.schema.json`, so it is part of the
+  same contract as `check` and `audit`.
+
+### Tests
+
+- New `test/fix-plan.js`: a plan covering a name fix and a version repair, the
+  proof that no file is touched, a clean project's empty plan, and a run where
+  applying the plan by hand produces a clean project. All thirty-eight suites
+  green.
+
 ## 2.5.0 - 2026-12-30
 
 The Action can now say everything the command can.

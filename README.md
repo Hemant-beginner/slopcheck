@@ -217,6 +217,24 @@ $ slopcheck check . --fix --dry-run
 `--dry-run` shows that list and writes nothing. It is the one to run first on a
 project you care about, and the one to put in front of a reviewer.
 
+`--fix --json` turns the same work into a plan instead of a write, so a bot can
+apply it and a reviewer can read it first:
+
+```json
+{
+  "dryRun": true,
+  "plan": [
+    { "file": "package.json", "line": 5, "kind": "version",
+      "from": "^20.0.0", "to": "^19.3.1",
+      "before": "\"react\": \"^20.0.0\",", "after": "\"react\": \"^19.3.1\"," }
+  ],
+  "summary": { "changes": 1, "files": 1, "blocked": 1 }
+}
+```
+
+`--json` never writes, even with `--fix`: it is the plan, and the schema is
+`schema/fix.schema.json`.
+
 ## A report you can hand over
 
 `slopcheck check . --html report.html` writes one self-contained file: the
@@ -475,7 +493,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Thirty-seven suites, no network. `test/run.js` covers distance, extraction and
+Thirty-eight suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -491,7 +509,7 @@ exit codes, the schema version, the evidence on every verdict, and a tree of eve
 popular name scanned cold, and `test/parents.js` covers the parent of a
 transitive finding, and `test/ignore-expiry.js` covers ignores with a reason and
 a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audit.js` covers
-the lock audit. The rest cover one feature each -
+the lock audit, and `test/fix-plan.js` covers the fix plan as data. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
