@@ -173,24 +173,47 @@ function renderMarkdown({ results, summary }) {
     lines.push('No package names found.');
     return lines.join('\n') + '\n';
   }
-  lines.push('| Package | Registry | Verdict | Why | Where |');
-  lines.push('| --- | --- | --- | --- | --- |');
-  for (const r of results) {
+  // 14.4.0: a pull request is read on a first screen. The counts and the blocked names
+  // come first, because those are the names somebody has to fix; everything else is one
+  // click away inside a details block, because a two-hundred-row table is a table
+  // nobody reads.
+  const blocked = results.filter((r) => r.verdict === 'block' && !r.accepted);
+  const row = (r) => {
     const where = (r.occurrences || []).slice(0, 2)
       .map((o) => '`' + rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + '`')
       .join('<br>');
     const verdict = r.verdict === 'block' ? '**BLOCK**' : r.verdict === 'warn' ? 'warn' : r.verdict;
-    lines.push('| `' + r.name + '` | ' + r.ecosystem + ' | ' + verdict + ' | ' + String(r.reason).replace(/\|/g, '\\|') + ' | ' + where + ' |');
-  }
-  lines.push('');
+    return '| `' + r.name + '` | ' + r.ecosystem + ' | ' + verdict + ' | ' + String(r.reason).replace(/\|/g, '\\|') + ' | ' + where + ' |';
+  };
   lines.push('**' + summary.blocked + ' blocked, ' + summary.warned + ' warned, ' + summary.ok +
     ' ok, ' + summary.unknown + ' unchecked** across ' + summary.scanned + ' files.');
-  if (summary.ignored) lines.push('');
+  if (blocked.length) {
+    lines.push('');
+    lines.push('**Blocked names**');
+    lines.push('');
+    lines.push('| Package | Registry | Verdict | Why | Where |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const r of blocked) lines.push(row(r));
+  }
+  const rest = results.filter((r) => !(r.verdict === 'block' && !r.accepted));
+  if (rest.length) {
+    lines.push('');
+    lines.push('<details><summary>All ' + results.length + ' name(s) checked</summary>');
+    lines.push('');
+    lines.push('| Package | Registry | Verdict | Why | Where |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const r of rest) lines.push(row(r));
+    lines.push('');
+    lines.push('</details>');
+  }
+  lines.push('');
   if (summary.skipped) lines.push(summary.skipped + ' lockfile name(s) not checked (raise `--max-lock`).');
   if (summary.notFromRegistry) lines.push(summary.notFromRegistry + ' spec(s) skipped: not from a public registry.');
   if (summary.ignored) lines.push(summary.ignored + ' name(s) ignored by config.');
-  if (summary.blocked > 0) lines.push('');
-  if (summary.blocked > 0) lines.push('Do not install until these are fixed.');
+  if (summary.blocked > 0) {
+    lines.push('');
+    lines.push('Do not install until these are fixed.');
+  }
   return lines.join('\n') + '\n';
 }
 

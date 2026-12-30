@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.4.0 - 2026-12-31
+
+The pull-request summary fits on a screen.
+
+### Changed
+
+- **`--summary` leads with the counts and the blocked names**, then puts every other
+  name behind one collapsed `<details>` block. A two-hundred-row table on a pull
+  request is a table nobody reads, and the names somebody has to fix were somewhere
+  in the middle of it.
+- A clean tree still collapses its names, so the first screen stays two lines and a
+  count; a tree with nothing blocked has no blocked section at all.
+- `test/summary-markdown.js` renders a fixture of two hundred findings and checks the
+  first screen, the block, and that no blocked name is repeated inside it.
+
 ## 14.3.2 - 2026-12-31
 
 A first run says something, and `slopwright demo` shows a finding.
