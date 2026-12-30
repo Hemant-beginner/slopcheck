@@ -15402,5 +15402,45 @@
 "body": null
 },
 "pinned": true
+},
+"rubygems:nokogiri-typo": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"rubygems:rake-typo": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"packagist:phpunit/phpunit-typo": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"rubygems:nokogir": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
+},
+"packagist:phpunit/phpuni": {
+"t": 1751000000000,
+"v": {
+"status": 404,
+"body": null
+},
+"pinned": true
 }
 }

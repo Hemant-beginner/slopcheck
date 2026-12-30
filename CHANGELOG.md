@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 7.8.0 - 2026-12-30
+
+`--fix` in a Gemfile, a gemspec and a composer.json.
+
+### Added
+
+- A blocked gem in a `Gemfile` (plain or inside a `group` block), a dependency in a
+  `.gemspec`, and a `composer.json` entry in `require` or `require-dev` are repaired in
+  place, with the version requirement left exactly as it was.
+- A lock file is never rewritten by a name fix. `Gemfile.lock`, `composer.lock`,
+  `package-lock.json` and the rest are generated, so the plan names how many lock
+  occurrences it left for the next install instead of editing them.
+- The dry run still writes nothing at all, including the lock files it skipped.
+
+### Tests
+
+- New `test/fix-ruby-php.js`: a Gemfile with a plain gem and one in a group, a gemspec
+  dependency, and a composer.json with a name in `require` and one in `require-dev`;
+  the lock files byte-identical before and after, and the skipped count printed. All
+  eighty-three suites green.
+
 ## 7.7.0 - 2026-12-30
 
 `--fix` in a JVM pom and a .NET project.
