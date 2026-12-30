@@ -212,12 +212,17 @@ coordinate with a variable in the group or artifact is not guessed at.
 ## .NET
 
 `*.csproj`, `*.fsproj`, `*.vbproj`, `packages.config` and
-`Directory.Packages.props` are read. A `PackageReference` version is read as an
-attribute or as a child element; `PrivateAssets="all"` is marked dev. Central
+`Directory.Packages.props` and `packages.lock.json` are read. A `PackageReference`
+version is read as an attribute or as a child element; `PrivateAssets="all"` is
+marked dev. The lock file is the resolved graph: every direct and transitive entry
+is checked by name, and a local `Project` entry is not a package. A lock's resolved
+version is not treated as a pin, because it came from the registry by definition. Central
 package management is understood: a reference with no version in the project file
 and the same id in `Directory.Packages.props` is one package. NuGet ids are
 case-insensitive, so the popular list and the registry are both matched
-lowercased. A version that is a property (`$(Version)`) is not claimed.
+lowercased. A version that is a property (`$(Version)`) is not claimed. A pinned
+version is checked against the registry's version list, and one the registry does
+not publish is a block: the name is real and the install still cannot resolve.
 
 A pom: `dependencies`, the `parent` coordinate (a made-up parent breaks
 the build before any dependency resolves), and `dependencyManagement`. A dependency
@@ -265,8 +270,8 @@ slopcheck corpus
 ```
 
 Scans the real projects shipped with the tool - a Rails app, a Laravel app, a
-Symfony skeleton - and reports any block or warning as a false positive, because
-every name in them is real. Names it could not judge offline are counted apart:
+Symfony skeleton, Spring PetClinic and an ASP.NET Core API - and reports any block
+or warning as a false positive, because every name in them is real. Names it could not judge offline are counted apart:
 the command proves the reader, not the registry. It exits 1 on a finding, 0
 otherwise, and runs with a cold cache because it does not need one.
 
@@ -838,7 +843,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Seventy-two suites, no network. `test/run.js` covers distance, extraction and
+Seventy-three suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`

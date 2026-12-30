@@ -559,6 +559,36 @@ function fromCsproj(file) {
   return found;
 }
 
+// packages.lock.json is the resolved graph: every package the build will restore,
+// direct and transitive. A "Project" entry is a local project reference, not a
+// package. The resolved version is not claimed as a pin: it came from the registry
+// by definition, so the name is the question the lock file answers.
+function fromPackagesLock(file) {
+  const found = [];
+  let doc = null;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return found; }
+  const deps = doc && doc.dependencies;
+  if (!deps || typeof deps !== 'object' || Array.isArray(deps)) return found;
+  let lines = [];
+  try { lines = fs.readFileSync(file, 'utf8').split('\n'); } catch (e) { lines = []; }
+  const seen = new Set();
+  for (const framework of Object.keys(deps)) {
+    const group = deps[framework];
+    if (!group || typeof group !== 'object') continue;
+    for (const [name, meta] of Object.entries(group)) {
+      const id = nugetId(name);
+      if (!id || seen.has(id.toLowerCase())) continue;
+      const type = String((meta && meta.type) || '').toLowerCase();
+      if (type === 'project') continue;
+      seen.add(id.toLowerCase());
+      const line = lines.findIndex((l) => l.includes('"' + name + '"'));
+      found.push({ name: id, ecosystem: 'nuget', file, line: line === -1 ? null : line + 1,
+        source: 'packages.lock', dev: false, version: null, spec: null });
+    }
+  }
+  return found;
+}
+
 // packages.config is the old form: one <package> per line, id and version as
 // attributes. There is no dev flag and no condition on it.
 function fromPackagesConfig(file) {
@@ -999,6 +1029,7 @@ function extract(root, { only = null } = {}) {
     else if (base === 'composer.lock') found.push(...fromComposerLock(file));
     else if (/\.(cs|fs|vb)proj$/i.test(base)) found.push(...fromCsproj(file));
     else if (base === 'packages.config') found.push(...fromPackagesConfig(file));
+    else if (base === 'packages.lock.json') found.push(...fromPackagesLock(file));
     else if (base === 'Directory.Packages.props') found.push(...fromCsproj(file));
     else if (base === 'Gemfile') found.push(...fromGemfile(file));
     else if (base === 'Gemfile.lock') found.push(...fromGemfileLock(file));
@@ -1018,5 +1049,5 @@ function extract(root, { only = null } = {}) {
 module.exports = {
   extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
-  fromCargoToml, fromGoMod, fromCsproj, fromPackagesConfig
+  fromCargoToml, fromGoMod, fromCsproj, fromPackagesConfig, fromPackagesLock
 };

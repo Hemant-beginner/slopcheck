@@ -2,6 +2,41 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 6.4.0 - 2026-12-30
+
+The rules the three new ecosystems need, and the corpus grown to cover them.
+
+### Added
+
+- `packages.lock.json` is read: the whole resolved graph, direct and transitive, so
+  a typo in a package the project never names itself is still a finding. A `Project`
+  entry is a local project reference and not a package. The resolved version is not
+  claimed as a pin, because it came from the registry by definition.
+- A pinned Maven or NuGet version is checked against the registry's version list, and
+  a version the registry does not publish is a block: the name is real and the install
+  still cannot resolve. This includes a pinned name that is on the popular list: for
+  those two ecosystems the version is the question, so one request is made for it.
+  npm keeps its no-request path, because its latest versions are recorded offline.
+- The corpus grows from three real projects to five: Spring PetClinic (Maven) and an
+  ASP.NET Core API (NuGet) join Rails, Laravel and Symfony, so the false-positive
+  check now covers eight ecosystems.
+
+### Not done, and said out loud
+
+- A pinned version of a name that is on the popular list is still not version-checked
+  in the ecosystems whose recorded data carries no version list: `npm`, `pypi`,
+  `cargo`, `rubygems`, `packagist`. Those pins are reported as unchecked, never as
+  passing.
+- Transitive NuGet entries are name-checked only. A lock's resolved version is not a
+  pin, so it is not version-checked.
+
+### Tests
+
+- `test/nuget.js` covers the lock file: a transitive typo blocks, a local `Project`
+  entry is not a package, and an unpublished pin blocks on its own reason.
+- `test/corpus-new-ecosystems.js` scans the two new projects and requires zero
+  findings and zero unchecked names. All seventy-three suites green.
+
 ## 6.3.0 - 2026-12-30
 
 NuGet.

@@ -32,6 +32,16 @@ const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
 const SCHEMA_VERSION = 6;
 
+// A pinned version is checked against the version list the registry returned. A
+// name the popular list already covers makes no request, so its pin is not claimed
+// as checked either: null means "not checked", and applyPin says so.
+function pinAnswer(info, version) {
+  if (!version || !info || info.status !== 200 || !info.body || !Array.isArray(info.body.versions)) return null;
+  const want = String(version).trim().toLowerCase();
+  const published = info.body.versions.map((v) => String(v).trim().toLowerCase());
+  return published.includes(want) ? { status: 200 } : { status: 404 };
+}
+
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
   const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -502,6 +512,10 @@ async function check(rootArg, flags) {
   // Registry metadata in parallel, then one bulk call for the download counts.
   // A name already on the popular list is known to be real, so it needs no
   // request at all. On a typical project that is most of the tree.
+  // A name on the popular list needs no request, except when a version is pinned and
+  // the ecosystem has no recorded version list: then the version is the question, and
+  // it is asked. npm carries its latest versions offline, so it stays a no-request case.
+  const PIN_CHECKED = new Set(['maven', 'nuget']);
   const known = (pkg) => {
     if (pkg.ecosystem === 'npm') return data.npmTop.has(pkg.name);
     if (pkg.ecosystem === 'pypi') return data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-'));
@@ -518,7 +532,7 @@ async function check(rootArg, flags) {
   const windowSize = Math.max(200, jobs * 100);
   const scanWindow = async (window) => {
     const infos = await mapLimit(window, jobs, async (pkg) => {
-      if (known(pkg)) return null;
+      if (known(pkg) && !(PIN_CHECKED.has(pkg.ecosystem) && pkg.version)) return null;
       if (pkg.ecosystem === 'npm') return registries.npm(pkg.name);
       if (pkg.ecosystem === 'pypi') return registries.pypi(pkg.name);
       if (pkg.ecosystem === 'cargo') return registries.crates(pkg.name);
@@ -703,10 +717,14 @@ async function check(rootArg, flags) {
           ranges.get('rubygems:' + pkg.name)) });
       }
       if (pkg.ecosystem === 'maven') {
-        return withInfo({ ...pkg, ...judgeMaven(pkg.name, info, { popular: data.mavenPopular, topNames: data.mavenTop }) });
+        return withInfo({ ...pkg, ...applyPin(
+          judgeMaven(pkg.name, info, { popular: data.mavenPopular, topNames: data.mavenTop }),
+          pinAnswer(info, pkg.version), pkg.version, 'Maven Central') });
       }
       if (pkg.ecosystem === 'nuget') {
-        return withInfo({ ...pkg, ...judgeNuget(pkg.name, info, { popular: data.nugetPopular, topNames: data.nugetTop }) });
+        return withInfo({ ...pkg, ...applyPin(
+          judgeNuget(pkg.name, info, { popular: data.nugetPopular, topNames: data.nugetTop }),
+          pinAnswer(info, pkg.version), pkg.version, 'nuget.org') });
       }
       if (pkg.ecosystem === 'packagist') {
         return withInfo({ ...pkg, ...applyRange(

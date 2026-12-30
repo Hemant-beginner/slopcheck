@@ -79,12 +79,24 @@ function write(name, body) {
   assert.strictEqual(typo.verdict, 'block');
   assert.strictEqual(typo.ecosystem, 'nuget');
   assert.match(typo.reason, /did you mean Microsoft\.Extensions\.Logging\?/);
+  // A pinned version the registry does not publish is its own block: the name is
+  // real and the install still cannot resolve.
+  const pin = byName.get('Polly');
+  assert.strictEqual(pin.verdict, 'block', 'an unpublished pin blocks');
+  assert.match(pin.reason, /version 9\.9\.9 is not published on nuget\.org/);
+  // packages.lock.json is the resolved graph: a typo in a transitive entry is a
+  // finding, and a local project reference in it is not a package.
+  const transitive = byName.get('System.Text.Josn');
+  assert.strictEqual(transitive.verdict, 'block', 'a transitive lock entry is checked');
+  assert.match(transitive.reason, /did you mean System\.Text\.Json\?/);
+  assert.ok(!byName.has('Contoso.Shared'), 'a Project entry in a lock file is not a package');
   // Central package management: the reference with no version, in
   // Directory.Packages.props and in the project file, is the same package.
   const newtonsoft = byName.get('Newtonsoft.Json');
   assert.strictEqual(newtonsoft.verdict, 'ok');
   assert.deepStrictEqual(newtonsoft.occurrences.map((o) => o.file).sort(),
-    ['Directory.Packages.props', 'src/Contoso.Api/Contoso.Api.csproj'], 'the props file and the project file are one package');
+    ['Directory.Packages.props', 'src/Contoso.Api/Contoso.Api.csproj', 'src/Contoso.Api/packages.lock.json'],
+    'the props file, the project file and the lock entry are one package');
   for (const name of ['NUnit', 'xunit', 'Serilog', 'Microsoft.NET.Test.Sdk']) {
     assert.strictEqual(byName.get(name).verdict, 'ok', name + ' is clean');
   }

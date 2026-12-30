@@ -12,6 +12,9 @@ const { extract } = require('../src/extract.js');
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopcheck.js');
 const CORPUS = ['fixtures/corpus/rails', 'fixtures/corpus/laravel', 'fixtures/corpus/symfony'];
+// 6.4.0: the corpus grows to the JVM and .NET, on the same terms: real manifests,
+// real names, and a finding here would be this tool being wrong.
+const NEW_CORPUS = ['fixtures/corpus/spring-petclinic', 'fixtures/corpus/dotnet-api'];
 
 // A recorded answer for every name the corpus uses: a real gem or package with an
 // audience. The answers are fixtures; what the test proves is that the reader and
@@ -37,12 +40,19 @@ function cacheFor(names) {
   for (const name of names) {
     const spec = typeof name === 'object' ? name.spec : null;
     const bare = typeof name === 'object' ? name.name : name;
-    const ecosystem = bare.includes('/') ? 'packagist' : 'rubygems';
-    const versions = versionsFor(spec);
+    const ecosystem = bare.includes('/') ? 'packagist'
+      : bare.includes(':') ? 'maven'
+      : /^[A-Z]/.test(bare) ? 'nuget'
+      : 'rubygems';
+    // A pinned version must be in the recorded list, because a pin is checked.
+    const versions = (typeof name === 'object' && name.version) ? [name.version] : versionsFor(spec);
     const body = ecosystem === 'packagist'
       ? { name: bare, latest: versions[0], versions, versionCount: versions.length, hasProjectUrls: true }
       : { name: bare, latest: versions[0], downloads: 5000000, created: '2015-01-01T00:00:00Z', hasProjectUrls: true, repository: true };
-    entries[ecosystem + ':' + bare.toLowerCase()] = { t: Date.now(), v: { status: 200, body }, pinned: true };
+    const entryBody = ecosystem === 'maven' || ecosystem === 'nuget'
+      ? { name: bare, latest: versions[versions.length - 1], versions }
+      : body;
+    entries[ecosystem + ':' + bare.toLowerCase()] = { t: Date.now(), v: { status: 200, body: entryBody }, pinned: true };
     // A gem's range is judged against its version list, which is its own request.
     if (ecosystem === 'rubygems') entries['rubygemsv:' + bare] = { t: Date.now(), v: { status: 200, body: { versions } }, pinned: true };
   }
@@ -54,7 +64,7 @@ function cacheFor(names) {
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-'));
   for (const project of CORPUS) {
-    const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec }));
+    const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec, version: p.version }));
     assert.ok(names.length > 5, project + ' should carry real names');
     const cache = path.join(dir, path.basename(project) + '.json');
     fs.writeFileSync(cache, JSON.stringify(cacheFor(names)));
@@ -68,6 +78,28 @@ function cacheFor(names) {
   }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   three real projects, no false positive');
+}
+
+// 1b. The JVM and .NET projects, on the same terms: every name is real, so nothing
+//     here may be a finding, and the pinned versions are published.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-corpus-new-'));
+  for (const project of NEW_CORPUS) {
+    const names = extract(path.join(ROOT, project)).packages.map((p) => ({ name: p.name, spec: p.spec, version: p.version }));
+    assert.ok(names.length >= 6, project + ' should carry real names');
+    const cache = path.join(dir, path.basename(project) + '.json');
+    fs.writeFileSync(cache, JSON.stringify(cacheFor(names)));
+    const res = spawnSync(process.execPath, [CLI, 'check', project, '--offline', '--cache', cache, '--ci', '--json'],
+      { cwd: ROOT, encoding: 'utf8' });
+    const doc = JSON.parse(res.stdout);
+    const findings = doc.packages.filter((p) => p.verdict === 'block' || p.verdict === 'warn');
+    assert.deepStrictEqual(findings.map((f) => f.name + ' ' + f.reason), [],
+      project + ' should have no false positive');
+    assert.strictEqual(doc.summary.unknown || 0, 0, project + ' should be fully judged');
+    assert.strictEqual(res.status, 0, project + ' should pass: ' + res.stdout);
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a JVM project and a .NET project, no false positive');
 }
 
 // 2. Dev dependencies are marked, and --ignore-dev skips them by name and count.
