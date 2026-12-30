@@ -540,6 +540,41 @@ function nameFromYarnSpec(spec) {
   return name;
 }
 
+// 10.6.0: bun writes two lockfiles. The text one is a JSON5-ish document that
+// names every package it resolved; the binary one is not a lock with no entries,
+// and reading it as one would make every name in the project read as unverified
+// with no explanation. The binary format is refused by name instead.
+function fromBunLock(file) {
+  const found = [];
+  const text = readFile(file);
+  if (!text) return found;
+  const lines = text.split(/\r?\n/);
+  const seen = new Set();
+  lines.forEach((line, i) => {
+    // "name": ["name@1.2.3", ...] and the older "name@1.2.3" strings both appear.
+    const quoted = line.match(/^\s*"((?:@[^"/]+\/)?[^"]+)":\s*\[/);
+    const target = quoted ? quoted[1] : null;
+    if (target && !seen.has(target)) {
+      seen.add(target);
+      found.push({ name: target, ecosystem: 'npm', file, line: i + 1, source: 'lock' });
+    }
+  });
+  return found;
+}
+
+function isBinaryLock(file) {
+  try {
+    const fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(8);
+    const read = fs.readSync(fd, buf, 0, 8, 0);
+    fs.closeSync(fd);
+    if (read === 0) return false;
+    // A text lock starts with "{" or whitespace; a binary one does not, and
+    // bun's starts with its own magic.
+    return !/^[\s{]/.test(buf.slice(0, read).toString('utf8'));
+  } catch (e) { return false; }
+}
+
 function fromYarnLock(file) {
   const found = [];
   const lines = readLines(file);
@@ -1229,6 +1264,8 @@ function extract(root, { only = null } = {}) {
   }
   const found = [];
   const skipped = [];
+  // A lock this tool cannot read is reported, never silently treated as empty.
+  const refusedLocks = [];
   // Local module names come from the whole tree; only the chosen files are read.
   const localNames = localModuleNames(files);
   const prefixes = tsconfigAliases(files);
@@ -1240,6 +1277,15 @@ function extract(root, { only = null } = {}) {
     if (base === 'package.json') found.push(...fromPackageJson(file, skipped, catalogs));
     else if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') found.push(...fromPackageLock(file));
     else if (base === 'yarn.lock') found.push(...fromYarnLock(file));
+    else if (base === 'bun.lock') found.push(...fromBunLock(file));
+    else if (base === 'bun.lockb') {
+      refusedLocks.push({
+        file,
+        why: isBinaryLock(file)
+          ? 'bun.lockb is bun\'s binary lock format and this tool does not read it: run `bun install --save-text-lockfile` to write bun.lock, or remove bun.lockb from the scan'
+          : 'bun.lockb is not readable as a lock: run `bun install --save-text-lockfile` to write bun.lock'
+      });
+    }
     else if (base === 'pnpm-lock.yaml') found.push(...fromPnpmLock(file));
     else if (base === 'pyproject.toml') found.push(...fromPyproject(file));
     else if (base === 'Pipfile') found.push(...fromPipfile(file));
@@ -1270,7 +1316,7 @@ function extract(root, { only = null } = {}) {
     else if (PROSE_NAMES.has(base) || /^Dockerfile\./.test(base)) found.push(...fromProse(file));
     else if ((ext === '.yml' || ext === '.yaml') && /[\\/]\.github[\\/]workflows[\\/]/.test(file)) found.push(...fromProse(file));
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks };
 }
 
 module.exports = {

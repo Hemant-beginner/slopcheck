@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.6.0 - 2026-12-31
+
+bun writes two lockfiles and only one of them can be read.
+
+### Added
+
+- **`bun.lock` is read**, entry by entry, so a name that reached bun's lock is
+  judged like any other.
+- **`bun.lockb` is refused by name.** The binary format is detected by its first
+  bytes and the run exits 2 saying which file and what to do
+  (`bun install --save-text-lockfile`). A binary lock read as an empty one would
+  make every name in the project read as unverified with no explanation.
+
 ## 10.5.0 - 2026-12-31
 
 The version in a pnpm monorepo lives in the workspace file.

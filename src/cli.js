@@ -640,6 +640,14 @@ async function check(rootArg, flags) {
       '  looked for package.json, requirements*.txt, *.js/.ts and *.py\n');
     return 2;
   }
+  // 10.6.0: a lock that cannot be read is not an empty lock. Exit 2, say which
+  // file and what to do about it, and never let the run look clean.
+  if ((scan.refusedLocks || []).length) {
+    for (const refused of scan.refusedLocks) {
+      process.stderr.write('slopwright: ' + refused.file + ': ' + refused.why + '\n');
+    }
+    return 2;
+  }
   const cachePath = flags.cache ? path.resolve(flags.cache)
     : config.cache ? path.resolve(cfg.dir || root, config.cache)
     : path.join(process.cwd(), '.slopwright-cache.json');
