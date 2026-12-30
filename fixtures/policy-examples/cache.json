@@ -1,0 +1,21 @@
+{
+"version": 1,
+"entries": {
+"npm:lodahs": {
+"t": 1767139200000,
+"pinned": true,
+"v": {
+"status": 404,
+"body": null
+}
+},
+"pypi:reqeusts": {
+"t": 1767139200000,
+"pinned": true,
+"v": {
+"status": 404,
+"body": null
+}
+}
+}
+}

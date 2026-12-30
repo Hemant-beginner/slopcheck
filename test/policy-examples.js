@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopwright.js');
 const FIXTURES = path.join(ROOT, 'fixtures', 'policy-examples');
 const POLICY = path.join(FIXTURES, 'slopwright.policy.json');
-const CACHE = path.join(FIXTURES, '.slopwright-cache.json');
+const CACHE = path.join(FIXTURES, 'cache.json');
 
 function run(args) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
