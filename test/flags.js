@@ -32,7 +32,7 @@ for (const flag of new Set(mentioned)) {
     '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
     '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
-    '--version'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
+    '--version', '--config', '--range'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
 console.log('  ok   help lists every flag, and every listed flag is tested here');
 

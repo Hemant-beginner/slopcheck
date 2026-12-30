@@ -402,6 +402,12 @@ summary, annotates the diff, leaves a SARIF 2.1.0 file for code scanning, and
 exposes `blocked`, `warned`, `verdict` and `sarif-file` outputs. `docs/ACTION.md`
 lists what has been tested here and what can only be tested on the first push.
 
+The Action takes the folder to scan (`path`), more folders in the same run
+(`roots`), a `config` file when it is not the nearest `.slopcheckrc.json`, a
+`baseline` to adopt it on a project that already has problems, an `html-file`, the
+SARIF path, annotations, `fail-on` and `max-lock`. Several roots are scanned in
+one run: the summary and the exit code cover all of them.
+
 ## Run it without remembering
 
 ```bash

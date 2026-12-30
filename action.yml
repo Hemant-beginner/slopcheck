@@ -14,6 +14,22 @@ inputs:
     description: 'block (default) or warn'
     required: false
     default: 'block'
+  roots:
+    description: 'More folders to scan in the same run, space or comma separated'
+    required: false
+    default: ''
+  config:
+    description: 'Path to the config file, when it is not the nearest .slopcheckrc.json'
+    required: false
+    default: ''
+  baseline:
+    description: 'Accept the names already listed in this baseline file'
+    required: false
+    default: ''
+  html-file:
+    description: 'Write the self-contained HTML report here; empty to skip'
+    required: false
+    default: ''
   max-lock:
     description: 'How many lockfile-only names to check (0 = all)'
     required: false
@@ -57,6 +73,10 @@ runs:
         SLOPCHECK_SARIF: ${{ inputs.sarif-file }}
         SLOPCHECK_ANNOTATIONS: ${{ inputs.annotations }}
         SLOPCHECK_ARGS: ${{ inputs.args }}
+        SLOPCHECK_ROOTS: ${{ inputs.roots }}
+        SLOPCHECK_CONFIG: ${{ inputs.config }}
+        SLOPCHECK_BASELINE: ${{ inputs.baseline }}
+        SLOPCHECK_HTML: ${{ inputs.html-file }}
       run: |
         set -uo pipefail
         json="$RUNNER_TEMP/slopcheck.json"
@@ -68,9 +88,21 @@ runs:
         if [ "${SLOPCHECK_ANNOTATIONS:-true}" = "true" ]; then
           annotation_args="--github-annotations"
         fi
-        node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check "$SLOPCHECK_PATH" \
+        extra_args=""
+        if [ -n "${SLOPCHECK_CONFIG:-}" ]; then extra_args="$extra_args --config $SLOPCHECK_CONFIG"; fi
+        if [ -n "${SLOPCHECK_BASELINE:-}" ]; then extra_args="$extra_args --baseline $SLOPCHECK_BASELINE"; fi
+        if [ -n "${SLOPCHECK_HTML:-}" ]; then extra_args="$extra_args --html $SLOPCHECK_HTML"; fi
+        # More roots in the same run: the summary and the exit code are the worst
+        # of them, and each keeps its own section.
+        root_args="$SLOPCHECK_PATH"
+        if [ -n "${SLOPCHECK_ROOTS:-}" ]; then
+          for root in $(echo "$SLOPCHECK_ROOTS" | tr ',' ' '); do
+            root_args="$root_args $root"
+          done
+        fi
+        node "$GITHUB_ACTION_PATH/bin/slopcheck.js" check $root_args \
           --ci --fail-on "$SLOPCHECK_FAIL_ON" --max-lock "$SLOPCHECK_MAX_LOCK" \
-          --json-file "$json" $sarif_args $annotation_args $SLOPCHECK_ARGS
+          --json-file "$json" $sarif_args $annotation_args $extra_args $SLOPCHECK_ARGS
         code=$?
         if [ -s "$json" ]; then
           node "$GITHUB_ACTION_PATH/scripts/summary.js" "$json" >> "$GITHUB_STEP_SUMMARY"

@@ -50,6 +50,7 @@ const VALUED = {
   '--fail-on': (f, v) => { f.failOn = v; },
   '--registry': (f, v) => { f.registry = v; },
   '--range': (f, v) => { f.range = v; },
+  '--config': (f, v) => { f.config = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -83,7 +84,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
-                  changed: null, baseline: null, saveBaseline: null };
+                  changed: null, baseline: null, saveBaseline: null, config: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -127,6 +128,7 @@ function help() {
     '  --fix                           rewrite blocked names to what they meant',
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
+    '  --config <file>                 use this config instead of the nearest one',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --fail-on block|warn            what counts as a failure (default block)',
@@ -170,7 +172,7 @@ async function check(rootArg, flags) {
   if (!flags.noConfig) {
     try {
       const startDir = fs.statSync(root).isFile() ? path.dirname(root) : root;
-      cfg = configFile.load(startDir);
+      cfg = configFile.load(startDir, flags.config || null);
     } catch (err) {
       process.stderr.write('slopcheck: ' + err.message + '\n');
       return 2;
@@ -609,9 +611,11 @@ async function check(rootArg, flags) {
 
   if (flags.jsonFile) {
     const file = path.resolve(flags.jsonFile);
-    fs.writeFileSync(file, JSON.stringify({ version: VERSION, root, summary, ignored, skipped,
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, root, summary, ignored, skipped,
       packages: results.map((r) => ({ name: r.name, ecosystem: r.ecosystem, verdict: r.verdict,
-        rule: r.rule, reason: r.reason,
+        rule: r.rule, reason: r.reason, accepted: Boolean(r.accepted), policy: r.policy || null,
+        parents: r.parents || [], range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+        evidence: evidenceFor(r),
         occurrences: (r.occurrences || []).map((o) => ({ file: path.relative(root, o.file) || path.basename(o.file),
           line: o.line, source: o.source })) })) }, null, 2) + '\n');
   }
@@ -778,11 +782,37 @@ async function checkMany(roots, flags) {
     return code;
   }
 
+  if (flags.jsonFile) {
+    const file = path.resolve(flags.jsonFile);
+    fs.writeFileSync(file, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      roots: sections.map((s) => ({
+        root: s.root,
+        filesScanned: s.filesScanned || 0,
+        summary: s.summary,
+        packages: (s.results || []).map((r) => ({
+          name: r.name, ecosystem: r.ecosystem, verdict: r.verdict, rule: r.rule, reason: r.reason,
+          accepted: Boolean(r.accepted), policy: r.policy || null, parents: r.parents || [],
+          range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
+          evidence: evidenceFor(r),
+          occurrences: (r.occurrences || []).map((o) => ({
+            file: path.relative(s.root, o.file) || path.basename(o.file), line: o.line, source: o.source || 'source'
+          }))
+        }))
+      })),
+      summary
+    }, null, 2) + '\n');
+  }
+
   const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
   for (const section of sections) {
     process.stdout.write('\n' + (colour ? '\x1b[1m' : '') + '== ' + section.root + (colour ? '\x1b[0m' : '') + '\n');
     if (section.error) { process.stdout.write('  could not be scanned\n'); continue; }
     printReport({ root: section.root, results: section.results, summary: section.summary, colour, configPath: section.cfg && section.cfg.path });
+  }
+  if (flags.annotations === true) {
+    for (const section of sections) for (const line of buildAnnotations(section.results || [])) process.stdout.write(line + '\n');
   }
   process.stdout.write('  ' + summary.blocked + ' blocked  ·  ' + summary.warned + ' warned  ·  ' + summary.ok +
     ' ok  ·  ' + summary.unknown + ' unchecked  across ' + sections.length + ' roots\n');

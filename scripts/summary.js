@@ -14,10 +14,18 @@ try {
   process.exit(2);
 }
 
-const packages = result.packages || [];
+// One root gives packages at the top; several roots give a list of sections. The
+// summary is combined in both cases, so the fields are read the same way.
+const packages = result.packages || (result.roots || []).flatMap((r) => r.packages || []);
 const summary = result.summary || {};
-const blocked = packages.filter((p) => p.verdict === 'block');
-const warned = packages.filter((p) => p.verdict === 'warn');
+const roots = result.roots || null;
+const where_ = roots ? roots.map((r) => r.root).join(', ') : (result.root || '.');
+// A name the baseline accepted is still reported, but it does not fail the run,
+// so it is not counted as blocked. The numbers here match the terminal and the
+// exit code, which is the whole point of the summary.
+const live = packages.filter((p) => !p.accepted);
+const blocked = live.filter((p) => p.verdict === 'block');
+const warned = live.filter((p) => p.verdict === 'warn');
 
 if (mode === '--field') {
   const field = process.argv[4];
@@ -43,7 +51,7 @@ const out = [];
 out.push('## Slopcheck');
 out.push('');
 out.push(blocked.length === 0
-  ? 'Every package name in `' + (result.root || '.') + '` exists on its registry.'
+  ? 'Every package name in `' + where_ + '` exists on its registry.'
   : '**' + blocked.length + ' package name(s) should not be installed.**');
 out.push('');
 if (packages.length) {
@@ -58,5 +66,6 @@ if (packages.length) {
   }
   out.push('');
 }
-out.push('<sub>' + packages.length + ' package names checked in ' + (summary.scanned || 0) + ' files.</sub>');
+out.push('<sub>' + packages.length + ' package names checked in ' + (summary.scanned || 0) + ' files' +
+  (roots ? ' across ' + roots.length + ' roots' : '') + '.</sub>');
 process.stdout.write(out.join('\n') + '\n');

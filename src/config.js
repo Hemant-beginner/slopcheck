@@ -131,7 +131,15 @@ function find(startDir) {
   return null;
 }
 
-function load(startDir) {
+function load(startDir, explicit = null) {
+  if (explicit) {
+    const file = path.resolve(explicit);
+    if (!fs.existsSync(file)) {
+      throw fail('no config at ' + file);
+    }
+    const config = parse(fs.readFileSync(file, 'utf8'), file);
+    return { config, path: file, dir: path.dirname(file) };
+  }
   const file = find(startDir);
   if (!file) return { config: {}, path: null, dir: path.resolve(startDir) };
   const config = parse(fs.readFileSync(file, 'utf8'), file);

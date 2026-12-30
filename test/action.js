@@ -15,7 +15,8 @@ const yaml = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
 {
   assert.ok(/^runs:\s*$/m.test(yaml), 'action.yml needs a runs section');
   assert.ok(/using:\s*'composite'/.test(yaml), 'it must be a composite action');
-  for (const input of ['path', 'fail-on', 'max-lock', 'sarif-file', 'annotations', 'args']) {
+  for (const input of ['path', 'fail-on', 'max-lock', 'sarif-file', 'annotations', 'args',
+    'roots', 'config', 'baseline', 'html-file']) {
     assert.ok(new RegExp('^  ' + input + ':', 'm').test(yaml), 'missing input ' + input);
   }
   for (const output of ['blocked', 'warned', 'verdict', 'sarif-file']) {
@@ -101,6 +102,40 @@ function simulate(env) {
   assert.ok(/^verdict=error$/m.test(out), 'verdict output should say error: ' + out);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   an unscannable path sets verdict=error');
+}
+
+// 6. Several roots in one run: the step covers both and the summary is combined.
+{
+  const { res, dir, out } = simulate({
+    SLOPCHECK_PATH: 'fixtures/clean', SLOPCHECK_ROOTS: 'fixtures/pins', SLOPCHECK_FAIL_ON: 'block',
+    SLOPCHECK_MAX_LOCK: '400', SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true',
+    SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+  });
+  assert.strictEqual(res.status, 1, 'the second root blocks, so the step must fail');
+  assert.ok(/^blocked=3$/m.test(out), 'the blocked count should cover both roots: ' + out);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   the action scans every root it is given and counts them together');
+}
+
+// 7. A config and a baseline are passed through, so a repo can adopt it without
+// editing the workflow.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopcheck-action-cfg-'));
+  const config = path.join(dir, 'cfg.json');
+  fs.writeFileSync(config, JSON.stringify({ rules: { 'security-holding': 'warn' } }));
+  const baseline = path.join(dir, 'baseline.json');
+  fs.writeFileSync(baseline, JSON.stringify({ names: ['npm:reqeusts', 'pypi:reqeusts', 'npm:lodahs'] }));
+
+  const { res, dir: run_, out } = simulate({
+    SLOPCHECK_PATH: 'fixtures/before', SLOPCHECK_CONFIG: config, SLOPCHECK_BASELINE: baseline,
+    SLOPCHECK_FAIL_ON: 'block', SLOPCHECK_MAX_LOCK: '400', SLOPCHECK_SARIF: '', SLOPCHECK_ANNOTATIONS: 'true',
+    SLOPCHECK_ARGS: '--offline --cache ' + CACHE
+  });
+  assert.strictEqual(res.status, 0, 'with both accepted the step should pass: ' + res.stdout + res.stderr);
+  assert.ok(/^blocked=0$/m.test(out), 'blocked output: ' + out);
+  fs.rmSync(run_, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   the action passes the config and the baseline through');
 }
 
 console.log('  action suite passed');

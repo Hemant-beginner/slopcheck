@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 2.5.0 - 2026-12-30
+
+The Action can now say everything the command can.
+
+### Added
+
+- `--config <file>` picks a config explicitly instead of the nearest
+  `.slopcheckrc.json`, so a repository can keep its policy where it likes.
+- The Action takes `roots` (more folders in one run), `config`, `baseline` and
+  `html-file`. Several roots are scanned together: one summary, one exit code,
+  the worst of the sections, and every root keeps its own section in the log.
+- The `--json-file` the Action reads now carries the same contract as `--json`:
+  `schemaVersion`, `evidence`, `parents`, `range`, `policy` and `accepted`, in
+  both the single-root and the multi-root shape.
+
+### Fixed
+
+- The pull request summary counted a baseline-accepted name as blocked, so the
+  step failed while the terminal said the run passed. The summary now counts what
+  the exit code counts: accepted names are reported, not counted.
+- The summary read only the single-root JSON, so a multi-root run reported zero
+  packages. It reads both shapes now.
+
+### Tests
+
+- `test/action.js` covers the new inputs, a two-root run counted together, and a
+  config plus a baseline passed through the Action. All thirty-seven suites green.
+
 ## 2.4.0 - 2026-12-30
 
 A lockfile should hold exactly what the tree needs.
