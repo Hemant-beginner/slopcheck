@@ -21,6 +21,7 @@ const signatures = require('./signatures.js');
 const evidence = require('./evidence.js');
 const family = require('./family.js');
 const bundle = require('./bundle.js');
+const gitlab = require('./gitlab.js');
 
 const { applyReleaseState, applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
@@ -385,6 +386,7 @@ function help() {
     '  --json / --json-file <f>        machine readable output',
     '  --summary                       markdown table, for a pull request',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
+    '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
     '  --sarif [file]                  SARIF 2.1.0 (default slopwright.sarif)',
     '  --junit [file]                  JUnit XML, a case per finding (default slopwright-junit.xml)',
     '  --html <file>                   a self-contained HTML report',
@@ -685,11 +687,11 @@ async function check(rootArg, flags) {
   // names a format nobody implements would otherwise print the default table and look
   // like it worked.
   if (flags.format !== null && flags.format !== undefined) {
-    if (flags.format !== 'text' && flags.format !== 'vscode') {
-      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode)\n');
+    if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'gitlab') {
+      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, gitlab)\n');
       return 2;
     }
-    if (flags.format === 'vscode') {
+    if (flags.format === 'vscode' || flags.format === 'gitlab') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
       if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
@@ -1865,6 +1867,10 @@ async function check(rootArg, flags) {
     // Nothing else on stdout: an editor reads this stream, and a stray table line would
     // arrive as a finding with a nonsense path.
     process.stdout.write(renderVscode({ results, root }));
+  } else if (flags.format === 'gitlab') {
+    // 14.1.0: the report GitLab reads, and nothing else on stdout. The fingerprint is
+    // derived from the finding, so a rerun of the same tree is byte for byte the same.
+    process.stdout.write(JSON.stringify(gitlab.build(results, { root, version: VERSION }), null, 2) + '\n');
   } else if (flags.summary) {
     process.stdout.write(renderMarkdown({ results, summary }));
   } else if (flags.json) {
@@ -1972,7 +1978,7 @@ async function check(rootArg, flags) {
   // free, which was fine until --format vscode existed: a compiler line and an ::error
   // annotation are both "one line per finding", and printing both broke the promise the
   // format makes. A machine format gets the format alone.
-  const machineOutput = flags.json || flags.format === 'vscode';
+  const machineOutput = flags.json || flags.format === 'vscode' || flags.format === 'gitlab';
   const wantAnnotations = flags.annotations === true ||
     (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !machineOutput);
   if (wantAnnotations) {

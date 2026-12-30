@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.1.0 - 2026-12-31
+
+The GitLab Code Quality report.
+
+### Added
+
+- **`--format gitlab`** writes the report GitLab reads: one entry per finding, with
+  `description`, `check_name`, `severity`, a `location` and a fingerprint.
+- **The fingerprint is derived from the name, the rule and the ecosystem**, and from
+  nothing else. Not the file, not the line, not the clock: a fingerprint that moved
+  every run would show the whole codebase as new on every pipeline, which is the same
+  as showing nothing.
+- Entries are sorted by fingerprint, so two runs of the same tree write the same bytes,
+  and `test/gitlab.js` compares them byte for byte.
+
 ## 14.0.0 - 2026-12-31
 
 A policy bundle, and the end of block 4.
