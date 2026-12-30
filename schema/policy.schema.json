@@ -127,6 +127,47 @@
         "type": "integer",
         "minimum": 0
       }
+    },
+    "examples": {
+      "type": "array",
+      "description": "A name and the verdict the policy should give it. `policy test` runs them with no network.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "expect"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "expect": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "block"
+            ]
+          },
+          "ecosystem": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "pypi",
+              "cargo",
+              "go",
+              "rubygems",
+              "packagist",
+              "maven",
+              "nuget"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

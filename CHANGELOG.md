@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 13.9.0 - 2026-12-31
+
+A policy can carry examples, and they are run.
+
+### Added
+
+- **`examples`** in a policy: a name, the verdict it should get, and optionally the
+  ecosystem and why. Each one is validated where the policy is read, so a typo in an
+  expectation is refused rather than silently skipped.
+- **`policy test <file>`** runs them against the rule engine with the network off:
+  the answers come from the cache and the bundled snapshot, never from a registry,
+  so the same policy gives the same result on every machine and in CI.
+- **The rules map is applied the way a scan applies it**, so an example proves what
+  a build would actually do: a rule set to `off` makes the finding go away, and the
+  report says the policy did it.
+- A policy with no examples is a refusal, because a test suite with no tests is not
+  a suite that passed.
+
 ## 13.8.0 - 2026-12-31
 
 Signed policies.

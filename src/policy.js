@@ -586,6 +586,36 @@ function diffPolicies(before, after) {
   return { changes, sentence, counts: { changes: changes.length, stricter: strict, looser: loose, silenced, unsilenced } };
 }
 
+// 13.9.0: an example is a name and the verdict the policy should give it. The rules map
+// is applied the way a scan applies it, so the answer here is the answer a build gets:
+// a rule set to "off" stops being a finding, "warn" and "block" move the verdict, and
+// anything else leaves it alone.
+function applySeverity(rules, judged) {
+  const severity = rules && rules[judged.rule] ? rules[judged.rule] : null;
+  if (!severity) return { verdict: judged.verdict, rule: judged.rule, policy: null };
+  if (severity === 'off') return { verdict: 'ok', rule: judged.rule, policy: 'off' };
+  if (severity === 'warn' && judged.verdict === 'block') return { verdict: 'warn', rule: judged.rule, policy: 'warn' };
+  if (severity === 'block' && judged.verdict === 'warn') return { verdict: 'block', rule: judged.rule, policy: 'block' };
+  return { verdict: judged.verdict, rule: judged.rule, policy: severity };
+}
+
+function renderExamples(results) {
+  const lines = [];
+  lines.push('');
+  for (const r of results) {
+    lines.push('  ' + (r.pass ? 'ok  ' : 'FAIL') + '  ' + r.name.padEnd(24) + '  expected ' + r.expect.padEnd(6) +
+      '  got ' + r.got + (r.rule ? ' (' + r.rule + ')' : '') + (r.policy ? ', ' + r.policy + ' by policy' : ''));
+    if (!r.pass && r.reason) lines.push('        ' + r.reason);
+  }
+  const failed = results.filter((r) => !r.pass).length;
+  lines.push('');
+  lines.push('  ' + (results.length - failed) + ' of ' + results.length + ' example(s) hold' +
+    (failed ? ', ' + failed + ' no longer do' : '') + '.');
+  lines.push('  no registry was asked, and no network was used.');
+  lines.push('');
+  return lines.join('\n') + '\n';
+}
+
 // 13.8.0: signed policies. A policy is an instruction to a build, so who wrote it
 // matters as much as what it says. The signature is detached and covers the canonical
 // JSON - sorted keys, no whitespace - so the same policy file gives the same bytes to
@@ -715,4 +745,4 @@ function renderDiff(result, beforePath, afterPath) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, canonicalise, signatureState, signaturePath, diffAgainstBaseline, renderAgainstBaseline, acceptedUnder, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+module.exports = { lint, renderLint, waiverReport, budgetReport, initFromBaseline, applySeverity, renderExamples, canonicalise, signatureState, signaturePath, diffAgainstBaseline, renderAgainstBaseline, acceptedUnder, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };

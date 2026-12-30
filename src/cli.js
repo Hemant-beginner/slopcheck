@@ -371,6 +371,7 @@ function help() {
     '  slopwright policy init [path]    draft a policy file from what this repository is',
     '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
     '  slopwright policy lint           read the config and the baseline, scan nothing',
+    '  slopwright policy test <file>    run the examples a policy carries, with no network',
     '  slopwright report --merge a.json b.json   several scans, one verdict',
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
@@ -3319,6 +3320,62 @@ function policyInitCommand(rootArg, flags) {
   return result.exitCode;
 }
 
+// 13.9.0: `policy test`. The examples a policy carries, run against the rule engine with
+// the network off: the answers come from the cache and the bundled snapshot, never from
+// a registry, so the test is the same test on every machine and in CI.
+async function policyTestCommand(fileArg, flags) {
+  const file = path.resolve(fileArg || process.cwd());
+  let loaded;
+  try { loaded = configFile.loadPolicy(file, null); }
+  catch (err) { process.stderr.write('slopwright: ' + err.message + '\n'); return 2; }
+  const examples = loaded.policy.examples || [];
+  if (!examples.length) {
+    process.stderr.write('slopwright: ' + loaded.path + ' carries no examples; add an "examples" list of name and expect\n');
+    return 2;
+  }
+  const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(path.dirname(loaded.path), '.slopwright-cache.json');
+  const cache = new Cache(cachePath);
+  const registries = new Registries({ cache, offline: true });
+  const data = loadData();
+  const results = [];
+  for (const example of examples) {
+    const ecosystem = example.ecosystem || 'npm';
+    let info = null;
+    let judged;
+    if (ecosystem === 'npm') {
+      info = await registries.npm(example.name);
+      judged = judgeNpm(example.name, info, { popular: data.npmPopular, topNames: data.npmTop });
+    } else if (ecosystem === 'pypi') {
+      info = await registries.pypi(example.name);
+      judged = judgePypi(example.name, info, { popular: data.pypiPopular, topNames: data.pypiTop });
+    } else {
+      results.push({ name: example.name, expect: example.expect, got: 'not-run', pass: false,
+        reason: 'policy test reads npm and PyPI examples; ' + ecosystem + ' has no offline judge here', ecosystem });
+      continue;
+    }
+    const applied = policy.applySeverity(loaded.policy.rules, judged);
+    results.push({
+      name: example.name,
+      ecosystem,
+      expect: example.expect,
+      got: applied.verdict,
+      rule: applied.rule,
+      policy: applied.policy,
+      reason: judged.reason,
+      pass: applied.verdict === example.expect
+    });
+  }
+  cache.save();
+  const failed = results.filter((r) => !r.pass).length;
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, policyFile: loaded.path,
+      results, summary: { examples: results.length, failed }, exitCode: failed ? 1 : 0 }, null, 2) + '\n');
+  } else {
+    process.stdout.write(policy.renderExamples(results));
+  }
+  return failed ? 1 : 0;
+}
+
 // The linter reads what the tool would believe, and touches nothing else: no
 // scan, no registry, no cache.
 function policyCommand(rootArg, flags) {
@@ -3642,6 +3699,7 @@ async function main(argv) {
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);
+  else if (command === 'policy' && rest[1] === 'test') process.exitCode = await policyTestCommand(rest[2], flags);
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);

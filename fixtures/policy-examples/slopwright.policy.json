@@ -1,0 +1,24 @@
+{
+  "policyVersion": 1,
+  "rules": {
+    "low-adoption": "warn"
+  },
+  "examples": [
+    {
+      "name": "express",
+      "expect": "ok",
+      "why": "a name on the bundled popular list is clean without asking"
+    },
+    {
+      "name": "lodahs",
+      "expect": "block",
+      "why": "one keystroke from lodash, and not on the registry"
+    },
+    {
+      "name": "reqeusts",
+      "ecosystem": "pypi",
+      "expect": "block",
+      "why": "one keystroke from requests on PyPI"
+    }
+  ]
+}
