@@ -12,7 +12,7 @@ const sbom = require('./sbom.js');
 const history = require('./history.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
-const { judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
+const { applyLookAlike, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, applyWrongEcosystem, rubyRangeToSemver } = require('./rules.js');
 const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
@@ -956,8 +956,12 @@ async function check(rootArg, flags) {
   };
   for (const result of results) {
     const wrong = applyWrongEcosystem(result, { otherNames });
-    if (wrong === result) continue;
-    Object.assign(result, wrong);
+    if (wrong !== result) Object.assign(result, wrong);
+    // 9.2.0: a name spelled in another alphabet that reads as a popular one. It runs
+    // after the wrong-ecosystem pass, because "this is a PyPI name" is a better answer
+    // than "this reads as a PyPI name" when both are true.
+    const look = applyLookAlike(result, { otherNames });
+    if (look !== result) Object.assign(result, look);
   }
 
   // Dependency age as policy: a release published yesterday has had no time to

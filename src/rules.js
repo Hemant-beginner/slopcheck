@@ -46,6 +46,94 @@ function fmtCount(n) {
 
 // info: { status, body } from the registry, plus { downloads } for npm.
 // ctx: { popular: [{name, weekly}], topNames: Set, offline }
+// --- 9.2.0: look-alike names ------------------------------------------------------
+// A name can be spelled in another alphabet and render the same. Cyrillic "а" is not
+// Latin "a", and a registry treats them as two different names. The rule fires only
+// when the name is not itself a package with an audience: a package that has its own
+// users is a package, not a typo, however it is spelled.
+const CONFUSABLE = new Map(Object.entries({
+  // Cyrillic
+  'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p',
+  'с': 'c', 'т': 't', 'у': 'y', 'х': 'x', 'ѕ': 's', 'і': 'i', 'ј': 'j', 'ԁ': 'd',
+  'һ': 'h', 'ԛ': 'q', 'ԝ': 'w', 'ɡ': 'g', 'ѵ': 'v', 'ӏ': 'l', 'п': 'n', 'г': 'r',
+  // Greek
+  'α': 'a', 'β': 'b', 'ε': 'e', 'η': 'n', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ο': 'o',
+  'ρ': 'p', 'τ': 't', 'υ': 'u', 'χ': 'x', 'γ': 'y', 'ω': 'w', 'μ': 'u', 'σ': 'o',
+  // Latin look-alikes outside ASCII
+  'ı': 'i', 'ȷ': 'j', 'ɑ': 'a', 'ɡ': 'g', 'ʀ': 'r', 'ᴏ': 'o', 'ᴜ': 'u', 'ᴀ': 'a',
+  'ᴄ': 'c', 'ᴅ': 'd', 'ᴇ': 'e', 'ʜ': 'h', 'ɪ': 'i', 'ᴊ': 'j', 'ᴋ': 'k', 'ʟ': 'l',
+  'ᴍ': 'm', 'ɴ': 'n', 'ᴘ': 'p', 'ꜱ': 's', 'ᴛ': 't', 'ᴠ': 'v', 'ᴡ': 'w', 'ᴢ': 'z'
+}));
+
+// The ASCII a name would read as if every letter were the Latin one it looks like.
+// NFKC first, so fullwidth and compatibility forms fold before the letter map runs.
+function asciiSkeleton(name) {
+  const normalised = name.normalize('NFKC');
+  let out = '';
+  // NFKC alone changes a fullwidth name, so the fact that the name is not ASCII is
+  // enough: the skeleton differing from the name is the second half of the test.
+  let mapped = normalised !== name;
+  for (const ch of normalised) {
+    if (/^[\x00-\x7F]$/.test(ch)) { out += ch.toLowerCase(); continue; }
+    const latin = CONFUSABLE.get(ch.toLowerCase());
+    if (latin) { out += latin; mapped = true; continue; }
+    out += ch;
+  }
+  return { skeleton: out, mapped };
+}
+
+// The popular name this one reads as, or null. A pure ASCII name is not this rule's
+// business: it has its own spelling and the edit-distance rules already cover it.
+function lookAlike(name, topNames) {
+  if (/^[\x00-\x7F]*$/.test(name)) return null;
+  const { skeleton, mapped } = asciiSkeleton(name);
+  if (!mapped || skeleton === name) return null;
+  if (!topNames || !topNames.has(skeleton)) return null;
+  return { as: skeleton };
+}
+
+const LOOK_ALIKE_AUDIENCE = 1000; // weekly downloads that make a name its own package
+
+// Only the verdicts a look-alike can improve on: a name that already blocks keeps its
+// own finding, because that finding is the more specific one.
+function applyLookAlike(result, ctx) {
+  const topNames = (ctx.otherNames || {})[result.ecosystem];
+  const look = lookAlike(result.name, topNames);
+  if (!look) return result;
+  const weekly = result.info && result.info.downloads ? result.info.downloads.weekly : null;
+  const audience = weekly === null ? null : weekly >= LOOK_ALIKE_AUDIENCE;
+  // A name with its own audience is a package, not a typo, however it is spelled.
+  if (audience) return result;
+  const where = 'reads as ' + look.as + ' in another alphabet';
+  // The rules this one replaces: "one keystroke from" counts the foreign letter as one
+  // character and calls the same name a typo, and "not on the registry" misses why.
+  const replaced = new Set(['near-name', 'near-name-two-edits', 'not-on-registry']);
+  if (result.rule === 'not-on-registry') {
+    return { verdict: 'block', rule: 'look-alike', reason: where + ', and no package by this name exists' };
+  }
+  if (replaced.has(result.rule)) {
+    return {
+      verdict: result.verdict,
+      rule: 'look-alike',
+      reason: where + (weekly === null ? '' : '; this name has ' + fmtCount(weekly) + ' downloads a week') +
+        (result.verdict === 'block' ? ', which is not an audience of its own' : '')
+    };
+  }
+  if (result.verdict === 'ok') {
+    return {
+      verdict: 'warn',
+      rule: 'look-alike',
+      reason: where + (weekly === null ? '; this name has no audience of its own' : '; this name has ' + fmtCount(weekly) + ' downloads a week')
+    };
+  }
+  if (result.verdict === 'unknown') {
+    // Nobody could check it and it reads as a popular name: the exit code stays 2, and
+    // the reason a person reads is now the useful one.
+    return { verdict: 'unknown', rule: 'look-alike', reason: where + ', and nobody could check this name' };
+  }
+  return result;
+}
+
 function judgeNpm(name, info, ctx) {
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   // A name on the popular list is real whether or not the network was asked.
@@ -311,6 +399,7 @@ const RULES = {
   'unattested-release': 'The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance.',
   'too-new': 'The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read.',
   'near-name-two-edits': 'The name sits two edits from a very popular package. Not proof, but worth a second look.',
+  'look-alike': 'The name reads as a popular package in a different alphabet: Cyrillic or Greek letters that render the same. Nobody types that by accident, and the two names are two different packages.',
   'new-and-thin': 'The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.',
   clean: 'The name is on the registry, has a real audience, and is not one edit from something else that people mean.',
   unknown: 'The registry could not be asked, so nothing is known either way.'
@@ -503,6 +592,7 @@ const RULE_META = {
   'wrong-ecosystem': { severity: 'block', ecosystems: ALL },
   'too-new': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
   'near-name-two-edits': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
+  'look-alike': { severity: 'block', ecosystems: ALL },
   'new-and-thin': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems'] },
   'maintainer-changed': { severity: 'warn', ecosystems: ['npm'] },
   'unattested-release': { severity: 'warn', ecosystems: ['npm'] },
@@ -520,4 +610,4 @@ function catalogue() {
   });
 }
 
-module.exports = { timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, applyPin, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };

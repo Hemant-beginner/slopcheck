@@ -380,6 +380,22 @@ https://npm.internal/`, with the endpoint in the evidence, and the name stays
 `unknown` with exit 2. A name a private feed would not answer for is never reported
 as clean.
 
+## A name in another alphabet
+
+`lоdash` with a Cyrillic `о` renders as `lodash` and is a different package. The
+`look-alike` rule folds fullwidth and confusable letters to the ASCII they read as, and
+fires only when the result is a popular name and the name itself is not a package with an
+audience of its own:
+
+- Above 1,000 weekly downloads the name is a package, not a typo, and the rule leaves it
+  alone. That line is held by a test, because a package with users is never a typo however
+  it is spelled.
+- Below it, an existing name blocks with its download count in the reason, a missing name
+  blocks with "no package by this name exists", and a name nobody could check stays exit 2
+  with the alphabet as the reason instead of "offline".
+
+A pure ASCII name is untouched: the edit-distance rules still own those.
+
 ## Findings on the line, not in a table
 
 ```bash

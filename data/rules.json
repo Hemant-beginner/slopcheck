@@ -112,6 +112,21 @@
       ]
     },
     {
+      "id": "look-alike",
+      "sentence": "The name reads as a popular package in a different alphabet: Cyrillic or Greek letters that render the same. Nobody types that by accident, and the two names are two different packages.",
+      "severity": "block",
+      "ecosystems": [
+        "npm",
+        "pypi",
+        "cargo",
+        "go",
+        "rubygems",
+        "packagist",
+        "maven",
+        "nuget"
+      ]
+    },
+    {
       "id": "new-and-thin",
       "sentence": "The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts.",
       "severity": "warn",

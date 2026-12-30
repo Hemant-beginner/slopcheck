@@ -79,6 +79,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The maintainers now are not the maintainers recorded when the snapshot was taken, so somebody else can publish this package's next release."
+    },
+    "look-alike": {
+      "name": "lоdash",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The second character is a Cyrillic о, not a Latin o: the name renders as lodash and is a different package, with no audience of its own."
     }
   }
 }

@@ -183,6 +183,7 @@ Each finding keeps the file, the line and the field it came from.
 | `unknown` | `some-internal-package` (npm) - The registry was not asked, so nothing is known either way. This is not a pass. | unknown |
 | `unattested-release` | `left-pad` (npm) - The release carries no attestation, so nothing proves which source and build produced it. Only a finding under --require-provenance. | warn |
 | `maintainer-changed` | `event-stream` (npm) - The maintainers now are not the maintainers recorded when the snapshot was taken, so somebody else can publish this package's next release. | warn |
+| `look-alike` | `lоdash` (npm) - The second character is a Cyrillic о, not a Latin o: the name renders as lodash and is a different package, with no audience of its own. | warn |
 
 <!-- examples:end -->
 

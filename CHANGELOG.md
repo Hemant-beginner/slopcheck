@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.2.0 - 2026-12-30
+
+Look-alike names.
+
+### Added
+
+- A `look-alike` rule: a name spelled in another alphabet that reads as a popular package.
+  The skeleton folds NFKC (so fullwidth letters fold too) and maps Cyrillic, Greek and
+  non-ASCII Latin letters to the ASCII they render as; the rule fires only when the result
+  is a name on the ecosystem's popular list.
+- It fires only when the name is not a package with an audience of its own. Above 1,000
+  weekly downloads the name is a package, not a typo, and the rule leaves it alone: this is
+  the line the rule must never cross, and `test/look-alike.js` holds it.
+- Below that, a name that exists blocks with its download count in the reason, a missing
+  name blocks with "no package by this name exists", and a name nobody could check stays
+  exit 2 with the alphabet as the reason rather than "offline".
+
+### Changed
+
+- The rule replaces `near-name`, `near-name-two-edits` and `not-on-registry` on a
+  look-alike. Edit distance counts a foreign letter as one character and calls the same
+  name a typo; the alphabet is the accurate explanation, and it is the one a person reads.
+- A pure ASCII name is untouched by the rule: the edit-distance rules still own it.
+- `data/rules.json` and the table in `docs/RULES.md` are regenerated from the rules (14
+  now), with a worked example for the new one.
+- Trimmed the blank line at the end of `src/report.js` that made the 9.1.0 patch carry a
+  whitespace warning.
+
 ## 9.1.0 - 2026-12-30
 
 Findings on the line.
