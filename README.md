@@ -233,6 +233,18 @@ keystroke from a popular package warns. Composer ranges are semver, so they are
 checked against packagist's version list, and `--fix` repairs one in the shape
 composer writes (`^99.0` becomes `^11.30.0`).
 
+## The false-positive check
+
+```bash
+slopcheck corpus
+```
+
+Scans the real projects shipped with the tool - a Rails app, a Laravel app, a
+Symfony skeleton - and reports any block or warning as a false positive, because
+every name in them is real. Names it could not judge offline are counted apart:
+the command proves the reader, not the registry. It exits 1 on a finding, 0
+otherwise, and runs with a cold cache because it does not need one.
+
 ## The evidence for every finding
 
 ```bash
@@ -778,7 +790,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Sixty-five suites, no network. `test/run.js` covers distance, extraction and
+Sixty-six suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -806,8 +818,9 @@ checks that JSON, SARIF, JUnit and HTML agree on the same findings, `test/diff.j
 covers what an unchecked name means, `test/report-merge.js` covers
 `report --merge`, `test/ignore-add.js` covers `ignore add`, `test/hooks-targets.js` covers the two hooks and `--staged`, `test/github-summary.js` covers `--github-summary`, `test/cache-command.js` covers `slopcheck cache`, `test/benchmark.js` covers `slopcheck benchmark`, `test/rubygems.js`
 covers Ruby, `test/packagist.js` covers PHP, `test/corpus-new-ecosystems.js` checks three real projects for false positives,
-`test/explain-all.js` covers `explain --all`, and `test/new-ranges.js`
-covers ranges in Ruby and PHP. The rest cover one feature each -
+`test/explain-all.js` covers `explain --all`, `test/new-ranges.js`
+covers ranges in Ruby and PHP, and `test/corpus-command.js` covers
+`slopcheck corpus`. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.

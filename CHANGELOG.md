@@ -2,6 +2,27 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 5.6.0 - 2026-12-30
+
+The false-positive check, as a command.
+
+### Added
+
+- `slopcheck corpus`: scans the real projects shipped with the tool (a Rails app, a
+  Laravel app, a Symfony skeleton) and reports any block or warning as a false
+  positive, because every name in them is real. Names it could not judge offline are
+  counted apart, and the output says the command proves the reader, not the registry.
+  Exit 1 on a finding, 0 otherwise. `--json` for CI.
+- It scans offline with whatever cache the caller has, including a cold one: the
+  corpus is a check of the reader and must not depend on a warm cache.
+
+### Tests
+
+- New `test/corpus-command.js`: the shipped projects present and found, the command
+  reporting no false positive with unchecked names counted apart, a summary with a
+  finding failing and naming it, and the command working with a cold cache. All
+  sixty-six suites green.
+
 ## 5.5.0 - 2026-12-30
 
 Version ranges in the two new ecosystems.

@@ -23,6 +23,7 @@ const ignoreWriter = require('./ignore.js');
 const cacheCmd = require('./cachecmd.js');
 const benchmark = require('./benchmark.js');
 const explainAll = require('./explain-all.js');
+const corpus = require('./corpus.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -169,6 +170,7 @@ function help() {
     '  slopcheck doctor                is this install current? data, cache, config, registries',
     '  slopcheck cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopcheck benchmark             measure this machine, and print the numbers',
+    '  slopcheck corpus                the real projects shipped here, as a false-positive check',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
     '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
@@ -1749,6 +1751,30 @@ async function explainAllCommand(rootArg, flags) {
   return got.exitCode;
 }
 
+// The shipped corpus, scanned the way a person would scan it. A block or a warning
+// here is a false positive by construction: every name in these projects is real.
+async function corpusCommand(flags) {
+  const list = corpus.projects(path.join(__dirname, '..'));
+  if (!list.length) {
+    process.stderr.write('slopcheck corpus: the shipped projects are missing from this install\n');
+    return 2;
+  }
+  const sections = [];
+  for (const root of list) {
+    const got = await check(root, { ...flags, collect: true, json: false, summary: false, sarif: null,
+      junit: null, html: null, jsonFile: null, githubSummary: null, offline: true, corpus: true });
+    if (!got || !got.results) return 2;
+    sections.push({ root, results: got.results });
+  }
+  const summary = corpus.summarise(sections);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...summary }, null, 2) + '\n');
+  } else {
+    process.stdout.write(corpus.render(summary));
+  }
+  return summary.exitCode;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -1774,6 +1800,7 @@ async function main(argv) {
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
   else if (command === 'benchmark') process.exitCode = await benchmarkCommand(flags);
+  else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
