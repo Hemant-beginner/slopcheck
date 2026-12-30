@@ -20,7 +20,7 @@ const hook = require('./hook.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 function loadData() {
   const dir = path.join(__dirname, '..', 'data');
@@ -52,6 +52,8 @@ const VALUED = {
   '--range': (f, v) => { f.range = v; },
   '--config': (f, v) => { f.config = v; },
   '--explain-rule': (f, v) => { f.explainRule = v; },
+  '--record': (f, v) => { f.record = v; },
+  '--replay': (f, v) => { f.replay = v; },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
   '--json-file': (f, v) => { f.jsonFile = v; },
   '--html': (f, v) => { f.html = v; },
@@ -85,7 +87,8 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   sarif: null, jsonFile: null, annotations: null, html: null, dryRun: false,
-                  changed: null, baseline: null, saveBaseline: null, config: null };
+                  changed: null, baseline: null, saveBaseline: null, config: null,
+                  record: null, replay: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -131,6 +134,8 @@ function help() {
     '  --dry-run                       with --fix: show the changes, write nothing',
     '  --changed [ref]                 only scan files changed since ref (default HEAD)',
     '  --config <file>                 use this config instead of the nearest one',
+    '  --record <file>                 save the answers this run used, to replay later',
+    '  --replay <file>                 run again from a recorded file, no network',
     '  --baseline <file>               accept the names already listed in this file',
     '  --save-baseline <file>          write the names that are blocked now',
     '  --fail-on block|warn            what counts as a failure (default block)',
@@ -182,7 +187,17 @@ async function check(rootArg, flags) {
   }
   const config = cfg.config || {};
   const failOn = flags.failOn || config.failOn || 'block';
-  const offline = flags.offline || config.offline === true;
+  // A replay is a run with the network off and the answers already in hand, so
+  // the same input gives the same verdicts on a machine that has never seen it.
+  let replay = null;
+  if (flags.replay) {
+    try { replay = JSON.parse(fs.readFileSync(path.resolve(flags.replay), 'utf8')); }
+    catch (err) {
+      process.stderr.write('slopcheck: cannot read the replay file: ' + err.message + '\n');
+      return 2;
+    }
+  }
+  const offline = flags.offline || config.offline === true || Boolean(replay);
 
   // --changed: only the files this branch or working tree actually touched.
   let changed = null;
@@ -559,6 +574,22 @@ async function check(rootArg, flags) {
     const doc = { version: VERSION, saved: new Date().toISOString().slice(0, 10), names };
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     process.stdout.write('  baseline written: ' + file + ' (' + names.length + ' name(s))\n');
+  }
+
+  if (flags.record) {
+    const file = path.resolve(flags.record);
+    const answers = {};
+    for (const [key, value] of registries.used) answers[key] = value;
+    fs.writeFileSync(file, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      recorded: new Date().toISOString(),
+      answers
+    }, null, 2) + '\n');
+    // --json owns stdout, so the note goes to stderr there.
+    const note = '  recorded ' + Object.keys(answers).length + ' answer(s) in ' + file + '\n';
+    if (flags.json) process.stderr.write(note); else process.stdout.write(note);
   }
 
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };

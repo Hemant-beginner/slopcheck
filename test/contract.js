@@ -94,16 +94,16 @@ function validate(value, schema, at = '$') {
 {
   const res = run(['check', 'fixtures/pins', '--offline', '--cache', CACHE, '--json', '--ci']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 2, 'check --json carries schemaVersion 2');
+  assert.strictEqual(doc.schemaVersion, 3, 'check --json carries schemaVersion 3');
   const errors = validate(doc, CHECK_SCHEMA);
   assert.deepStrictEqual(errors, [], 'check --json must match its schema: ' + errors.slice(0, 3).join('; '));
 
   const explainRes = run(['explain', 'chalk', '--offline', '--cache', CACHE, '--json']);
   const explainDoc = JSON.parse(explainRes.stdout);
-  assert.strictEqual(explainDoc.schemaVersion, 2, 'explain --json carries schemaVersion 2');
+  assert.strictEqual(explainDoc.schemaVersion, 3, 'explain --json carries schemaVersion 3');
   const explainErrors = validate(explainDoc, EXPLAIN_SCHEMA);
   assert.deepStrictEqual(explainErrors, [], 'explain --json must match its schema: ' + explainErrors.slice(0, 3).join('; '));
-  console.log('  ok   both JSON outputs carry schemaVersion 2 and match the shipped schema');
+  console.log('  ok   both JSON outputs carry schemaVersion 3 and match the shipped schema');
 }
 
 // 4. Every verdict carries evidence, including the ones that were not checked.

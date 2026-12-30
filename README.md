@@ -524,7 +524,7 @@ thousands. A scan of a normal project is 20-60 requests.
 npm test
 ```
 
-Forty-one suites, no network. `test/run.js` covers distance, extraction and
+Forty-two suites, no network. `test/run.js` covers distance, extraction and
 every rule. `test/real-tree.js` replays 50 real package names from the Express
 4.21.2 and requests sources from recorded registry answers and fails on any
 block or warning. `test/versions.js` covers exact pins, and `test/ranges.js`
@@ -543,7 +543,8 @@ a date, and `test/sarif-policy.js` covers what the SARIF carries, and `test/audi
 the lock audit, and `test/fix-plan.js` covers the fix plan as data, and `test/refused.js` covers a
 registry that refuses, and `test/cache.js` covers the cache format and
 compaction, and `test/rule-examples.js` covers the worked examples and the docs
-table generated from them. The rest cover one feature each -
+table generated from them, and `test/replay.js` covers recording and replaying a
+run. The rest cover one feature each -
 fix, config, explain, lockfiles, SARIF, the Action, offline, the hook, the
 corpus, the schema, flags, paths, regressions, ecosystems, HTML, `--changed`,
 the guard and baselines.
@@ -559,6 +560,19 @@ the guard and baselines.
 - Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
   does not cover them, so they fall back to the warning path.
 - `--fix` only touches names it has a suggestion for. It never guesses.
+
+## Record a run, replay it later
+
+```bash
+slopcheck check . --record run.json          # today, online
+slopcheck check . --replay run.json --json   # tomorrow, anywhere, no network
+```
+
+`--record` saves every registry answer the run used. `--replay` runs the same
+scan with the network off and those answers in hand: the verdicts, the reasons,
+the counts and the exit code come out the same. A finding stays reviewable after
+the registry has moved on, and nobody has to trust that it still says today what
+it said then.
 
 ## Docs and contract
 

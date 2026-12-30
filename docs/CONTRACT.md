@@ -16,7 +16,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 
 ## The JSON
 
-`--json` on `check` and `explain` carries `schemaVersion: 2`. The schemas are
+`--json` on `check`, `explain`, `audit` and `check --fix` carries `schemaVersion: 3`. The schemas are
 `schema/check.schema.json` and `schema/explain.schema.json`, and every JSON
 output is validated against them in the test suite.
 
@@ -47,6 +47,20 @@ Every package in `check --json` carries `evidence`:
 `name` is `found`, `missing`, `bundled` (the name is on the shipped popular list,
 so no request was needed) or `not-checked`. A verdict of `ok` with
 `name: "not-checked"` is not a clean bill of health, and the exit code says so.
+
+## A run you can replay
+
+`--record <file>` saves every registry answer the run used. `--replay <file>`
+runs the same scan with the network off and those answers in hand:
+
+```bash
+slopcheck check . --record run.json          # today, online
+slopcheck check . --replay run.json --json   # tomorrow, anywhere, no network
+```
+
+The verdicts, the reasons, the counts and the exit code come out the same. That
+is what makes a finding reviewable later: the evidence travels with it, and
+nobody has to trust that the registry still says today what it said then.
 
 ## What the tool never does
 

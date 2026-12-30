@@ -2,6 +2,34 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 3.0.0 - 2026-12-30
+
+The evidence travels with the finding.
+
+### Added
+
+- `--record <file>` saves every registry answer a run used. `--replay <file>`
+  runs the same scan with the network off and those answers in hand: the same
+  verdicts, the same reasons, the same counts, the same exit code. A review
+  tomorrow does not depend on what the registry says tomorrow.
+- `schemaVersion: 3` on `check`, `explain`, `audit` and `check --fix`, with the
+  fix plan, the parents, the suppressions and the expiry evidence all inside the
+  contract rather than beside it.
+- `docs/CONTRACT.md` describes the replay promise, the exit-code table and what a
+  consumer may rely on.
+
+### Changed
+
+- A replay that does not cover a name reports it unchecked and exits 2, exactly
+  like a cold offline run. The bundled snapshot still answers what it can: it is
+  evidence too.
+
+### Tests
+
+- New `test/replay.js`: a recorded run replayed cold with the same verdicts and
+  zero requests, a missing replay file exiting 2, and a replay that does not
+  cover a name reporting it unchecked. All forty-two suites green.
+
 ## 2.9.0 - 2026-12-30
 
 Every rule can show what it looks like.

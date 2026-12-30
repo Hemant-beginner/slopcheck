@@ -133,19 +133,26 @@ class Registries {
     this.snapshotHits = 0;
     // How many names the registry refused before we stop retrying them at all.
     this.retryBudget = retryBudget;
+    // Every answer this run used, keyed the way the cache keys them, so a run can
+    // be recorded and replayed later from its own output.
+    this.used = new Map();
     this.refusals = 0;
   }
 
   async cached(key, fetcher) {
     if (!this.refresh) {
       const hit = this.cache.get(key);
-      if (hit) return { ...hit, fromCache: true };
+      if (hit) {
+        this.used.set(key, hit);
+        return { ...hit, fromCache: true };
+      }
     }
     if (this.offline) {
       // No network: fall back to the answers shipped with the tool.
       const snap = this.snapshot ? this.snapshot.get(key) : null;
       if (snap) {
         this.snapshotHits++;
+        this.used.set(key, snap);
         return { ...snap, fromSnapshot: true };
       }
       return null;
@@ -165,6 +172,7 @@ class Registries {
       if (retry.status === 200 || retry.status === 404) {
         const value = normalise(retry, key);
         this.cache.set(key, value);
+        this.used.set(key, value);
         return value;
       }
       if (this.refusals > this.retryBudget) return refused(retry);
@@ -172,9 +180,14 @@ class Registries {
     }
     if (result.status >= 500) { this.refusals++; return refused(result); }
     if (result.status === 0) { this.refusals++; return refused(result); }
-    if (result.status !== 200 && result.status !== 404) return refused(result);
+    if (result.status !== 200 && result.status !== 404) {
+      const value = refused(result);
+      this.used.set(key, value);
+      return value;
+    }
     const value = normalise(result, key);
     this.cache.set(key, value);
+    this.used.set(key, value);
     return value;
   }
 

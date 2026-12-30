@@ -47,7 +47,7 @@ function project(files) {
 {
   const res = run(['audit', 'fixtures/lockfile-dirty', '--json']);
   const doc = JSON.parse(res.stdout);
-  assert.strictEqual(doc.schemaVersion, 2);
+  assert.strictEqual(doc.schemaVersion, 3);
   assert.strictEqual(doc.summary.orphans, 1);
   assert.strictEqual(doc.orphans[0].name, 'lodahs');
   assert.strictEqual(doc.lockfile, 'package-lock.json');
