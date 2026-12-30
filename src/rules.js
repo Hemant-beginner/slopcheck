@@ -452,6 +452,7 @@ function applyWrongEcosystem(result, ctx) {
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
+  'dead-override': 'An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.',
   'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
@@ -653,6 +654,7 @@ const RULE_META = {
   // be measured there, and a rule that guessed would be worse than a rule that
   // stays where the evidence is.
   'low-adoption': { severity: 'warn', ecosystems: ['npm'] },
+  'dead-override': { severity: 'warn', ecosystems: ['npm', 'packagist'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },

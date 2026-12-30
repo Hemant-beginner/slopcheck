@@ -1,0 +1,9 @@
+{
+  "name": "acme/demo",
+  "require": {
+    "monolog/monolog": "^3.0"
+  },
+  "replace": {
+    "acme/legacy-core": "self.version"
+  }
+}

@@ -97,6 +97,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The name exists and is 350 days old with 26 downloads a week: the shape of a package registered to prove a point, which is what a hallucinated name looks like once someone claims it."
+    },
+    "dead-override": {
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "package.json overrides lodahs, and no dependency in the project asks for it: the override outlived the line it was written for."
     }
   }
 }

@@ -1353,6 +1353,28 @@ async function check(rootArg, flags) {
     if (flags.json) process.stderr.write(note); else process.stdout.write(note);
   }
 
+  // 10.3.0: an override that forces a name nothing else in the project asks for
+  // is dead weight. It is worth saying out loud, because an override is also the
+  // one place a real name can be pinned over a made-up one, and a stale override
+  // is a repair somebody meant to make and did not finish. A name that is already
+  // blocked keeps the bigger finding: the block is what stops the install.
+  {
+    const requested = new Set();
+    for (const pkg of scan.packages) {
+      if (pkg.override) continue;
+      requested.add(pkg.ecosystem + ':' + pkg.name);
+    }
+    for (const result of results) {
+      if (result.verdict === 'block') continue;
+      const source = scan.packages.find((pkg) => pkg.ecosystem === result.ecosystem && pkg.name === result.name && pkg.override);
+      if (!source) continue;
+      if (requested.has(result.ecosystem + ':' + result.name)) continue;
+      result.verdict = 'warn';
+      result.rule = 'dead-override';
+      result.reason = 'an override names it, and nothing in this project depends on it';
+    }
+  }
+
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.name.localeCompare(b.name));
   const summary = {

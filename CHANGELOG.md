@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 10.3.0 - 2026-12-31
+
+Overrides are what the install actually gets.
+
+### Added
+
+- **pnpm `overrides` and composer `replace` are read**, next to npm `overrides`
+  and yarn `resolutions`, each carrying the source it came from.
+- **`dead-override`.** An override that forces a name nothing in the project
+  depends on is a `warn`: the dependency it was written for is gone and the
+  override stayed. A name that is blocked keeps its block, because that is the
+  finding that stops an install.
+
 ## 10.2.0 - 2026-12-31
 
 Stop blocking what is not a package, and read the files a wrong name travels

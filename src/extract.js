@@ -144,6 +144,10 @@ function fromPackageJson(file, skipped = []) {
   // The two fields that force a version on something already in the tree.
   if (pkg.overrides && typeof pkg.overrides === 'object') walkOverrides(pkg.overrides, found, file, lineOf, 'overrides');
   if (pkg.resolutions && typeof pkg.resolutions === 'object') walkOverrides(pkg.resolutions, found, file, lineOf, 'resolutions');
+  // 10.3.0: pnpm keeps its overrides in package.json too, one level down.
+  if (pkg.pnpm && typeof pkg.pnpm === 'object' && pkg.pnpm.overrides && typeof pkg.pnpm.overrides === 'object') {
+    walkOverrides(pkg.pnpm.overrides, found, file, lineOf, 'pnpm.overrides');
+  }
   return found;
 }
 
@@ -168,7 +172,7 @@ function walkOverrides(node, found, file, lineOf, source) {
   for (const [key, value] of Object.entries(node)) {
     const name = nameFromOverrideKey(key);
     // The line is the one holding the key as written: "**/prettier" is not "prettier".
-    if (name) found.push({ name, ecosystem: 'npm', file, line: lineOf(name) || lineOf(key), source, version: null, spec: typeof value === 'string' ? value : null });
+    if (name) found.push({ name, ecosystem: 'npm', file, line: lineOf(name) || lineOf(key), source, version: null, spec: typeof value === 'string' ? value : null, override: true });
     if (value && typeof value === 'object') walkOverrides(value, found, file, lineOf, source);
   }
 }
@@ -915,6 +919,14 @@ function fromComposerJson(file) {
       if (COMPOSER_PLATFORM.test(name)) continue;
       found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'manifest',
         dev: field === 'require-dev', version: null, spec: typeof spec === 'string' ? spec : null });
+    }
+  }
+  // 10.3.0: composer's `replace` is an override in everything but name: it says
+  // this project provides that package, so nothing by that name is downloaded.
+  if (doc.replace && typeof doc.replace === 'object') {
+    for (const [name, spec] of Object.entries(doc.replace)) {
+      found.push({ name, ecosystem: 'packagist', file, line: lineOf(name), source: 'replace',
+        version: null, spec: typeof spec === 'string' ? spec : null, override: true });
     }
   }
   return found;
