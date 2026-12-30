@@ -2,6 +2,26 @@
 
 All notable changes to Slopcheck. Dates are IST.
 
+## 9.4.0 - 2026-12-30
+
+A policy change you can read before it lands.
+
+### Added
+
+- `slopcheck policy diff a.json b.json` reads two policy files the way a scan reads them
+  and lists what moved: a rule made stricter or looser, a rule setting added or removed, a
+  name newly ignored or no longer ignored, and a setting that changed. `--json` is the same
+  reading as data, with a count of each kind of move.
+- A list is compared entry by entry, so a reader sees which name was silenced rather than
+  the whole array twice.
+- Both files are validated before anything is compared: a policy the tool cannot read is
+  exit 2, not a diff against a guess.
+
+### Changed
+
+- `test/policy-diff.js` covers every kind of move, the same policy against itself, a
+  missing file and an unknown rule, and one file given instead of two.
+
 ## 9.3.0 - 2026-12-30
 
 Throttled is not clean.

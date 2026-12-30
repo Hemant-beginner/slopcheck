@@ -299,5 +299,94 @@ function renderInit(result) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { lint, renderLint, parseBaseline, init, renderInit, detect, POLICY_NAME };
+// --- 9.4.0: policy diff -----------------------------------------------------------
+// A policy change lands on everyone's build at once. This says what it does, rule by
+// rule, before it does it: which findings it turns on, which it turns off, which names
+// it silences, and which settings moved.
+const SEVERITY_RANK = { off: 0, warn: 1, block: 2 };
+
+function flat(value) {
+  if (Array.isArray(value)) return value.map((entry) => (typeof entry === 'string' ? entry : entry.name || JSON.stringify(entry))).sort();
+  return value;
+}
+
+function diffPolicies(before, after) {
+  const changes = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of [...keys].sort()) {
+    const a = before[key];
+    const b = after[key];
+    if (key === 'rules') {
+      const rules = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+      for (const rule of [...rules].sort()) {
+        const from = (a && a[rule]) || null;
+        const to = (b && b[rule]) || null;
+        if (from === to) continue;
+        const direction = from === null ? 'added'
+          : to === null ? 'removed'
+          : SEVERITY_RANK[to] > SEVERITY_RANK[from] ? 'stricter'
+          : SEVERITY_RANK[to] < SEVERITY_RANK[from] ? 'looser'
+          : 'changed';
+        changes.push({ key: 'rules', rule, from, to, direction });
+      }
+      continue;
+    }
+    const same = JSON.stringify(flat(a) === undefined ? a : flat(a)) === JSON.stringify(flat(b) === undefined ? b : flat(b));
+    if (a === undefined && b !== undefined) { changes.push({ key, from: null, to: b, direction: 'added' }); continue; }
+    if (a !== undefined && b === undefined) { changes.push({ key, from: a, to: null, direction: 'removed' }); continue; }
+    if (same) continue;
+    // A list is compared as a list of entries, so a reader sees which name moved rather
+    // than the whole array twice.
+    if (Array.isArray(a) || Array.isArray(b)) {
+      const listA = flat(a) || [];
+      const listB = flat(b) || [];
+      for (const entry of listB) if (!listA.includes(entry)) changes.push({ key, entry, from: null, to: entry, direction: 'added' });
+      for (const entry of listA) if (!listB.includes(entry)) changes.push({ key, entry, from: entry, to: null, direction: 'removed' });
+      continue;
+    }
+    changes.push({ key, from: a, to: b, direction: 'changed' });
+  }
+  const strict = changes.filter((c) => c.direction === 'stricter').length;
+  const loose = changes.filter((c) => c.direction === 'looser').length;
+  const silenced = changes.filter((c) => c.key === 'ignore' && c.direction === 'added').length;
+  const unsilenced = changes.filter((c) => c.key === 'ignore' && c.direction === 'removed').length;
+  let sentence;
+  if (!changes.length) sentence = 'the two policies say the same thing';
+  else {
+    const parts = [];
+    if (strict) parts.push(strict + ' rule(s) made stricter');
+    if (loose) parts.push(loose + ' rule(s) made looser');
+    if (silenced) parts.push(silenced + ' name(s) newly ignored');
+    if (unsilenced) parts.push(unsilenced + ' name(s) no longer ignored');
+    const other = changes.length - strict - loose - silenced - unsilenced;
+    if (other) parts.push(other + ' other change(s)');
+    sentence = parts.join(', ');
+  }
+  return { changes, sentence, counts: { changes: changes.length, stricter: strict, looser: loose, silenced, unsilenced } };
+}
+
+function renderDiff(result, beforePath, afterPath) {
+  const lines = [];
+  lines.push('slopcheck policy diff');
+  lines.push('');
+  lines.push('  ' + beforePath);
+  lines.push('  ' + afterPath);
+  lines.push('');
+  if (!result.changes.length) {
+    lines.push('  the two policies say the same thing');
+    return lines.join('\n') + '\n';
+  }
+  for (const change of result.changes) {
+    const where = change.rule ? 'rules.' + change.rule : change.key;
+    const from = change.from === null || change.from === undefined ? '(unset)' : JSON.stringify(change.from);
+    const to = change.to === null || change.to === undefined ? '(unset)' : JSON.stringify(change.to);
+    lines.push('  ' + change.direction.toUpperCase().padEnd(9) + where.padEnd(24) + from + ' -> ' + to);
+  }
+  lines.push('');
+  lines.push('  ' + result.sentence);
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { lint, renderLint, parseBaseline, init, renderInit, detect, diffPolicies, renderDiff, POLICY_NAME };
+
 

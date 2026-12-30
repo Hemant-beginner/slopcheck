@@ -324,6 +324,7 @@ function help() {
     '  slopcheck corpus                the real projects shipped here, as a false-positive check',
     '  slopcheck history [--html <f>]  every recorded run, and what changed between them',
     '  slopcheck policy init [path]    draft a policy file from what this repository is',
+    '  slopcheck policy diff a.json b.json   what a policy change would do, before it lands',
     '  slopcheck policy lint           read the config and the baseline, scan nothing',
     '  slopcheck report --merge a.json b.json   several scans, one verdict',
     '  slopcheck ignore add <name> --reason ... [--until YYYY-MM-DD]',
@@ -2141,6 +2142,40 @@ async function doctorCommand(flags) {
   return result.exitCode;
 }
 
+// 9.4.0: what a policy change would do. Two files, both read the way a scan reads them,
+// and a list of what moved: which rules got stricter or looser, which names were
+// silenced, which settings changed. A policy lands on everyone's build at once.
+function policyDiffCommand(rest, flags) {
+  if (rest.length !== 2) {
+    process.stderr.write('slopcheck policy diff: give two policy files\n');
+    return 2;
+  }
+  const loaded = [];
+  for (const file of rest) {
+    try {
+      loaded.push(configFile.loadPolicy(file, null));
+    } catch (err) {
+      process.stderr.write('slopcheck: ' + err.message + '\n');
+      return 2;
+    }
+  }
+  const result = policy.diffPolicies(loaded[0].policy, loaded[1].policy);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      from: loaded[0].path,
+      to: loaded[1].path,
+      changes: result.changes,
+      counts: result.counts,
+      summary: result.sentence
+    }, null, 2) + '\n');
+  } else {
+    process.stdout.write(policy.renderDiff(result, loaded[0].path, loaded[1].path));
+  }
+  return 0;
+}
+
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
 function historyCommand(rootArg, flags) {
@@ -2501,6 +2536,7 @@ async function main(argv) {
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
+  else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
