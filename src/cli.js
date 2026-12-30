@@ -35,7 +35,8 @@ const { printReport, renderMarkdown, renderJobSummary, renderVscode } = require(
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
-const { buildJunit } = require('./junit.js');
+const { buildJunit, buildRuleJunit } = require('./junit.js');
+const { catalogue: ruleCatalogue } = require('./rules.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -267,6 +268,7 @@ const VALUED = {
   '--html': (f, v) => { f.html = v; },
   '--sarif': (f, v) => { f.sarif = v; },
   '--junit': (f, v) => { f.junit = v; },
+  '--junit-rules': (f, v) => { f.junitRules = v; },
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
   '--reason': (f, v) => { f.reason = v; },
@@ -337,6 +339,7 @@ function parseArgs(argv) {
       // A valued flag with nothing after it falls back to its default.
       if (arg === '--sarif') { flags.sarif = 'slopwright.sarif'; continue; }
       if (arg === '--junit') { flags.junit = 'slopwright-junit.xml'; continue; }
+      if (arg === '--junit-rules') { flags.junitRules = 'slopwright-rules.xml'; continue; }
       if (arg === '--changed') { flags.changed = 'HEAD'; continue; }
       if (arg === '--diff') { flags.diff = 'HEAD'; continue; }
       if (arg === '--github-summary') { flags.githubSummary = 'env'; continue; }
@@ -395,6 +398,7 @@ function help() {
     '  --format bitbucket              a Code Insights report and its annotations, as files to upload',
     '  --sarif [file]                  SARIF 2.1.0 (default slopwright.sarif)',
     '  --junit [file]                  JUnit XML, a case per finding (default slopwright-junit.xml)',
+    '  --junit-rules [file]            JUnit XML, a case per rule (default slopwright-rules.xml)',
     '  --html <file>                   a self-contained HTML report',
     '  --github-annotations            ::error lines for GitHub Actions',
     '  --github-summary [file]         a job summary (default $GITHUB_STEP_SUMMARY)',
@@ -1981,6 +1985,13 @@ async function check(rootArg, flags) {
     const doc = buildJunit({ sections: [{ root, results, filesScanned: scan.filesScanned }], version: VERSION });
     fs.writeFileSync(file, doc);
     process.stdout.write('  wrote ' + file + ' (' + (doc.match(/<testcase /g) || []).length + ' test case(s))\n');
+  }
+  if (flags.junitRules !== null && flags.junitRules !== undefined) {
+    // 14.5.0: the same run, seen as rules rather than files.
+    const file = path.resolve(flags.junitRules || 'slopwright-rules.xml');
+    const doc = buildRuleJunit({ sections: [{ root, results, filesScanned: scan.filesScanned }], version: VERSION, catalogue: ruleCatalogue() });
+    fs.writeFileSync(file, doc);
+    process.stdout.write('  wrote ' + file + ' (' + (doc.match(/<testcase /g) || []).length + ' rule case(s))\n');
   }
 
   // The job summary goes to $GITHUB_STEP_SUMMARY unless a file is named. A flag

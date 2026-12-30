@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 14.5.0 - 2026-12-31
+
+JUnit, seen as rules.
+
+### Added
+
+- **`--junit-rules [file]`** writes the same run as one test case per rule in the
+  catalogue (default `slopwright-rules.xml`), with one stable class name
+  (`slopwright.rules`). A rule that fired is a failing case naming the packages it
+  fired on; a rule that did not fire is a passing case that is still there, so the
+  set of cases is the same on every run and a CI can trend rules rather than file
+  names.
+- The per-finding document is unchanged beside it, and asking for both writes two
+  files rather than one document with two shapes.
+- `test/junit-rules.js` runs the same tree twice and compares the class names and
+  case names, which is the whole property this view exists for.
+
 ## 14.4.0 - 2026-12-31
 
 The pull-request summary fits on a screen.

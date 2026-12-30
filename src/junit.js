@@ -65,6 +65,61 @@ function suiteFor({ root, results, filesScanned }) {
     ' files="' + (filesScanned || 0) + '" time="0">\n' + cases.join('') + '  </testsuite>\n';
 }
 
+// 14.5.0: the per-rule view. A CI that trends the per-finding view trends file names,
+// which change; a CI that trends this one trends rules, which do not. One case per rule
+// in the catalogue, so the set of cases is the same on every run and a rule that starts
+// firing shows up as a case that failed rather than as a case that appeared.
+function ruleSuiteFor({ root, results, filesScanned }, catalogue) {
+  const findings = (results || []).filter((r) => r.verdict !== 'ok' && !r.accepted);
+  const byRule = new Map();
+  for (const result of findings) {
+    const rule = result.rule || 'unknown';
+    if (!byRule.has(rule)) byRule.set(rule, []);
+    byRule.get(rule).push(result);
+  }
+  const ids = catalogue && catalogue.length ? catalogue.map((entry) => entry.id) : [...byRule.keys()].sort();
+  let failures = 0;
+  let errors = 0;
+  const cases = ids.map((id) => {
+    const fired = byRule.get(id) || [];
+    const classname = esc('slopwright.rules');
+    if (!fired.length) {
+      return '    <testcase classname="' + classname + '" name="' + esc(id) + '" time="0"/>\n';
+    }
+    const unknown = fired.filter((r) => r.verdict === 'unknown');
+    const names = fired.map((r) => r.name + ' (' + r.ecosystem + ')').join(', ');
+    const message = fired.length + ' name(s): ' + names;
+    const body = esc(fired.map((r) => r.name + ' (' + r.ecosystem + '): ' + r.reason).join('\n'));
+    if (unknown.length === fired.length) {
+      errors++;
+      return '    <testcase classname="' + classname + '" name="' + esc(id) + '" time="0">\n' +
+        '      <error type="unchecked" message="' + esc(message) + '">' + body + '</error>\n    </testcase>\n';
+    }
+    failures++;
+    return '    <testcase classname="' + classname + '" name="' + esc(id) + '" time="0">\n' +
+      '      <failure type="rule" message="' + esc(message) + '">' + body + '</failure>\n    </testcase>\n';
+  });
+  return '  <testsuite name="' + esc('slopwright rules ' + root) + '" tests="' + ids.length +
+    '" failures="' + failures + '" errors="' + errors + '" skipped="0"' +
+    ' files="' + (filesScanned || 0) + '" time="0">\n' + cases.join('') + '  </testsuite>\n';
+}
+
+function buildRuleJunit({ sections, version, catalogue }) {
+  const body = sections.map((section) => ruleSuiteFor(section, catalogue)).join('');
+  const ids = new Set();
+  for (const section of sections) {
+    for (const result of section.results || []) {
+      if (result.verdict !== 'ok' && !result.accepted) ids.add(result.rule || 'unknown');
+    }
+  }
+  const known = new Set((catalogue || []).map((entry) => entry.id));
+  const failures = [...ids].filter((id) => known.has(id)).length;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<testsuites name="slopwright rules" version="' + esc(version) + '" tests="' +
+    ((catalogue && catalogue.length) || ids.size) + '" failures="' + failures + '" errors="0">\n' +
+    body + '</testsuites>\n';
+}
+
 // sections: one per root, so a multi-root run reads as one job with several
 // suites rather than several unrelated documents.
 function buildJunit({ sections, version }) {
@@ -76,4 +131,4 @@ function buildJunit({ sections, version }) {
     '" failures="' + failures + '" errors="' + errors + '">\n' + body + '</testsuites>\n';
 }
 
-module.exports = { buildJunit, esc, counts };
+module.exports = { buildJunit, buildRuleJunit, ruleSuiteFor, esc, counts };
