@@ -348,5 +348,20 @@ ${changed || '    <div class="none">One run recorded, so there is nothing to com
 `;
 }
 
-module.exports = { signEntry, verifyEntry, verifyAll, canonicalEntry, compact, changes, signature, read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
+// 18.7.0: retention. A history that grows forever is a file people stop committing, so
+// old entries can be dropped - but not an entry a live waiver cites: that entry is the
+// evidence the decision was taken against, and deleting it leaves the waiver referring to
+// nothing. The three groups are kept apart so the caller can say which is which.
+function retention(entries, days, now = new Date()) {
+  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+  const keep = [];
+  const drop = [];
+  for (const entry of entries) {
+    if (entry.at && entry.at < cutoff) drop.push(entry);
+    else keep.push(entry);
+  }
+  return { cutoff, keep, drop };
+}
+
+module.exports = { retention, signEntry, verifyEntry, verifyAll, canonicalEntry, compact, changes, signature, read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
 

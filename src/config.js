@@ -103,7 +103,9 @@ function parse(text, file) {
       // 13.3.0: a waiver is somebody's decision. The owner is the reviewer who took
       // it and the ticket is where it was taken, so a silence has a person behind it
       // rather than nobody's.
-      for (const key of ['owner', 'ticket']) {
+      // 18.7.0: the run this waiver was taken against. Retention reads it: an entry a
+      // live waiver cites is a decision's evidence and is not deleted.
+      for (const key of ['owner', 'ticket', 'run']) {
         if (key in entry && (typeof entry[key] !== 'string' || !entry[key].trim())) {
           throw fail('bad config ' + file + ': ignore[' + i + '] "' + key + '" must be a name or a reference, as text');
         }

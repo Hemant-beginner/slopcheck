@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.7.0 - 2026-12-31
+
+Retention: old runs can go, the run a decision rests on cannot.
+
+### Added
+
+- **`history --keep <days>`** drops entries older than the cutoff, keeps the rest in the
+  order the runs happened, and names what it kept and why.
+- A waiver may carry **`run`**, the run it was taken against. An entry that a live waiver
+  cites is never deleted: it is the evidence the decision was taken against, and deleting
+  it would leave the waiver referring to nothing. The command prints that entry with the
+  waiver's name. An expired waiver holds nothing back, because it no longer silences
+  anything.
+- **`--dry-run`** says what would happen and writes nothing.
+
 ## 18.6.0 - 2026-12-31
 
 Timestamps that say whose clock they came from.

@@ -278,6 +278,8 @@ const VALUED = {
   '--sbom-format': (f, v) => { f.sbomFormat = v; },
   '--state': (f, v) => { f.state = v; },
   '--history': (f, v) => { f.history = v; },
+  // 18.7.0: how many days of history to keep.
+  '--keep': (f, v) => { f.keep = v === undefined ? 0 : Number(v); },
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
@@ -450,6 +452,7 @@ function help() {
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
+    '  slopwright history --keep <days>  drop old runs, but never one a live waiver cites',
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
@@ -532,6 +535,7 @@ function help() {
     '  --history <file>                record this run, and say what changed since the last',
     '  --manifest <file>               record every file this run wrote, with a hash each',
     '  --verify                        with attest: check a statement instead of writing one',
+    '  --keep <days>                   with history: drop entries older than this, keeping cited ones',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -3942,6 +3946,63 @@ function historyCommand(rootArg, flags) {
     }
     return 0;
   }
+  // 18.7.0: retention. An entry a live waiver cites is the evidence that decision was
+  // taken against, so it stays and is named; the rest older than the cutoff go. A dry run
+  // says what would happen and writes nothing.
+  if (flags.keep !== undefined && flags.keep !== null) {
+    if (!Number.isFinite(flags.keep) || flags.keep < 0) {
+      return fail('slopwright: --keep takes a number of days\n');
+    }
+    // The waivers in force, and the run each one cites. An expired waiver is not in force:
+    // it no longer silences anything, so it cannot hold an entry hostage.
+    const today = new Date().toISOString().slice(0, 10);
+    const cited = new Map();
+    try {
+      const loaded = configFile.loadWithPolicy(root, flags.config || null, flags.policyFile || null);
+      for (const raw of (loaded.config || {}).ignore || []) {
+        const entry = typeof raw === 'string' ? { name: raw } : raw;
+        if (!entry.run) continue;
+        if (entry.until && entry.until < today) continue;
+        if (!cited.has(entry.run)) cited.set(entry.run, entry.name);
+      }
+    } catch (err) {
+      return fail('slopwright: ' + err.message + '\n');
+    }
+    const split = history.retention(read.entries, flags.keep);
+    const protectedEntries = [];
+    const pruned = [];
+    for (const entry of split.drop) {
+      if (entry.runId && cited.has(entry.runId)) protectedEntries.push(entry);
+      else pruned.push(entry);
+    }
+    const kept = split.keep.concat(protectedEntries);
+    // The order of the file is the order runs happened in; sorting by time keeps that
+    // true after a protected entry is carried forward.
+    kept.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+    if (!flags.dryRun) {
+      const tmp = file + '.keep';
+      fs.writeFileSync(tmp, kept.map((e) => JSON.stringify(e)).join('\n') + (kept.length ? '\n' : ''));
+      fs.renameSync(tmp, file);
+    }
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file,
+        keepDays: flags.keep, cutoff: split.cutoff, before: read.entries.length, kept: kept.length,
+        dropped: pruned.length,
+        protected: protectedEntries.map((entry) => ({ runId: entry.runId || null, at: entry.at || null, waiver: cited.get(entry.runId) })),
+        written: !flags.dryRun }, null, 2) + '\n');
+    } else {
+      process.stdout.write('  kept ' + kept.length + ' of ' + read.entries.length + ' entries (older than ' +
+        split.cutoff.slice(0, 10) + ' would go)' +
+        (pruned.length ? ', ' + pruned.length + ' dropped' : '') +
+        (flags.dryRun ? ' (dry run, nothing written)' : '') + '\n');
+      for (const entry of protectedEntries) {
+        process.stdout.write('  kept ' + (entry.at || 'an undated run') + ' (run ' + (entry.runId || 'no id') +
+          '): a live waiver cites it: ' + cited.get(entry.runId) + '\n');
+      }
+    }
+    return 0;
+  }
+
   // 18.2.0: sign every unsigned entry, or report which of the three each one is.
   if (flags.sign) {
     let key;
