@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v10)",
+  "title": "slopwright check --json (v20)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -952,17 +952,6 @@
         "string",
         "null"
       ]
-    },
-    "sbom": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "deprecated": {
-        "replacement": "the run manifest (--manifest), which records every file the run wrote with its hash",
-        "removeIn": 20,
-        "since": 19
-      }
     },
     "registries": {
       "type": "object",

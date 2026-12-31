@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["schemaVersion", "version", "from", "to", "added", "removed", "changed", "summary"],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 10 },
+    "schemaVersion": { "type": "integer", "const": 20 },
     "version": { "type": "string" },
     "from": { "$ref": "#/definitions/side" },
     "to": { "$ref": "#/definitions/side" },

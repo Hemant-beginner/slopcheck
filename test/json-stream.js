@@ -24,7 +24,7 @@ const base = ['check', 'fixtures/before', '--offline', '--cache', CACHE];
   assert.strictEqual(res.status, 1, res.stderr);
   const lines = res.stdout.trim().split('\n').map((line) => JSON.parse(line));
   assert.strictEqual(lines[0].stream, true, 'the first line says it is a stream');
-  assert.strictEqual(lines[0].schemaVersion, 10, 'and carries the schema version');
+  assert.strictEqual(lines[0].schemaVersion, require('./schema-version.js').SCHEMA_VERSION, 'and carries the schema version');
   const summary = lines[lines.length - 1];
   assert.ok(summary.summary && typeof summary.summary.blocked === 'number', 'the last line is the summary');
   const packages = lines.slice(1, -1);

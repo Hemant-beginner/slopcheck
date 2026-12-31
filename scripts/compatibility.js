@@ -67,8 +67,13 @@ function build() {
     lines.push('| ' + fixture.version + ' | yes | ' + (fixture.version < current ? 'yes, to ' + current : 'no') +
       ' | ' + (fixture.version === current ? 'yes' : 'no') + ' | `' + fixture.file + '` |');
   }
-  if (!seen.has(current)) {
-    lines.push('| ' + current + ' | yes | no | yes | golden documents |');
+  // 20.0.0: the versions between the last fixture and the frozen one are one shape. The
+  // table says so in the only honest way it can - read, not upgraded, no fixture, because
+  // no release ever wrote them separately.
+  for (let version = Math.max(0, ...seen) + 1; version <= current; version++) {
+    if (seen.has(version)) continue;
+    lines.push('| ' + version + ' | yes | no | ' + (version === current ? 'yes' : 'no') + ' | ' +
+      (version === current ? 'golden documents' : 'the same shape as ' + (version - 1) + ', declared') + ' |');
   }
   lines.push('');
   lines.push('A document newer than ' + current + ' is not read: this tool refuses a version it does');

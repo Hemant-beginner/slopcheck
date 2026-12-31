@@ -17,29 +17,32 @@ function run(args) {
   return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
 }
 
-// 1. The schema's own deprecations are complete: each names a replacement and a version
-// that will not carry it, so a field cannot be half-retired.
+// 1. The schemas ship no deprecation today, and the annotations that are there are
+// complete. The first one this tool ever made - `sbom` - completed in 20.0.0 and the field
+// is gone, which is the machinery working rather than a gap.
 {
   assert.deepStrictEqual(deprecation.audit(path.join(ROOT, 'schema')), []);
   const schema = JSON.parse(fs.readFileSync(SCHEMA, 'utf8'));
-  assert.ok(schema.properties.sbom.deprecated, 'the deprecated field is marked');
-  assert.ok(schema.properties.sbom.deprecated.replacement);
-  assert.strictEqual(schema.properties.sbom.deprecated.removeIn, 20);
-  console.log('  ok   every deprecated field names its replacement and its removal version');
+  assert.ok(!schema.properties.sbom, 'a field deprecated for removal in 20 is still in the schema');
+  console.log('  ok   the schemas carry no half-retired field, and the annotations that remain are complete');
 }
 
-// 2. A document that uses the field reads, and says what is deprecated in it.
+// 2. A document that uses a deprecated field reads, and says what is deprecated in it.
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-deprecation-'));
-  const sbom = path.join(dir, 'sbom.json');
-  const report = path.join(dir, 'report.json');
-  const made = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--sbom', sbom, '--json']);
-  assert.strictEqual(made.status, 1, 'the fixture has blocked packages, so the scan exits 1');
-  fs.writeFileSync(report, made.stdout);
-  const doc = JSON.parse(fs.readFileSync(report, 'utf8'));
-  assert.ok(doc.sbom, 'the report carries the field this version deprecated');
+  const schemaFile = path.join(dir, 'schema.json');
+  const docFile = path.join(dir, 'doc.json');
+  fs.writeFileSync(schemaFile, JSON.stringify({
+    type: 'object',
+    properties: {
+      schemaVersion: { type: 'integer' },
+      sbom: { type: ['string', 'null'], deprecated: { replacement: 'the run manifest', removeIn: 20, since: 19 } }
+    },
+    required: ['schemaVersion']
+  }, null, 2) + '\n');
+  fs.writeFileSync(docFile, JSON.stringify({ schemaVersion: 20, sbom: 'sbom.json' }) + '\n');
 
-  const read = run(['contract', '--doc', report, '--schema', SCHEMA, '--json']);
+  const read = run(['contract', '--doc', docFile, '--schema', schemaFile, '--json']);
   assert.strictEqual(read.status, 0, 'a document with a deprecated field still reads: ' + read.stdout);
   const result = JSON.parse(read.stdout);
   assert.strictEqual(result.valid, true);
@@ -48,22 +51,17 @@ function run(args) {
   assert.strictEqual(result.deprecations[0].removeIn, 20);
   assert.match(result.deprecations[0].sentence, /sbom is deprecated, use the run manifest/);
 
-  const text = run(['contract', '--doc', report, '--schema', SCHEMA]);
+  const text = run(['contract', '--doc', docFile, '--schema', schemaFile]);
   assert.match(text.stdout, /deprecated {2}sbom is deprecated/);
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   a document using a deprecated field still reads, and the reader names it');
-}
 
-// 3. A document without the field says nothing is deprecated, rather than staying silent.
-{
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-deprecation-clean-'));
-  const report = path.join(dir, 'report.json');
-  fs.writeFileSync(report, run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--json']).stdout);
-  const read = run(['contract', '--doc', report, '--schema', SCHEMA]);
-  assert.strictEqual(read.status, 0, read.stdout + read.stderr);
-  assert.match(read.stdout, /nothing deprecated in it/);
+  // A document without the field says so, rather than staying silent.
+  const clean = path.join(dir, 'clean.json');
+  fs.writeFileSync(clean, JSON.stringify({ schemaVersion: 20 }) + '\n');
+  const nothing = run(['contract', '--doc', clean, '--schema', schemaFile]);
+  assert.strictEqual(nothing.status, 0, nothing.stdout + nothing.stderr);
+  assert.match(nothing.stdout, /nothing deprecated in it/);
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   a document without the field says so');
+  console.log('  ok   a document using a deprecated field still reads, and one without it says so');
 }
 
 // 4. A nested deprecation is found at the path it is used, not only at the top level.

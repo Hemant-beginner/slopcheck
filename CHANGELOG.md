@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.0.0 - 2026-12-31
+
+Schema 20, and the frozen specification.
+
+### Changed
+
+- **Document schema 20.** Schema 10 through 20 are one shape: the number moved to mark that
+  the documents are not going to change again, not because the fields did. A document in
+  that window reads as it is and says which number it came in as.
+- `check --json`'s `sbom` is gone, as 19.3.0 said it would be: the run manifest records every
+  file a run wrote with its hash, which is what the field was trying to say.
+- The compatibility matrix covers 3 through 20, generated from the fixtures and the reader,
+  and says plainly which versions have a real document behind them and which are the
+  declared window.
+
+### Verified
+
+- The conformance suite is green against this implementation and red against a deliberately
+  broken one, and the compatibility matrix is generated and compared in the suite.
+
 ## 19.9.0 - 2026-12-31
 
 The limits page: what this tool does not check, from the code itself.

@@ -97,7 +97,7 @@ const VERSION = require('../package.json').version;
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 20;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2219,7 +2219,8 @@ async function check(rootArg, flags) {
       // 18.6.0: whose clock each time in this report came from. A published date is the
       // registry's; a fetch time is this machine's; they are never the same fact.
       timeOrigins: timeOrigin.forReport(),
-      sbom: flags.sbom ? path.resolve(flags.sbom) : null,
+      // 20.0.0: `sbom` was removed, as 19.3.0 said it would be. The run manifest records
+      // every file a run wrote, with its hash, which is what the field was saying.
       history: historyReport,
       fix: {
         name: ['npm', 'pypi', 'rubygems', 'packagist', 'maven', 'nuget'],

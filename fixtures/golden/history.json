@@ -75,6 +75,6 @@
     }
   ],
   "runs": 3,
-  "schemaVersion": 10,
+  "schemaVersion": 20,
   "version": "<version>"
 }

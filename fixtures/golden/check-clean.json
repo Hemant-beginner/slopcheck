@@ -228,8 +228,7 @@
     "root": "<root>/fixtures/clean",
     "version": "<version>"
   },
-  "sbom": null,
-  "schemaVersion": 10,
+  "schemaVersion": 20,
   "skipped": 0,
   "summary": {
     "accepted": 0,

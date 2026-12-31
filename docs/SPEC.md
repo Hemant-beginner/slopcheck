@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 19.9.0. Document schema version: 10.
+Tool version: 20.0.0. Document schema version: 20.
 
 ## Exit codes
 
@@ -19,7 +19,7 @@ Tool version: 19.9.0. Document schema version: 10.
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
 
-### slopwright audit --json (v10) (`audit.schema.json`)
+### slopwright audit --json (v20) (`audit.schema.json`)
 
 Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
 
@@ -34,7 +34,7 @@ Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, 
 | `topLevel` | integer |  |
 | `version` | string |  |
 
-### slopwright check --json (v10) (`check.schema.json`)
+### slopwright check --json (v20) (`check.schema.json`)
 
 Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
 
@@ -53,7 +53,6 @@ Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`,
 | `registries` | object |  |
 | `root` | string |  |
 | `run` | object |  |
-| `sbom` | string or null |  |
 | `schemaVersion` | integer |  |
 | `skipped` | integer |  |
 | `summary` | object |  |
@@ -75,7 +74,7 @@ Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to
 | `to` | any |  |
 | `version` | string |  |
 
-### slopwright explain --json (v10) (`explain.schema.json`)
+### slopwright explain --json (v20) (`explain.schema.json`)
 
 Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
 
@@ -93,7 +92,7 @@ Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`,
 | `schemaVersion` | integer |  |
 | `verdict` | string |  |
 
-### slopwright check --fix --json (v10) (`fix.schema.json`)
+### slopwright check --fix --json (v20) (`fix.schema.json`)
 
 Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 
@@ -106,7 +105,7 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `summary` | object |  |
 | `version` | string |  |
 
-### slopwright history --json (v10) (`history.schema.json`)
+### slopwright history --json (v20) (`history.schema.json`)
 
 Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 
@@ -121,7 +120,7 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright report --merge (v10) (`merge.schema.json`)
+### slopwright report --merge (v20) (`merge.schema.json`)
 
 Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
 
@@ -135,7 +134,7 @@ Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, 
 | `upgraded` | array |  |
 | `version` | string |  |
 
-### slopwright policy init --json (v10) (`policy-init.schema.json`)
+### slopwright policy init --json (v20) (`policy-init.schema.json`)
 
 Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
 
@@ -191,7 +190,7 @@ Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked
 | `unchecked` | array |  |
 | `version` | string |  |
 
-### slopwright rule catalogue (v10) (`rules.schema.json`)
+### slopwright rule catalogue (v20) (`rules.schema.json`)
 
 Required: `generated`, `note`, `rules`.
 
@@ -203,7 +202,7 @@ Required: `generated`, `note`, `rules`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright scan-diff (v10) (`scan-diff.schema.json`)
+### slopwright scan-diff (v20) (`scan-diff.schema.json`)
 
 Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
 

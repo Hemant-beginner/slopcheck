@@ -329,6 +329,22 @@ The major itself:
 
 10 release(s) in this major: 19.0.0, 19.1.0, 19.2.0, 19.3.0, 19.4.0, 19.5.0, 19.6.0, 19.7.0, 19.8.0, 19.9.0.
 
+## 20.x (2026-12-31)
+
+The major itself:
+
+- Document schema 20. Schema 10 through 20 are one shape: the number moved to mark that the documents are not going to change again, not because the fields did. A document in that window reads as it is and says which number it came in as.
+- check --json's sbom is gone, as 19.3.0 said it would be: the run manifest records every file a run wrote with its hash, which is what the field was trying to say.
+- The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
+
+1 release(s) in this major: 20.0.0.
+
+Changes to behaviour, oldest first:
+
+- 20.0.0: Document schema 20. Schema 10 through 20 are one shape: the number moved to mark that the documents are not going to change again, not because the fields did. A document in that window reads as it is and says which number it came in as.
+- 20.0.0: check --json's sbom is gone, as 19.3.0 said it would be: the run manifest records every file a run wrote with its hash, which is what the field was trying to say.
+- 20.0.0: The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

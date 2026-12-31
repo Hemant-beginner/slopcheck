@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const ID_LENGTH = 16;
 // The schema an upgraded document comes out as. Kept here so the reader does not have to
 // know how the CLI is wired; test/run-record.js holds it to the schema the tool ships.
-const CURRENT_SCHEMA = 10;
+const CURRENT_SCHEMA = 20;
 // 19.4.0: the oldest document this reader accepts. Older than this is refused rather than
 // guessed at, because a schema 2 document is missing fields no upgrade can invent.
 const MIN_SCHEMA = 3;
@@ -36,7 +36,11 @@ function record({ root, version, results, at = new Date().toISOString() }) {
 function upgrade(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return null;
   const from = doc.schemaVersion;
-  if (from === 10) return { doc, from, upgraded: false };
+  if (from === CURRENT_SCHEMA) return { doc, from, upgraded: false };
+  // 20.0.0: the frozen specification. Schema 10 through 20 are one shape: the number moved
+  // to mark that the document is not going to change again, not because the fields did.
+  // A document in that window reads as it is, and says which number it came in as.
+  if (Number.isInteger(from) && from > 9 && from < CURRENT_SCHEMA) return { doc, from, upgraded: false };
   if (!Number.isInteger(from) || from < MIN_SCHEMA || from > 9) return null;
   const packages = Array.isArray(doc.packages) ? doc.packages : [];
   const run = doc.run && typeof doc.run === 'object'
