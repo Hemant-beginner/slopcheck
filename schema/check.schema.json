@@ -357,6 +357,32 @@
               }
             }
           }
+        },
+        "mirrors": {
+          "type": "array",
+          "description": "15.5.0: the endpoints with more than one mirror, and how many stopped answering.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "endpoint",
+              "mirrors",
+              "down"
+            ],
+            "properties": {
+              "endpoint": {
+                "type": "string"
+              },
+              "mirrors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "down": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         }
       }
     },
@@ -1149,6 +1175,32 @@
             "string",
             "null"
           ]
+        },
+        "shards": {
+          "type": "array",
+          "description": "15.5.0: the endpoints with more than one mirror, and how many stopped answering.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "endpoint",
+              "mirrors",
+              "down"
+            ],
+            "properties": {
+              "endpoint": {
+                "type": "string"
+              },
+              "mirrors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "down": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         }
       }
     }

@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.5.0 - 2026-12-31
+
+A name's answers can be split across several mirrors.
+
+### Added
+
+- **`--registry npm=https://a/,https://b/`** takes a list. Names are sharded by a
+  stable hash, so every name is answered by exactly one mirror and the same name
+  picks the same mirror on every run, on every machine.
+- **A mirror that stops answering loses its share.** The name that hit it is
+  asked once more on the next mirror its hash points at, and the failed mirror is
+  not asked again for the rest of the run.
+- The report says how many mirrors are in force and how many are down, and
+  `--json` carries the same numbers under `summary.mirrors` and
+  `provenance.shards`.
+
 ## 15.4.0 - 2026-12-31
 
 Request spacing that learns, per host, and says what it settled on.

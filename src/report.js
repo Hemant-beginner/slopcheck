@@ -65,6 +65,12 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     if (provenance.refused) parts.push(provenance.refused + ' refused');
     out.push('  ' + p('dim', 'answers: ' + parts.join(', ')));
   }
+  // 15.5.0: names split across mirrors, and whether any of them stopped answering.
+  if (summary.mirrors && summary.mirrors.length) {
+    const parts = summary.mirrors.map((entry) => entry.endpoint + ' ' + entry.mirrors + ' mirrors' +
+      (entry.down ? ', ' + entry.down + ' down (its share moved)' : ''));
+    out.push('  ' + p('dim', 'mirrors: ' + parts.join(', ')));
+  }
   // 15.4.0: the window each host settled on. A scan of a hundred thousand names is
   // slow for a reason, and the reason is usually one registry.
   if (summary.concurrency && summary.concurrency.length) {

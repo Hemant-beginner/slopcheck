@@ -103,6 +103,21 @@ class Cache {
 // cannot.
 const SLOW_MS = 1500;
 
+// A stable hash for sharding: the same name always picks the same mirror, on any
+// machine and in any process. FNV-1a, which is all this needs to be.
+function stableHash(text) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+function hostOf(url) {
+  try { return new URL(url).host; } catch (e) { return null; }
+}
+
 class Limiter {
   constructor(gapMs = MIN_GAP_MS) {
     this.baseGapMs = gapMs;
@@ -252,7 +267,7 @@ function githubRepo(value) {
 }
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, feeds = null, tokens = null } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, shards = null, feeds = null, tokens = null } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -283,10 +298,19 @@ class Registries {
     // The endpoints in force, and which of them were moved by a setting.
     this.endpoints = { ...DEFAULT_ENDPOINTS };
     this.mirrors = new Set();
+    // A list per ecosystem endpoint, when a team runs more than one mirror.
+    this.shards = {};
+    // Mirrors that stopped answering this run. Their share moves to the others.
+    this.mirrorDown = new Set();
     this.feeds = feeds ? { scopes: { ...(feeds.scopes || {}) }, names: { ...(feeds.names || {}) } } : null;
     // A token per ecosystem. It is held here and used to build a header at request
     // time; it is never written to a report, a cache entry or a log line.
     this.tokens = tokens ? { ...tokens } : {};
+    for (const [ecosystem, urls] of Object.entries(shards || {})) {
+      for (const name of ECOSYSTEM_ENDPOINTS[ecosystem] || []) {
+        this.shards[name] = (urls || []).map((url) => (String(url).endsWith('/') ? String(url) : String(url) + '/'));
+      }
+    }
     for (const [ecosystem, url] of Object.entries(endpoints || {})) {
       for (const name of ECOSYSTEM_ENDPOINTS[ecosystem] || []) {
         const base = String(url).endsWith('/') ? String(url) : String(url) + '/';
@@ -306,6 +330,7 @@ class Registries {
       snapshot: this.snapshotHits,
       refused: this.refusals,
       timedOut: this.timedOut || 0,
+      shards: this.shardReport(),
       snapshotDate: (this.snapshot && (this.snapshot.generated || this.snapshot.doc.generated)) || null
     };
   }
@@ -352,9 +377,26 @@ class Registries {
   }
 
   // The base URL a request for this name should use, and the key that goes with it.
-  baseFor(endpointName, ecosystem, name) {
+  // 15.5.0: a name's answers can be split across several mirrors, so a team that
+  // runs more than one does not have to pick one and leave the rest idle. The
+  // mirror is chosen by a stable hash of the name, so the same name always asks
+  // the same mirror, and a mirror that stops answering has its share moved.
+  mirrorPlan(endpointName, ecosystem, name) {
     const feed = this.feedFor(ecosystem, name);
-    return feed || this.endpoints[endpointName];
+    if (feed) return { base: feed, alternates: [] };
+    const urls = (this.shards && this.shards[endpointName]) || null;
+    if (!urls || urls.length < 2) return { base: this.endpoints[endpointName], alternates: [] };
+    const start = stableHash(String(name)) % urls.length;
+    const ordered = [];
+    for (let i = 0; i < urls.length; i++) ordered.push(urls[(start + i) % urls.length]);
+    const live = ordered.filter((url) => !this.mirrorDown.has(url));
+    const down = ordered.filter((url) => this.mirrorDown.has(url));
+    const choice = live.concat(down);
+    return { base: choice[0], alternates: choice.slice(1) };
+  }
+
+  baseFor(endpointName, ecosystem, name) {
+    return this.mirrorPlan(endpointName, ecosystem, name).base;
   }
 
   // A cache key carries the endpoint it came from, so a mirror's answer is never read
@@ -416,6 +458,17 @@ class Registries {
     };
   }
 
+  // The mirrors in force, and which of them stopped answering.
+  shardReport() {
+    return Object.entries(this.shards || {})
+      .filter(([, urls]) => urls && urls.length > 1)
+      .map(([name, urls]) => ({
+        endpoint: name,
+        mirrors: urls.length,
+        down: urls.filter((url) => this.mirrorDown.has(hostOf(url))).length
+      }));
+  }
+
   // Which host a key's request goes to: the feed or mirror it names, or the
   // endpoint its ecosystem normally uses. The spacing is kept per host, so a
   // private feed that is slow cannot slow the public registry down with it.
@@ -432,7 +485,7 @@ class Registries {
     try { return new URL(url).host; } catch (e) { return null; }
   }
 
-  async cached(key, fetcher) {
+  async cached(key, fetcher, retarget = null) {
     // A cached answer costs nothing and is still good after the budget is spent.
     if (this.expired()) {
       const hit = this.cache.getWithTime(key);
@@ -459,10 +512,23 @@ class Registries {
       }
       return null;
     }
-    const host = this.hostFor(key);
+    let host = this.hostFor(key);
     const startedAt = Date.now();
-    const result = await this.limiter.run(host, fetcher);
+    let result = await this.limiter.run(host, fetcher);
     this.networkCalls++;
+    // 15.5.0: a mirror that does not answer loses its share. The name is asked
+    // once more, on the next mirror the name's hash points at, and the mirror
+    // that failed is not asked again this run.
+    if (retarget && (result.status === 0 || result.status >= 500)) {
+      const failed = host;
+      const next = retarget();
+      if (next) {
+        if (failed) this.mirrorDown.add(failed);
+        host = this.hostFor(key);
+        result = await this.limiter.run(host, fetcher);
+        this.networkCalls++;
+      }
+    }
     // A registry that says "not now" is a fact worth reporting, not a crash and
     // not a silent "unknown": the difference between "nobody asked" and "we
     // asked and were refused" is what a person needs to know.
@@ -517,7 +583,9 @@ class Registries {
   }
 
   async npm(name) {
-    const base = this.baseFor('npm', 'npm', name);
+    const plan = this.mirrorPlan('npm', 'npm', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('npm:' + name, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'), { headers: this.authFor('npm', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -554,7 +622,7 @@ class Registries {
           repository: version && version.repository ? true : Boolean(doc.repository)
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 12.8.0: npm publishes the keys it signs releases with. One request answers for
@@ -641,7 +709,9 @@ class Registries {
 
   // crates.io normalises - and _ to the same crate, and says so in the answer.
   async crates(name) {
-    const base = this.baseFor('cargo', 'cargo', name);
+    const plan = this.mirrorPlan('cargo', 'cargo', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('cargo:' + name, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('cargo', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -668,14 +738,16 @@ class Registries {
           versions: (res.body.versions || []).filter((v) => v && v.num && !v.yanked).map((v) => v.num)
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // crates.io publishes who owns a crate as a second request, which is why it is
   // asked for only when a comparison actually needs it: a name that has been on
   // crates.io for years needs no owner list to be explained.
   async cratesOwners(name) {
-    const base = this.baseFor('cargo', 'cargo', name);
+    const plan = this.mirrorPlan('cargo', 'cargo', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('cargo-owners:' + name, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '/owners', { headers: this.authFor('cargo', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -684,7 +756,7 @@ class Registries {
         status: 200,
         body: { owners: (res.body.users || []).map((u) => (u && (u.login || u.name)) || '').filter(Boolean) }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // The Go module proxy answers with a plain text list of versions. A module
@@ -718,7 +790,9 @@ class Registries {
     // A mirror serves one version too, so the endpoint is read here rather than
     // written into the URL: a project that points PyPI at a mirror expects every
     // question to go there, not just the name.
-    const base = this.baseFor('pypi', 'pypi', name);
+    const plan = this.mirrorPlan('pypi', 'pypi', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('pypiv:' + name.toLowerCase() + '@' + version, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '/' +
         encodeURIComponent(version) + '/json', { headers: this.authFor('pypi', base) });
@@ -739,11 +813,13 @@ class Registries {
           publishedAt: uploaded
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   async cargoVersion(name, version) {
-    const base = this.baseFor('cargo', 'cargo', name);
+    const plan = this.mirrorPlan('cargo', 'cargo', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('cargov:' + name + '@' + version, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '/' +
         encodeURIComponent(version), { headers: this.authFor('cargo', base) });
@@ -758,7 +834,7 @@ class Registries {
         status: 200,
         body: { version, yanked: Boolean(doc.yanked), yankedAt: yank, publishedAt: doc.created_at || null }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // Maven Central serves a metadata document per artifact: the versions, the latest
@@ -767,7 +843,9 @@ class Registries {
   // while the repository is fine.
   async maven(groupId, artifactId) {
     const path_ = groupId.split('.').join('/') + '/' + artifactId;
-    const base = this.baseFor('maven', 'maven', groupId + ':' + artifactId);
+    const plan = this.mirrorPlan('maven', 'maven', groupId + ':' + artifactId);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('maven:' + groupId + ':' + artifactId, base), async () => {
       const res = await fetchText(base + path_ + '/maven-metadata.xml', { headers: this.authFor('maven', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -776,7 +854,7 @@ class Registries {
       const release = (/<release>([^<]+)<\/release>/.exec(res.body) || [])[1] || null;
       const latest = (/<latest>([^<]+)<\/latest>/.exec(res.body) || [])[1] || null;
       return { status: 200, body: { name: groupId + ':' + artifactId, latest: release || latest || versions[versions.length - 1] || null, versions } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 12.3.0: PyPI publishes attestations through its integrity API, one version at
@@ -800,7 +878,9 @@ class Registries {
   // release carries an attestation, and which predicate it proves: npm serves that
   // from its own registry, so it is evidence and not a claim the package makes.
   async npmVersion(name, version) {
-    const base = this.baseFor('npm', 'npm', name);
+    const plan = this.mirrorPlan('npm', 'npm', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('npmv:' + name + '@' + version, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '/' + encodeURIComponent(version), { headers: this.authFor('npm', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -819,7 +899,7 @@ class Registries {
           deprecated: res.body.deprecated || null
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // NuGet's flat container serves one small index per package id: every version,
@@ -855,7 +935,9 @@ class Registries {
   // is followed by one question about the archive, and "archived" is its own
   // answer rather than a miss.
   async cranIndex() {
-    const base = this.baseFor('cran', 'cran', 'PACKAGES');
+    const plan = this.mirrorPlan('cran', 'cran', 'PACKAGES');
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('cran:index', base), async () => {
       const res = await fetchText(base + 'PACKAGES', { headers: this.authFor('cran', base) });
       if (res.status !== 200 || !res.body) return res;
@@ -868,7 +950,7 @@ class Registries {
         if (version && name) { packages[name] = version[1]; name = null; }
       }
       return { status: 200, body: { name: 'PACKAGES', versions: [], packages, count: Object.keys(packages).length } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   async cran(name) {
@@ -877,11 +959,13 @@ class Registries {
     const current = index.body.packages || {};
     if (current[name]) return { status: 200, body: { name, latest: current[name], versions: [], count: index.body.count } };
     // Not in the current index: it may be archived, which is a different fact.
-    const base = this.baseFor('cran', 'cran', 'Archive');
+    const plan = this.mirrorPlan('cran', 'cran', 'Archive');
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     const archived = await this.cached(this.key('cran:archive:' + name, base), async () => {
       const res = await fetchText(base + 'Archive/' + encodeURIComponent(name) + '/', { headers: this.authFor('cran', base) });
       return { status: res.status === 200 ? 200 : 404, body: null };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
     if (archived && archived.status === 200) return { status: 200, body: { name, latest: null, versions: [], archived: true } };
     return { status: 404, body: null };
   }
@@ -890,14 +974,16 @@ class Registries {
   // question is only ever "is this on anaconda.org". It is never compared with a
   // PyPI name, because the two namespaces look the same and are not.
   async conda(name) {
-    const base = this.baseFor('conda', 'conda', name);
+    const plan = this.mirrorPlan('conda', 'conda', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('conda:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('conda', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !res.body.name) return res;
       const versions = Array.isArray(res.body.versions) ? res.body.versions.map(String) : [];
       return { status: 200, body: { name: res.body.name, latest: versions[versions.length - 1] || null, versions } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 11.6.0: Julia. The General registry is a file, not an API, and a Julia name
@@ -972,14 +1058,16 @@ class Registries {
   // and a mis-parsed index would produce exactly the false "does not exist" this
   // block exists to prevent. The tool's own cache is the local cache.
   async cocoapods(name) {
-    const base = this.baseFor('cocoapods', 'cocoapods', name);
+    const plan = this.mirrorPlan('cocoapods', 'cocoapods', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('cocoapods:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name), { headers: this.authFor('cocoapods', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
       const versions = res.body.versions.map((v) => String(v.name || '')).filter(Boolean);
       return { status: 200, body: { name, latest: versions[versions.length - 1] || null, versions } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 11.3.0: Swift Package Manager has no package registry. The repository is the
@@ -991,7 +1079,9 @@ class Registries {
     if (!repo) {
       return { status: 0, body: null, refused: true, httpStatus: 0, endpoint: null, notARepository: true };
     }
-    const base = this.baseFor('swift', 'swift', repo);
+    const plan = this.mirrorPlan('swift', 'swift', repo);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('swift:' + repo.toLowerCase(), base), async () => {
       const res = await fetchJson(base + 'repos/' + repo + '/tags?per_page=100', {
         headers: { accept: 'application/vnd.github+json', ...(this.authFor('swift', base) || {}) }
@@ -1000,12 +1090,14 @@ class Registries {
       if (res.status !== 200 || !Array.isArray(res.body)) return res;
       const versions = res.body.map((tag) => String(tag.name || '')).map((v) => v.replace(/^v/, '')).filter(Boolean);
       return { status: 200, body: { name: repo, latest: versions[0] || null, versions } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 11.2.0: hex.pm answers in one request, the same shape as the others.
   async hex(name) {
-    const base = this.baseFor('hex', 'hex', name);
+    const plan = this.mirrorPlan('hex', 'hex', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('hex:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + 'packages/' + encodeURIComponent(name.toLowerCase()), { headers: this.authFor('hex', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -1020,13 +1112,15 @@ class Registries {
           description: res.body.meta && res.body.meta.description
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // 11.1.0: pub.dev. Dart's names are global and its typos install silently, so
   // the same one-request answer the other ecosystems get works here.
   async pub(name) {
-    const base = this.baseFor('pub', 'pub', name);
+    const plan = this.mirrorPlan('pub', 'pub', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('pub:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + 'packages/' + encodeURIComponent(name.toLowerCase()), { headers: this.authFor('pub', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -1041,18 +1135,20 @@ class Registries {
           description: res.body.latest && res.body.latest.pubspec ? res.body.latest.pubspec.description : null
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   async nuget(name) {
-    const base = this.baseFor('nuget', 'nuget', name);
+    const plan = this.mirrorPlan('nuget', 'nuget', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('nuget:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name.toLowerCase()) + '/index.json', { headers: this.authFor('nuget', base) });
       if (res.status === 404) return { status: 404, body: null };
       if (res.status !== 200 || !res.body || !Array.isArray(res.body.versions)) return res;
       const versions = res.body.versions.map(String);
       return { status: 200, body: { name, latest: versions[versions.length - 1] || null, versions } };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // Every version of a gem, newest first. A separate request because the gem
@@ -1071,7 +1167,9 @@ class Registries {
   // packagist.org serves a p2 document per package: every version, newest first.
   // A package that does not exist is a 404 from the CDN.
   async packagist(name) {
-    const base = this.baseFor('packagist', 'packagist', name);
+    const plan = this.mirrorPlan('packagist', 'packagist', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('packagist:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + name.toLowerCase() + '.json', { headers: this.authFor('packagist', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -1091,13 +1189,15 @@ class Registries {
           hasProjectUrls: versions.some((v) => Boolean(v.source && v.source.url))
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   // rubygems.org answers one JSON document per gem: the version, the download
   // count, and when it was first pushed. A gem that does not exist is a 404.
   async rubygems(name) {
-    const base = this.baseFor('rubygems', 'rubygems', name);
+    const plan = this.mirrorPlan('rubygems', 'rubygems', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('rubygems:' + name, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '.json', { headers: this.authFor('rubygems', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -1118,11 +1218,13 @@ class Registries {
           repository: Boolean(doc.source_code_uri)
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
   async pypi(name) {
-    const base = this.baseFor('pypi', 'pypi', name);
+    const plan = this.mirrorPlan('pypi', 'pypi', name);
+    let base = plan.base;
+    const alternates = plan.alternates.slice();
     return this.cached(this.key('pypi:' + name.toLowerCase(), base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name) + '/json', { headers: this.authFor('pypi', base) });
       if (res.status === 404) return { status: 404, body: null };
@@ -1159,7 +1261,7 @@ class Registries {
           authorEmail: (doc.info && doc.info.author_email) || ''
         }
       };
-    });
+    }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 }
 

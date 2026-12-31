@@ -883,6 +883,24 @@ slopwright check . --changed               # HEAD, the default
 An unchanged tree prints `nothing changed since HEAD, nothing to check` and
 exits 0. Outside a repository it exits 2 rather than pretending.
 
+## More than one mirror
+
+A team that runs two mirrors should not have to pick one and leave the other
+idle. Give an ecosystem a list:
+
+```bash
+slopwright check . --registry npm=https://npm-a.internal/,https://npm-b.internal/
+```
+
+Names are sharded by a stable hash of the name, so each name always asks the
+same mirror, and no name is asked of two. If a mirror stops answering, the name
+that hit it is asked once more on the next mirror, and that mirror's share moves
+for the rest of the run. The report says what is in force:
+
+```
+  mirrors: npm 2 mirrors, 1 down (its share moved)
+```
+
 ## When a registry asks you to slow down
 
 Spacing between requests is kept per host and it learns. A host that answers

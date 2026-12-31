@@ -81,15 +81,23 @@ function pinAnswer(info, version) {
 // so a scan and `doctor` read the same settings and refuse the same mistakes.
 function buildRegistryOptions(flags) {
   const endpoints = {};
+  const shards = {};
   for (const [ecosystem, url] of Object.entries(flags.registryMap || {})) {
     if (!registryEndpoints[ecosystem]) {
       return { error: '--registry ' + ecosystem + '=... is not an ecosystem this reads (one of: ' +
         Object.keys(registryEndpoints).join(', ') + ')' };
     }
-    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
-      return { error: '--registry ' + ecosystem + '=' + url + ' is not an http(s) URL' };
+    // 15.5.0: one ecosystem can name several mirrors, comma separated. The names
+    // are sharded across them by a stable hash, so every name is answered by
+    // exactly one, and a mirror that stops answering has its share moved.
+    const urls = String(url).split(',').map((part) => part.trim()).filter(Boolean);
+    for (const one of urls) {
+      if (!/^https?:\/\/[^\s]+$/i.test(one)) {
+        return { error: '--registry ' + ecosystem + '=' + one + ' is not an http(s) URL' };
+      }
     }
-    endpoints[ecosystem] = url;
+    endpoints[ecosystem] = urls[0];
+    if (urls.length > 1) shards[ecosystem] = urls;
   }
   if (flags.feedError) return { error: '--feed ' + flags.feedError };
   const feeds = { scopes: {}, names: {} };
@@ -142,7 +150,7 @@ function buildRegistryOptions(flags) {
       tokens[key] = token;
     }
   }
-  return { endpoints, feeds, tokens, error: null };
+  return { endpoints, shards, feeds, tokens, error: null };
 }
 
 // Feeds named in a config or policy file. A flag wins over a file entry for the same
@@ -789,7 +797,8 @@ async function check(rootArg, flags) {
   // A flag beats the file for the same selector, because that is the narrower choice.
   applyFileFeeds(registryOptions, cfg.config && cfg.config.feeds);
   const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot,
-    endpoints: registryOptions.endpoints, feeds: registryOptions.feeds, tokens: registryOptions.tokens });
+    endpoints: registryOptions.endpoints, shards: registryOptions.shards,
+    feeds: registryOptions.feeds, tokens: registryOptions.tokens });
   // 11.5.0: the Hackage index lives with the project it describes, unless the
   // environment or the flag says where it is.
   registries.juliaIndexFile = flags.juliaIndex
@@ -1931,6 +1940,8 @@ async function check(rootArg, flags) {
     // 15.4.0: the request spacing each host settled on, so a slow scan says which
     // registry was slow and what this run did about it.
     concurrency: registries.limiter.describe(),
+    // 15.5.0: how many mirrors are in force, and how many stopped answering.
+    mirrors: registries.shardReport(),
     // 15.2.0: the hash of every manifest this scan read, and whether it was read
     // at all. A person who does not believe "unchanged" can check the hash.
     manifests: {
