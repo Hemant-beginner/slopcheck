@@ -41,6 +41,7 @@ const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
+const runManifest = require('./runmanifest.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -274,6 +275,8 @@ const VALUED = {
   '--sbom-format': (f, v) => { f.sbomFormat = v; },
   '--state': (f, v) => { f.state = v; },
   '--history': (f, v) => { f.history = v; },
+  // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
+  '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
@@ -442,6 +445,7 @@ function help() {
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
+    '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
     '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
     '  slopwright policy lint           read the config and the baseline, scan nothing',
@@ -519,6 +523,7 @@ function help() {
     '  --sbom <file>                   write an inventory of what was scanned',
     '  --sbom-format cyclonedx|spdx    which inventory format (default cyclonedx)',
     '  --history <file>                record this run, and say what changed since the last',
+    '  --manifest <file>               record every file this run wrote, with a hash each',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -2252,6 +2257,38 @@ async function check(rootArg, flags) {
           line: o.line, source: o.source })) })) }, null, 2) + '\n');
   }
 
+  // 18.3.0: what this run wrote, with a hash each, so a report can be checked against
+  // the run that made it. The list is built from the flags that asked for a file rather
+  // than from what happened to be on disk: a file the run did not write is not an artifact
+  // of the run, and a file the run asked for and did not get is recorded as not written.
+  if (flags.manifest) {
+    const named = [
+      ['json', flags.jsonFile],
+      ['sarif', flags.sarif],
+      ['junit', flags.junit],
+      ['junit-rules', flags.junitRules],
+      ['html', flags.html],
+      ['sbom', flags.sbom],
+      ['azure-summary', flags.azureSummary === undefined ? null : (flags.azureSummary || 'slopwright-azure-summary.md')],
+      ['github-summary', flags.githubSummary === undefined || flags.githubSummary === 'env' ? null : flags.githubSummary]
+    ].filter((pair) => pair[1]).map((pair) => ({ kind: pair[0], file: path.resolve(pair[1]) }));
+    const inputs = {
+      root,
+      config: cfg.path ? path.relative(root, cfg.path).split(path.sep).join('/') || cfg.path : null,
+      rules: ruleCatalogue().map((rule) => rule.id),
+      snapshot: { date: summary.snapshotDate, source: summary.snapshotSource },
+      history: flags.history ? path.resolve(flags.history) : null,
+      counts: { blocked: summary.blocked, warned: summary.warned, ok: summary.ok, unknown: summary.unknown }
+    };
+    const doc = runManifest.build(flags.manifest, { root, version: VERSION, runId: runRecord.findingsId(results),
+      artifacts: named, inputs });
+    const wrote = runManifest.write(flags.manifest, doc);
+    if (!flags.json && !flags.jsonStream && !flags.summary && !flags.quiet) {
+      process.stdout.write('  wrote the run manifest to ' + wrote + ' (' + doc.artifacts.length + ' file(s)' +
+        (doc.notWritten.length ? ', ' + doc.notWritten.length + ' not written' : '') + ')\n');
+    }
+  }
+
   // 10.0.1: annotations are a second output. Under GitHub Actions they are turned on for
   // free, which was fine until --format vscode existed: a compiler line and an ::error
   // annotation are both "one line per finding", and printing both broke the promise the
@@ -3756,6 +3793,33 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 18.3.0: the manifest of a run, checked against the files it names. A report that was
+// edited after the run, or lost, is caught here by name; a file that still matches says
+// only that it is the file this run wrote, not who ran it.
+function manifestCommand(file, flags) {
+  if (!file) return fail('slopwright: manifest needs the manifest file: slopwright manifest run-manifest.json\n');
+  const result = runManifest.verify(file);
+  if (result.error) return fail('slopwright: ' + result.error + '\n');
+  const doc = result.doc;
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file: path.resolve(file),
+      runId: doc.runId || null, tool: doc.tool || null, at: doc.at || null, root: doc.root || null,
+      checked: result.rows.length, ok: result.ok.length, changed: result.changed.length, missing: result.missing.length,
+      files: result.rows }, null, 2) + '\n');
+  } else {
+    for (const row of result.rows) {
+      if (row.state === 'ok') continue;
+      process.stdout.write('  ' + row.state + '  ' + row.path +
+        (row.state === 'changed' ? ' (recorded ' + String(row.expected).slice(0, 12) + ', now ' + String(row.actual).slice(0, 12) + ')' : '') + '\n');
+    }
+    process.stdout.write('  ' + result.ok.length + ' file(s) as recorded' +
+      (result.changed.length ? ', ' + result.changed.length + ' changed' : '') +
+      (result.missing.length ? ', ' + result.missing.length + ' missing' : '') +
+      (doc.runId ? ' (run ' + doc.runId + ')' : '') + '\n');
+  }
+  return result.changed.length || result.missing.length ? 1 : 0;
+}
+
 function historyCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
   const file = flags.history ? path.resolve(flags.history) : path.join(root, '.slopwright-history.jsonl');
@@ -4513,6 +4577,7 @@ async function main(argv) {
   else if (command === 'policy' && rest[1] === 'test') process.exitCode = await policyTestCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'bundle') process.exitCode = policyBundleCommand(rest.slice(2), flags);
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
+  else if (command === 'manifest') process.exitCode = manifestCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

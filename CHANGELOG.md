@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.3.0 - 2026-12-31
+
+Run manifests: what a run was made from, and what it wrote.
+
+### Added
+
+- **`--manifest <file>`** records every file the run wrote - JSON, SARIF, JUnit, HTML, SBOM,
+  the Azure and GitHub summaries - with its size and sha256, next to the inputs the run had:
+  the root, the tool version, the run id, the rules in force, the snapshot that answered and
+  the counts. A file the run asked for and did not write is recorded as not written, not
+  left out.
+- **`slopwright manifest <file>`** re-hashes each recorded file and reports three answers
+  separately: as recorded, changed, missing. A changed or missing file exits 1 and names the
+  file; `--json` gives the whole check as a document.
+- Paths inside the manifest's own directory are recorded relative to it, so a directory of
+  reports can be copied or unzipped elsewhere and still check; a report outside it keeps its
+  absolute path.
+
 ## 18.2.0 - 2026-12-31
 
 Signed history entries.

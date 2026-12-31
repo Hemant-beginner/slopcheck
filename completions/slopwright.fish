@@ -71,6 +71,7 @@ complete -c slopwright -l sbom -r
 complete -c slopwright -l sbom-format -r
 complete -c slopwright -l state -r
 complete -c slopwright -l history -r
+complete -c slopwright -l manifest -r
 complete -c slopwright -l trend -r
 complete -c slopwright -l registry -r
 complete -c slopwright -l range -r
