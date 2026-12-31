@@ -3,6 +3,9 @@
 // state than the typo: the install resolves the old name and the tree says the new one.
 // So a fix that touches a name the lock also carries either fixes both or refuses, and it
 // reads the lock's own metadata to decide - not the file name alone, and not a guess.
+// LIMIT: this reads a lock file's text to say what it carries. It does not run the package
+// manager that owns it, so "unchanged" here means the file did not change, not that an
+// install would produce the same tree.
 const path = require('path');
 
 // The locks a tool owns. Editing one by hand is possible and the next install throws the

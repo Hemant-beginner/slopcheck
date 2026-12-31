@@ -6,6 +6,8 @@
 // The cases are deliberately small and factual: an exit code, a count, the presence of a
 // field. They are not a second test suite for this implementation; they are the part of the
 // contract another implementation has to match.
+// LIMIT: the cases cover the contract - exit codes, counts, fields that must be there. They
+// say nothing about the wording of a reason, which is not part of the contract.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');

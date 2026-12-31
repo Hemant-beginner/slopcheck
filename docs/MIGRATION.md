@@ -327,7 +327,7 @@ The major itself:
 - A file with no date of its own is dated by its modification time and the answer says so, because a file time is a fact about this filesystem, not about when a decision was taken.
 - A date before anything was recorded is refused with a reason rather than answered with an empty page.
 
-9 release(s) in this major: 19.0.0, 19.1.0, 19.2.0, 19.3.0, 19.4.0, 19.5.0, 19.6.0, 19.7.0, 19.8.0.
+10 release(s) in this major: 19.0.0, 19.1.0, 19.2.0, 19.3.0, 19.4.0, 19.5.0, 19.6.0, 19.7.0, 19.8.0, 19.9.0.
 
 ## Checking a version against the specification
 

@@ -10,6 +10,8 @@
 // name was claimed, and the accounts each registry publishes. What it cannot see is
 // intent. So the finding is a warning at most, it names both account sets, and it
 // stops there instead of calling anybody a squatter.
+// LIMIT: nothing here executes or analyses an install script. A package with a preinstall
+// hook is reported as having one, not as safe or unsafe because of it.
 const { daysSince } = require('./rules.js');
 
 // "Newly registered" has to mean something. Six months is long enough that a name

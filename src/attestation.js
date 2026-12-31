@@ -11,6 +11,8 @@
 // What this proves: these files are the ones that run wrote, and this is what it found.
 // What it does not prove: who ran it, or when to anyone but us. A signature over the
 // statement is a separate step, and even then it is a local key, not a witness.
+// LIMIT: there is no external timestamping authority and no hosted log behind a statement.
+// The times in it are this machine's word, and the statement says so.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');

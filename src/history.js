@@ -2,6 +2,8 @@
 // A history of runs, one JSON object per line, so a scan can say what changed since
 // the last one. The file is append-only and small: counts, the date, the root and the
 // version, plus the names of the findings when a run records them.
+// LIMIT: a signature made with a local key proves the file did not change here. It does not
+// prove who was at the keyboard, and nothing in this tool claims it does.
 const fs = require('fs');
 const path = require('path');
 

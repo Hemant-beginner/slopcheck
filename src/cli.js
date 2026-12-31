@@ -49,6 +49,7 @@ const auditExport = require('./auditexport.js');
 const auditTrail = require('./audittrail.js');
 const conformance = require('./conformance.js');
 const deprecation = require('./deprecation.js');
+const limits = require('../scripts/limits.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -475,6 +476,7 @@ function help() {
     '  slopwright audit-trail <dir> --on <date>   what was known on that date, and from which file',
     '  slopwright conformance --binary <path>     hold any implementation to the specification',
     '  slopwright contract --doc <f> --schema <s>   read one document, and name what is deprecated',
+    '  slopwright limits                every check this tool does not make, from the code itself',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -3898,6 +3900,18 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 19.9.0: the limits page, printed. A promise on a plan page is a promise nobody can grep;
+// this prints the annotations the code itself carries.
+function limitsCommand(flags) {
+  const list = limits.annotations();
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, limits: list }, null, 2) + '\n');
+    return 0;
+  }
+  process.stdout.write(limits.build(list));
+  return 0;
+}
+
 // 19.2.0: the conformance suite. The cases are data, so another implementation can be
 // held to the same ones this binary is, and a deliberately broken binary has to fail them.
 function conformanceCommand(flags) {
@@ -4934,6 +4948,7 @@ async function main(argv) {
   else if (command === 'audit-export') process.exitCode = await auditExportCommand(rest[1], flags);
   else if (command === 'audit-trail') process.exitCode = auditTrailCommand(rest[1], flags);
   else if (command === 'conformance') process.exitCode = conformanceCommand(flags);
+  else if (command === 'limits') process.exitCode = limitsCommand(flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
