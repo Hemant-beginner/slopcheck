@@ -2,6 +2,8 @@ node_modules/
 # the scan's own record, beside the cache
 .slopwright-manifests.json
 .slopwright-progress.json
+.slopwright-rate.json
+slopwright-benchmark.json
 .slopwright-cache.json
 *.log
 # a generated registry index belongs to the project that made it. Anchored to this

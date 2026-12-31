@@ -929,6 +929,21 @@ that is slow:
 
 A private feed that is throttling does not slow the public registry down with it.
 
+## A number that is remembered
+
+`slopwright benchmark` measures this machine and prints the numbers. Printed
+numbers are forgotten by the next commit, so they can be written down and
+compared:
+
+```bash
+slopwright benchmark --save                      # slopwright-benchmark.json
+slopwright benchmark --compare                   # exit 1 if a case got 20% slower
+slopwright benchmark --compare --max-regression 10
+```
+
+A case the baseline never had is reported as new rather than as a regression, and
+a case that got faster is reported and passes.
+
 ## A budget the tree cannot fit in
 
 `--timeout` used to be discovered the hard way: the scan ran, spent the budget,

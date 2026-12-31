@@ -270,6 +270,9 @@ const VALUED = {
   '--ticket': (f, v) => { f.ticket = v; },
   '--policy-file': (f, v) => { f.policyFile = v; },
   '--out': (f, v) => { f.out = v; },
+  '--save': (f, v) => { f.benchSave = v === undefined ? '' : v; },
+  '--compare': (f, v) => { f.benchCompare = v === undefined ? '' : v; },
+  '--max-regression': (f, v) => { f.maxRegression = Number(v); },
   '--format': (f, v) => { f.format = v; },
   '--limit': (f, v) => { f.limit = Number(v); },
   '--max-lock': (f, v) => { f.maxLock = Number(v); },
@@ -394,6 +397,8 @@ function help() {
     '  slopwright doctor                is this install current? data, cache, config, registries',
     '  slopwright cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopwright benchmark             measure this machine, and print the numbers',
+    '  slopwright benchmark --save [f]  record the numbers; --compare [f] fails a regression',
+    '  slopwright benchmark --compare [f] --max-regression <pct>   how much slower is a failure',
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -4037,11 +4042,50 @@ async function benchmarkCommand(flags) {
     check: (root, extra) => check(root, { ...extra, ci: true, json: false, collect: true }),
     data: loadData()
   });
+  // 15.9.0: a printed number is forgotten by the next commit, so it can be written
+  // down and compared. The comparison fails only a case that got slower by more
+  // than the stated percentage: a faster machine is not a regression, and a case
+  // the baseline never had is new rather than broken.
+  const defaultFile = path.join(process.cwd(), 'slopwright-benchmark.json');
+  const saveFile = flags.benchSave !== null && flags.benchSave !== undefined
+    ? path.resolve(flags.benchSave || 'slopwright-benchmark.json') : null;
+  const compareFile = flags.benchCompare !== null && flags.benchCompare !== undefined
+    ? path.resolve(flags.benchCompare || 'slopwright-benchmark.json') : null;
+  const maxRegressionPct = flags.maxRegression === null || flags.maxRegression === undefined
+    ? benchmark.DEFAULT_REGRESSION_PCT : flags.maxRegression;
+  if (!Number.isFinite(maxRegressionPct) || maxRegressionPct < 0) {
+    process.stderr.write('slopwright benchmark: --max-regression must be a percentage, 0 or more\n');
+    return 2;
+  }
+  let comparison = null;
+  if (compareFile) {
+    const loaded = benchmark.load(compareFile);
+    if (loaded.error) {
+      process.stderr.write('slopwright benchmark: ' + loaded.error + '\n');
+      return 2;
+    }
+    comparison = benchmark.compare(rows, loaded.doc, { maxRegressionPct });
+  }
   if (flags.json) {
-    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, runs, cases: rows }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION, version: VERSION, runs, cases: rows,
+      compared: comparison ? { file: compareFile, maxRegressionPct, rows: comparison.rows, failed: comparison.failed.length } : null
+    }, null, 2) + '\n');
   } else {
     process.stdout.write(benchmark.render(rows));
+    if (comparison) process.stdout.write(benchmark.renderComparison(comparison, compareFile));
   }
+  if (saveFile) {
+    try {
+      benchmark.save(saveFile, rows, { version: VERSION });
+      process.stderr.write('slopwright benchmark: wrote ' + saveFile + '\n');
+    } catch (err) {
+      process.stderr.write('slopwright benchmark: could not write ' + saveFile + ' (' + (err.code || err.message) + ')\n');
+      return 2;
+    }
+  }
+  // A regression past the percentage is a failure, the same way a blocked name is.
+  if (comparison && comparison.failed.length) return 1;
   return 0;
 }
 

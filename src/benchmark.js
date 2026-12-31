@@ -92,4 +92,71 @@ function render(rows) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { run, render, lockOf, timeOnce };
+// 15.9.0: a printed number is forgotten by the next commit. --save writes the
+// numbers down; --compare reads them back and fails a case that regressed past a
+// set percentage. The percentage is on the median, because that is the number the
+// table shows and the one a person trusts.
+const DEFAULT_REGRESSION_PCT = 20;
+
+function snapshot(rows, { version = null, at = null } = {}) {
+  const cases = {};
+  for (const row of rows) cases[row.case] = { ms: row.ms, rssMb: row.rssMb };
+  return { version: 1, tool: version, at: at || new Date().toISOString(), cases };
+}
+
+function save(file, rows, { version = null } = {}) {
+  fs.writeFileSync(file, JSON.stringify(snapshot(rows, { version }), null, 2) + '\n');
+}
+
+function load(file) {
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (err) {
+    if (err.code === 'ENOENT') return { error: 'no baseline at ' + file + ': run benchmark --save first' };
+    return { error: 'cannot read the baseline at ' + file + ': ' + (err.code || 'bad JSON') };
+  }
+  if (!doc || typeof doc !== 'object' || !doc.cases || typeof doc.cases !== 'object') {
+    return { error: 'cannot read the baseline at ' + file + ': it has no cases' };
+  }
+  return { doc };
+}
+
+// What moved, case by case. A case the baseline does not have is new, not a
+// regression; a case that got faster is a change worth seeing and not a failure.
+function compare(rows, doc, { maxRegressionPct = DEFAULT_REGRESSION_PCT } = {}) {
+  const out = [];
+  for (const row of rows) {
+    const before = doc.cases[row.case];
+    if (!before || typeof before.ms !== 'number' || !before.ms) {
+      out.push({ case: row.case, before: null, now: row.ms, changePct: null, verdict: 'new' });
+      continue;
+    }
+    const changePct = Math.round(((row.ms - before.ms) / before.ms) * 1000) / 10;
+    const verdict = changePct > maxRegressionPct ? 'regressed' : 'ok';
+    out.push({ case: row.case, before: before.ms, now: row.ms, changePct, verdict });
+  }
+  return { rows: out, failed: out.filter((row) => row.verdict === 'regressed'), maxRegressionPct };
+}
+
+function renderComparison(result, file) {
+  const lines = [];
+  lines.push('');
+  lines.push('  against ' + file);
+  for (const row of result.rows) {
+    if (row.verdict === 'new') {
+      lines.push('  ' + row.case.padEnd(44) + String(row.now).padStart(6) + 'ms  (no baseline for this case)');
+      continue;
+    }
+    const sign = row.changePct > 0 ? '+' : '';
+    lines.push('  ' + row.case.padEnd(44) + String(row.now).padStart(6) + 'ms  was ' +
+      String(row.before).padStart(6) + 'ms  ' + sign + row.changePct + '%' +
+      (row.verdict === 'regressed' ? '  REGRESSED past ' + result.maxRegressionPct + '%' : ''));
+  }
+  lines.push('');
+  lines.push(result.failed.length
+    ? '  ' + result.failed.length + ' case(s) regressed past ' + result.maxRegressionPct + '%'
+    : '  nothing regressed past ' + result.maxRegressionPct + '%');
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { run, render, lockOf, timeOnce, save, load, compare, renderComparison, snapshot, DEFAULT_REGRESSION_PCT };

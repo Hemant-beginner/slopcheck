@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.9.0 - 2026-12-31
+
+Performance history: the numbers are written down, and a regression fails.
+
+### Added
+
+- **`benchmark --save [file]`** records each case's median and peak memory, with
+  the version that took them and the time. The default file is
+  `slopwright-benchmark.json` in the working directory.
+- **`benchmark --compare [file]`** runs the benchmark, prints the table, and then
+  shows each case against the baseline: the number now, the number before, and the
+  change. A case that got slower by more than `--max-regression` (20% by default)
+  fails the command with exit 1, naming that case; the cases that did not move are
+  reported without a failure. A case the baseline never had is new, not broken.
+- `--json` carries the comparison under `compared`, so a pipeline can read what
+  regressed without parsing the table.
+
+### Fixed
+
+- A `--compare` with no baseline file exits 2 and says to run `--save` first,
+  rather than comparing against nothing and calling it clean.
+
 ## 15.8.0 - 2026-12-31
 
 A scan that cannot finish inside its budget is refused before it starts.
