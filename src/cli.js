@@ -47,6 +47,7 @@ const attestation = require('./attestation.js');
 const timeOrigin = require('./timeorigin.js');
 const auditExport = require('./auditexport.js');
 const auditTrail = require('./audittrail.js');
+const conformance = require('./conformance.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -286,6 +287,9 @@ const VALUED = {
   '--root': (f, v) => { f.root = v; },
   // 19.0.0: the date an audit trail is reconstructed for.
   '--on': (f, v) => { f.on = v; },
+  // 19.2.0: which binary the conformance suite is run against, and which cases.
+  '--binary': (f, v) => { f.binary = v; },
+  '--cases': (f, v) => { f.cases = v; },
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
@@ -463,6 +467,7 @@ function help() {
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
     '  slopwright audit-export [path]   one file for an auditor: findings, evidence, decisions, rules',
     '  slopwright audit-trail <dir> --on <date>   what was known on that date, and from which file',
+    '  slopwright conformance --binary <path>     hold any implementation to the specification',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -547,6 +552,8 @@ function help() {
     '  --keep <days>                   with history: drop entries older than this, keeping cited ones',
     '  --root <path>                   with history: only the runs recorded for this root',
     '  --on <date>                     with audit-trail: the date to reconstruct, YYYY-MM-DD',
+    '  --binary <path>                 with conformance: the binary to test',
+    '  --cases <file>                  with conformance: the cases to run (default data/conformance.json)',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -3835,6 +3842,38 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 19.2.0: the conformance suite. The cases are data, so another implementation can be
+// held to the same ones this binary is, and a deliberately broken binary has to fail them.
+function conformanceCommand(flags) {
+  const binary = flags.binary || process.execPath;
+  const args = flags.binary ? [] : [path.join(__dirname, '..', 'bin', 'slopwright.js')];
+  const casesFile = flags.cases ? path.resolve(flags.cases) : path.join(__dirname, '..', 'data', 'conformance.json');
+  const loaded = conformance.load(casesFile);
+  if (loaded.error) return fail('slopwright: ' + loaded.error + '\n');
+  const cache = path.join(__dirname, '..', 'test', 'fixtures', 'cache.json');
+  // A binary with its own arguments is run through a shim so the case arguments still land
+  // in the right place.
+  const results = [];
+  for (const testCase of loaded.cases) {
+    const command = flags.binary ? binary : process.execPath;
+    const caseArgs = flags.binary ? (testCase.args || []) : args.concat(testCase.args || []);
+    results.push(conformance.runCase(command, { ...testCase, args: caseArgs },
+      { cwd: path.join(__dirname, '..'), cache }));
+  }
+  const failed = results.filter((result) => !result.ok);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, binary,
+      cases: results.length, passed: results.length - failed.length, failed: failed.length, results }, null, 2) + '\n');
+  } else {
+    for (const result of results) {
+      process.stdout.write('  ' + (result.ok ? 'pass' : 'FAIL').padEnd(5) + ' ' + result.id +
+        (result.ok ? '' : ': ' + result.failures.join('; ')) + '\n');
+    }
+    process.stdout.write('  ' + (results.length - failed.length) + ' of ' + results.length + ' case(s) passed\n');
+  }
+  return failed.length ? 1 : 0;
+}
+
 // 19.0.0: what was known on a date, out of a directory of scans, histories and policies.
 // The answer names the file each part of it came from, because an answer nobody can check
 // is a claim, and a claim is what an auditor is there to test.
@@ -4838,6 +4877,7 @@ async function main(argv) {
   else if (command === 'attest') process.exitCode = attestCommand(rest[1], flags);
   else if (command === 'audit-export') process.exitCode = await auditExportCommand(rest[1], flags);
   else if (command === 'audit-trail') process.exitCode = auditTrailCommand(rest[1], flags);
+  else if (command === 'conformance') process.exitCode = conformanceCommand(flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 19.2.0 - 2026-12-31
+
+Conformance: the specification, as cases any implementation can be held to.
+
+### Added
+
+- **`slopwright conformance --binary <path>`** runs the specification's cases against a
+  binary and prints a verdict per case: an exit code, a field in the JSON, or a field that
+  must be present. `--cases <file>` runs a different set; the shipped set is
+  `data/conformance.json`.
+- Every case says why it exists, so a reader can tell a contract from a habit of this
+  implementation.
+- The suite is proved against a deliberately broken binary: one that answers success to
+  everything fails the cases, and the failure names the case and what was wrong.
+
 ## 19.1.0 - 2026-12-31
 
 A written specification, generated from what it describes.

@@ -1,0 +1,94 @@
+{
+  "conformanceVersion": 1,
+  "note": "The cases any implementation of the specification is held to. Each case names a command, its arguments, and what the exit code and the JSON must say. <CACHE> is replaced with the cache file this repository ships.",
+  "cases": [
+    {
+      "id": "check-blocked-exit-1",
+      "why": "a name that is a typo of a real package is a blocking finding, and a blocking finding is exit 1",
+      "args": [
+        "check",
+        "fixtures/before",
+        "--offline",
+        "--cache",
+        "<CACHE>",
+        "--json"
+      ],
+      "expect": {
+        "exit": 1,
+        "json": {
+          "schemaVersion": 10,
+          "summary.blocked": 2
+        }
+      }
+    },
+    {
+      "id": "check-clean-exit-0",
+      "why": "a tree with nothing wrong is exit 0, not a quiet 1",
+      "args": [
+        "check",
+        "fixtures/clean",
+        "--offline",
+        "--cache",
+        "<CACHE>",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "json": {
+          "summary.blocked": 0
+        }
+      }
+    },
+    {
+      "id": "every-package-has-evidence",
+      "why": "a verdict without evidence is an opinion; every package carries what it was built from",
+      "args": [
+        "check",
+        "fixtures/before",
+        "--offline",
+        "--cache",
+        "<CACHE>",
+        "--json"
+      ],
+      "expect": {
+        "present": [
+          "packages.*.evidence"
+        ]
+      }
+    },
+    {
+      "id": "unknown-format-is-exit-2",
+      "why": "a format the tool does not write is a refusal, and a refusal is 2, never 0",
+      "args": [
+        "check",
+        "fixtures/before",
+        "--offline",
+        "--cache",
+        "<CACHE>",
+        "--format",
+        "nope"
+      ],
+      "expect": {
+        "exit": 2
+      }
+    },
+    {
+      "id": "history-trend-is-a-document",
+      "why": "the history page is a document with a schema version and the runs it read",
+      "args": [
+        "history",
+        ".",
+        "--history",
+        "fixtures/history.jsonl",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "json": {
+          "schemaVersion": 10,
+          "runs": 3
+        }
+      }
+    }
+  ]
+}
