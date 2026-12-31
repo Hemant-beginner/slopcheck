@@ -1,6 +1,18 @@
-# Slopwright
+<h1 align="center">Slopwright</h1>
 
-**Catch the package name your AI made up, before the install runs.**
+<p align="center"><b>Catch the package name your AI made up, before the install runs.</b></p>
+
+<p align="center">Node 18 or newer &middot; no dependencies &middot; sixteen registries &middot; a command and a GitHub Action</p>
+
+## Watch it work
+
+[![Slopwright, in 60 seconds](docs/demo-thumbnail.png)](https://cdn.jsdelivr.net/gh/Hemant-beginner/slopwright@main/docs/demo.mp4)
+
+Click the card to play the 60-second demo. GitHub does not play a video file
+inside a README, so the card opens the film in the browser, where it plays; the
+same file is in the repository at [docs/demo.mp4](docs/demo.mp4).
+
+## What it does
 
 An AI coding agent writes `import { chunk } from "lodahs"`. The name looks right.
 `npm install` succeeds, because someone registered that name years ago and npm
@@ -15,46 +27,138 @@ Maven Central, nuget.org, pub.dev, hex.pm, the Swift package index, CocoaPods,
 Hackage, the Julia General registry, conda-forge and CRAN. It runs as a command
 and as a GitHub Action.
 
+Every finding is a card, not a sentence: the file and the line, the package that
+does exist under that name and when it was published, its weekly downloads,
+whether a registry has it on hold, and the nearest real name by edit distance.
+
 ```
-$ slopwright check demo-app
+$ node bin/slopwright.js check demo-app
 
   BLOCK  github.com/gin-gonic/ginn  go     no such module on the Go module proxy
-         go.mod:7
+         demo-app/go.mod:7
   BLOCK  lodahs                     npm    name is held by npm security - one keystroke from lodash
-         package.json:13  index.js:4
-  BLOCK  reqeusts                   pypi   not on PyPI - did you mean requests?
-         requirements.txt:2  report.py:4
+         demo-app/index.js:4  demo-app/package.json:13
+  BLOCK  reqeusts                   pypi   not on PyPI - did you mean requests? (1 edit on the qwerty layout)
+         demo-app/report.py:4  demo-app/requirements.txt:2
   BLOCK  serfe                      cargo  not on crates.io - did you mean serde?
-         Cargo.toml:8
-  ok     express                    npm    well known package
+         demo-app/Cargo.toml:8
+  ok     express                    npm    well known package, ^4.19.2 satisfied by 4.22.3
+         demo-app/index.js:3  demo-app/package.json:12
+  ok     github.com/gin-gonic/gin   go     module exists, 29 tagged version(s), v1.9.1 published
+         demo-app/go.mod:6
+  ok     requests                   pypi   well known package, version 2.31.0 published
+         demo-app/requirements.txt:1
+  ok     serde                      cargo  well known crate, 1.0 satisfied by 1.0.230 [serde is serde_core without its 'core': the same name, not a different word]
+         demo-app/Cargo.toml:7
 
   4 blocked  ·  0 warned  ·  4 ok  ·  0 unchecked
   do not install until these are fixed
 ```
 
-What this promises, and what it does not, is in
-[docs/STABLE.md](docs/STABLE.md).
+`--fix` rewrites the names it can prove, and never guesses: `lodahs` becomes
+`lodash`, not a deleted import and a broken build.
 
-Where the details are: [docs/RULES.md](docs/RULES.md) for every rule and what it
-means, [docs/ACTION.md](docs/ACTION.md) for the GitHub Action, `schema/` for the
-JSON contract, [docs/DEMO.md](docs/DEMO.md) for the ninety-second demo,
+What this promises, and what it does not, is in
+[docs/STABLE.md](docs/STABLE.md). The details are below. The short versions:
+[docs/RULES.md](docs/RULES.md) for every rule and what it means,
+[docs/ACTION.md](docs/ACTION.md) for the GitHub Action, `schema/` for the JSON
+contract, [docs/DEMO.md](docs/DEMO.md) for the ninety-second demo,
 [docs/PUBLISH.md](docs/PUBLISH.md) for the steps that need your accounts, and
 `PROMPTS.md` for changes worth asking a coding agent for.
 
-## Install
+## Quick start
 
-Node 18 or newer. No dependencies, nothing to build.
+Node 18 or newer is the only requirement: no dependencies to install, nothing to
+build.
 
 ```bash
-git clone <this repo> slopwright && cd slopwright
+git clone https://github.com/Hemant-beginner/slopwright.git
+cd slopwright
+node bin/slopwright.js check demo-app
+```
+
+`demo-app/` is a small project that installs cleanly and then dies at runtime. The
+run prints the four blocked names above and ends with:
+
+```
+  4 blocked  ·  0 warned  ·  4 ok  ·  0 unchecked
+  do not install until these are fixed
+```
+
+Point it at your own project instead:
+
+```bash
 node bin/slopwright.js check .
 ```
 
-Or, once the repo is public:
+Exit 0 means every name is real. Exit 1 means something is blocked. Exit 2 means
+the scan could not finish, and a build should read that as "not verified", never
+as clean.
+
+## Install
+
+**From a clone.** Nothing to build and nothing to fetch:
 
 ```bash
-npx github:<owner>/slopwright check .
+git clone https://github.com/Hemant-beginner/slopwright.git
+cd slopwright
+node bin/slopwright.js check .
 ```
+
+**As a global command**, so it is `slopwright` on the path:
+
+```bash
+git clone https://github.com/Hemant-beginner/slopwright.git
+cd slopwright
+npm install -g .
+slopwright check .
+```
+
+**Straight from this repository**, with no clone and no install:
+
+```bash
+npx github:Hemant-beginner/slopwright check .
+```
+
+**As a GitHub Action**, one step before the install step:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: Hemant-beginner/slopwright@v18.2.0
+  with:
+    fail-on: block          # or warn
+```
+
+Inputs, outputs, annotations and what is untested are in
+[docs/ACTION.md](docs/ACTION.md).
+
+## Screenshots
+
+The terminal table is the default. The same scan can be written as one
+self-contained HTML page, with a row per name and a card per file:
+
+```bash
+node bin/slopwright.js check . --html slopwright-report.html
+```
+
+![The check summary: four blocked names and four ok, each with its file and line](docs/report-summary.png)
+
+![The same run, blocked by file](docs/report-by-file.png)
+
+## What it does not do
+
+- It does not read package source code. A real package that turns malicious is
+  invisible to this tool.
+- PyPI publishes no download counts, so its near-name rule needs a thin package
+  (under five files, no project links) before it blocks; otherwise it warns.
+- Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
+  does not cover them, so they fall back to the warning path.
+- `--fix` only touches names it has a suggestion for. It never guesses.
+
+## Reference
+
+Everything below is the long version: every command and flag, the rules, the
+policy file, the reports, the Action, the tests, and the layout.
 
 ## Commands
 
@@ -1396,16 +1500,6 @@ the guard and baselines.
 
 `npm run test:live` re-records the registry answers in `test/fixtures/cache.json`.
 
-## What it does not do
-
-- It does not read package source code. A real package that turns malicious is
-  invisible to this tool.
-- PyPI publishes no download counts, so its near-name rule needs a thin package
-  (under five files, no project links) before it blocks; otherwise it warns.
-- Scoped npm names (`@scope/name`) are checked, but npm's bulk downloads endpoint
-  does not cover them, so they fall back to the warning path.
-- `--fix` only touches names it has a suggestion for. It never guesses.
-
 ## Record a run, replay it later
 
 ```bash
@@ -1419,7 +1513,7 @@ the counts and the exit code come out the same. A finding stays reviewable after
 the registry has moved on, and nobody has to trust that it still says today what
 it said then.
 
-## Docs and contract
+## The contract
 
 From 2.0.0 there is a written contract: `docs/CONTRACT.md`. Exit codes mean one
 thing each (0 clean, 1 a finding at your `--fail-on` level, 2 unknown or could
