@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.2.1 - 2026-12-31
+
+The scale guard measures the product, not the runner.
+
+### Fixed
+
+- **`test/scale-proof.js` had a fixed wall-clock ceiling** (240 s for 100,000
+  names), so a slow CI runner failed the proof with the product unchanged: on
+  node 20 the same run took about 19 minutes and CI went red on every head from
+  16.0.0. The ceiling is now derived from a per-name rate the guard measures on
+  the same machine in the same run, three times over, with a floor so a fast
+  machine cannot make it absurdly tight. A change in the shape of the work still
+  moves the rate, which is what the guard is for.
+- **The hundred-thousand-name proof is opt-in**, because it is the number
+  `docs/PERFORMANCE.md` records and not something to run on every push:
+  `SLOPWRIGHT_SCALE_PROOF=full node test/scale-proof.js`. The default run proves
+  20,000 names, the same shape at a size CI can do, and still checks the memory
+  ceiling, the count and the stream.
+
 ## 16.2.0 - 2026-12-31
 
 Transposed words are their own shape, not a misspelling.

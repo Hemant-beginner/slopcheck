@@ -143,6 +143,19 @@ read again next time rather than duplicated on disk.
 What it does not prove: this is one machine, one run, and an offline scan. A live
 scan of 100,000 names is bounded by registry latency, which is why the rate is
 measured and a budget the tree cannot fit in is refused before the first request.
-`test/scale-proof.js` is the guard: it fails if the time, the memory or the count
-moves, and `test/json-stream.js` proves the streamed output equals the assembled
-document field for field on a smaller tree.
+`test/scale-proof.js` is the guard. It runs a smaller tree (20,000 names) on every
+push, and its time ceiling is derived from a per-name rate it measures on the same
+machine in the same run, three times over, rather than a fixed number of minutes: a
+fixed wall-clock ceiling measures the runner, and a slow CI box failed the proof
+while the product was unchanged. A change in the shape of the work still moves the
+rate, which is what the guard is for.
+
+The hundred-thousand-name run is the documented proof and it is opt-in, because it
+is the number this page records and not something to run on every push:
+
+```bash
+SLOPWRIGHT_SCALE_PROOF=full node test/scale-proof.js
+```
+
+`test/json-stream.js` proves the streamed output equals the assembled document
+field for field on a smaller tree.
