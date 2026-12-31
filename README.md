@@ -1,4 +1,4 @@
-<h1 align="center">Slopwright</h1>
+<p align="center"><a href="https://hemant-beginner.github.io/slopwright/"><img src="logo.svg" alt="Slopwright" width="440"></a></p>
 
 <p align="center"><b>Catch the package name your AI made up, before the install runs.</b></p>
 
