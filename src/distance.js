@@ -154,9 +154,16 @@ function typoDistance(a, b) {
 
 // Nearest known-popular name within maxDistance. Names are compared with
 // separators flattened so `cross_env` and `cross-env` count as the same word.
-function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT) {
+//
+// 16.6.0: `prefer` is the set of names the project already resolves. A suggestion
+// that contradicts the spelling the tree chose is a suggestion a person rejects, and
+// the tree is the better evidence of which spelling was meant: a project that writes
+// `colour` everywhere and types `colur` is pointed at `colour`, even when `color` is
+// one edit closer to the typo.
+function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT, prefer = null) {
   const target = normalise(name);
   let best = null;
+  let chosen = null;
   for (const entry of popular) {
     const candidate = normalise(entry.name);
     if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
@@ -169,8 +176,14 @@ function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT) {
       (d === best.distance && weight === best.weight && entry.weekly > best.weekly)) {
       best = { name: entry.name, weekly: entry.weekly || 0, distance: d, weight };
     }
+    if (prefer && prefer.has(entry.name)) {
+      if (!chosen || d < chosen.distance || (d === chosen.distance && weight < chosen.weight) ||
+        (d === chosen.distance && weight === chosen.weight && entry.weekly > chosen.weekly)) {
+        chosen = { name: entry.name, weekly: entry.weekly || 0, distance: d, weight };
+      }
+    }
   }
-  return best;
+  return chosen || best;
 }
 
 // The n closest popular names, closest first, then by downloads.

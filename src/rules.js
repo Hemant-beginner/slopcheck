@@ -77,6 +77,13 @@ function withNote(result, name, ctx) {
   return result;
 }
 
+// 16.6.0: the nearest name, preferring one the project already resolves. The tree's
+// own spelling is the best evidence of what was meant, and it costs nothing: the
+// resolved set is already in hand when the names are judged.
+function nearestFor(name, ctx) {
+  return nearest(name, ctx.popular, 2, undefined, ctx.resolved || null);
+}
+
 function aliasKey(name) {
   return String(name).toLowerCase().replace(/[._-]+/g, '-');
 }
@@ -261,7 +268,7 @@ function judgeNpm(name, info, ctx) {
         reason: 'not on npm - ' + segmentationSentence(built, name) + ', and no package by this name exists',
         near: null, segmentation: built };
     }
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('npm', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
   }
@@ -269,7 +276,7 @@ function judgeNpm(name, info, ctx) {
   const description = (body.description || '').toLowerCase();
   const isHolding = description.includes('security holding package') || /-security$/.test(body.latest || '');
   if (isHolding) {
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     return {
       verdict: 'block',
       rule: 'security-holding',
@@ -291,7 +298,7 @@ function judgeNpm(name, info, ctx) {
     };
   }
 
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   const weekly = info.downloads ? info.downloads.weekly : null;
   // A package with a real audience of its own is not a typo, even when the name
   // sits one letter from another popular package (safe-buffer / safer-buffer).
@@ -374,12 +381,12 @@ function judgePypi(name, info, ctx) {
         reason: 'not on PyPI - ' + segmentationSentence(built, name) + ', and no package by this name exists',
         near: null, segmentation: built };
     }
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('pypi', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   if (near && near.distance === 1 && segmentOf(name, ctx)) {
     const built = segmentOf(name, ctx);
     return { verdict: 'warn', rule: 'segmented-name',
@@ -652,12 +659,12 @@ function judgePackagist(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on packagist.org' + hint, near };
   }
   const body = info.body;
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   if (near && near.distance === 1) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
@@ -674,11 +681,11 @@ function judgeMaven(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on Maven Central' + hint, near };
   }
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   if (near && near.distance === 1) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
@@ -805,11 +812,11 @@ function judgeHex(name, info, ctx) {
   if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'hex.pm') };
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(key, ctx.popular, 2);
+    const near = nearestFor(key, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on hex.pm' + hint, near };
   }
-  const near = nearest(key, ctx.popular, 2);
+  const near = nearestFor(key, ctx);
   if (near && near.distance === 1) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
@@ -823,11 +830,11 @@ function judgePub(name, info, ctx) {
   if (info && info.refused) return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'pub.dev') };
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(key, ctx.popular, 2);
+    const near = nearestFor(key, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on pub.dev' + hint, near };
   }
-  const near = nearest(key, ctx.popular, 2);
+  const near = nearestFor(key, ctx);
   if (near && near.distance === 1) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
@@ -843,11 +850,11 @@ function judgeNuget(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(key, ctx.popular, 2);
+    const near = nearestFor(key, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on NuGet' + hint, near };
   }
-  const near = nearest(key, ctx.popular, 2);
+  const near = nearestFor(key, ctx);
   if (near && near.distance === 1) {
     return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name, near };
   }
@@ -864,12 +871,12 @@ function judgeRubygems(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
-    const near = nearest(name, ctx.popular, 2);
+    const near = nearestFor(name, ctx);
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not a gem on rubygems.org' + hint, near };
   }
   const body = info.body;
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   const downloads = typeof body.downloads === 'number' ? body.downloads : null;
   if (near && near.distance === 1) {
     const small = downloads === null || downloads < SMALL_WEEKLY;
@@ -900,7 +907,7 @@ function judgeCargo(name, info, ctx) {
     return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'Maven Central') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
-  const near = nearest(name, ctx.popular, 2);
+  const near = nearestFor(name, ctx);
   if (info.status === 404) {
     const hint = near ? ' - did you mean ' + near.name + '?' : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on crates.io' + hint, near };

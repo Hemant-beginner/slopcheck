@@ -66,6 +66,12 @@ notices.
 The name is one edit from a popular package, and the name itself has no audience
 of its own. That is the shape of a typosquat.
 
+The suggestion prefers the popular name the project already resolves elsewhere in the
+tree. A project that writes `colour` throughout and types `colur` is pointed at
+`colour`, even when `color` is one edit closer, because the tree is the better evidence
+of which spelling was meant. The preference only applies to a name that is within reach
+of the typo; it never invents a suggestion.
+
 - One edit means add, drop, swap or replace one character, measured after
   folding lookalike characters (`0`/`o`, `1`/`i`/`l`, `5`/`s`, `3`/`e`) and
   ignoring a trailing plural. So `lodahs`, `b0to3`, `jeIlyfish`, `crossenv` and

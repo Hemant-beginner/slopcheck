@@ -989,6 +989,10 @@ async function check(rootArg, flags) {
   // never the whole tree's. What accumulates across windows is the verdicts,
   // which are small, and the cache, which is written once at the end.
   const windowSize = Math.max(200, jobs * 100);
+  // 16.6.0: the context every judge reads, including the names this tree resolves.
+  const ctxFor = (ecosystem, popular, topNames) =>
+    ({ popular, topNames, resolved: resolvedByEcosystem.get(ecosystem) || null });
+
   const scanWindow = async (window) => {
     const infos = await mapLimit(window, jobs, async (pkg) => {
       if (known(pkg) && !(PIN_CHECKED.has(pkg.ecosystem) && pkg.version)) return null;
@@ -1160,7 +1164,7 @@ async function check(rootArg, flags) {
         }
         return withInfo({
           ...pkg,
-          ...applyReleaseState(applyRange(applyPin(judgeNpm(pkg.name, info, { popular: data.npmPopular, topNames: data.npmTop }),
+          ...applyReleaseState(applyRange(applyPin(judgeNpm(pkg.name, info, ctxFor('npm', data.npmPopular, data.npmTop)),
             pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name)),
           pins.get('npm:' + pkg.name), pkg.version, 'npm')
         });
@@ -1168,7 +1172,7 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'pypi') {
         return withInfo({
           ...pkg,
-          ...applyReleaseState(applyRange(applyPin(judgePypi(pkg.name, info, { popular: data.pypiPopular, topNames: data.pypiTop }),
+          ...applyReleaseState(applyRange(applyPin(judgePypi(pkg.name, info, ctxFor('pypi', data.pypiPopular, data.pypiTop)),
             pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name)),
           pins.get('pypi:' + pkg.name), pkg.version, 'PyPI')
         });
@@ -1176,34 +1180,34 @@ async function check(rootArg, flags) {
       if (pkg.ecosystem === 'cargo') {
         return withInfo({
           ...pkg,
-          ...applyReleaseState(applyRange(applyPin(judgeCargo(pkg.name, info, { popular: data.cratesPopular, topNames: data.cratesTop }),
+          ...applyReleaseState(applyRange(applyPin(judgeCargo(pkg.name, info, ctxFor('cargo', data.cratesPopular, data.cratesTop)),
             pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name)),
           pins.get('cargo:' + pkg.name), pkg.version, 'crates.io')
         });
       }
       if (pkg.ecosystem === 'rubygems') {
         return withInfo({ ...pkg, ...applyRange(
-          judgeRubygems(pkg.name, info, { popular: data.rubygemsPopular, topNames: data.rubygemsTop }),
+          judgeRubygems(pkg.name, info, ctxFor('rubygems', data.rubygemsPopular, data.rubygemsTop)),
           ranges.get('rubygems:' + pkg.name)) });
       }
       if (pkg.ecosystem === 'maven') {
         return withInfo({ ...pkg, ...applyPin(
-          judgeMaven(pkg.name, info, { popular: data.mavenPopular, topNames: data.mavenTop }),
+          judgeMaven(pkg.name, info, ctxFor('maven', data.mavenPopular, data.mavenTop)),
           pinAnswer(info, pkg.version), pkg.version, 'Maven Central') });
       }
       if (pkg.ecosystem === 'nuget') {
         return withInfo({ ...pkg, ...applyPin(
-          judgeNuget(pkg.name, info, { popular: data.nugetPopular, topNames: data.nugetTop }),
+          judgeNuget(pkg.name, info, ctxFor('nuget', data.nugetPopular, data.nugetTop)),
           pinAnswer(info, pkg.version), pkg.version, 'nuget.org') });
       }
       if (pkg.ecosystem === 'pub') {
         return withInfo({ ...pkg, ...applyPin(
-          judgePub(pkg.name, info, { popular: data.pubPopular, topNames: data.pubTop }),
+          judgePub(pkg.name, info, ctxFor('pub', data.pubPopular, data.pubTop)),
           pinAnswer(info, pkg.version), pkg.version, 'pub.dev') });
       }
       if (pkg.ecosystem === 'hex') {
         return withInfo({ ...pkg, ...applyPin(
-          judgeHex(pkg.name, info, { popular: data.hexPopular, topNames: data.hexTop }),
+          judgeHex(pkg.name, info, ctxFor('hex', data.hexPopular, data.hexTop)),
           pinAnswer(info, pkg.version), pkg.version, 'hex.pm') });
       }
       if (pkg.ecosystem === 'swift') {
@@ -1284,6 +1288,14 @@ async function check(rootArg, flags) {
       process.stdout.write('  estimate: ' + liveNames + ' name(s) to ask at ' + learned.perNameMs + ' ms each with ' +
         jobs + ' in flight is about ' + Math.ceil(seconds) + ' s, inside the ' + flags.timeout + ' s budget\n');
     }
+  }
+
+  // 16.6.0: every name the tree resolves, per ecosystem. A suggestion that contradicts
+  // the spelling the project already chose is a suggestion a person rejects.
+  const resolvedByEcosystem = new Map();
+  for (const pkg of queue) {
+    if (!resolvedByEcosystem.has(pkg.ecosystem)) resolvedByEcosystem.set(pkg.ecosystem, new Set());
+    resolvedByEcosystem.get(pkg.ecosystem).add(pkg.name);
   }
 
   const judgedByKey = new Map();

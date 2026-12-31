@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.6.0 - 2026-12-31
+
+A hint prefers the spelling the project already uses.
+
+### Added
+
+- **The suggestion is read against the resolved tree.** Every name the project resolves
+  is handed to the judges, and a candidate that the project already uses wins over one
+  that is a keystroke closer. A project that writes `colour` throughout and types
+  `colur` is pointed at `colour`, not at `color`: a suggestion that contradicts the rest
+  of the project is a suggestion a person rejects.
+- The preference is a preference and not a licence: it applies only to a name within
+  reach of the typo, so an unrelated name in the tree is never suggested, and an empty
+  tree changes nothing.
+
+### Changed
+
+- `nearest` takes the resolved set as an optional last argument, and the scan builds one
+  set per ecosystem from the queue it is already holding, so this costs one pass over
+  the names the scan had in hand and no extra request.
+
 ## 16.5.0 - 2026-12-31
 
 A related name is a note, never a typo.
