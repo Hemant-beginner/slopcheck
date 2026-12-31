@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="slopwright">
+  <defs>
+    <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#131a23"/>
+      <stop offset="1" stop-color="#0a0e13"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9d1d9"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#56d364"/>
+      <stop offset="1" stop-color="#2ea043"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="254" height="254" rx="56" fill="url(#chip)" stroke="#30363d" stroke-width="2"/><rect x="2.5" y="2.5" width="251" height="251" rx="54.5" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/><ellipse cx="128.0" cy="128.0" rx="111.6" ry="90.0" fill="#3fb950" opacity="0.10" filter="url(#soft)"/><path d="M 61.40 77.60 L 131.60 128.00 L 61.40 178.40" fill="none" stroke="url(#green)" stroke-width="25.20" stroke-linecap="round" stroke-linejoin="round"/><rect x="156.80" y="92.00" width="30.60" height="86.40" rx="8.10" fill="url(#green)"/>
+</svg>
