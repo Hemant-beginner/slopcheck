@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 19.0.0 - 2026-12-31
+
+The audit trail: what was known on a date, and from which file.
+
+### Added
+
+- **`slopwright audit-trail <dir> --on <date>`** reads a directory of scans, histories and
+  policies, and reconstructs what was in force on that date: the newest scan recorded by
+  then with its findings, the policy in force with the waivers that applied, and how many
+  runs the history holds. Every part of the answer names the file it came from.
+- A file with no date of its own is dated by its modification time and the answer says so,
+  because a file time is a fact about this filesystem, not about when a decision was taken.
+- A date before anything was recorded is refused with a reason rather than answered with an
+  empty page.
+
+This closes block 9, the record: compaction, signatures, manifests, decisions, attestation,
+timestamp origins, retention, many roots, the audit export, and this.
+
 ## 18.9.0 - 2026-12-31
 
 An audit export: what was known, and what was accepted.

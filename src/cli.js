@@ -46,6 +46,7 @@ const decisions = require('./decisions.js');
 const attestation = require('./attestation.js');
 const timeOrigin = require('./timeorigin.js');
 const auditExport = require('./auditexport.js');
+const auditTrail = require('./audittrail.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -283,6 +284,8 @@ const VALUED = {
   '--keep': (f, v) => { f.keep = v === undefined ? 0 : Number(v); },
   // 18.8.0: one history file, many roots. A query per root sees only its own runs.
   '--root': (f, v) => { f.root = v; },
+  // 19.0.0: the date an audit trail is reconstructed for.
+  '--on': (f, v) => { f.on = v; },
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
@@ -459,6 +462,7 @@ function help() {
     '  slopwright history --root <path>  one file, many roots: only this root\'s runs',
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
     '  slopwright audit-export [path]   one file for an auditor: findings, evidence, decisions, rules',
+    '  slopwright audit-trail <dir> --on <date>   what was known on that date, and from which file',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -542,6 +546,7 @@ function help() {
     '  --verify                        with attest: check a statement instead of writing one',
     '  --keep <days>                   with history: drop entries older than this, keeping cited ones',
     '  --root <path>                   with history: only the runs recorded for this root',
+    '  --on <date>                     with audit-trail: the date to reconstruct, YYYY-MM-DD',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -3830,6 +3835,50 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 19.0.0: what was known on a date, out of a directory of scans, histories and policies.
+// The answer names the file each part of it came from, because an answer nobody can check
+// is a claim, and a claim is what an auditor is there to test.
+function auditTrailCommand(dirArg, flags) {
+  if (!dirArg) return fail('slopwright: audit-trail needs a directory: slopwright audit-trail <dir> --on 2026-12-05\n');
+  const dir = path.resolve(dirArg);
+  if (!fs.existsSync(dir)) return fail('slopwright: no such path: ' + dir + '\n');
+  const on = flags.on || new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(on))) {
+    return fail('slopwright: --on takes a date, YYYY-MM-DD\n');
+  }
+  const result = auditTrail.reconstruct(dir, String(on));
+  const known = Boolean(result.scan || result.policy || result.history.length);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, dir, known,
+      answer: auditTrail.sentence(result), ...result }, null, 2) + '\n');
+  } else {
+    process.stdout.write('  ' + auditTrail.sentence(result) + '\n');
+    for (const source of result.sources) {
+      process.stdout.write('    from ' + source.file + ': ' + source.used +
+        (source.at ? ' (' + String(source.at).slice(0, 10) + (source.atFrom === 'file' ? ', a file time' : '') + ')' : '') + '\n');
+    }
+    if (result.scan) {
+      for (const finding of result.scan.findings.slice(0, 20)) {
+        process.stdout.write('      ' + finding.verdict.toUpperCase() + ' ' + finding.ecosystem + ':' + finding.name +
+          (finding.reason ? ' - ' + finding.reason : '') + '\n');
+      }
+    }
+    if (result.policy) {
+      for (const waiver of result.policy.waivers.filter((w) => w.inForce)) {
+        process.stdout.write('      WAIVED ' + waiver.name + (waiver.until ? ' until ' + waiver.until : '') +
+          (waiver.reason ? ' because ' + waiver.reason : '') + '\n');
+      }
+    }
+  }
+  if (!known) {
+    // Nothing recorded is an answer, but it is not a clean one: a date before anything was
+    // written cannot be reconstructed, and saying so is different from saying "nothing found".
+    recordWhy('nothing was recorded on or before ' + on + ' in ' + dir);
+    return 2;
+  }
+  return 0;
+}
+
 // 18.9.0: the export an auditor reads. It runs the scan itself so the file and the
 // report cannot disagree, and it copies the decisions in rather than pointing at a config
 // that may not exist by the time somebody reads this.
@@ -4788,6 +4837,7 @@ async function main(argv) {
   else if (command === 'manifest') process.exitCode = manifestCommand(rest[1], flags);
   else if (command === 'attest') process.exitCode = attestCommand(rest[1], flags);
   else if (command === 'audit-export') process.exitCode = await auditExportCommand(rest[1], flags);
+  else if (command === 'audit-trail') process.exitCode = auditTrailCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

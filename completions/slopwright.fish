@@ -74,6 +74,7 @@ complete -c slopwright -l state -r
 complete -c slopwright -l history -r
 complete -c slopwright -l keep -r
 complete -c slopwright -l root -r
+complete -c slopwright -l on -r
 complete -c slopwright -l manifest -r
 complete -c slopwright -l trend -r
 complete -c slopwright -l registry -r
