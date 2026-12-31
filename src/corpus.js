@@ -20,6 +20,12 @@ function summarise(sections) {
       project: path.basename(s.root),
       names: (s.results || []).length,
       findings: findings.map((f) => f.name + ': ' + f.reason),
+      // 16.9.0: which rule produced each finding, so a noisy rule is visible by name.
+      byRule: findings.reduce((acc, f) => {
+        const id = f.rule || 'unknown';
+        acc[id] = (acc[id] || 0) + 1;
+        return acc;
+      }, {}),
       unchecked: (s.results || []).filter((r) => r.verdict === 'unknown').length,
       ok: (s.results || []).filter((r) => r.verdict === 'ok').length
     };
@@ -28,6 +34,32 @@ function summarise(sections) {
   const names = rows.reduce((n, r) => n + r.names, 0);
   const unchecked = rows.reduce((n, r) => n + r.unchecked, 0);
   return { rows, falsePositives, names, unchecked, exitCode: falsePositives > 0 ? 1 : 0 };
+}
+
+// 16.9.0: `corpus --precision`. A rule that fires twice on nine clean projects is a rule
+// that will fire on every project, and this is where a person sees that before a user
+// meets it: one line per rule, with the number of findings it produced on real names.
+function precision(summary, ruleIds) {
+  const counts = new Map();
+  for (const row of summary.rows) {
+    for (const [id, n] of Object.entries(row.byRule || {})) counts.set(id, (counts.get(id) || 0) + n);
+  }
+  const ids = (ruleIds && ruleIds.length ? ruleIds.slice() : [...counts.keys()]).sort();
+  const rows = ids.map((id) => ({ rule: id, findings: counts.get(id) || 0 }));
+  return { rules: rows.length, findings: summary.falsePositives, names: summary.names, rows };
+}
+
+function renderPrecision(doc) {
+  const lines = [];
+  const width = Math.max(4, ...doc.rows.map((r) => r.rule.length));
+  lines.push('  rule' + ' '.repeat(Math.max(1, width - 3)) + '  findings');
+  for (const row of doc.rows) {
+    lines.push('  ' + row.rule.padEnd(width) + '  ' + String(row.findings).padStart(8));
+  }
+  lines.push('');
+  lines.push('  ' + doc.findings + ' finding(s) on ' + doc.names + ' real name(s) across ' +
+    'the shipped projects; every one of them is this tool being wrong.');
+  return lines.join('\n') + '\n';
 }
 
 function render(summary) {
@@ -53,4 +85,4 @@ function render(summary) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { projects, summarise, render };
+module.exports = { projects, summarise, render, precision, renderPrecision };

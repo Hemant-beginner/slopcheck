@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.9.0 - 2026-12-31
+
+Rule precision, in one table.
+
+### Added
+
+- **`corpus --precision`** prints, per rule, how many findings the shipped real projects
+  produced: one line per rule the tool can report, with its count, and a total. Every
+  rule reads zero today, which is the point: a rule that fires on a real name is named
+  here before a user meets it. `--precision --json` carries the same numbers for a CI
+  job.
+
+### Fixed
+
+- **The plural fold could point a typo at the shorter name.** `reqeusts` is one step
+  from `requests` (a transposition) and two from `request` (a transposition and a
+  dropped letter), but the fold that ignores a trailing plural made both count as one,
+  and the tie-break then chose by downloads. The unfolded distance is the tie-break now,
+  so the suggestion is the name the person was reaching for. On PyPI, where the demo
+  lives, `reqeusts` already answered `requests`; on npm there is no `requests`, so
+  `request` is still the honest suggestion there.
+
 ## 16.8.0 - 2026-12-31
 
 The corpus names are a fixture, measured before a rule ships.

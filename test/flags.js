@@ -32,7 +32,7 @@ for (const flag of new Set(mentioned)) {
     '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
     '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
-    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--resume', '--from-cache', '--save', '--compare', '--max-regression', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json', '--format', '--out', '--limit', '--sbom-format', '--state', '--watch', '--cross-ecosystem', '--family', '--azure-summary', '--junit-rules', '--sarif-baseline', '--json-stream', '--gitlab', '--policy-key', '--policy-bundle', '--with', '--from-baseline', '--against-baseline', '--owner', '--ticket'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
+    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--resume', '--from-cache', '--save', '--compare', '--max-regression', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json', '--format', '--out', '--limit', '--sbom-format', '--state', '--watch', '--cross-ecosystem', '--family', '--azure-summary', '--junit-rules', '--sarif-baseline', '--json-stream', '--gitlab', '--policy-key', '--policy-bundle', '--with', '--from-baseline', '--against-baseline', '--owner', '--ticket', '--precision'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
 console.log('  ok   help lists every flag, and every listed flag is tested here');
 
@@ -127,6 +127,13 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
   assert.ok(/\x1b\[/.test(coloured), '--color should emit colour codes');
   const noColour = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--no-color']).stdout;
   assert.ok(!/\x1b\[/.test(noColour), '--no-color should not emit colour codes');
+}
+
+{
+  // 16.9.0: per rule, how many findings the shipped real names produced.
+  const res = run(['corpus', '--precision']);
+  assert.strictEqual(res.status, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /^\s+near-name\s+0$/m, '--precision should carry a row per rule: ' + res.stdout);
 }
 
 {

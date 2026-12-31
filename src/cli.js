@@ -320,6 +320,7 @@ const BOOLEAN = {
   '--no-ignore-dev': (f) => { f.ignoreDev = false; },
   '--pre-push': (f) => { f.prePush = true; },
   '--merge': (f) => { f.merge = true; },
+  '--precision': (f) => { f.precision = true; },
   '--all': (f) => { f.all = true; },
   '--markdown': (f) => { f.markdown = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
@@ -341,7 +342,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   jobs: null, maxNames: null, timeout: null, resume: false, failOnUnknown: null, reason: null, until: null,
-                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false,
+                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
@@ -400,6 +401,7 @@ function help() {
     '  slopwright benchmark --save [f]  record the numbers; --compare [f] fails a regression',
     '  slopwright benchmark --compare [f] --max-regression <pct>   how much slower is a failure',
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
+    '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
     '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
@@ -4154,6 +4156,13 @@ async function corpusCommand(flags) {
     sections.push({ root, results: got.results });
   }
   const summary = corpus.summarise(sections);
+  // 16.9.0: per rule, how many findings the corpus produced.
+  if (flags.precision) {
+    const doc = corpus.precision(summary, Object.keys(require('./rules.js').RULES));
+    if (flags.json) process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...doc }, null, 2) + '\n');
+    else process.stdout.write(corpus.renderPrecision(doc));
+    return summary.exitCode;
+  }
   if (flags.json) {
     process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...summary }, null, 2) + '\n');
   } else {

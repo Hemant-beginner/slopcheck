@@ -176,6 +176,11 @@ written down in `fixtures/corpus-names.json` (regenerate with `npm run corpus-na
 and the suite measures every rule against them: a rule change that fires on a real name
 fails before it ships, not after somebody's install.
 
+`slopwright corpus --precision` prints the same measurement per rule: one line for every
+rule the tool can report, with the number of findings it produced on those real names. A
+rule that fires twice on the shipped projects is a rule that will fire on every project,
+and this is where a person sees that before a user meets it.
+
 ## The same rules, four registries
 
 | Registry | Existence check | Distance rule | Audience signal |

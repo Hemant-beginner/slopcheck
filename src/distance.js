@@ -172,9 +172,16 @@ function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT, prefer
     // 16.1.0: two names the same number of edits away are not equally likely. The
     // weighted measure breaks the tie: the one made of neighbouring keys first.
     const weight = keyboardDistance(target, candidate, layout);
-    if (!best || d < best.distance || (d === best.distance && weight < best.weight) ||
-      (d === best.distance && weight === best.weight && entry.weekly > best.weekly)) {
-      best = { name: entry.name, weekly: entry.weekly || 0, distance: d, weight };
+    // 16.9.0: the folded distance can hide which name is really closer. `reqeusts` is one
+    // step from `requests` (a transposition) and two from `request` (a transposition and a
+    // dropped letter), because the plural fold makes both count as one. The unfolded
+    // distance is the tie-break, so the suggestion is the name the person was reaching
+    // for and not the shorter one the fold happened to make equal.
+    const raw = distance(target, candidate);
+    if (!best || d < best.distance || (d === best.distance && raw < best.raw) ||
+      (d === best.distance && raw === best.raw && weight < best.weight) ||
+      (d === best.distance && raw === best.raw && weight === best.weight && entry.weekly > best.weekly)) {
+      best = { name: entry.name, weekly: entry.weekly || 0, distance: d, weight, raw };
     }
     if (prefer && prefer.has(entry.name)) {
       if (!chosen || d < chosen.distance || (d === chosen.distance && weight < chosen.weight) ||
