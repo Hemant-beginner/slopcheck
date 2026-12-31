@@ -188,6 +188,54 @@ function changes(entries) {
   return out;
 }
 
+// --- 18.2.0: signed entries --------------------------------------------------------
+// An entry may carry a signature over its canonical JSON, made with a key on this machine.
+// An entry nobody signed is not evidence that anything is wrong; it is evidence of
+// nothing, and the report says which of the three it is.
+const crypto = require('crypto');
+
+function canonicalEntry(entry) {
+  const body = {};
+  for (const key of Object.keys(entry).sort()) {
+    if (key === 'sig') continue;
+    body[key] = entry[key];
+  }
+  return JSON.stringify(body);
+}
+
+function fingerprint(publicKeyPem) {
+  return crypto.createHash('sha256').update(String(publicKeyPem)).digest('hex').slice(0, 16);
+}
+
+function signEntry(entry, privateKeyPem) {
+  const value = crypto.sign(null, Buffer.from(canonicalEntry(entry), 'utf8'), privateKeyPem);
+  const publicKeyPem = crypto.createPublicKey(privateKeyPem).export({ type: 'spki', format: 'pem' });
+  return { ...entry, sig: { alg: 'ed25519', key: fingerprint(publicKeyPem), value: value.toString('base64') } };
+}
+
+// 'valid', 'invalid', or 'unsigned' - and the last is not a failure.
+function verifyEntry(entry, publicKeyPem) {
+  if (!entry || !entry.sig || !entry.sig.value) return 'unsigned';
+  if (entry.sig.alg !== 'ed25519') return 'invalid';
+  try {
+    const ok = crypto.verify(null, Buffer.from(canonicalEntry(entry), 'utf8'), publicKeyPem,
+      Buffer.from(entry.sig.value, 'base64'));
+    return ok ? 'valid' : 'invalid';
+  } catch (e) {
+    return 'invalid';
+  }
+}
+
+function verifyAll(entries, publicKeyPem) {
+  const out = { valid: 0, invalid: 0, unsigned: 0, rows: [] };
+  for (const entry of entries) {
+    const state = verifyEntry(entry, publicKeyPem);
+    out[state]++;
+    if (state !== 'valid') out.rows.push({ at: entry.at || null, state });
+  }
+  return out;
+}
+
 const NAME_SHOWN = 12;
 
 function listNames(names) {
@@ -300,5 +348,5 @@ ${changed || '    <div class="none">One run recorded, so there is nothing to com
 `;
 }
 
-module.exports = { compact, changes, signature, read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
+module.exports = { signEntry, verifyEntry, verifyAll, canonicalEntry, compact, changes, signature, read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
 

@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.2.0 - 2026-12-31
+
+Signed history entries.
+
+### Added
+
+- **`history --sign <key>`** signs every unsigned entry over its canonical JSON with a
+  local ed25519 key, and **`history --verify-signatures <pubkey>`** reports three answers
+  separately: valid, invalid, and unsigned.
+- **An unsigned entry is not evidence of a problem.** It is evidence of nothing, and the
+  report says so in those words rather than folding it in with the invalid ones.
+- An entry edited after it was signed verifies as **invalid**, not as unsigned, and the
+  command exits 1 for it; a signature checked against a different key is invalid too.
+
 ## 18.1.0 - 2026-12-31
 
 History that stays readable.

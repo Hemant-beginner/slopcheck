@@ -286,6 +286,8 @@ const VALUED = {
   '--range': (f, v) => { f.range = v; },
   '--config': (f, v) => { f.config = v; },
   '--apply-plan': (f, v) => { f.applyPlan = v; },
+  '--sign': (f, v) => { f.sign = v; },
+  '--verify-signatures': (f, v) => { f.verifySignatures = v; },
   '--explain-rule': (f, v) => { f.explainRule = v; },
   '--record': (f, v) => { f.record = v; },
   '--replay': (f, v) => { f.replay = v; },
@@ -375,7 +377,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   jobs: null, maxNames: null, timeout: null, resume: false, failOnUnknown: null, reason: null, until: null,
-                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false, explainExit: false, compact: false,
+                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false, explainExit: false, compact: false, sign: null, verifySignatures: null,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
@@ -501,6 +503,8 @@ function help() {
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --explain-exit                  say why the run ended with the code it did',
     '  --compact                       with history: fold runs that record the same thing',
+    '  --sign <key>                    with history: sign the entries with a local ed25519 key',
+    '  --verify-signatures <pubkey>    with history: which entries are signed, and whether they hold',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopwright-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
@@ -3786,6 +3790,44 @@ function historyCommand(rootArg, flags) {
         (flags.dryRun ? ' (dry run, nothing written)' : '') + '\n');
     }
     return 0;
+  }
+  // 18.2.0: sign every unsigned entry, or report which of the three each one is.
+  if (flags.sign) {
+    let key;
+    try { key = fs.readFileSync(path.resolve(flags.sign), 'utf8'); }
+    catch (err) { return fail('slopwright: could not read the signing key at ' + flags.sign + ': ' + (err.code || err.message) + '\n'); }
+    let signed = 0;
+    const next = read.entries.map((entry) => {
+      if (entry.sig) return entry;
+      signed++;
+      return history.signEntry(entry, key);
+    });
+    const tmp = file + '.signed';
+    fs.writeFileSync(tmp, next.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    fs.renameSync(tmp, file);
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file, signed, entries: next.length }, null, 2) + '\n');
+    } else {
+      process.stdout.write('  signed ' + signed + ' entr' + (signed === 1 ? 'y' : 'ies') + ' in ' + file + '\n');
+    }
+    return 0;
+  }
+  if (flags.verifySignatures) {
+    let key;
+    try { key = fs.readFileSync(path.resolve(flags.verifySignatures), 'utf8'); }
+    catch (err) { return fail('slopwright: could not read the public key at ' + flags.verifySignatures + ': ' + (err.code || err.message) + '\n'); }
+    const report = history.verifyAll(read.entries, key);
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file,
+        runs: read.entries.length, valid: report.valid, invalid: report.invalid, unsigned: report.unsigned,
+        rows: report.rows }, null, 2) + '\n');
+    } else {
+      process.stdout.write('  ' + read.entries.length + ' run(s): ' + report.valid + ' valid, ' +
+        report.invalid + ' invalid, ' + report.unsigned + ' unsigned' +
+        (report.unsigned ? '\n  an unsigned entry is not evidence of a problem: it is evidence of nothing' : '') + '\n');
+      for (const row of report.rows) process.stdout.write('    ' + row.state.padEnd(8) + ' ' + (row.at || 'no time') + '\n');
+    }
+    return report.invalid > 0 ? 1 : 0;
   }
   const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
   const rows = history.trend(read.entries, limit);

@@ -20,7 +20,8 @@ function run(args, opts = {}) {
 const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '--dry-run', '--changed',
   '--baseline', '--save-baseline', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
-  '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version', '--format'];
+  '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version', '--format',
+  '--sign', '--verify-signatures'];
 for (const flag of DOCUMENTED) {
   assert.ok(HELP.includes(flag), flag + ' is accepted but missing from --help');
 }
