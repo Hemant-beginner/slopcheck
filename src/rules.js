@@ -1,5 +1,5 @@
 'use strict';
-const { nearest, distance, tokenOrder } = require('./distance.js');
+const { nearest, distance, tokenOrder, currentLayout } = require('./distance.js');
 const { segment, segmentationSentence } = require('./segment.js');
 const { related, relatedSentence } = require('./related.js');
 
@@ -82,6 +82,22 @@ function withNote(result, name, ctx) {
 // resolved set is already in hand when the names are judged.
 function nearestFor(name, ctx) {
   return nearest(name, ctx.popular, 2, undefined, ctx.resolved || null);
+}
+
+// 16.7.0: the reason sentence carries its evidence. A finding that says "one keystroke"
+// without saying which name, how many edits and which layout was measured is a sentence a
+// person has to take on trust; these three facts let them check it without the docs.
+function evidenceOf(near) {
+  if (!near) return '';
+  const edits = near.distance === 1 ? '1 edit' : near.distance + ' edits';
+  return ' (' + edits + ' on the ' + currentLayout() + ' layout)';
+}
+
+// The same three facts where the sentence already carries a parenthetical.
+function evidenceTail(near) {
+  if (!near) return '';
+  const edits = near.distance === 1 ? '1 edit' : near.distance + ' edits';
+  return '; ' + edits + ' on the ' + currentLayout() + ' layout';
 }
 
 function aliasKey(name) {
@@ -269,7 +285,7 @@ function judgeNpm(name, info, ctx) {
         near: null, segmentation: built };
     }
     const near = nearestFor(name, ctx);
-    const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('npm', near.name) : '';
+    const hint = near ? ' - did you mean ' + near.name + '?' + evidenceOf(near) + familyHint('npm', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
   }
   const body = info.body;
@@ -316,12 +332,12 @@ function judgeNpm(name, info, ctx) {
     return {
       verdict: 'block',
       rule: 'near-name',
-      reason: 'one keystroke from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)',
+      reason: 'one keystroke from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)' + evidenceTail(near),
       near
     };
   }
   if (near && near.distance === 1 && weekly === null) {
-    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name + ', downloads unknown', near };
+    return { verdict: 'warn', rule: 'near-name', reason: 'one keystroke from ' + near.name + ', downloads unknown' + evidenceTail(near), near };
   }
   const age = daysSince(body.created);
   if (age !== null && age <= FRESH_DAYS && (body.maintainers || []).length <= 1 && (weekly === null || weekly < 1000)) {
@@ -345,7 +361,7 @@ function judgeNpm(name, info, ctx) {
   }
   if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000 &&
       weekly !== null && weekly < SMALL_WEEKLY && !segmentOf(name, ctx)) {
-    return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
+    return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)' + evidenceTail(near), near };
   }
   return { verdict: 'ok', rule: 'clean', reason: 'real package' + (weekly !== null ? ', ' + fmtCount(weekly) + ' downloads/week' : '') };
 }
@@ -382,7 +398,7 @@ function judgePypi(name, info, ctx) {
         near: null, segmentation: built };
     }
     const near = nearestFor(name, ctx);
-    const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('pypi', near.name) : '';
+    const hint = near ? ' - did you mean ' + near.name + '?' + evidenceOf(near) + familyHint('pypi', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;
@@ -399,7 +415,7 @@ function judgePypi(name, info, ctx) {
     return {
       verdict: thin ? 'block' : 'warn',
       rule: 'near-name',
-      reason: 'one keystroke from ' + near.name + (thin ? ', thin package with no project links' : ''),
+      reason: 'one keystroke from ' + near.name + (thin ? ', thin package with no project links' : '') + evidenceTail(near),
       near
     };
   }

@@ -66,6 +66,11 @@ notices.
 The name is one edit from a popular package, and the name itself has no audience
 of its own. That is the shape of a typosquat.
 
+The reason sentence carries its evidence: the name it matched, the number of edits, and
+the layout those edits were measured on, so a reader can check the finding without the
+docs. `one keystroke from chalk (90.0M downloads/week); 1 edit on the qwerty layout` says
+which name, how far, and on what.
+
 The suggestion prefers the popular name the project already resolves elsewhere in the
 tree. A project that writes `colour` throughout and types `colur` is pointed at
 `colour`, even when `color` is one edit closer, because the tree is the better evidence

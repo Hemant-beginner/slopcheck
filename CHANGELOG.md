@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.7.0 - 2026-12-31
+
+The reason sentence carries its evidence.
+
+### Changed
+
+- **Every typo finding names three facts: the package it matched, the number of edits,
+  and the layout those edits were measured on.** `one keystroke from chalk (90.0M
+  downloads/week); 1 edit on the qwerty layout` can be checked by a reader without the
+  docs; "one keystroke" alone could not. The layout named is the one the config declares,
+  so a project that sets a different keyboard reads the layout it actually uses.
+- Applies to `near-name`, `near-name-two-edits` and the suggestion half of
+  `not-on-registry`, in npm and PyPI, and therefore to every surface that prints a
+  reason: the table, `--json`, SARIF, the HTML page and `explain`.
+
 ## 16.6.0 - 2026-12-31
 
 A hint prefers the spelling the project already uses.
