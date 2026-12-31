@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 20.0.0. Document schema version: 20.
+Tool version: 20.1.0. Document schema version: 20.
 
 ## Exit codes
 
@@ -284,6 +284,7 @@ is never reused for a different rule.
 | `token-order` | block | The name is made of the same words as a popular package, in a different order. Nobody mistypes a word into another word: they knew every word and put them in the wrong order, which is a likelier mistake than a misspelling and a likelier one to be made twice. |
 | `too-new` | warn | The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read. |
 | `unattested-release` | warn | The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance. |
+| `undeclared-import` | warn | The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has. |
 | `unknown` | unknown | The registry could not be asked, so nothing is known either way. |
 | `unsatisfiable-peer` | block | The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there. |
 | `unsatisfiable-range` | block | The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve. |

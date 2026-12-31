@@ -41,7 +41,10 @@ function copy() {
   assert.ok(!judged(res.stdout, 'local-lib'), 'a git dependency is not a package:\n' + res.stdout);
   assert.ok(!judged(res.stdout, 'myhelpers'), 'a first-party module is not a package:\n' + res.stdout);
   assert.match(res.stdout, /3 spec\(s\) skipped, not from a public registry/, 'and the skips are counted:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+react\b/, 'a real package is still checked');
+  // 20.1.0: react is imported in this tree and declared nowhere, so it is reported as an
+  // undeclared import rather than as a clean name. It is still checked - that is the point
+  // of this test - and the finding now says both things.
+  assert.match(res.stdout, /WARN\s+react\b.*declared in no manifest/, 'a real package is still checked');
   assert.match(res.stdout, /BLOCK\s+numpy_fastops/, 'a made-up module is still blocked');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   tsconfig aliases, workspace and git specs and first-party modules are not packages');

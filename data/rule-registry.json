@@ -171,6 +171,13 @@
       "retired": false
     },
     {
+      "id": "undeclared-import",
+      "sentence": "The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has.",
+      "severity": "warn",
+      "firstVersion": "20.0.0",
+      "retired": false
+    },
+    {
       "id": "unknown",
       "sentence": "The registry could not be asked, so nothing is known either way.",
       "severity": "unknown",

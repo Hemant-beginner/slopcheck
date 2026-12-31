@@ -23,6 +23,7 @@ complete -c slopwright -f -n "__fish_use_subcommand" -a resolve
 complete -c slopwright -f -n "__fish_use_subcommand" -a contract
 complete -c slopwright -f -n "__fish_use_subcommand" -a completions
 complete -c slopwright -l verify
+complete -c slopwright -l no-imports
 complete -c slopwright -l resume
 complete -c slopwright -l from-cache
 complete -c slopwright -l rules-json

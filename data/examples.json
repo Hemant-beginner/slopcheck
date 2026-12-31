@@ -181,6 +181,12 @@
       "ecosystem": "npm",
       "verdict": "block",
       "why": "The registry served a release whose bytes its own published key does not vouch for. Unsigned is ordinary and reported as unsigned; a signature that does not verify is not."
+    },
+    "undeclared-import": {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "src/format.js imports left-pad, and package.json declares no such dependency: the import was written before the manifest entry, and the entry never came."
     }
   }
 }

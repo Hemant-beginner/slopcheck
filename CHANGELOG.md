@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.1.0 - 2026-12-31
+
+Undeclared imports: the name the manifest never got.
+
+### Added
+
+- **`undeclared-import`**, a new rule: a package specifier in a `require`, an `import`, an
+  `export ... from` or a dynamic `import()` that no manifest declares. It warns rather than
+  blocks - the build fails later, on a name that was never installed - and it says which
+  file and line the import is on.
+- A tolerant lexer over JS, TS and JSX: comments are removed with strings respected, and
+  each specifier is classified as relative, builtin, alias or package. Only a package can be
+  undeclared, and a tsconfig `paths` alias is not a package.
+- **`--no-imports`** turns the rule off for a tree whose imports are not the question.
+- One name is one row: when the registry already judged the name, the row it produced is the
+  row, and the undeclared import is added to its reason rather than given a second line.
+
+### Verified
+
+- A fixture with a plain `require`, a JSX import, a dynamic `import()`, a builtin, a
+  relative path and a tsconfig alias: exactly the three undeclared packages are reported.
+
 ## 20.0.0 - 2026-12-31
 
 Schema 20, and the frozen specification.

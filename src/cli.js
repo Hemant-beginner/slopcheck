@@ -50,6 +50,7 @@ const auditTrail = require('./audittrail.js');
 const conformance = require('./conformance.js');
 const deprecation = require('./deprecation.js');
 const limits = require('../scripts/limits.js');
+const imports = require('./imports.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -359,6 +360,9 @@ const VALUED = {
 const BOOLEAN = {
   // 18.5.0: check a statement rather than write one.
   '--verify': (f) => { f.verify = true; },
+  // 20.1.0: a scan can be asked not to read imports, for a tree whose imports are not the
+  // question.
+  '--no-imports': (f) => { f.noImports = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -563,6 +567,7 @@ function help() {
     '  --on <date>                     with audit-trail: the date to reconstruct, YYYY-MM-DD',
     '  --binary <path>                 with conformance: the binary to test',
     '  --cases <file>                  with conformance: the cases to run (default data/conformance.json)',
+    '  --no-imports                    do not report imports the manifest never declares',
     '  --doc <file>                    with contract: read one document against --schema',
     '  --require-schema <n>            with contract: refuse a document older than schema n',
     '  --schema <file>                 with contract --doc: the schema to read it against',
@@ -1432,6 +1437,57 @@ async function check(rootArg, flags) {
         parents: []
       });
     });
+  }
+
+  // 20.1.0: the import that never got declared. A manifest reader answers a narrower
+  // question than people think it answered: the name is written in the import first, and
+  // when the manifest entry never follows, the build fails on something never installed.
+  // This is about the tree, not the registry, so the name is not judged again - it is
+  // reported as what it is, with the file and line it was imported from.
+  if (!flags.noImports) {
+    // The names a manifest declares, and the names that only ever arrived through an
+    // import. The scan already chose the files - ignorePaths, --changed and a narrowed
+    // target are its decisions, not this rule's - so this reads what the scan read rather
+    // than walking the tree a second time and disagreeing with it.
+    const declaredNpm = new Set();
+    for (const pkg of scan.packages) {
+      if (pkg.ecosystem !== 'npm') continue;
+      if ((pkg.occurrences || []).some((occurrence) => occurrence.source !== 'import')) declaredNpm.add(pkg.name);
+    }
+    const aliases = imports.tsconfigAliases ? new Set() : new Set();
+    for (const pkg of scan.packages) {
+      if (pkg.ecosystem !== 'npm' || declaredNpm.has(pkg.name)) continue;
+      // The scan's own decisions come first: a name it was told to ignore, or a file under
+      // an ignored path, is not this rule's to report.
+      if (isIgnored(pkg)) continue;
+      const importOccurrences = (pkg.occurrences || [])
+        .filter((occurrence) => occurrence.source === 'import' && !underIgnored(occurrence.file));
+      if (!importOccurrences.length) continue;
+      // The lexer has the last word on what a package is: a builtin or an alias that
+      // reached the scan as a name is not something a manifest could have declared.
+      if (imports.classify(pkg.name, aliases) !== 'package') continue;
+      const first = importOccurrences[0];
+      const sentence = 'imported at ' + path.relative(root, first.file).split(path.sep).join('/') + ':' + first.line +
+        ' and declared in no manifest' + (importOccurrences.length > 1 ? ' (' + importOccurrences.length + ' places)' : '');
+      const existing = results.find((result) => result.ecosystem === 'npm' && result.name === pkg.name);
+      if (existing) {
+        if (existing.verdict !== 'block') {
+          existing.verdict = 'warn';
+          existing.rule = 'undeclared-import';
+        }
+        existing.reason = sentence + '; ' + existing.reason;
+        continue;
+      }
+      results.push({
+        name: pkg.name,
+        ecosystem: 'npm',
+        verdict: 'warn',
+        rule: 'undeclared-import',
+        reason: sentence,
+        occurrences: importOccurrences.map((occurrence) => ({ file: occurrence.file, line: occurrence.line, source: 'import' })),
+        parents: []
+      });
+    }
   }
 
   // A name from the wrong ecosystem: the install fails for a reason that looks like

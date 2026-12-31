@@ -337,7 +337,7 @@ The major itself:
 - check --json's sbom is gone, as 19.3.0 said it would be: the run manifest records every file a run wrote with its hash, which is what the field was trying to say.
 - The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
 
-1 release(s) in this major: 20.0.0.
+2 release(s) in this major: 20.0.0, 20.1.0.
 
 Changes to behaviour, oldest first:
 

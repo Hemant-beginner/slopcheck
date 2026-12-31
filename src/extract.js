@@ -1711,7 +1711,7 @@ function extract(root, { only = null, manifests = null } = {}) {
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
+  extract, walk, packageNameFromSpecifier, stripJsComments, tsconfigAliases, isAliasedSpecifier, JS_PATTERNS, SPECIFIER_SHAPE, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod, fromPubspec, fromPubspecLock, fromCsproj, fromPackagesConfig, fromPackagesLock
 };

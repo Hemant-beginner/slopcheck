@@ -296,6 +296,7 @@ Each finding keeps the file, the line and the field it came from.
 | `deprecated-version` | `acme-legacy` (npm) - The pinned version carries a deprecation message from its publisher. The name is right and the release is not, so the finding is about the version. | warn |
 | `yanked-release` | `acme-crate` (cargo) - crates.io took this release out of circulation and records when: the pin still resolves, and what it resolves to is a version the registry has withdrawn. | warn |
 | `invalid-signature` | `acme-release` (npm) - The registry served a release whose bytes its own published key does not vouch for. Unsigned is ordinary and reported as unsigned; a signature that does not verify is not. | block |
+| `undeclared-import` | `left-pad` (npm) - src/format.js imports left-pad, and package.json declares no such dependency: the import was written before the manifest entry, and the entry never came. | warn |
 
 <!-- examples:end -->
 

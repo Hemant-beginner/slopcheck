@@ -633,6 +633,7 @@ function applyWrongEcosystem(result, ctx) {
 
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
+  'undeclared-import': 'The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has.',
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'token-order': 'The name is made of the same words as a popular package, in a different order. Nobody mistypes a word into another word: they knew every word and put them in the wrong order, which is a likelier mistake than a misspelling and a likelier one to be made twice.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
@@ -990,6 +991,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // than in a second list that can drift.
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
+  'undeclared-import': { severity: 'warn', ecosystems: ['npm'] },
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'token-order': { severity: 'block', ecosystems: ['npm', 'pypi', 'rubygems', 'packagist', 'cargo'] },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
