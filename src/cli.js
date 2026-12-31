@@ -15,6 +15,7 @@ const contract = require('./contract.js');
 const history = require('./history.js');
 const manifests = require('./manifests.js');
 const progress = require('./progress.js');
+const memory = require('./memory.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
@@ -1255,13 +1256,38 @@ async function check(rootArg, flags) {
   }
   const judgedByKey = new Map();
   let windows = 0;
+  // 15.7.0: the process's own heap numbers, sampled once per window. Time had a
+  // guard; memory had a number nobody wrote down. Sampling per window costs
+  // nothing and measures the thing the window is for.
+  const memoryProbe = process.env.SLOPWRIGHT_MEMORY_PROBE === '1';
+  const heapStart = memoryProbe ? process.memoryUsage().heapUsed : 0;
+  let heapPeak = heapStart;
+  let windowBytes = 0;
   for (let start = 0; start < toJudge.length; start += windowSize) {
     const window = toJudge.slice(start, start + windowSize);
-    for (const result of await scanWindow(window)) judgedByKey.set(result.ecosystem + ':' + result.name, result);
+    const judged = await scanWindow(window);
+    for (const result of judged) judgedByKey.set(result.ecosystem + ':' + result.name, result);
     windows++;
+    if (memoryProbe) {
+      heapPeak = Math.max(heapPeak, process.memoryUsage().heapUsed);
+      // The answers this window held at once, measured as the JSON a report would
+      // write for them. This is the number the window exists to bound.
+      let held = 0;
+      for (const result of judged) {
+        try { held += JSON.stringify(result).length; } catch (e) { /* a cycle cannot be sized */ }
+      }
+      windowBytes = Math.max(windowBytes, held);
+    }
   }
   // The order of the report is the order of the tree, not the order the answers
   // arrived, so a resumed run reads like the run it continued.
+  if (memoryProbe) {
+    // The budget is about what the scan holds beyond the runtime it started with,
+    // so a bigger runtime does not spend it.
+    const measured = memory.reading({ heapPeak, heapStart, names: queue.length, window: windowSize, windowBytes });
+    process.stderr.write(memory.describe(measured) + '\n');
+    for (const over of memory.overBudget(measured)) process.stderr.write('memory: over budget: ' + over + '\n');
+  }
   const results = queue.map((pkg) => {
     const key = pkg.ecosystem + ':' + pkg.name;
     const judged = judgedByKey.get(key);

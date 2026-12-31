@@ -85,3 +85,33 @@ on: 10,000 synthetic names, three runs, the middle one reported, plus the popula
 the repository itself. `test/perf-guard.js` scans 2,000 names and fails past 6 seconds,
 about sixty times the measurement, so it catches a change in the shape of the work rather
 than a slow afternoon.
+
+## The memory budget
+
+Time has a guard; this is the one for memory, and it is written down so a
+monorepo can decide whether a tree will fit before it runs.
+
+| Number | Ceiling | Measured at 15.7.0 |
+| --- | --- | --- |
+| Bytes per name, beyond the runtime's own heap | 5,000 | 1,251-1,699 (5,000-name lock, default window, across runs) |
+| One window of answers, as JSON | 1.0 MB | 0.1 MB (200 names); 1.7 MB at `--jobs 64` (6,400 names) |
+
+Both are measured from the process itself, not estimated. A scan reports them
+when `SLOPWRIGHT_MEMORY_PROBE=1` is set:
+
+```bash
+SLOPWRIGHT_MEMORY_PROBE=1 slopwright check . --offline --cache /tmp/c.json --ci
+# memory: peak 19.0 MB heap, baseline 13.1 MB, 1251 bytes per name over 5000 name(s),
+#         window 200 holding 0.1 MB of answers
+```
+
+The scan samples its own heap once per window, so the number is what the run
+actually held rather than what it was supposed to hold. `test/memory-guard.js`
+fails when either ceiling is crossed, and it raises the window on purpose
+(`--jobs 64`, a 6,400-name window) to show the guard fails that run: a guard that
+cannot fail is a comment.
+
+What this does not say: the ceiling is on the window, not on the whole run. The
+verdicts for every name accumulate by design - they are the report - so a tree
+past `--max-names` is refused rather than attempted, and a million-name tree has
+still not been measured.

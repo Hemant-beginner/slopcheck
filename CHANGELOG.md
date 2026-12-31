@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.7.0 - 2026-12-31
+
+A memory ceiling, written down and guarded.
+
+### Added
+
+- **A documented bytes-per-name budget** in `docs/PERFORMANCE.md`: 5,000 bytes per
+  name beyond the runtime's own heap, and 1.0 MB of answers held in one window.
+  Measured at 1,251-1,699 bytes per name on a 5,000-name lock, and 0.1 MB in a
+  default window.
+- **The scan samples its own heap** once per window and reports it when
+  `SLOPWRIGHT_MEMORY_PROBE=1` is set, so the number is what the run held rather
+  than what it was meant to hold. It also measures the JSON size of the answers
+  in the largest window, which is the number the window exists to bound.
+- `test/memory-guard.js` fails when either ceiling is crossed, and raises the
+  window on purpose (`--jobs 64`, a 6,400-name window, 1.7 MB) to show the guard
+  fails that run. A guard that cannot fail is a comment.
+
 ## 15.6.0 - 2026-12-31
 
 A snapshot built from a cache, for a team that already has the answers.
