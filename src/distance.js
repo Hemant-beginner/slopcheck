@@ -96,6 +96,34 @@ function keyboardDistance(a, b, layout = DEFAULT_LAYOUT) {
   return Math.round(d[m][n] * 100) / 100;
 }
 
+// 16.2.0: the words a name is made of. Each ecosystem splits on its own
+// separators, and a camelCase hump is a boundary too, because `reactRouterDom` is
+// the same three words as `react-router-dom`.
+function tokens(name) {
+  return String(name)
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+    .split(/[._\-]+/)
+    .filter(Boolean);
+}
+
+// A name whose words are another name's words in a different order: react-dom-router
+// against react-router-dom. This is its own shape, not two edits: the person knew
+// every word and put them in the wrong order.
+function tokenOrder(name, popular) {
+  const words = tokens(name);
+  if (words.length < 2) return null;
+  const key = words.slice().sort().join('-');
+  for (const entry of popular) {
+    const other = tokens(entry.name);
+    if (other.length !== words.length) continue;
+    if (other.slice().sort().join('-') !== key) continue;
+    if (other.join('-') === words.join('-')) continue;   // the same order is the same name
+    return { name: entry.name, weekly: entry.weekly || 0, tokens: other };
+  }
+  return null;
+}
+
 function normalise(name) {
   return String(name).toLowerCase().replace(/[._-]+/g, '-');
 }
@@ -161,4 +189,4 @@ function nearestN(name, popular, n = 3, maxDistance = 3, layout = DEFAULT_LAYOUT
   return found.slice(0, n);
 }
 
-module.exports = { distance, typoDistance, nearest, nearestN, normalise, confusable, keyboardDistance, adjacent, layoutNames, neighbours, setLayout, currentLayout };
+module.exports = { distance, typoDistance, nearest, nearestN, normalise, confusable, keyboardDistance, adjacent, layoutNames, neighbours, setLayout, currentLayout, tokens, tokenOrder };

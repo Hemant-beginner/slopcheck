@@ -1,5 +1,5 @@
 'use strict';
-const { nearest, distance } = require('./distance.js');
+const { nearest, distance, tokenOrder } = require('./distance.js');
 
 // 10.1.0: the import-name table. A Python module is often not the name you
 // install, and no distance rule can know that: cv2 is not a typo of anything.
@@ -192,6 +192,17 @@ function judgeNpm(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
+    // 16.2.0: the same words in a different order is a different mistake from a
+    // misspelled one, and it is a likelier one: the person knew every word.
+    const swapped = tokenOrder(name, ctx.popular);
+    if (swapped) {
+      return {
+        verdict: 'block',
+        rule: 'token-order',
+        reason: 'not on npm - the same words as ' + swapped.name + ' in a different order' + familyHint('npm', swapped.name),
+        near: { name: swapped.name, weekly: swapped.weekly, distance: 1 }
+      };
+    }
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('npm', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
@@ -521,6 +532,7 @@ function applyWrongEcosystem(result, ctx) {
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
+  'token-order': 'The name is made of the same words as a popular package, in a different order. Nobody mistypes a word into another word: they knew every word and put them in the wrong order, which is a likelier mistake than a misspelling and a likelier one to be made twice.',
   'import-alias': 'The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.',
   'missing-integrity': 'The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad.',
   'dependency-confusion': 'A name this project treats as private also exists on the public registry. Whichever one an install resolves is not obvious to the person running it, and one of the two is somebody else\'s code.',
@@ -875,6 +887,7 @@ function judgeGo(path_, info, versionInfo, version) {
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
   'not-on-registry': { severity: 'block', ecosystems: ALL },
+  'token-order': { severity: 'block', ecosystems: ['npm', 'pypi', 'rubygems', 'packagist', 'cargo'] },
   'import-alias': { severity: 'block', ecosystems: ['pypi'] },
   // PyPI publishes no download counts, so the audience half of this rule cannot
   // be measured there, and a rule that guessed would be worse than a rule that

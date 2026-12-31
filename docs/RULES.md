@@ -171,6 +171,7 @@ Each finding keeps the file, the line and the field it came from.
 | Rule | What it looks like | Verdict |
 | --- | --- | --- |
 | `not-on-registry` | `reqeusts` (pypi) - PyPI has no such project, and `requests` is one transposition away. | block |
+| `token-order` | `react-dom-router` (npm) - npm has no such name, and its words are react-router-dom's words in a different order: every word was known and the order was wrong. | block |
 | `wrong-ecosystem` | `requests` (npm) - Not an npm package, but it is a PyPI package: the manifest mixes ecosystems. | block |
 | `unsatisfiable-range` | `react` (npm) - The name is real, but ^20.0.0 has no published version while the newest is 19.3.1. | block |
 | `security-holding` | `lodahs` (npm) - The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before. | block |

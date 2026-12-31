@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-30",
+  "generated": "2026-12-31",
   "note": "One worked example per rule. Kept next to the rules so a reader can see what each one looks like, and checked against the rule list by test/rules-examples.js.",
   "examples": {
     "not-on-registry": {
@@ -7,6 +7,12 @@
       "ecosystem": "pypi",
       "verdict": "block",
       "why": "PyPI has no such project, and `requests` is one transposition away."
+    },
+    "token-order": {
+      "name": "react-dom-router",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "npm has no such name, and its words are react-router-dom's words in a different order: every word was known and the order was wrong."
     },
     "wrong-ecosystem": {
       "name": "requests",

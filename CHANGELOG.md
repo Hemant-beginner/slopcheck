@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.2.0 - 2026-12-31
+
+Transposed words are their own shape, not a misspelling.
+
+### Added
+
+- **`token-order`**: a name whose words are a popular package's words in a
+  different order is reported as its own finding, naming the package it belongs
+  to, instead of landing in "two edits from" where it understated how likely the
+  mistake is. `react-dom-router` against `react-router-dom` is the case: every word
+  was known and the order was wrong.
+- **Words are split on the ecosystem's separators**, with a camelCase hump as a
+  boundary, so `react_router_dom` and `reactRouterDom` are the same three words as
+  `react-router-dom`. The rule needs at least two words, a different order, and the
+  same set: a missing word, an added one or a different one is not a transposition.
+
 ## 16.1.0 - 2026-12-31
 
 Keyboard distance: a finger slipping is not a different name.
