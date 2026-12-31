@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.9.0 - 2026-12-31
+
+Why the run ended with the code it did.
+
+### Added
+
+- **`--explain-exit`** prints, after whatever the command printed, the code the run ended
+  with and the reason for it, in the words the tool used at the time: a refusal names
+  itself, a run that could not check a name says how many, and a run that ended on a
+  verdict says no refusal caused it rather than inventing one.
+- **Every path that ends a run with 2 records a reason.** The ninety-odd refusals in the
+  source go through one `fail()` that writes the message and records it, the summary-level
+  exits record the count they came from, and a test walks the source and fails on any
+  `return 2` that records nothing. A new refusal cannot be added without a reason.
+
 ## 17.8.0 - 2026-12-31
 
 `doctor --fix`.

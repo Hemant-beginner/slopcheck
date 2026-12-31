@@ -44,6 +44,7 @@ complete -c slopwright -l no-ignore-dev
 complete -c slopwright -l pre-push
 complete -c slopwright -l merge
 complete -c slopwright -l precision
+complete -c slopwright -l explain-exit
 complete -c slopwright -l all
 complete -c slopwright -l markdown
 complete -c slopwright -l fail-on-unknown

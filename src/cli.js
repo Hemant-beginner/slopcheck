@@ -57,6 +57,31 @@ const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor, repair, renderRepair } = require('./doctor.js');
 
+// 17.9.0: why the run ended with the code it did. Exit 2 covers a dozen causes and the
+// code is all a log keeps, so each path that ends a run this way records the sentence it
+// printed. `--explain-exit` reads them back for the person looking at a red build.
+const EXIT_WHY = [];
+function recordWhy(text) {
+  const line = String(text || '').replace(/^slopwright:\s*/, '').replace(/\s+/g, ' ').trim();
+  if (line) EXIT_WHY.push(line);
+  return line;
+}
+function fail(text) {
+  process.stderr.write(text);
+  recordWhy(text);
+  return 2;
+}
+function explainExit(code) {
+  const lines = ['', '  exit ' + code];
+  if (!EXIT_WHY.length) {
+    lines.push('  no reason was recorded: this code came from a verdict, not from a refusal');
+  } else {
+    lines.push('  because:');
+    for (const line of EXIT_WHY) lines.push('    - ' + line);
+  }
+  return lines.join('\n') + '\n';
+}
+
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
 // 7 added provenance, the maintainer record and the shared policy.
@@ -325,6 +350,7 @@ const BOOLEAN = {
   '--pre-push': (f) => { f.prePush = true; },
   '--merge': (f) => { f.merge = true; },
   '--precision': (f) => { f.precision = true; },
+  '--explain-exit': (f) => { f.explainExit = true; },
   '--all': (f) => { f.all = true; },
   '--markdown': (f) => { f.markdown = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
@@ -346,7 +372,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   jobs: null, maxNames: null, timeout: null, resume: false, failOnUnknown: null, reason: null, until: null,
-                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false,
+                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false, explainExit: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
@@ -469,6 +495,7 @@ function help() {
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
+    '  --explain-exit                  say why the run ended with the code it did',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopwright-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
@@ -531,8 +558,7 @@ async function watchCommand(rootArg, flags) {
   // A watch loop prints a document per run. A JSON consumer reading a stream of documents
   // is a consumer that will fail on the second one, so it is refused rather than tolerated.
   if (flags.json || flags.jsonFile) {
-    process.stderr.write('slopwright: --watch writes a report per run, and --json is one document: watch without it, or run check twice\n');
-    return 2;
+    return fail('slopwright: --watch writes a report per run, and --json is one document: watch without it, or run check twice\n');
   }
   const root = path.resolve(rootArg || process.cwd());
   const inner = { ...flags, watch: null };
@@ -578,8 +604,7 @@ async function check(rootArg, flags) {
   if (Array.isArray(rootArg)) return check(rootArg[0], flags);
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopwright: no such path: ' + root + '\n');
-    return 2;
+    return fail('slopwright: no such path: ' + root + '\n');
   }
   let cfg = { config: {}, path: null, dir: root };
   if (!flags.noConfig) {
@@ -587,8 +612,7 @@ async function check(rootArg, flags) {
       const startDir = fs.statSync(root).isFile() ? path.dirname(root) : root;
       cfg = configFile.loadWithPolicy(startDir, flags.config || null, flags.policyFile || null);
     } catch (err) {
-      process.stderr.write('slopwright: ' + err.message + '\n');
-      return 2;
+      return fail('slopwright: ' + err.message + '\n');
     }
   }
   let config = cfg.config || {};
@@ -597,8 +621,7 @@ async function check(rootArg, flags) {
   if (flags.policyBundle) {
     const loaded = bundle.load(flags.policyBundle);
     if (loaded.error) {
-      process.stderr.write('slopwright: ' + loaded.error + '\n');
-      return 2;
+      return fail('slopwright: ' + loaded.error + '\n');
     }
     config = { ...config, ...loaded.policy };
   }
@@ -610,16 +633,14 @@ async function check(rootArg, flags) {
   if (cfg.policyPath && flags.policyKey) {
     const sig = require('./policy.js').signatureState({ policyPath: cfg.policyPath, keyPath: flags.policyKey, parsed: config });
     if (sig.status === 'invalid') {
-      process.stderr.write('slopwright: ' + sig.why + '\n');
-      return 2;
+      return fail('slopwright: ' + sig.why + '\n');
     }
   }
   if (config.waiverBudget) {
     const ignores = (config.ignore || []).map((e) => (typeof e === 'string' ? { name: e } : e));
     const counted = require('./policy.js').budgetReport(ignores, config.waiverBudget);
     if (!counted.ok) {
-      process.stderr.write('slopwright: ' + counted.detail + '\n');
-      return 2;
+      return fail('slopwright: ' + counted.detail + '\n');
     }
   }
   const failOn = flags.failOn || config.failOn || 'block';
@@ -637,8 +658,7 @@ async function check(rootArg, flags) {
   if (flags.replay) {
     try { replay = JSON.parse(fs.readFileSync(path.resolve(flags.replay), 'utf8')); }
     catch (err) {
-      process.stderr.write('slopwright: cannot read the replay file: ' + err.message + '\n');
-      return 2;
+      return fail('slopwright: cannot read the replay file: ' + err.message + '\n');
     }
   }
   const offline = flags.offline || config.offline === true || Boolean(replay);
@@ -650,19 +670,16 @@ async function check(rootArg, flags) {
   // the whole tree fails a commit for a file the person did not touch.
   if (flags.staged) {
     if (flags.changed) {
-      process.stderr.write('slopwright: --staged and --changed both narrow the scan; give one\n');
-      return 2;
+      return fail('slopwright: --staged and --changed both narrow the scan; give one\n');
     }
     const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
     if (top.status !== 0) {
-      process.stderr.write('slopwright: --staged needs a git repository, and ' + root + ' is not one\n');
-      return 2;
+      return fail('slopwright: --staged needs a git repository, and ' + root + ' is not one\n');
     }
     const repoRoot = top.stdout.trim();
     const staged = spawnSync('git', ['-C', root, 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], { encoding: 'utf8' });
     if (staged.status !== 0) {
-      process.stderr.write('slopwright: git could not list the staged files\n');
-      return 2;
+      return fail('slopwright: git could not list the staged files\n');
     }
     const files = staged.stdout.split('\n').map((l) => l.trim()).filter(Boolean)
       .map((file) => path.resolve(repoRoot, file))
@@ -672,8 +689,7 @@ async function check(rootArg, flags) {
     // A scan that was asked for and found nothing to read is not a pass, the same
     // way an empty folder is not one. The hook never gets here: it filters first.
     if (!files.length) {
-      process.stderr.write('slopwright: nothing staged, so nothing was checked\n');
-      return 2;
+      return fail('slopwright: nothing staged, so nothing was checked\n');
     }
   }
 
@@ -681,14 +697,12 @@ async function check(rootArg, flags) {
     const ref = typeof flags.changed === 'string' ? flags.changed : 'HEAD';
     const top = spawnSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' });
     if (top.status !== 0) {
-      process.stderr.write('slopwright: --changed needs a git repository, and ' + root + ' is not one\n');
-      return 2;
+      return fail('slopwright: --changed needs a git repository, and ' + root + ' is not one\n');
     }
     const repoRoot = top.stdout.trim();
     const diff = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', ref], { encoding: 'utf8' });
     if (diff.status !== 0) {
-      process.stderr.write('slopwright: git could not compare against ' + ref + ': ' + String(diff.stderr || '').trim() + '\n');
-      return 2;
+      return fail('slopwright: git could not compare against ' + ref + ': ' + String(diff.stderr || '').trim() + '\n');
     }
     // A file nobody has added yet is still a file that changed.
     const untracked = spawnSync('git', ['-C', root, 'ls-files', '--others', '--exclude-standard'],
@@ -706,12 +720,10 @@ async function check(rootArg, flags) {
     const file = flags.history ? path.resolve(flags.history) : path.join(process.cwd(), '.slopwright-history.jsonl');
     const read = history.read(file);
     if (read.error) {
-      process.stderr.write('slopwright: ' + read.error + '\n');
-      return 2;
+      return fail('slopwright: ' + read.error + '\n');
     }
     if (!read.entries.length) {
-      process.stderr.write('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
-      return 2;
+      return fail('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
     }
     const rows = history.trend(read.entries, Number.isFinite(flags.trend) ? flags.trend : 10);
     if (flags.json) {
@@ -746,21 +758,18 @@ async function check(rootArg, flags) {
   if (flags.jsonStream) {
     const clash = ['json', 'jsonFile', 'summary', 'sarif', 'junit', 'junitRules', 'html', 'gitlab'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
     if (clash.length) {
-      process.stderr.write('slopwright: --json-stream is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
-      return 2;
+      return fail('slopwright: --json-stream is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
     }
   }
   if (flags.format !== null && flags.format !== undefined) {
     if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'lsp' && flags.format !== 'gitlab' && flags.format !== 'azure' && flags.format !== 'bitbucket') {
-      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, lsp, gitlab, azure, bitbucket)\n');
-      return 2;
+      return fail('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, lsp, gitlab, azure, bitbucket)\n');
     }
     if (flags.format === 'vscode' || flags.format === 'lsp' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
       if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
-        process.stderr.write('slopwright: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
-        return 2;
+        return fail('slopwright: --format vscode is one output, and ' + clash.map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())).join(', ') + ' asks for another\n');
       }
     }
   }
@@ -795,15 +804,15 @@ async function check(rootArg, flags) {
   }
   if (!scan.filesScanned) {
     // Never let an empty scan look like a pass.
-    process.stderr.write('slopwright: nothing to scan in ' + root + '\n' +
+    return fail('slopwright: nothing to scan in ' + root + '\n' +
       '  looked for package.json, requirements*.txt, *.js/.ts and *.py\n');
-    return 2;
   }
   // 10.6.0: a lock that cannot be read is not an empty lock. Exit 2, say which
   // file and what to do about it, and never let the run look clean.
   if ((scan.refusedLocks || []).length) {
     for (const refused of scan.refusedLocks) {
       process.stderr.write('slopwright: ' + refused.file + ': ' + refused.why + '\n');
+      recordWhy(refused.file + ': ' + refused.why);
     }
     return 2;
   }
@@ -811,8 +820,7 @@ async function check(rootArg, flags) {
   const snapshot = Snapshot.load();
   const registryOptions = buildRegistryOptions(flags);
   if (registryOptions.error) {
-    process.stderr.write('slopwright: ' + registryOptions.error + '\n');
-    return 2;
+    return fail('slopwright: ' + registryOptions.error + '\n');
   }
   // A policy or config file can name feeds too, so a repository needs no flags at all.
   // A flag beats the file for the same selector, because that is the narrower choice.
@@ -832,8 +840,7 @@ async function check(rootArg, flags) {
   // stops one slow answer, this is what stops a slow scan.
   if (flags.timeout !== null && flags.timeout !== undefined) {
     if (!Number.isInteger(flags.timeout) || flags.timeout < 0) {
-      process.stderr.write('slopwright: --timeout must be a whole number of seconds, 0 or more\n');
-      return 2;
+      return fail('slopwright: --timeout must be a whole number of seconds, 0 or more\n');
     }
     registries.deadline = Date.now() + flags.timeout * 1000;
   }
@@ -903,8 +910,7 @@ async function check(rootArg, flags) {
     const ref = typeof flags.diff === 'string' && flags.diff ? flags.diff : 'HEAD';
     const got = diffLines.addedLines(root, ref);
     if (got.error) {
-      process.stderr.write('slopwright: --diff ' + got.error + '\n');
-      return 2;
+      return fail('slopwright: --diff ' + got.error + '\n');
     }
     const kept = [];
     for (const pkg of work) {
@@ -929,8 +935,7 @@ async function check(rootArg, flags) {
   if (flags.sinceLock) {
     const oldNames = parents.readNames(path.resolve(flags.sinceLock));
     if (!oldNames) {
-      process.stderr.write('slopwright: cannot read the old lockfile at ' + flags.sinceLock + '\n');
-      return 2;
+      return fail('slopwright: cannot read the old lockfile at ' + flags.sinceLock + '\n');
     }
     const before = work.length;
     for (let i = work.length - 1; i >= 0; i--) {
@@ -961,8 +966,7 @@ async function check(rootArg, flags) {
   // rate-limited registry can be given room without editing the tool.
   const jobs = flags.jobs === null || flags.jobs === undefined ? CONCURRENCY : flags.jobs;
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 64) {
-    process.stderr.write('slopwright: --jobs must be a whole number from 1 to 64\n');
-    return 2;
+    return fail('slopwright: --jobs must be a whole number from 1 to 64\n');
   }
 
   // A ceiling on the number of names one run will hold at once. A tree past it
@@ -970,13 +974,11 @@ async function check(rootArg, flags) {
   // and calls it clean is the worst thing this tool could do.
   const maxNames = flags.maxNames === null || flags.maxNames === undefined ? 20000 : flags.maxNames;
   if (!Number.isInteger(maxNames) || maxNames < 1) {
-    process.stderr.write('slopwright: --max-names must be a whole number, 1 or more\n');
-    return 2;
+    return fail('slopwright: --max-names must be a whole number, 1 or more\n');
   }
   if (queue.length > maxNames) {
-    process.stderr.write('slopwright: ' + queue.length + ' name(s) is past the --max-names ceiling of ' + maxNames +
+    return fail('slopwright: ' + queue.length + ' name(s) is past the --max-names ceiling of ' + maxNames +
       '. Nothing was checked. Raise --max-names, or scan a folder at a time.\n');
-    return 2;
   }
 
   // Registry metadata in parallel, then one bulk call for the download counts.
@@ -1261,8 +1263,7 @@ async function check(rootArg, flags) {
     // A resume nobody can read is not a resume: the work would be done again and
     // the run would say it continued. Say so instead.
     if (read.error) {
-      process.stderr.write('slopwright: ' + read.error + '\n');
-      return 2;
+      return fail('slopwright: ' + read.error + '\n');
     }
     if (read.doc && read.doc.root && path.resolve(read.doc.root) !== path.resolve(root)) {
       process.stderr.write('slopwright: the progress record at ' + progressPath + ' belongs to ' +
@@ -1290,12 +1291,11 @@ async function check(rootArg, flags) {
     const liveNames = queue.length - knownNames;
     const seconds = rate.estimateSeconds(liveNames, learned.perNameMs, jobs);
     if (seconds > flags.timeout) {
-      process.stderr.write('slopwright: refusing to start: ' + liveNames + ' name(s) need the registry, ' +
+      return fail('slopwright: refusing to start: ' + liveNames + ' name(s) need the registry, ' +
         'about ' + Math.ceil(seconds) + ' s at ' + learned.perNameMs + ' ms each with ' + jobs + ' in flight' +
         (learned.measured ? ' (measured on this machine)' : ' (a default: nothing has been measured here yet)') +
         ', and the budget is ' + flags.timeout + ' s. Nothing was asked.\n' +
         '  Raise --timeout, raise --jobs, or scan a folder at a time.\n');
-      return 2;
     }
     if (liveNames > 0 && !flags.json && !flags.summary && !flags.quiet) {
       process.stdout.write('  estimate: ' + liveNames + ' name(s) to ask at ' + learned.perNameMs + ' ms each with ' +
@@ -1504,8 +1504,7 @@ async function check(rootArg, flags) {
     ? flags.minAge
     : (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0);
   if (Number.isNaN(minAgeDays) || minAgeDays < 0) {
-    process.stderr.write('slopwright: --min-age must be a whole number of days, 0 or more\n');
-    return 2;
+    return fail('slopwright: --min-age must be a whole number of days, 0 or more\n');
   }
   if (minAgeDays > 0) {
     const ageCtx = { minAgeDays };
@@ -1636,8 +1635,7 @@ async function check(rootArg, flags) {
   evidence.attachAll(results, { at: runAt });
   const missingEvidence = evidence.assertAll(results);
   if (missingEvidence.length) {
-    process.stderr.write('slopwright: a finding has no evidence of where it came from: ' + missingEvidence.slice(0, 3).join('; ') + '\n');
-    return 2;
+    return fail('slopwright: a finding has no evidence of where it came from: ' + missingEvidence.slice(0, 3).join('; ') + '\n');
   }
 
   // The inventory is written before anything is reported, and even when the scan
@@ -1647,8 +1645,7 @@ async function check(rootArg, flags) {
     // CycloneDX file with a misleading name.
     const format = flags.sbomFormat || 'cyclonedx';
     if (format !== 'cyclonedx' && format !== 'spdx') {
-      process.stderr.write('slopwright: --sbom-format ' + format + ' is not a format this tool writes (cyclonedx, spdx)\n');
-      return 2;
+      return fail('slopwright: --sbom-format ' + format + ' is not a format this tool writes (cyclonedx, spdx)\n');
     }
     try {
       const doc = format === 'spdx'
@@ -1658,8 +1655,7 @@ async function check(rootArg, flags) {
       process.stderr.write('slopwright: wrote ' + flags.sbom + ' (' + results.length + ' ' +
         (format === 'spdx' ? 'package(s), SPDX 2.3' : 'component(s), CycloneDX 1.5') + ')\n');
     } catch (err) {
-      process.stderr.write('slopwright: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
-      return 2;
+      return fail('slopwright: could not write the SBOM to ' + flags.sbom + ' (' + (err.code || err.message) + ')\n');
     }
   }
   cache.save();
@@ -1761,8 +1757,7 @@ async function check(rootArg, flags) {
     // a different question, and asking both at once is refused rather than guessed.
     const wantsPatch = Boolean(flags.fix && flags.dryRun && flags.diff === 'HEAD');
     if (flags.fix && flags.diff && flags.diff !== 'HEAD') {
-      process.stderr.write('slopwright: --diff <ref> narrows the scan; with --fix use --diff on its own for a patch\n');
-      return 2;
+      return fail('slopwright: --diff <ref> narrows the scan; with --fix use --diff on its own for a patch\n');
     }
     const changed = applyFixes(results, { dryRun: flags.dryRun, data, patch: wantsPatch });
     if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
@@ -1797,8 +1792,7 @@ async function check(rootArg, flags) {
     let doc = { names: [] };
     try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
     catch (err) {
-      process.stderr.write('slopwright: cannot read the baseline at ' + file + ': ' + err.message + '\n');
-      return 2;
+      return fail('slopwright: cannot read the baseline at ' + file + ': ' + err.message + '\n');
     }
     // A baseline entry is a name, or a decision with a reason and a date - the
     // same shape an ignore has, because it is the same kind of decision. A
@@ -1810,16 +1804,15 @@ async function check(rootArg, flags) {
     };
     const list = Array.isArray(doc.names) ? doc.names : null;
     if (!list) {
-      process.stderr.write('slopwright: bad baseline ' + file + ': "names" must be a list\n');
-      return 2;
+      return fail('slopwright: bad baseline ' + file + ': "names" must be a list\n');
     }
     for (let i = 0; i < list.length; i++) {
       const entry = list[i];
       if (typeof entry === 'string') { entries.set(entry, { reason: null, until: null }); continue; }
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { bad(i, 'must be a name or an object'); return 2; }
-      if (typeof entry.name !== 'string' || !entry.name) { bad(i, 'needs a "name"'); return 2; }
-      if ('reason' in entry && typeof entry.reason !== 'string') { bad(i, '"reason" must be text'); return 2; }
-      if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) { bad(i, '"until" must be a date, YYYY-MM-DD'); return 2; }
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { bad(i, 'must be a name or an object'); recordWhy('a --baseline entry is not a name or an object'); return 2; }
+      if (typeof entry.name !== 'string' || !entry.name) { bad(i, 'needs a "name"'); recordWhy('a --baseline entry has no name'); return 2; }
+      if ('reason' in entry && typeof entry.reason !== 'string') { bad(i, '"reason" must be text'); recordWhy('a --baseline entry has a reason that is not text'); return 2; }
+      if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) { bad(i, '"until" must be a date, YYYY-MM-DD'); recordWhy('a --baseline entry has an until that is not a date'); return 2; }
       entries.set(entry.name, { reason: entry.reason || null, until: entry.until || null });
     }
     for (const result of results) {
@@ -1842,8 +1835,7 @@ async function check(rootArg, flags) {
     const file = path.resolve(flags.saveBaseline);
     const until = flags.baselineUntil || null;
     if (until && !/^\d{4}-\d{2}-\d{2}$/.test(String(until))) {
-      process.stderr.write('slopwright: --baseline-until must be a date, YYYY-MM-DD\n');
-      return 2;
+      return fail('slopwright: --baseline-until must be a date, YYYY-MM-DD\n');
     }
     const names = results.filter((r) => r.verdict === 'block' || r.verdict === 'warn').map(key).sort();
     const entries = until || flags.baselineReason
@@ -2068,8 +2060,7 @@ async function check(rootArg, flags) {
   if (flags.history) {
     const prior = history.read(flags.history);
     if (prior.error) {
-      process.stderr.write('slopwright: ' + prior.error + '\n');
-      return 2;
+      return fail('slopwright: ' + prior.error + '\n');
     }
     const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
     // The names of the findings, so a later run can tell a new one from a known one.
@@ -2098,8 +2089,7 @@ async function check(rootArg, flags) {
     try {
       history.append(flags.history, entry);
     } catch (err) {
-      process.stderr.write('slopwright: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
-      return 2;
+      return fail('slopwright: could not write the history to ' + flags.history + ' (' + (err.code || err.message) + ')\n');
     }
     if (!flags.json && !flags.summary && !flags.quiet) process.stdout.write('  ' + historyReport.sentence + '\n\n');
   }
@@ -2204,13 +2194,11 @@ async function check(rootArg, flags) {
       let doc = null;
       try { doc = JSON.parse(fs.readFileSync(path.resolve(flags.sarifBaseline), 'utf8')); }
       catch (err) {
-        process.stderr.write('slopwright: cannot read the SARIF baseline at ' + flags.sarifBaseline + ': ' + (err.code || err.message) + '\n');
-        return 2;
+        return fail('slopwright: cannot read the SARIF baseline at ' + flags.sarifBaseline + ': ' + (err.code || err.message) + '\n');
       }
       const parsed = require('./policy.js').parseBaseline(doc, flags.sarifBaseline);
       if (parsed.error) {
-        process.stderr.write('slopwright: ' + parsed.error + '\n');
-        return 2;
+        return fail('slopwright: ' + parsed.error + '\n');
       }
       sarifBaseline = new Set([...parsed.entries.values()].map((entry) => entry.name));
     }
@@ -2239,8 +2227,7 @@ async function check(rootArg, flags) {
   if (flags.githubSummary !== null && flags.githubSummary !== undefined) {
     const target = flags.githubSummary === 'env' ? process.env.GITHUB_STEP_SUMMARY : flags.githubSummary;
     if (!target) {
-      process.stderr.write('slopwright: --github-summary needs GITHUB_STEP_SUMMARY to be set, or a file name\n');
-      return 2;
+      return fail('slopwright: --github-summary needs GITHUB_STEP_SUMMARY to be set, or a file name\n');
     }
     const file = path.resolve(target);
     fs.appendFileSync(file, renderJobSummary({ results, summary, root, version: VERSION }));
@@ -2290,8 +2277,14 @@ async function check(rootArg, flags) {
   // A name nobody could verify: the CI chose what that means, and the default is
   // that the scan is incomplete rather than clean.
   if (unknownMode === 'fail' && summary.unknown > 0) return 1;
-  if (unknownMode === 'error' && summary.unknown > 0) return 2;
-  if (ageBlind) return 2;
+  if (unknownMode === 'error' && summary.unknown > 0) {
+    recordWhy(summary.unknown + ' name(s) could not be checked, and this run is set to exit 2 on that');
+    return 2;
+  }
+  if (ageBlind) {
+    recordWhy('a release age could not be read, and a run that cannot see age does not claim a pass');
+    return 2;
+  }
   return 0;
 }
 
@@ -2304,13 +2297,11 @@ async function check(rootArg, flags) {
 function diffLockCommand(args, flags) {
   const files = (args || []).filter((a) => a && !a.startsWith('-'));
   if (files.length !== 2) {
-    process.stderr.write('slopwright: diff-lock takes two lock files: slopwright diff-lock a.lock b.lock\n');
-    return 2;
+    return fail('slopwright: diff-lock takes two lock files: slopwright diff-lock a.lock b.lock\n');
   }
   const result = lockdiff.diff(files[0], files[1]);
   if (!result.ok) {
-    process.stderr.write('slopwright: ' + result.reason + '\n');
-    return 2;
+    return fail('slopwright: ' + result.reason + '\n');
   }
   if (flags.json) {
     const { ok, ...rest } = result;
@@ -2329,8 +2320,7 @@ async function monitorWithState(target, flags) {
   const file = path.resolve(flags.state === true || flags.state === '' ? path.join(target, monitorState.STATE_NAME) : flags.state);
   const read = monitorState.read(file);
   if (read.error) {
-    process.stderr.write('slopwright: ' + read.error + '\n');
-    return 2;
+    return fail('slopwright: ' + read.error + '\n');
   }
   const collected = await check(target, { ...flags, collect: true, quiet: true, state: null });
   if (!collected || !collected.results) return collected === 0 ? 0 : 2;
@@ -2345,8 +2335,7 @@ async function monitorWithState(target, flags) {
   try {
     monitorState.write(file, compared.next);
   } catch (err) {
-    process.stderr.write('slopwright: could not write the monitor state to ' + file + ' (' + (err.code || err.message) + ')\n');
-    return 2;
+    return fail('slopwright: could not write the monitor state to ' + file + ' (' + (err.code || err.message) + ')\n');
   }
   if (!flags.quiet || compared.fresh.length || compared.resolved.length || status === 2) {
     const lines = [];
@@ -2427,8 +2416,7 @@ function contractCommand(flags) {
 async function reviewCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopwright: no such path: ' + root + '\n');
-    return 2;
+    return fail('slopwright: no such path: ' + root + '\n');
   }
   const sections = [];
 
@@ -2522,15 +2510,13 @@ async function monitorCommand(args, flags) {
   // reported and since when. Asking for both is asking one run to keep two memories that
   // can disagree, so it is a refusal.
   if (flags.state && flags.history) {
-    process.stderr.write('slopwright: monitor keeps one memory: --state or --history, not both\n');
-    return 2;
+    return fail('slopwright: monitor keeps one memory: --state or --history, not both\n');
   }
   if (flags.state) return monitorWithState(target, flags);
   const file = flags.history ? path.resolve(flags.history) : path.join(path.resolve(target), '.slopwright-history.jsonl');
   const prior = history.read(file);
   if (prior.error) {
-    process.stderr.write('slopwright: ' + prior.error + '\n');
-    return 2;
+    return fail('slopwright: ' + prior.error + '\n');
   }
   const previous = prior.entries.length ? prior.entries[prior.entries.length - 1] : null;
   const known = new Set((previous && previous.findings) || []);
@@ -2571,13 +2557,11 @@ async function monitorCommand(args, flags) {
 function scanDiffCommand(args, flags) {
   const files = (args || []).filter((a) => a && !a.startsWith('-'));
   if (files.length !== 2) {
-    process.stderr.write('slopwright: scan-diff takes two reports: slopwright scan-diff a.json b.json\n');
-    return 2;
+    return fail('slopwright: scan-diff takes two reports: slopwright scan-diff a.json b.json\n');
   }
   const result = scandiff.diff(files[0], files[1]);
   if (result.error) {
-    process.stderr.write('slopwright: ' + result.error + '\n');
-    return 2;
+    return fail('slopwright: ' + result.error + '\n');
   }
   if (flags.json) {
     process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...result }, null, 2) + '\n');
@@ -3180,8 +3164,7 @@ async function resolveCommand(rootArg, flags) {
   }
   let scan;
   try { scan = JSON.parse(captured.join('')); } catch (e) {
-    process.stderr.write('slopwright resolve: the scan produced no document to read\n');
-    return 2;
+    return fail('slopwright resolve: the scan produced no document to read\n');
   }
   const resolved = [];
   for (const pkg of scan.packages || []) {
@@ -3217,8 +3200,7 @@ async function resolveCommand(rootArg, flags) {
   const schema = require(path.join(__dirname, '..', 'schema', 'resolve.schema.json'));
   const errors = require('./schema.js').validate(schema, doc);
   if (errors.length) {
-    process.stderr.write('slopwright resolve: the document does not match its schema: ' + errors[0] + '\n');
-    return 2;
+    return fail('slopwright resolve: the document does not match its schema: ' + errors[0] + '\n');
   }
   if (flags.json) {
     process.stdout.write(JSON.stringify(doc, null, 2) + '\n');
@@ -3236,7 +3218,10 @@ async function resolveCommand(rootArg, flags) {
     process.stdout.write('\n');
   }
   if (failures.length) return 1;
-  if (unchecked.length) return 2;
+  if (unchecked.length) {
+    recordWhy(unchecked.length + ' name(s) could not be checked');
+    return 2;
+  }
   return 0;
 }
 
@@ -3336,8 +3321,7 @@ async function guard(argv, flags) {
   const sep = argv.indexOf('--');
   const command = sep >= 0 ? argv.slice(sep + 1) : argv;
   if (!command.length) {
-    process.stderr.write('slopwright guard: give a command after --\n');
-    return 2;
+    return fail('slopwright guard: give a command after --\n');
   }
   const { roots, manifests } = guardTargets(command, process.cwd());
   const scanFlags = { ...flags, fix: false, dryRun: false, json: false, summary: false, sarif: null,
@@ -3358,8 +3342,7 @@ async function guard(argv, flags) {
     shell: process.platform === 'win32'
   });
   if (res.error) {
-    process.stderr.write('slopwright: could not run ' + command[0] + ': ' + res.error.message + '\n');
-    return 2;
+    return fail('slopwright: could not run ' + command[0] + ': ' + res.error.message + '\n');
   }
   return res.status === null ? 1 : res.status;
 }
@@ -3374,8 +3357,7 @@ function explainRule(id) {
   catch (e) { examples = {}; }
   if (!RULES[id]) {
     process.stderr.write('slopwright: no rule called "' + id + '"\n\n');
-    process.stderr.write('rules: ' + Object.keys(RULES).join(', ') + '\n');
-    return 2;
+    return fail('rules: ' + Object.keys(RULES).join(', ') + '\n');
   }
   const example = examples[id];
   const out = [];
@@ -3396,13 +3378,11 @@ function explainRule(id) {
 function auditCommand(rootArg, flags) {
   const root = path.resolve(rootArg || '.');
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopwright: no such path: ' + root + '\n');
-    return 2;
+    return fail('slopwright: no such path: ' + root + '\n');
   }
   const report = audit(root);
   if (!report.ok) {
-    process.stderr.write('slopwright audit: ' + report.reason + '\n');
-    return 2;
+    return fail('slopwright audit: ' + report.reason + '\n');
   }
   const orphans = report.orphans;
   if (flags.json) {
@@ -3448,8 +3428,7 @@ function hookCommand(sub, flags) {
   if (sub === 'remove') {
     const res = hook.remove(process.cwd(), kind);
     if (!res.ok) {
-      process.stderr.write('slopwright hook remove: ' + res.reason + '\n');
-      return 2;
+      return fail('slopwright hook remove: ' + res.reason + '\n');
     }
     process.stdout.write((res.deleted ? 'removed ' : 'removed the slopwright block from ') + res.file + '\n');
     return 0;
@@ -3460,6 +3439,7 @@ function hookCommand(sub, flags) {
     if (res.needsForce) {
       process.stderr.write('  run again with --force to append the slopwright check to your hook\n');
       process.stderr.write('  your existing hook is kept; only the slopwright block is added\n');
+      recordWhy('a hook is already installed here, and --force was not given');
     }
     return 2;
   }
@@ -3472,18 +3452,16 @@ function hookCommand(sub, flags) {
 
 async function explainCommand(nameArg, flags) {
   if (!nameArg) {
-    process.stderr.write('slopwright explain: give a package name\n');
-    return 2;
+    return fail('slopwright explain: give a package name\n');
   }
   const registry = (flags.registry || 'npm').toLowerCase();
   if (registry !== 'npm' && registry !== 'pypi') {
-    process.stderr.write('slopwright explain: --registry must be npm or pypi\n');
-    return 2;
+    return fail('slopwright explain: --registry must be npm or pypi\n');
   }
   let cfg = { config: {}, path: null, dir: process.cwd() };
   if (!flags.noConfig) {
     try { cfg = configFile.load(process.cwd()); }
-    catch (err) { process.stderr.write('slopwright: ' + err.message + '\n'); return 2; }
+    catch (err) { return fail('slopwright: ' + err.message + '\n'); }
   }
   const config = cfg.config || {};
   const failOn = flags.failOn || config.failOn || 'block';
@@ -3539,7 +3517,10 @@ async function explainCommand(nameArg, flags) {
     process.stdout.write(renderExplain(result, { colour }));
   }
   if (result.verdict === 'block') return 1;
-  if (result.verdict === 'unknown') return 2;
+  if (result.verdict === 'unknown') {
+    recordWhy('explain could not check ' + nameArg + ': nothing answered for it');
+    return 2;
+  }
   if (result.verdict === 'warn' && failOn === 'warn') return 1;
   return 0;
 }
@@ -3555,15 +3536,13 @@ async function updateDb(names, flags = {}) {
     const source = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
     const read = require('./cachecmd.js').read(source);
     if (read.error) {
-      process.stderr.write('slopwright update-db --from-cache: ' + read.error + '\n');
-      return 2;
+      return fail('slopwright update-db --from-cache: ' + read.error + '\n');
     }
     const keys = Object.keys(read.entries || {});
     // An empty cache is not an empty snapshot: it is nothing to build one from.
     if (!keys.length) {
-      process.stderr.write('slopwright update-db --from-cache: no entries in ' + source +
+      return fail('slopwright update-db --from-cache: no entries in ' + source +
         '; run a scan with that cache first, or point --cache at one\n');
-      return 2;
     }
     const entries = {};
     let skipped = 0;
@@ -3576,10 +3555,9 @@ async function updateDb(names, flags = {}) {
       entries[key] = value;
     }
     if (!Object.keys(entries).length) {
-      process.stderr.write('slopwright update-db --from-cache: ' + source +
+      return fail('slopwright update-db --from-cache: ' + source +
         ' holds ' + keys.length + ' entr' + (keys.length === 1 ? 'y' : 'ies') +
         ', none of them an answer; there is nothing to ship\n');
-      return 2;
     }
     const today = new Date().toISOString().slice(0, 10);
     const doc = { generated: today, source: 'built from the cache at ' + source + ' on ' + today, entries };
@@ -3588,8 +3566,7 @@ async function updateDb(names, flags = {}) {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, JSON.stringify(doc, null, 0) + '\n');
     } catch (err) {
-      process.stderr.write('slopwright: could not write the snapshot to ' + out + ' (' + (err.code || err.message) + ')\n');
-      return 2;
+      return fail('slopwright: could not write the snapshot to ' + out + ' (' + (err.code || err.message) + ')\n');
     }
     process.stdout.write('snapshot: ' + Object.keys(entries).length + ' entries from ' + source +
       (skipped ? ', ' + skipped + ' not an answer and left out' : '') + '\n  wrote ' + out + '\n');
@@ -3603,8 +3580,7 @@ async function updateDb(names, flags = {}) {
     const file = path.join(process.cwd(), '.slopwright', 'julia-registry.json');
     const res = await fetchTextSafe('https://raw.githubusercontent.com/JuliaRegistries/General/master/Registry.toml');
     if (!res) {
-      process.stderr.write('slopwright update-db julia: the General registry did not answer\n');
-      return 2;
+      return fail('slopwright update-db julia: the General registry did not answer\n');
     }
     const packages = {};
     for (const line of res.split(/\r?\n/)) {
@@ -3612,8 +3588,7 @@ async function updateDb(names, flags = {}) {
       if (m) packages[m[2]] = m[1];
     }
     if (!Object.keys(packages).length) {
-      process.stderr.write('slopwright update-db julia: the registry file had no packages this reader recognises\n');
-      return 2;
+      return fail('slopwright update-db julia: the registry file had no packages this reader recognises\n');
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify({
@@ -3629,8 +3604,7 @@ async function updateDb(names, flags = {}) {
     const file = path.join(process.cwd(), '.slopwright', 'hackage-index.txt');
     const res = await fetchTextSafe('https://hackage.haskell.org/packages/names');
     if (!res) {
-      process.stderr.write('slopwright update-db hackage: hackage.haskell.org did not answer\n');
-      return 2;
+      return fail('slopwright update-db hackage: hackage.haskell.org did not answer\n');
     }
     // The page is HTML: every package is a /package/<name> link, and that link is
     // the name. Anything that is not a name is dropped rather than guessed at.
@@ -3670,8 +3644,7 @@ async function updateDb(names, flags = {}) {
   try {
     fs.writeFileSync(require('./snapshot.js').FILE, JSON.stringify(doc, null, 0) + '\n');
   } catch (err) {
-    process.stderr.write('slopwright: could not write the snapshot (' + err.code + '). A read-only install cannot update it.\n');
-    return 2;
+    return fail('slopwright: could not write the snapshot (' + err.code + '). A read-only install cannot update it.\n');
   }
   process.stdout.write('snapshot: ' + Object.keys(entries).length + ' entries' +
     (failed ? ', ' + failed + ' could not be refreshed' : '') + '\n');
@@ -3684,8 +3657,7 @@ async function doctorCommand(flags) {
   const root = path.resolve(flags.changed && flags.changed !== 'HEAD' ? flags.changed : process.cwd());
   const registryOptions = buildRegistryOptions(flags);
   if (registryOptions.error) {
-    process.stderr.write('slopwright: ' + registryOptions.error + '\n');
-    return 2;
+    return fail('slopwright: ' + registryOptions.error + '\n');
   }
   const result = await doctor({
     root,
@@ -3728,16 +3700,14 @@ async function doctorCommand(flags) {
 // silenced, which settings changed. A policy lands on everyone's build at once.
 function policyDiffCommand(rest, flags) {
   if (rest.length !== 2) {
-    process.stderr.write('slopwright policy diff: give two policy files\n');
-    return 2;
+    return fail('slopwright policy diff: give two policy files\n');
   }
   const loaded = [];
   for (const file of rest) {
     try {
       loaded.push(configFile.loadPolicy(file, null));
     } catch (err) {
-      process.stderr.write('slopwright: ' + err.message + '\n');
-      return 2;
+      return fail('slopwright: ' + err.message + '\n');
     }
   }
   // 13.7.0: the same diff, asked about the names a reviewer already signed off.
@@ -3746,13 +3716,11 @@ function policyDiffCommand(rest, flags) {
     let doc;
     try { doc = JSON.parse(fs.readFileSync(baselinePath, 'utf8')); }
     catch (err) {
-      process.stderr.write('slopwright: cannot read the baseline at ' + baselinePath + ': ' + (err.code || err.message) + '\n');
-      return 2;
+      return fail('slopwright: cannot read the baseline at ' + baselinePath + ': ' + (err.code || err.message) + '\n');
     }
     const parsed = policy.parseBaseline(doc, baselinePath);
     if (parsed.error) {
-      process.stderr.write('slopwright: ' + parsed.error + '\n');
-      return 2;
+      return fail('slopwright: ' + parsed.error + '\n');
     }
     const against = policy.diffAgainstBaseline(loaded[0].policy, loaded[1].policy, [...parsed.entries.values()]);
     if (flags.json) {
@@ -3792,12 +3760,10 @@ function historyCommand(rootArg, flags) {
   const file = flags.history ? path.resolve(flags.history) : path.join(root, '.slopwright-history.jsonl');
   const read = history.read(file);
   if (read.error) {
-    process.stderr.write('slopwright: ' + read.error + '\n');
-    return 2;
+    return fail('slopwright: ' + read.error + '\n');
   }
   if (!read.entries.length) {
-    process.stderr.write('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
-    return 2;
+    return fail('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
   }
   const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
   const rows = history.trend(read.entries, limit);
@@ -3888,12 +3854,10 @@ function policyInitCommand(rootArg, flags) {
 function policyBundleCommand(rest, flags) {
   const policyArg = rest[0];
   if (!policyArg) {
-    process.stderr.write('slopwright policy bundle: give a policy file (and --out <dir>)\n');
-    return 2;
+    return fail('slopwright policy bundle: give a policy file (and --out <dir>)\n');
   }
   if (!flags.out) {
-    process.stderr.write('slopwright policy bundle: give --out <dir>, the directory to write the bundle into\n');
-    return 2;
+    return fail('slopwright policy bundle: give --out <dir>, the directory to write the bundle into\n');
   }
   const built = bundle.build({
     policyPath: path.resolve(policyArg),
@@ -3902,8 +3866,7 @@ function policyBundleCommand(rest, flags) {
     force: Boolean(flags.force)
   });
   if (built.error) {
-    process.stderr.write('slopwright: ' + built.error + '\n');
-    return 2;
+    return fail('slopwright: ' + built.error + '\n');
   }
   if (flags.json) {
     process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
@@ -3922,11 +3885,10 @@ async function policyTestCommand(fileArg, flags) {
   const file = path.resolve(fileArg || process.cwd());
   let loaded;
   try { loaded = configFile.loadPolicy(file, null); }
-  catch (err) { process.stderr.write('slopwright: ' + err.message + '\n'); return 2; }
+  catch (err) { return fail('slopwright: ' + err.message + '\n'); }
   const examples = loaded.policy.examples || [];
   if (!examples.length) {
-    process.stderr.write('slopwright: ' + loaded.path + ' carries no examples; add an "examples" list of name and expect\n');
-    return 2;
+    return fail('slopwright: ' + loaded.path + ' carries no examples; add an "examples" list of name and expect\n');
   }
   const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(path.dirname(loaded.path), '.slopwright-cache.json');
   const cache = new Cache(cachePath);
@@ -3981,8 +3943,7 @@ function policyCommand(rootArg, flags) {
     try {
       loaded = configFile.loadPolicy(flags.policyFile, null);
     } catch (err) {
-      process.stderr.write('slopwright: ' + err.message + '\n');
-      return 2;
+      return fail('slopwright: ' + err.message + '\n');
     }
     const keys = Object.keys(loaded.policy);
     // The file is validated against the schema it ships, so "it parses" is not the only
@@ -3990,7 +3951,10 @@ function policyCommand(rootArg, flags) {
     const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'policy.schema.json'), 'utf8'));
     const problems = require('./schema.js').validate(schema, loaded.policy);
     if (problems.length) {
-      for (const problem of problems) process.stderr.write('slopwright: ' + loaded.path + ': ' + problem + '\n');
+      for (const problem of problems) {
+        process.stderr.write('slopwright: ' + loaded.path + ': ' + problem + '\n');
+        recordWhy(loaded.path + ': ' + problem);
+      }
       return 2;
     }
     const sentence = 'policy file ' + loaded.path + ': ' + keys.length + ' setting(s)' +
@@ -4058,15 +4022,13 @@ function policyCommand(rootArg, flags) {
 // with --fail-on warn), 2 for a name nobody could verify.
 function reportCommand(files, flags) {
   if (!flags.merge) {
-    process.stderr.write('slopwright report: give --merge and the reports to merge\n');
-    return 2;
+    return fail('slopwright report: give --merge and the reports to merge\n');
   }
   if (!files.length) {
-    process.stderr.write('slopwright report --merge: give at least one report file\n');
-    return 2;
+    return fail('slopwright report --merge: give at least one report file\n');
   }
   const read = merge.readReports(files);
-  if (read.error) { process.stderr.write('slopwright: ' + read.error + '\n'); return 2; }
+  if (read.error) { return fail('slopwright: ' + read.error + '\n'); }
   // A 9 reader accepts what 6, 7 and 8 wrote: the run record is derived from the
   // document's own findings, and the merge says which documents it had to fill in.
   const upgraded = [];
@@ -4092,6 +4054,7 @@ function reportCommand(files, flags) {
       } else {
         process.stderr.write('slopwright: ' + file + ': schemaVersion ' + version +
           ' is not one this reader knows (3 to 10)\n');
+        recordWhy(file + ': schemaVersion ' + version + ' is not one this reader knows');
       }
       return 2;
     }
@@ -4099,7 +4062,7 @@ function reportCommand(files, flags) {
     docs.push({ file, format: 'json', doc: up.doc });
   }
   const result = merge.mergeDocs(docs);
-  if (result.error) { process.stderr.write('slopwright: ' + result.error + '\n'); return 2; }
+  if (result.error) { return fail('slopwright: ' + result.error + '\n'); }
   const failOn = flags.failOn || 'block';
   if (flags.html) {
     // The merged answer as one page, written before the text report so a CI job
@@ -4156,7 +4119,10 @@ function reportCommand(files, flags) {
   const s = result.summary;
   if (s.blocked > 0) return 1;
   if (failOn === 'warn' && s.warned > 0) return 1;
-  if (s.unknown > 0) return 2;
+  if (s.unknown > 0) {
+    recordWhy(s.unknown + ' name(s) could not be checked');
+    return 2;
+  }
   return 0;
 }
 
@@ -4165,21 +4131,17 @@ function reportCommand(files, flags) {
 function ignoreCommand(args, flags) {
   const action = args[0];
   if (action !== 'add') {
-    process.stderr.write('slopwright ignore: only "add" is supported (slopwright ignore add <name> --reason ...)\n');
-    return 2;
+    return fail('slopwright ignore: only "add" is supported (slopwright ignore add <name> --reason ...)\n');
   }
   const name = args[1];
   if (!name) {
-    process.stderr.write('slopwright ignore add: give a package name\n');
-    return 2;
+    return fail('slopwright ignore add: give a package name\n');
   }
   if (!flags.reason) {
-    process.stderr.write('slopwright ignore add: give --reason, because a silence with no reason is a trap\n');
-    return 2;
+    return fail('slopwright ignore add: give --reason, because a silence with no reason is a trap\n');
   }
   if (flags.until && !/^\d{4}-\d{2}-\d{2}$/.test(String(flags.until))) {
-    process.stderr.write('slopwright ignore add: --until must be a date, YYYY-MM-DD\n');
-    return 2;
+    return fail('slopwright ignore add: --until must be a date, YYYY-MM-DD\n');
   }
   const result = ignoreWriter.add({
     root: process.cwd(),
@@ -4191,8 +4153,7 @@ function ignoreCommand(args, flags) {
     ticket: flags.ticket || null
   });
   if (result.error) {
-    process.stderr.write('slopwright ignore add: ' + result.error + '\n');
-    return 2;
+    return fail('slopwright ignore add: ' + result.error + '\n');
   }
   process.stdout.write('  ignored ' + name + ' in ' + result.file +
     (flags.until ? ', until ' + flags.until : '') +
@@ -4207,7 +4168,7 @@ function cacheCommand(args, flags) {
   const file = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
   const action = args[0] || 'inspect';
   const read = cacheCmd.read(file);
-  if (read.error) { process.stderr.write('slopwright: ' + read.error + '\n'); return 2; }
+  if (read.error) { return fail('slopwright: ' + read.error + '\n'); }
   if (action === 'inspect') {
     const summary = { ...cacheCmd.summarise(read.entries), missing: Boolean(read.missing) };
     if (flags.json) {
@@ -4219,15 +4180,13 @@ function cacheCommand(args, flags) {
     return 0;
   }
   if (action !== 'prune' && action !== 'expire') {
-    process.stderr.write('slopwright cache: inspect (default), prune, or expire <days>\n');
-    return 2;
+    return fail('slopwright cache: inspect (default), prune, or expire <days>\n');
   }
   let olderThanDays = null;
   if (action === 'expire') {
     const days = Number(args[1]);
     if (!Number.isInteger(days) || days < 0) {
-      process.stderr.write('slopwright cache expire: give a whole number of days, 0 or more\n');
-      return 2;
+      return fail('slopwright cache expire: give a whole number of days, 0 or more\n');
     }
     olderThanDays = days;
   }
@@ -4249,8 +4208,7 @@ function cacheCommand(args, flags) {
 async function benchmarkCommand(flags) {
   const runs = flags.runs === null || flags.runs === undefined ? 3 : flags.runs;
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) {
-    process.stderr.write('slopwright benchmark: --runs must be a whole number from 1 to 9\n');
-    return 2;
+    return fail('slopwright benchmark: --runs must be a whole number from 1 to 9\n');
   }
   const rows = await benchmark.run({
     runs,
@@ -4270,15 +4228,13 @@ async function benchmarkCommand(flags) {
   const maxRegressionPct = flags.maxRegression === null || flags.maxRegression === undefined
     ? benchmark.DEFAULT_REGRESSION_PCT : flags.maxRegression;
   if (!Number.isFinite(maxRegressionPct) || maxRegressionPct < 0) {
-    process.stderr.write('slopwright benchmark: --max-regression must be a percentage, 0 or more\n');
-    return 2;
+    return fail('slopwright benchmark: --max-regression must be a percentage, 0 or more\n');
   }
   let comparison = null;
   if (compareFile) {
     const loaded = benchmark.load(compareFile);
     if (loaded.error) {
-      process.stderr.write('slopwright benchmark: ' + loaded.error + '\n');
-      return 2;
+      return fail('slopwright benchmark: ' + loaded.error + '\n');
     }
     comparison = benchmark.compare(rows, loaded.doc, { maxRegressionPct });
   }
@@ -4296,8 +4252,7 @@ async function benchmarkCommand(flags) {
       benchmark.save(saveFile, rows, { version: VERSION });
       process.stderr.write('slopwright benchmark: wrote ' + saveFile + '\n');
     } catch (err) {
-      process.stderr.write('slopwright benchmark: could not write ' + saveFile + ' (' + (err.code || err.message) + ')\n');
-      return 2;
+      return fail('slopwright benchmark: could not write ' + saveFile + ' (' + (err.code || err.message) + ')\n');
     }
   }
   // A regression past the percentage is a failure, the same way a blocked name is.
@@ -4311,7 +4266,10 @@ async function explainAllCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
   const got = await check(root, { ...flags, collect: true, json: false, summary: false, sarif: null,
     junit: null, html: null, jsonFile: null, githubSummary: null, all: false });
-  if (!got || !got.results) return 2;
+  if (!got || !got.results) {
+    recordWhy('the scan did not return results');
+    return 2;
+  }
   const entries = explainAll.collect(got.results, root);
   if (flags.json) {
     process.stdout.write(JSON.stringify({
@@ -4330,14 +4288,16 @@ async function explainAllCommand(rootArg, flags) {
 async function corpusCommand(flags) {
   const list = corpus.projects(path.join(__dirname, '..'));
   if (!list.length) {
-    process.stderr.write('slopwright corpus: the shipped projects are missing from this install\n');
-    return 2;
+    return fail('slopwright corpus: the shipped projects are missing from this install\n');
   }
   const sections = [];
   for (const root of list) {
     const got = await check(root, { ...flags, collect: true, json: false, summary: false, sarif: null,
       junit: null, html: null, jsonFile: null, githubSummary: null, offline: true, corpus: true });
-    if (!got || !got.results) return 2;
+    if (!got || !got.results) {
+    recordWhy('the scan did not return results');
+    return 2;
+  }
     sections.push({ root, results: got.results });
   }
   const summary = corpus.summarise(sections);
@@ -4360,11 +4320,13 @@ async function corpusCommand(flags) {
 // in one screen. Every line is a field of explain --json for the same name.
 async function whyCommand(nameArg, flags) {
   if (!nameArg) {
-    process.stderr.write('slopwright why: give a package name\n');
-    return 2;
+    return fail('slopwright why: give a package name\n');
   }
   const got = await explainCommand(nameArg, { ...flags, collect: true });
-  if (!got || !got.doc) return 2;
+  if (!got || !got.doc) {
+    recordWhy('explain did not return a document for ' + nameArg);
+    return 2;
+  }
   const short = why.project(got.doc);
   if (flags.json) {
     process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...short }, null, 2) + '\n');
@@ -4373,7 +4335,10 @@ async function whyCommand(nameArg, flags) {
     process.stdout.write(why.render(short, { colour }));
   }
   if (short.verdict === 'block') return 1;
-  if (short.verdict === 'unknown') return 2;
+  if (short.verdict === 'unknown') {
+    recordWhy('why could not check ' + nameArg + ': nothing answered for it');
+    return 2;
+  }
   return 0;
 }
 
@@ -4389,8 +4354,7 @@ function completionsCommand(shell) {
   const NAME = { bash: 'slopwright.bash', zsh: '_slopwright', fish: 'slopwright.fish' };
   const name = NAME[wanted] && files[NAME[wanted]] ? NAME[wanted] : null;
   if (!name) {
-    process.stderr.write('slopwright completions: choose one of ' + Object.keys(files).join(', ') + '\n');
-    return 2;
+    return fail('slopwright completions: choose one of ' + Object.keys(files).join(', ') + '\n');
   }
   process.stdout.write(files[name]);
   return 0;
@@ -4399,8 +4363,7 @@ function completionsCommand(shell) {
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
-    process.stderr.write('slopwright: ' + configFile.NAME + ' already exists here, not overwriting it\n');
-    return 2;
+    return fail('slopwright: ' + configFile.NAME + ' already exists here, not overwriting it\n');
   }
   fs.writeFileSync(file, configFile.starter());
   process.stdout.write('wrote ' + configFile.NAME + '\n');
@@ -4435,8 +4398,7 @@ function orientation() {
 async function demoCommand(flags) {
   const root = path.join(__dirname, '..', 'demo-app');
   if (!fs.existsSync(root)) {
-    process.stderr.write('slopwright demo: the bundled demo app is not in this install (' + root + ')\n');
-    return 2;
+    return fail('slopwright demo: the bundled demo app is not in this install (' + root + ')\n');
   }
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'slopwright-demo-'));
   process.stdout.write('  demo: checking the bundled app in ' + root + '\n');
@@ -4487,9 +4449,13 @@ async function main(argv) {
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
+    recordWhy('unknown command "' + command + '"');
     process.stderr.write('slopwright: unknown command "' + command + '"\n\n' + help() + '\n');
     process.exitCode = 2;
   }
+  // 17.9.0: the explanation goes last, on stdout, so a log keeps it after whatever the
+  // command printed and before the code it explains.
+  if (flags.explainExit) process.stdout.write(explainExit(process.exitCode || 0));
 }
 
 module.exports = { main, check, parseArgs, explainCommand, whyCommand, planFixes, fixRefusal, knownTarget, BOOLEAN, VALUED, VERSION };
