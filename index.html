@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slopwright — catch the package name your AI made up, before the install runs</title>
+<meta name="description" content="Slopwright reads a project, pulls out every package name it asks for, checks each one against its registry, and blocks the ones that do not exist, sit one keystroke from a popular package, or were published last week by a brand new account.">
+<meta name="theme-color" content="#0a0c10">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Slopwright">
+<meta property="og:description" content="Catch the package name your AI made up, before the install runs. Sixteen registries, one command, one GitHub Action.">
+<meta property="og:url" content="https://hemant-beginner.github.io/slopwright/">
+<meta property="og:image" content="https://hemant-beginner.github.io/slopwright/docs/demo-thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#0a0c10;
+    --panel:#0d1117;
+    --panel-2:#0f151c;
+    --border:#222a33;
+    --border-strong:#30363d;
+    --text:#e6edf3;
+    --muted:#8b949e;
+    --dim:#6e7681;
+    --green:#3fb950;
+    --green-bright:#56d364;
+    --red:#f85149;
+    --blue:#58a6ff;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:var(--sans);font-size:17px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--text);text-decoration:none;border-bottom:1px solid #2c333d}
+  a:hover{border-bottom-color:var(--green);color:#fff}
+  .topline{height:3px;background:linear-gradient(90deg,#1f6f34,#3fb950 45%,#56d364 70%,#1f6f34)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header.site{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 6px}
+  header.site img{height:34px;width:auto;display:block}
+  nav.site{display:flex;align-items:center;gap:22px;font-size:14.5px;color:var(--muted)}
+  nav.site a{color:var(--muted);border:0}
+  nav.site a:hover{color:var(--text)}
+  .gh{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);
+      padding:7px 13px;border-radius:8px;color:var(--text);font-size:14px;font-weight:600;background:var(--panel)}
+  .gh:hover{border-color:#4a5462;color:#fff}
+  .gh svg{width:16px;height:16px;fill:currentColor}
+
+  .hero{padding:58px 0 8px;background:radial-gradient(900px 420px at 50% -8%,rgba(63,185,80,.11),transparent 70%)}
+  h1{margin:0;font-size:clamp(30px,4.6vw,52px);line-height:1.07;letter-spacing:-.022em;font-weight:800;max-width:19ch}
+  .lede{color:var(--muted);font-size:clamp(16px,2vw,19px);max-width:62ch;margin:20px 0 0}
+  .lede code{font-family:var(--mono);font-size:.92em;color:#d6dee7;background:#131a22;border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+  .facts{display:flex;flex-wrap:wrap;gap:10px 8px;margin:26px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--muted)}
+  .facts li{border:1px solid var(--border);background:#0e141b;border-radius:999px;padding:4px 12px}
+  .facts li b{color:var(--text);font-weight:600}
+
+  .cmd{display:flex;align-items:stretch;gap:0;margin:26px 0 0;border:1px solid var(--border-strong);
+       border-radius:11px;background:#0b1016;max-width:640px;overflow:hidden}
+  .cmd code{flex:1;font-family:var(--mono);font-size:14px;padding:13px 15px;white-space:nowrap;overflow-x:auto;color:#dbe4ee}
+  .cmd code .p{color:var(--green);user-select:none}
+  .cmd button{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--muted);background:#131a22;
+              border:0;border-left:1px solid var(--border-strong);padding:0 16px;cursor:pointer}
+  .cmd button:hover{color:var(--text);background:#18212b}
+  .cmd button.done{color:var(--green)}
+
+  section{padding:64px 0 0}
+  h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700;margin:0 0 20px}
+  h3{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+  p{margin:0 0 16px}
+  p.small{font-size:15px;color:var(--muted)}
+
+  .film-wrap{margin:0;border:1px solid var(--border-strong);border-radius:16px;overflow:hidden;background:#05080b;position:relative}
+  .film-wrap video{display:block;width:100%;height:auto;cursor:pointer;background:#05080b;aspect-ratio:16/9}
+  .sound{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--sans);font-size:13px;font-weight:600;color:#e6edf3;background:rgba(9,13,18,.82);
+    border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 13px;cursor:pointer;backdrop-filter:blur(6px)}
+  .sound:hover{background:rgba(9,13,18,.95);border-color:rgba(255,255,255,.3)}
+  .sound .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .sound[aria-pressed="true"] .dot{background:var(--green-bright);box-shadow:0 0 0 3px rgba(63,185,80,.25)}
+  figcaption{color:var(--dim);font-size:14px;margin-top:12px}
+  figcaption a{border-bottom-color:#2c333d}
+
+  .grid{display:grid;gap:16px}
+  .card{border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:22px 24px}
+  .card p:last-child{margin-bottom:0}
+  .regs{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 0;padding:0;list-style:none}
+  .regs li{font-family:var(--mono);font-size:12.5px;color:#a9b4c0;background:#111820;border:1px solid var(--border);
+           border-radius:6px;padding:3px 8px}
+
+  .term{border:1px solid var(--border-strong);border-radius:14px;background:#0b0f14;overflow:hidden}
+  .term .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid var(--border);background:#0e141b}
+  .term .bar i{width:9px;height:9px;border-radius:50%;background:#242c36;display:block}
+  .term .bar span{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .term pre{margin:0;padding:18px 20px 20px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.75;color:#c3ccd6}
+  .term pre .p{color:var(--green)}
+  .term .b{color:var(--red);font-weight:700}
+  .term .ok{color:var(--green);font-weight:700}
+  .term .e{color:var(--blue)}
+  .term .f{color:#5d6773}
+  .term .sum{color:var(--green-bright);font-weight:600}
+  .term .n{color:#8b949e}
+
+  .installs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .installs .card{padding:20px}
+  .installs pre{margin:12px 0 0;background:#0b1016;border:1px solid var(--border);border-radius:9px;
+    padding:13px 14px;overflow-x:auto;font-family:var(--mono);font-size:12.2px;line-height:1.75;color:#cfd8e3}
+  .installs pre .c{color:#5d6773}
+  .installs .note{font-size:13.5px;color:var(--dim);margin:10px 0 0}
+
+  .limits{margin:0;padding:0;list-style:none}
+  .limits li{position:relative;padding:0 0 14px 26px;color:var(--muted);font-size:15.5px}
+  .limits li:last-child{padding-bottom:0}
+  .limits li::before{content:"";position:absolute;left:4px;top:.62em;width:7px;height:7px;border-radius:2px;background:#3d4652}
+  .limits li b{color:var(--text);font-weight:600}
+
+  footer{margin-top:72px;border-top:1px solid var(--border);padding:28px 0 56px;color:var(--dim);font-size:14px}
+  footer .row{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;justify-content:space-between}
+  footer a{color:var(--muted);border:0}
+  footer a:hover{color:var(--text)}
+  footer .links{display:flex;flex-wrap:wrap;gap:18px}
+
+  @media (max-width:720px){
+    body{font-size:16px}
+    .installs{grid-template-columns:1fr}
+    nav.site{gap:14px;font-size:13.5px}
+    nav.site a.hide-sm{display:none}
+    header.site img{height:28px}
+    .hero{padding-top:40px}
+    section{padding-top:48px}
+  }
+</style>
+</head>
+<body>
+<div class="topline"></div>
+
+<div class="wrap">
+  <header class="site">
+    <a href="./" aria-label="Slopwright home"><img src="logo.svg" alt="slopwright" width="601" height="164"></a>
+    <nav class="site">
+      <a class="hide-sm" href="#how">What it does</a>
+      <a class="hide-sm" href="#install">Install</a>
+      <a href="https://github.com/Hemant-beginner/slopwright" class="gh">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Catch the package name your AI made up, before the install runs.</h1>
+    <p class="lede">
+      An AI coding agent writes <code>import { chunk } from "lodahs"</code>. The name looks right.
+      <code>npm install</code> succeeds, because someone registered that name years ago and npm emptied it.
+      The app dies at 2am with <code>Cannot find module 'lodahs'</code>, and the package is sitting in
+      <code>node_modules</code> the whole time.
+    </p>
+    <div class="cmd">
+      <code><span class="p">$</span> npx github:Hemant-beginner/slopwright check .</code>
+      <button id="copy" type="button" data-cmd="npx github:Hemant-beginner/slopwright check .">Copy</button>
+    </div>
+    <ul class="facts">
+      <li><b>Node 18</b> or newer</li>
+      <li>no dependencies</li>
+      <li><b>sixteen</b> registries</li>
+      <li>a command and a <b>GitHub Action</b></li>
+      <li>MIT</li>
+    </ul>
+  </div>
+
+  <section id="film">
+    <figure style="margin:0">
+      <div class="film-wrap">
+        <video id="demo" poster="docs/demo-thumbnail.png" muted playsinline loop preload="auto"
+               aria-label="A sixty second demo: slopwright scans a project and blocks four invented package names">
+          <source src="docs/demo.mp4" type="video/mp4">
+        </video>
+        <button class="sound" id="sound" type="button" aria-pressed="false">
+          <span class="dot" aria-hidden="true"></span><span id="sound-label">Sound off &middot; click for sound</span>
+        </button>
+      </div>
+      <figcaption>
+        Sixty seconds: the scan, the four blocks, and the fix. The film is
+        <a href="docs/demo.mp4">docs/demo.mp4</a> in the repository.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="how">
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card">
+        <p>
+          Slopwright reads a project, pulls out every package name it asks for, checks each one against its
+          registry, and blocks the ones that do not exist, sit one keystroke from a popular package, or were
+          published last week by a brand new account.
+        </p>
+        <p>
+          Every finding is a card, not a sentence: the file and the line, the package that does exist under
+          that name and when it was published, its weekly downloads, whether a registry has it on hold, and the
+          nearest real name by edit distance. <code>--fix</code> rewrites the names it can prove, and never
+          guesses: <code>lodahs</code> becomes <code>lodash</code>, not a deleted import and a broken build.
+        </p>
+        <ul class="regs" aria-label="The sixteen registries it reads">
+          <li>npm</li><li>PyPI</li><li>crates.io</li><li>Go module proxy</li><li>rubygems.org</li>
+          <li>packagist</li><li>Maven Central</li><li>nuget.org</li><li>pub.dev</li><li>hex.pm</li>
+          <li>Swift package index</li><li>CocoaPods</li><li>Hackage</li><li>Julia General</li>
+          <li>conda-forge</li><li>CRAN</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="output">
+    <h2>What a scan looks like</h2>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>slopwright check demo-app</span></div>
+<pre><span class="p">$</span> node bin/slopwright.js check demo-app
+
+  <span class="b">BLOCK</span>  <span class="b">github.com/gin-gonic/ginn</span>  <span class="e">go</span>      no such module on the Go module proxy
+         <span class="f">demo-app/go.mod:7</span>
+  <span class="b">BLOCK</span>  <span class="b">lodahs</span>                     <span class="e">npm</span>     name is held by npm security - one keystroke from lodash
+         <span class="f">demo-app/index.js:4  demo-app/package.json:13</span>
+  <span class="b">BLOCK</span>  <span class="b">reqeusts</span>                   <span class="e">pypi</span>    not on PyPI - did you mean requests? (1 edit on the qwerty layout)
+         <span class="f">demo-app/report.py:4  demo-app/requirements.txt:2</span>
+  <span class="b">BLOCK</span>  <span class="b">serfe</span>                      <span class="e">cargo</span>   not on crates.io - did you mean serde?
+         <span class="f">demo-app/Cargo.toml:8</span>
+
+  <span class="sum">4 blocked</span> <span class="n">&middot;  0 warned &middot;  4 ok &middot;  0 unchecked</span>
+  <span class="sum">do not install until these are fixed</span></pre>
+    </div>
+    <p class="small" style="margin-top:14px">
+      <code>demo-app/</code> ships with the tool: a small project that installs cleanly and then dies at
+      runtime. The same scan can be written as one self-contained HTML page with
+      <code>--html slopwright-report.html</code>, as JSON, SARIF or JUnit.
+    </p>
+  </section>
+
+  <section id="install">
+    <h2>Install and quick start</h2>
+    <div class="installs">
+      <div class="card">
+        <h3>From a clone</h3>
+        <p class="note">Nothing to build and nothing to fetch.</p>
+<pre>git clone https://github.com/Hemant-beginner/slopwright.git
+cd slopwright
+node bin/slopwright.js check demo-app</pre>
+      </div>
+      <div class="card">
+        <h3>Straight from the repository</h3>
+        <p class="note">No clone, no install.</p>
+<pre>npx github:Hemant-beginner/slopwright check .</pre>
+        <p class="note">Point it at any folder, or at several in one run.</p>
+      </div>
+      <div class="card">
+        <h3>As a global command</h3>
+        <p class="note">So it is <code>slopwright</code> on the path.</p>
+<pre>git clone https://github.com/Hemant-beginner/slopwright.git
+cd slopwright
+npm install -g .
+slopwright check .</pre>
+      </div>
+      <div class="card">
+        <h3>As a GitHub Action</h3>
+        <p class="note">One step before the install step.</p>
+<pre><span class="c">- uses:</span> actions/checkout@v4
+<span class="c">- uses:</span> Hemant-beginner/slopwright@v18.2.0
+<span class="c">  with:</span>
+<span class="c">    fail-on:</span> block  <span class="c"># or warn</span></pre>
+      </div>
+    </div>
+    <p class="small" style="margin-top:18px">
+      Exit 0 means every name is real. Exit 1 means something is blocked. Exit 2 means the scan could not
+      finish, and a build should read that as &ldquo;not verified&rdquo;, never as clean.
+    </p>
+  </section>
+
+  <section id="limits">
+    <h2>What it does not do</h2>
+    <ul class="limits">
+      <li>It does not read package source code. <b>A real package that turns malicious is invisible to this tool.</b></li>
+      <li>PyPI publishes no download counts, so its near-name rule needs a thin package (under five files, no
+          project links) before it blocks; otherwise it warns.</li>
+      <li>Scoped npm names (<code>@scope/name</code>) are checked, but npm's bulk downloads endpoint does not
+          cover them, so they fall back to the warning path.</li>
+      <li><code>--fix</code> only touches names it has a suggestion for. <b>It never guesses.</b></li>
+    </ul>
+    <p class="small" style="margin-top:18px">
+      What the tool promises, and what it does not, is written down in
+      <a href="https://github.com/Hemant-beginner/slopwright/blob/main/docs/STABLE.md">docs/STABLE.md</a>.
+    </p>
+  </section>
+
+  <footer>
+    <div class="row">
+      <div>
+        MIT licensed. Built by Hemant Choudhary.
+      </div>
+      <div class="links">
+        <a href="https://github.com/Hemant-beginner/slopwright">Repository</a>
+        <a href="https://github.com/Hemant-beginner/slopwright/blob/main/README.md">README</a>
+        <a href="https://github.com/Hemant-beginner/slopwright/blob/main/docs/RULES.md">Rules</a>
+        <a href="https://github.com/Hemant-beginner/slopwright/blob/main/docs/ACTION.md">Action</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var video = document.getElementById('demo');
+  var button = document.getElementById('sound');
+  var label = document.getElementById('sound-label');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var touched = false;
+
+  function paint() {
+    var on = !video.muted;
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    label.innerHTML = on ? 'Sound on &middot; click to mute' : 'Sound off &middot; click for sound';
+  }
+
+  function start() {
+    if (reduce || touched) { return; }
+    video.muted = true;
+    var p = video.play();
+    if (p && p.catch) { p.catch(function () { /* autoplay refused; the button still works */ }); }
+    paint();
+  }
+
+  if (video.readyState >= 2) { start(); }
+  video.addEventListener('loadeddata', start, { once: true });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && video.paused && !touched) { start(); }
+  });
+
+  button.addEventListener('click', function (event) {
+    event.stopPropagation();
+    touched = true;
+    video.muted = !video.muted;
+    if (!video.muted) { video.volume = 1; }
+    var p = video.play();
+    if (p && p.catch) { p.catch(function () {}); }
+    paint();
+  });
+  video.addEventListener('click', function () { button.click(); });
+  video.addEventListener('volumechange', paint);
+  paint();
+
+  var copy = document.getElementById('copy');
+  copy.addEventListener('click', function () {
+    var text = copy.getAttribute('data-cmd');
+    var done = function () {
+      copy.textContent = 'Copied';
+      copy.classList.add('done');
+      setTimeout(function () { copy.textContent = 'Copy'; copy.classList.remove('done'); }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var area = document.createElement('textarea');
+      area.value = text; document.body.appendChild(area); area.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(area);
+    }
+  });
+})();
+</script>
+</body>
+</html>
