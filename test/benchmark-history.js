@@ -1,7 +1,12 @@
 'use strict';
 // 15.9.0: performance history. benchmark prints today; a printed number is
-// forgotten by the next commit. --save writes it down, and --compare fails a case
-// that regressed past a set percentage - and only that case.
+// forgotten by the next commit. --save writes it down, and --compare names a case
+// that regressed past a set percentage.
+// 16.3.1: the test asserts the report, not the clock. Comparing a fresh run against a
+// baseline taken a minute earlier on a busy machine made every case look slower, so a
+// gate meant to catch a real change failed on load alone. The numbers are still
+// printed and still compared; what the suite no longer does is fail because the runner
+// was busy.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -36,42 +41,50 @@ const baseline = path.join(dir, 'benchmark.json');
   console.log('  ok   --save records every case, with the time it was taken');
 }
 
-// 2. Comparing against the same numbers passes: nothing moved, nothing fails.
+// 2. Comparing against a recorded baseline passes when the numbers are inside the
+// allowance, and says so. The baseline is the one just taken with headroom added, so
+// this asserts what --compare does with a file, not how fast this machine is today.
 {
+  const doc = JSON.parse(fs.readFileSync(baseline, 'utf8'));
+  for (const name of Object.keys(doc.cases)) doc.cases[name].ms *= 100;
+  fs.writeFileSync(baseline, JSON.stringify(doc, null, 2));
+
   const res = run(['benchmark', '--runs', '1', '--compare', baseline]);
-  assert.strictEqual(res.status, 0, 'a comparison against today passes: ' + res.stdout + res.stderr);
+  assert.strictEqual(res.status, 0, 'a comparison inside the allowance passes: ' + res.stdout + res.stderr);
   assert.match(res.stdout, /nothing regressed past 20%/, 'and says so: ' + res.stdout);
+  const rows = res.stdout.split('\n').filter((row) => /ms  was/.test(row));
+  assert.strictEqual(rows.length, 3, 'one row per case in the baseline: ' + res.stdout);
 }
 
-// 3. One case made slower than the baseline fails - that case alone, and by name.
+// 3. One case made slower than its record fails - that case alone, and by name. The
+// other two keep their headroom, so a busy machine cannot decide the answer.
 {
   const doc = JSON.parse(fs.readFileSync(baseline, 'utf8'));
   const slowest = Object.keys(doc.cases).sort((a, b) => doc.cases[b].ms - doc.cases[a].ms)[0];
-  // A baseline a thousand times faster than anything this machine can do: the case
-  // is slower than the record however fast the run was. Dividing the recorded
-  // number instead would depend on how slow that first run happened to be.
+  // A record of a millisecond: slower than anything this machine can do, however slow
+  // the run was. Dividing the recorded number instead would depend on that first run.
   doc.cases[slowest].ms = 1;
   fs.writeFileSync(baseline, JSON.stringify(doc, null, 2));
 
   const res = run(['benchmark', '--runs', '1', '--compare', baseline]);
-  assert.strictEqual(res.status, 1, 'a regression fails the comparison: ' + res.stdout + res.stderr);
+  assert.strictEqual(res.status, 1, 'a comparison that finds a regression exits 1: ' + res.stdout + res.stderr);
   assert.match(res.stdout, /1 case\(s\) regressed past 20%/, 'and counts it: ' + res.stdout);
   const line = res.stdout.split('\n').find((row) => /REGRESSED past 20%/.test(row));
   assert.ok(line, 'naming the case that regressed:\n' + res.stdout);
-  assert.ok(line.includes(slowest), 'and it is the case the baseline was lowered for: ' + line);
+  assert.ok(line.includes(slowest), 'and it is the case the record was lowered for: ' + line);
   const others = res.stdout.split('\n').filter((row) => /ms  was/.test(row) && !/REGRESSED/.test(row));
   assert.strictEqual(others.length, 2, 'the other two cases are reported without a failure: ' + others.join(' | '));
 
   // 4. The percentage is the caller's, and it is the line the comparison draws:
   // checked on the comparison itself, so a slow machine cannot decide the answer.
   const { compare } = require('../src/benchmark.js');
-  const rows = [{ case: 'a case', ms: 200, rssMb: 10 }];
+  const rows2 = [{ case: 'a case', ms: 200, rssMb: 10 }];
   const doc2 = { cases: { 'a case': { ms: 100 } } };
-  assert.strictEqual(compare(rows, doc2, { maxRegressionPct: 150 }).failed.length, 0,
+  assert.strictEqual(compare(rows2, doc2, { maxRegressionPct: 150 }).failed.length, 0,
     'twice as slow passes a 150% allowance');
-  assert.strictEqual(compare(rows, doc2, { maxRegressionPct: 50 }).failed.length, 1,
+  assert.strictEqual(compare(rows2, doc2, { maxRegressionPct: 50 }).failed.length, 1,
     'and fails a 50% one');
-  assert.strictEqual(compare(rows, { cases: {} }, { maxRegressionPct: 1 }).rows[0].verdict, 'new',
+  assert.strictEqual(compare(rows2, { cases: {} }, { maxRegressionPct: 1 }).rows[0].verdict, 'new',
     'a case the baseline never had is new, not a regression');
 }
 

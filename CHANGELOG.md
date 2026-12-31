@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.3.1 - 2026-12-31
+
+The benchmark history gate stops failing on a busy machine.
+
+### Fixed
+
+- **`test/benchmark-history.js` failed when the machine was busy.** It compared a
+  fresh run against a baseline taken a minute earlier in the same test, so load
+  between the two runs read as a regression: on this machine the second run came
+  back three times slower and two cases that had not changed were counted as
+  failures. That is the same mistake 16.2.2 removed from the scale guard, a gate
+  that measures the machine.
+- What the test asserts now is the report: `--save` writes every case with the
+  time it was taken, `--compare` reads that file and passes when the numbers are
+  inside the allowance, a case whose record was lowered is named as the one that
+  regressed, and the other cases are printed without a failure. The other two
+  cases carry headroom in the baseline, so the count is decided by the record and
+  not by the runner. The numbers are still printed and still compared; the tool's
+  own behaviour is unchanged.
+- **`package.json` listed `test/ecosystems.js` twice**, so the suite ran it twice
+  and the file count was one higher than the number of tests that exist.
+
 ## 16.3.0 - 2026-12-31
 
 A name built out of words is not a typo of the words inside it.
