@@ -295,6 +295,7 @@ const VALUED = {
 
 const BOOLEAN = {
   '--resume': (f) => { f.resume = true; },
+  '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
   '--quiet': (f) => { f.quiet = true; },
   '--cross-ecosystem': (f) => { f.crossEcosystem = true; },
@@ -387,6 +388,7 @@ function help() {
     '  slopwright hook install --pre-push   the same for pushing',
     '  slopwright init                  write a starter .slopwrightrc.json',
     '  slopwright update-db [names]     refresh the offline snapshot',
+    '  slopwright update-db --from-cache   build a snapshot from a warm cache, no registry',
     '  slopwright doctor                is this install current? data, cache, config, registries',
     '  slopwright cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopwright benchmark             measure this machine, and print the numbers',
@@ -1914,6 +1916,9 @@ async function check(rootArg, flags) {
     networkCalls: registries.networkCalls,
     snapshotHits: registries.snapshotHits,
     snapshotDate: registries.snapshotHits ? snapshot.generated : null,
+    // 15.6.0: whose snapshot answered - the one this install carries, or one the
+    // run was pointed at with SLOPWRIGHT_SNAPSHOT.
+    snapshotSource: snapshot.supplied ? 'supplied' : 'bundled',
     ignored: ignored.length,
     privateScoped: privateNames.length,
     devSkipped: devNames.length,
@@ -3279,7 +3284,54 @@ async function explainCommand(nameArg, flags) {
 // Re-records the answers shipped for --offline. This is the one command that
 // writes inside the installed package, so a read-only install gets a clear error
 // instead of a stack trace.
-async function updateDb(names) {
+async function updateDb(names, flags = {}) {
+  // 15.6.0: a team that has already scanned its estate has the answers and no
+  // reason to ask the registries again. A snapshot built from that cache is the
+  // same document, made offline, and a scan can be pointed at it.
+  if (flags.fromCache) {
+    const source = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
+    const read = require('./cachecmd.js').read(source);
+    if (read.error) {
+      process.stderr.write('slopwright update-db --from-cache: ' + read.error + '\n');
+      return 2;
+    }
+    const keys = Object.keys(read.entries || {});
+    // An empty cache is not an empty snapshot: it is nothing to build one from.
+    if (!keys.length) {
+      process.stderr.write('slopwright update-db --from-cache: no entries in ' + source +
+        '; run a scan with that cache first, or point --cache at one\n');
+      return 2;
+    }
+    const entries = {};
+    let skipped = 0;
+    for (const key of keys) {
+      const hit = read.entries[key];
+      const value = hit && hit.v ? hit.v : hit;
+      // Only an answer belongs in a snapshot. A refusal is a fact about a moment,
+      // not about a name, and shipping it would turn "nobody answered" into "no".
+      if (!value || (value.status !== 200 && value.status !== 404)) { skipped++; continue; }
+      entries[key] = value;
+    }
+    if (!Object.keys(entries).length) {
+      process.stderr.write('slopwright update-db --from-cache: ' + source +
+        ' holds ' + keys.length + ' entr' + (keys.length === 1 ? 'y' : 'ies') +
+        ', none of them an answer; there is nothing to ship\n');
+      return 2;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const doc = { generated: today, source: 'built from the cache at ' + source + ' on ' + today, entries };
+    const out = flags.out ? path.resolve(flags.out) : require('./snapshot.js').FILE;
+    try {
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, JSON.stringify(doc, null, 0) + '\n');
+    } catch (err) {
+      process.stderr.write('slopwright: could not write the snapshot to ' + out + ' (' + (err.code || err.message) + ')\n');
+      return 2;
+    }
+    process.stdout.write('snapshot: ' + Object.keys(entries).length + ' entries from ' + source +
+      (skipped ? ', ' + skipped + ' not an answer and left out' : '') + '\n  wrote ' + out + '\n');
+    return 0;
+  }
   // 11.5.0: the Hackage index is a list of every package name, and it is the one
   // thing a Haskell scan needs before it can say anything at all.
   // 11.6.0: the General registry is one TOML file listing every package with its
@@ -4043,7 +4095,7 @@ async function main(argv) {
   if (flags.version) { process.stdout.write(VERSION + '\n'); return; }
   const command = rest[0];
   if (command === 'init') process.exitCode = init();
-  else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1));
+  else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1), flags);
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);

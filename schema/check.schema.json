@@ -383,6 +383,13 @@
               }
             }
           }
+        },
+        "snapshotSource": {
+          "type": "string",
+          "enum": [
+            "bundled",
+            "supplied"
+          ]
         }
       }
     },

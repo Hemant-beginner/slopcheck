@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.6.0 - 2026-12-31
+
+A snapshot built from a cache, for a team that already has the answers.
+
+### Added
+
+- **`update-db --from-cache`** builds the offline snapshot from a warm cache
+  instead of asking the registries, so a team that has scanned its estate can
+  ship its own answers. `--cache` names the source, `--out` the file; the
+  default is the snapshot this install carries.
+- **`SLOPWRIGHT_SNAPSHOT`** points a scan at a snapshot file, and the report says
+  whether the answers came from the bundled snapshot or the one supplied.
+- A cache entry that is not an answer - a refusal, a timeout - is left out of the
+  snapshot and counted, because a refusal is a fact about a moment, not about a
+  name.
+
+### Fixed
+
+- `update-db --from-cache` on an empty cache, a missing cache, or a cache of
+  nothing but refusals exits 2 and says which, instead of writing an empty
+  snapshot that would answer every name "missing".
+
 ## 15.5.0 - 2026-12-31
 
 A name's answers can be split across several mirrors.

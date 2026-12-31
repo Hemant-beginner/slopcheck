@@ -883,6 +883,21 @@ slopwright check . --changed               # HEAD, the default
 An unchanged tree prints `nothing changed since HEAD, nothing to check` and
 exits 0. Outside a repository it exits 2 rather than pretending.
 
+## Shipping your own offline answers
+
+`slopwright update-db` asks the registries and writes the snapshot this install
+carries. A team that has already scanned its estate has the answers already:
+
+```bash
+slopwright check . --cache .cache/slopwright.json      # a normal run, which fills the cache
+slopwright update-db --from-cache --cache .cache/slopwright.json --out ./snapshot.json
+SLOPWRIGHT_SNAPSHOT=./snapshot.json slopwright check . --offline
+```
+
+A cache entry that is not an answer (a refusal, a timeout) is left out and
+counted: a refusal is a fact about a moment, not about a name. The report says
+whether the answers came from the bundled snapshot or the one you supplied.
+
 ## More than one mirror
 
 A team that runs two mirrors should not have to pick one and leave the other

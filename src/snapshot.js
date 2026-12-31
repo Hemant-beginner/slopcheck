@@ -12,9 +12,13 @@ class Snapshot {
     this.doc = doc || { generated: null, entries: {} };
     this.entries = this.doc.entries || {};
     this.hits = 0;
+    // A snapshot this install carries, or one the run was pointed at.
+    this.supplied = Boolean(process.env.SLOPWRIGHT_SNAPSHOT);
   }
 
-  static load(file = FILE) {
+  // 15.6.0: a team can ship its own offline answers, so the file the scan reads
+  // is the one it was pointed at, or the one this install carries.
+  static load(file = process.env.SLOPWRIGHT_SNAPSHOT || FILE) {
     try {
       return new Snapshot(JSON.parse(fs.readFileSync(file, 'utf8')));
     } catch (e) {

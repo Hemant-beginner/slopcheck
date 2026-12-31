@@ -89,7 +89,10 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     }
   }
   if (summary.snapshotHits > 0) {
-    out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from the bundled snapshot of ' + (summary.snapshotDate || 'unknown date') + ', no network'));
+    const which = summary.snapshotSource === 'supplied'
+      ? 'the snapshot supplied to this run, dated ' + (summary.snapshotDate || 'unknown date')
+      : 'the bundled snapshot of ' + (summary.snapshotDate || 'unknown date');
+    out.push('  ' + p('dim', summary.snapshotHits + ' answer(s) from ' + which + ', no network'));
   }
   if (summary.rangesChecked > 0) {
     out.push('  ' + p('dim', summary.rangesChecked + ' range(s) checked against the versions the registry publishes'));
