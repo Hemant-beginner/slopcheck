@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.0.1 - 2026-12-31
+
+The annotations that made every JSON report unparseable under GitHub Actions.
+
+### Fixed
+
+- **A machine format owns stdout.** Under GitHub Actions the tool turns `::error`
+  annotations on by itself, and it was printing them to stdout even when the
+  caller had asked for `--json` or `--json-stream`. A JSON report then carried
+  `::error file=...` lines that are not JSON, and anything parsing it - the
+  streamed-output test, a pipeline step, a person with `jq` - failed. The
+  annotations now go to stderr whenever the output is a machine format, so stdout
+  carries only the document that was asked for and the CI log still shows them.
+- The defect was in **every version from 15.1.0**, when `--json-stream` was added
+  without being added to the list of formats that own stdout. The test that would
+  have caught it now runs with `GITHUB_ACTIONS=true` and asserts that every line of
+  the stream parses, and that `--json` parses as one document.
+
 ## 16.0.0 - 2026-12-31
 
 The scale proof: a hundred thousand names, inside the documented ceiling.

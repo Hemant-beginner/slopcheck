@@ -2231,11 +2231,18 @@ async function check(rootArg, flags) {
   // free, which was fine until --format vscode existed: a compiler line and an ::error
   // annotation are both "one line per finding", and printing both broke the promise the
   // format makes. A machine format gets the format alone.
-  const machineOutput = flags.json || flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket';
+  // 16.0.1: a machine format owns stdout. An annotation is a line, and a line on
+  // stdout is a line the caller's parser has to read: `--json` and `--json-stream`
+  // were missing from this list, so under GitHub Actions every JSON report carried
+  // `::error file=...` lines that are not JSON. The annotations still go to the log,
+  // on stderr, because a person watching CI still wants them.
+  const machineOutput = flags.json || flags.jsonStream || flags.summary ||
+    flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket';
   const wantAnnotations = flags.annotations === true ||
-    (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true' && !machineOutput);
+    (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true');
   if (wantAnnotations) {
-    for (const line of buildAnnotations(results)) process.stdout.write(line + '\n');
+    const annotationStream = machineOutput ? process.stderr : process.stdout;
+    for (const line of buildAnnotations(results)) annotationStream.write(line + '\n');
   }
   const counted = results.filter((r) => !r.accepted);
   const blocked = counted.filter((r) => r.verdict === 'block').length;
