@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 19.1.0 - 2026-12-31
+
+A written specification, generated from what it describes.
+
+### Added
+
+- **`docs/SPEC.md`**: every document this tool writes with its fields, every exit code and
+  every rule id, written so another implementation could be built from it. It is generated
+  by `scripts/spec.js` from the schemas, the help text and the rule catalogue, so the
+  versions it states are the versions the tool has.
+- The specification names no source file: a specification that points at an implementation
+  is a description of that implementation, and the suite refuses one.
+- `docs/CONTRACT.md` said schema 6 while the tool wrote 10. It now states the current
+  number, and the suite fails when the page and the code disagree.
+
 ## 19.0.0 - 2026-12-31
 
 The audit trail: what was known on a date, and from which file.

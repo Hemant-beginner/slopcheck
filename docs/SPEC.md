@@ -1,0 +1,291 @@
+# The specification
+
+This file is generated. It describes the documents this tool writes, the exit codes
+it uses and the rule ids it can report, and it is written so that another
+implementation could be built from it without reading this one.
+
+Tool version: 19.1.0. Document schema version: 10.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Every name that was checked is real, and no range was impossible. Nothing to do. |
+| `1` | At least one finding at the level the caller asked to fail on. By default that is a blocked name. |
+| `2` | Something could not be checked, or the command could not run. 2 is never "clean" and never "broken": it means the tool does not know. |
+
+## Documents
+
+Every document carries `schemaVersion`, and a reader must refuse a document whose
+version it does not know rather than guess at it.
+
+### slopwright audit --json (v10) (`audit.schema.json`)
+
+Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `entries` | integer |  |
+| `lockfile` | string |  |
+| `orphans` | array |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `summary` | object |  |
+| `topLevel` | integer |  |
+| `version` | string |  |
+
+### slopwright check --json (v10) (`check.schema.json`)
+
+Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `changed` | object or null |  |
+| `config` | string or null |  |
+| `diff` | object or null |  |
+| `filesScanned` | integer |  |
+| `fix` | object |  |
+| `history` | object or null |  |
+| `ignored` | array |  |
+| `packages` | array |  |
+| `policyFile` | string or null |  |
+| `provenance` | object |  |
+| `registries` | object |  |
+| `root` | string |  |
+| `run` | object |  |
+| `sbom` | string or null |  |
+| `schemaVersion` | integer |  |
+| `skipped` | integer |  |
+| `summary` | object |  |
+| `timeOrigins` | object | whose clock each time field in this report came from |
+| `version` | string |  |
+
+### slopwright diff-lock (`diff-lock.schema.json`)
+
+Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `added` | array |  |
+| `changed` | array |  |
+| `from` | any |  |
+| `removed` | array |  |
+| `schemaVersion` | integer |  |
+| `summary` | object |  |
+| `to` | any |  |
+| `version` | string |  |
+
+### slopwright explain --json (v10) (`explain.schema.json`)
+
+Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ecosystem` | string |  |
+| `elsewhere` | string or null |  |
+| `facts` | array |  |
+| `name` | string |  |
+| `nearest` | array |  |
+| `range` | object or null |  |
+| `reason` | string |  |
+| `rule` | string |  |
+| `ruleText` | string |  |
+| `schemaVersion` | integer |  |
+| `verdict` | string |  |
+
+### slopwright check --fix --json (v10) (`fix.schema.json`)
+
+Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `dryRun` | boolean |  |
+| `plan` | array |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `summary` | object |  |
+| `version` | string |  |
+
+### slopwright history --json (v10) (`history.schema.json`)
+
+Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `changes` | array |  |
+| `file` | string |  |
+| `root` | string or null | the root this query was narrowed to, if any |
+| `roots` | integer | how many distinct roots the runs in this answer came from |
+| `rows` | array |  |
+| `runs` | integer |  |
+| `schemaVersion` | integer |  |
+| `version` | string |  |
+
+### slopwright report --merge (v10) (`merge.schema.json`)
+
+Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `packages` | array |  |
+| `run` | object |  |
+| `schemaVersion` | any |  |
+| `sources` | array |  |
+| `summary` | object |  |
+| `upgraded` | array |  |
+| `version` | string |  |
+
+### slopwright policy init --json (v10) (`policy-init.schema.json`)
+
+Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `detected` | object |  |
+| `errors` | array |  |
+| `exitCode` | integer |  |
+| `path` | string |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `settings` | object or null |  |
+| `skipped` | array |  |
+| `summary` | string |  |
+| `version` | string |  |
+| `warnings` | array |  |
+| `wrote` | boolean |  |
+
+### slopwright policy file (v1) (`policy.schema.json`)
+
+The settings a policy file may carry. The same shape .slopwrightrc.json accepts, without the fields that describe one repository's layout.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `cache` | string |  |
+| `examples` | array | A name and the verdict the policy should give it. `policy test` runs them with no network. |
+| `extends` | string | A local path to another policy this one builds on. Resolved from this file. |
+| `failOn` | string |  |
+| `failOnUnknown` | boolean |  |
+| `feeds` | object |  |
+| `ignore` | array |  |
+| `ignoreDev` | boolean |  |
+| `ignorePaths` | array |  |
+| `minAgeDays` | integer |  |
+| `offline` | boolean |  |
+| `policyFile` | string |  |
+| `policyVersion` | integer | The shape of this document. A version this tool does not know is refused rather than guessed at. |
+| `rules` | object |  |
+| `scopes` | array |  |
+| `waiverBudget` | object | How many waivers this policy tolerates, in total or per ecosystem. Going over it is a refusal. |
+
+### slopwright resolve document (`resolve.schema.json`)
+
+Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked`, `version`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `failures` | array |  |
+| `resolved` | array |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `summary` | object |  |
+| `unchecked` | array |  |
+| `version` | string |  |
+
+### slopwright rule catalogue (v10) (`rules.schema.json`)
+
+Required: `generated`, `note`, `rules`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `generated` | string |  |
+| `note` | string |  |
+| `rules` | array |  |
+| `schemaVersion` | integer |  |
+| `version` | string |  |
+
+### slopwright scan-diff (v10) (`scan-diff.schema.json`)
+
+Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `appeared` | array |  |
+| `changed` | array |  |
+| `from` | any |  |
+| `schemaVersion` | integer |  |
+| `summary` | object |  |
+| `to` | any |  |
+| `version` | string |  |
+| `wentAway` | array |  |
+
+## Commands
+
+Every command reads a project, writes to standard output, and exits with one of the
+codes above. A command that writes a document to a file says which file.
+
+- `attest`
+- `audit`
+- `audit-export`
+- `audit-trail`
+- `benchmark`
+- `cache`
+- `check`
+- `completions`
+- `contract`
+- `corpus`
+- `demo`
+- `diff-lock`
+- `doctor`
+- `explain`
+- `fix`
+- `guard`
+- `history`
+- `hook`
+- `ignore`
+- `init`
+- `manifest`
+- `monitor`
+- `policy`
+- `report`
+- `review`
+- `scan-diff`
+- `update-db`
+- `why`
+
+## Rule ids
+
+A rule id is permanent. A policy, a baseline and a waiver all refer to one, so an id
+is never reused for a different rule.
+
+| Rule id | Severity | What it means |
+| --- | --- | --- |
+| `archived-package` | warn | The package was on CRAN and has been archived: it still installs, from the archive rather than the current index. That is a fact about its maintenance, not a reason to think the name is wrong. |
+| `clean` | ok | The name is on the registry, has a real audience, and is not one edit from something else that people mean. |
+| `cross-ecosystem-squat` | warn | A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops. |
+| `dead-override` | warn | An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed. |
+| `dependency-confusion` | block | A name this project treats as private also exists on the public registry. Whichever one an install resolves is not obvious to the person running it, and one of the two is somebody else's code. |
+| `deprecated-version` | warn | The name is right and the release is not: the publisher marked this exact version deprecated, and npm publishes the message with it. |
+| `import-alias` | block | The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess. |
+| `invalid-signature` | block | The registry served a release its own published key does not vouch for. Unlike an unsigned package, which is the normal state of most of the registry, this is the one case where the bytes do not match what was signed. |
+| `look-alike` | block | The name reads as a popular package in a different alphabet: Cyrillic or Greek letters that render the same. Nobody types that by accident, and the two names are two different packages. |
+| `low-adoption` | warn | The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it. |
+| `maintainer-changed` | warn | The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now. |
+| `maintainer-set-changed` | warn | Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting. |
+| `missing-integrity` | warn | The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad. |
+| `near-name` | block | The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat. |
+| `near-name-two-edits` | warn | The name sits two edits from a very popular package. Not proof, but worth a second look. |
+| `new-and-thin` | warn | The package is new, has one maintainer, and almost no downloads. That is not a crime, but it is how a malicious package starts. |
+| `not-on-registry` | block | The registry has no package by this name. Either it is a typo, or it is a name an AI made up. |
+| `related-name` | ok | The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong. |
+| `scope-typo` | block | The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs. |
+| `security-holding` | block | npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant. |
+| `segmented-name` | block | The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles. |
+| `token-order` | block | The name is made of the same words as a popular package, in a different order. Nobody mistypes a word into another word: they knew every word and put them in the wrong order, which is a likelier mistake than a misspelling and a likelier one to be made twice. |
+| `too-new` | warn | The latest version went out more recently than the minimum age you set. Nothing about the name, everything about the release: give it time to be read. |
+| `unattested-release` | warn | The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance. |
+| `unknown` | unknown | The registry could not be asked, so nothing is known either way. |
+| `unsatisfiable-peer` | block | The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there. |
+| `unsatisfiable-range` | block | The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve. |
+| `uuid-mismatch` | block | Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see. |
+| `wrong-ecosystem` | block | The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo. |
+| `yanked-release` | warn | The registry took this release out of circulation: a yanked crate, or a yanked PyPI release. The name is right and the version is not, so a pin to it is the thing to look at. |
