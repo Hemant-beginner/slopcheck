@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 15.8.0 - 2026-12-31
+
+A scan that cannot finish inside its budget is refused before it starts.
+
+### Added
+
+- **The rate a live answer takes is measured** and kept beside the cache, so the
+  next run knows what this machine costs. The number is a moving average, so one
+  slow registry does not become the estimate forever.
+- **A tree that cannot be finished inside `--timeout` at that rate is refused**,
+  with exit 2 and nothing asked: the message names how many names need the
+  registry, the rate, how many requests are in flight, the estimate in seconds and
+  the budget.
+- A run that fits prints what it expects, so the estimate is visible before the
+  answer arrives rather than only when it fails.
+- With nothing measured yet, the estimate uses a documented default and says so,
+  rather than presenting a guess as a measurement.
+
 ## 15.7.0 - 2026-12-31
 
 A memory ceiling, written down and guarded.

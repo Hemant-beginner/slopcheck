@@ -25,7 +25,7 @@ function packument(name) {
 
 // A registry that answers, slowly. Slow is the point: it is what a budget runs
 // out of, and it makes the number of names finished before the deadline small.
-function registry(delayMs = 150) {
+function registry(delayMs = 400) {
   const server = http.createServer((req, res) => {
     const parts = req.url.replace(/^\//, '').split('/').map(decodeURIComponent);
     const name = parts[0];
@@ -82,7 +82,11 @@ async function main() {
     // 1. A budget that runs out leaves a record, and says what is left.
     const one = tree();
     const stopped = await run(['check', one.project, '--registry', 'npm=' + url, '--cache', one.cache,
-      '--timeout', '1', '--jobs', '1', '--ci']);
+      // 15.8.0 refuses a scan the estimate says cannot finish; this budget passes
+      // that estimate (8 names at the 200 ms default is 1.6 s) and still runs out,
+      // because the registry here is slower than the default. That is the case the
+      // record exists for.
+      '--timeout', '2', '--jobs', '1', '--ci']);
     assert.strictEqual(stopped.status, 2, 'a scan that did not finish is not a pass:\n' + stopped.stdout + stopped.stderr);
     assert.match(stopped.stdout, /not reached within the --timeout budget/,
       'and the names it never reached say so:\n' + stopped.stdout);

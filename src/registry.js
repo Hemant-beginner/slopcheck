@@ -295,6 +295,10 @@ class Registries {
     // which names it did not reach.
     this.deadline = null;
     this.timedOut = 0;
+    // 15.8.0: how long a live answer took, so the next run can say whether a tree
+    // will fit in its budget before it starts asking.
+    this.liveMs = 0;
+    this.liveAnswers = 0;
     // The endpoints in force, and which of them were moved by a setting.
     this.endpoints = { ...DEFAULT_ENDPOINTS };
     this.mirrors = new Set();
@@ -569,6 +573,8 @@ class Registries {
       return throttled;
     }
     this.limiter.answered(host, Date.now() - startedAt);
+    this.liveMs += Date.now() - startedAt;
+    this.liveAnswers++;
     if (result.status >= 500) { this.refusals++; return refused(result); }
     if (result.status === 0) { this.refusals++; return refused(result); }
     if (result.status !== 200 && result.status !== 404) {

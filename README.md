@@ -929,6 +929,24 @@ that is slow:
 
 A private feed that is throttling does not slow the public registry down with it.
 
+## A budget the tree cannot fit in
+
+`--timeout` used to be discovered the hard way: the scan ran, spent the budget,
+and reported the rest as unchecked. The rate a live answer takes is now measured
+and kept beside the cache, and a tree that cannot be finished at that rate is
+refused before the first request:
+
+```
+slopwright: refusing to start: 40 name(s) need the registry, about 5 s at 120 ms
+each with 1 in flight (measured on this machine), and the budget is 1 s. Nothing was asked.
+  Raise --timeout, raise --jobs, or scan a folder at a time.
+```
+
+A run that fits prints what it expects (`estimate: 40 name(s) to ask at 120 ms
+each with 8 in flight is about 1 s, inside the 60 s budget`) so the number is
+visible before the answer arrives. With nothing measured yet the estimate uses a
+documented default and says it is a default.
+
 ## Finishing a scan the budget stopped
 
 `--timeout` is a budget for the whole run, and a scan that spends it reports

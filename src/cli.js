@@ -16,6 +16,7 @@ const history = require('./history.js');
 const manifests = require('./manifests.js');
 const progress = require('./progress.js');
 const memory = require('./memory.js');
+const rate = require('./rate.js');
 const runRecord = require('./run.js');
 const scandiff = require('./scandiff.js');
 const crossEco = require('./cross.js');
@@ -1254,6 +1255,28 @@ async function check(rootArg, flags) {
     process.stdout.write('  resuming: ' + recorded.size + ' name(s) already judged, ' +
       toJudge.length + ' to go\n');
   }
+  // 15.8.0: a budget that cannot cover the tree is a scan that ends in unchecked
+  // names. Say so before the first request, with the numbers that decided it.
+  const ratePath = rate.recordPath(cachePath);
+  const learned = rate.read(ratePath);
+  if (flags.timeout !== null && flags.timeout !== undefined && queue.length) {
+    const knownNames = queue.filter((pkg) => snapshot.peek(pkg.ecosystem + ':' + pkg.name)).length;
+    const liveNames = queue.length - knownNames;
+    const seconds = rate.estimateSeconds(liveNames, learned.perNameMs, jobs);
+    if (seconds > flags.timeout) {
+      process.stderr.write('slopwright: refusing to start: ' + liveNames + ' name(s) need the registry, ' +
+        'about ' + Math.ceil(seconds) + ' s at ' + learned.perNameMs + ' ms each with ' + jobs + ' in flight' +
+        (learned.measured ? ' (measured on this machine)' : ' (a default: nothing has been measured here yet)') +
+        ', and the budget is ' + flags.timeout + ' s. Nothing was asked.\n' +
+        '  Raise --timeout, raise --jobs, or scan a folder at a time.\n');
+      return 2;
+    }
+    if (liveNames > 0 && !flags.json && !flags.summary && !flags.quiet) {
+      process.stdout.write('  estimate: ' + liveNames + ' name(s) to ask at ' + learned.perNameMs + ' ms each with ' +
+        jobs + ' in flight is about ' + Math.ceil(seconds) + ' s, inside the ' + flags.timeout + ' s budget\n');
+    }
+  }
+
   const judgedByKey = new Map();
   let windows = 0;
   // 15.7.0: the process's own heap numbers, sampled once per window. Time had a
@@ -1894,6 +1917,11 @@ async function check(rootArg, flags) {
       result.rule = 'dead-override';
       result.reason = 'an override names it, and nothing in this project depends on it';
     }
+  }
+
+  // 15.8.0: what an answer cost this time, for the next run's estimate.
+  if (registries.liveAnswers > 0) {
+    rate.write(ratePath, { liveMs: registries.liveMs, liveAnswers: registries.liveAnswers, previous: learned });
   }
 
   // 15.3.0: leave the next run something to continue from. A run that judged every
