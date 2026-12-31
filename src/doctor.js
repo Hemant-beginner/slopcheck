@@ -224,4 +224,105 @@ function renderDoctor(result) {
   return lines.join('\n') + '\n';
 }
 
-module.exports = { doctor, renderDoctor, verdictOf, SNAPSHOT_STALE_DAYS, daysBetween };
+// --- 17.8.0: doctor --fix ---------------------------------------------------------
+// Three of the checks name something mechanical, and only those three are repaired: a
+// cache that cannot be read, a snapshot that can be rebuilt from that cache, and a config
+// with a key this build does not know. Everything else is refused with the reason, because
+// a repair nobody can explain is a second bug.
+function repairCache(cachePath) {
+  let text = null;
+  try { text = fs.readFileSync(cachePath, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return { id: 'cache', status: 'nothing', detail: 'no cache to repair' };
+    return { id: 'cache', status: 'refused', detail: 'the cache could not be read: ' + (e.code || e.message) };
+  }
+  try { JSON.parse(text); return { id: 'cache', status: 'nothing', detail: 'the cache parses, so there is nothing to repair' }; }
+  catch (e) { /* unreadable, and that is the case this repairs */ }
+  fs.writeFileSync(cachePath, JSON.stringify({ entries: {} }, null, 0) + '\n');
+  return { id: 'cache', status: 'fixed', detail: 'rewrote ' + cachePath + ' as an empty cache (' + text.length + ' bytes of unreadable data dropped)' };
+}
+
+function repairSnapshot(snapshotFile, cachePath) {
+  const cachecmd = require('./cachecmd.js');
+  const read = cachecmd.read(cachePath);
+  if (read.error) return { id: 'snapshot', status: 'refused', detail: 'the cache cannot be read, so no snapshot can be built from it' };
+  const entries = {};
+  for (const key of Object.keys(read.entries || {})) {
+    const hit = read.entries[key];
+    const value = hit && hit.v ? hit.v : hit;
+    if (!value || (value.status !== 200 && value.status !== 404)) continue;
+    entries[key] = value;
+  }
+  if (!Object.keys(entries).length) {
+    return { id: 'snapshot', status: 'refused', detail: 'the cache holds no answers, so the snapshot can only be refreshed with `slopwright update-db`' };
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync(snapshotFile, JSON.stringify({ generated: today, source: 'built from the cache at ' + cachePath + ' on ' + today, entries }, null, 0) + '\n');
+  return { id: 'snapshot', status: 'fixed', detail: 'rebuilt ' + Object.keys(entries).length + ' entries from ' + cachePath };
+}
+
+function repairConfig(root, explicit) {
+  const configFile = require('./config.js');
+  let found = null;
+  let failure = null;
+  try { found = explicit ? configFile.load(root, explicit) : configFile.load(root); }
+  catch (err) { failure = err; }
+  if (!failure && !found.path) return { id: 'config', status: 'nothing', detail: 'no config in this tree' };
+  const file = found && found.path ? found.path
+    : (explicit ? path.resolve(root, explicit) : configFile.find(root));
+  if (!file || !fs.existsSync(file)) {
+    return { id: 'config', status: 'refused', detail: 'the config could not be read: ' + (failure ? failure.message : 'no path') };
+  }
+  // A config with a key this build does not read is the one case worth repairing here, and
+  // the message names the key. Anything else that does not parse is refused: rewriting a
+  // file this tool cannot read is how a repair becomes a second bug.
+  const unknown = failure ? [...String(failure.message).matchAll(/unknown key "([^"]+)"/g)].map((m) => m[1])
+    : Object.keys((found && found.config) || {}).filter((key) => !configFile.KEYS.has(key));
+  if (!unknown.length) {
+    return { id: 'config', status: 'refused', detail: 'the config does not load and the reason is not a key this build can remove: ' + (failure ? failure.message : 'unknown') };
+  }
+  const text = fs.readFileSync(file, 'utf8');
+  const kept = [];
+  const removed = [];
+  for (const line of text.split('\n')) {
+    const m = /^\s{0,2}"?([A-Za-z0-9_]+)"?\s*:/.exec(line);
+    if (m && unknown.includes(m[1])) { removed.push(m[1]); continue; }
+    kept.push(line);
+  }
+  if (!removed.length) {
+    return { id: 'config', status: 'refused', detail: 'the unknown keys are not on lines this tool can remove safely: ' + unknown.join(', ') };
+  }
+  // Removing the last property leaves the comma that separated it: a JSON comma before a
+  // closing brace is the one piece of syntax this repair has to tidy.
+  const next = kept.join('\n').replace(/,\s*(\n\s*[}\]])/g, '$1');
+  fs.writeFileSync(file, next);
+  // The repair is only done if the file now loads; otherwise the original text goes back.
+  try { configFile.load(root, explicit); }
+  catch (err) {
+    fs.writeFileSync(file, text);
+    return { id: 'config', status: 'refused', detail: 'removing ' + removed.join(', ') + ' was not enough to make it load: ' + err.message };
+  }
+  return { id: 'config', status: 'fixed', detail: 'removed ' + removed.join(', ') + ' from ' + file };
+}
+
+function repair(result, { root, flags = {}, snapshotFile = null, configPath = null }) {
+  const rows = [];
+  const byId = new Map(result.checks.map((c) => [c.id, c]));
+  const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(root, '.slopwright-cache.json');
+  const cache = byId.get('cache');
+  if (cache && cache.status !== 'ok') rows.push(repairCache(cachePath));
+  const snapshot = byId.get('snapshot');
+  if (snapshot && snapshot.status !== 'ok' && snapshotFile) rows.push(repairSnapshot(snapshotFile, cachePath));
+  const config = byId.get('config');
+  if (config && config.status !== 'ok') rows.push(repairConfig(root, configPath));
+  return rows;
+}
+
+function renderRepair(rows) {
+  const MARKR = { fixed: 'fixed  ', nothing: 'nothing', refused: 'REFUSED' };
+  const lines = [];
+  for (const row of rows) lines.push('  ' + MARKR[row.status] + '  ' + row.id.padEnd(10) + ' ' + row.detail);
+  if (!rows.length) lines.push('  nothing to repair');
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { doctor, renderDoctor, verdictOf, repair, renderRepair, SNAPSHOT_STALE_DAYS, daysBetween };

@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.8.0 - 2026-12-31
+
+`doctor --fix`.
+
+### Added
+
+- **Three repairs, and only three.** `doctor --fix` rewrites a cache that cannot be read
+  as an empty one and says how much unreadable data it dropped; rebuilds the snapshot from
+  that cache when the cache holds answers; and removes a config key this build does not
+  read, leaving the rest of the file - comments, order, the keys that are read - as it was.
+- **Everything else is refused with the reason.** A config that does not parse is left
+  exactly as it was rather than rewritten, a snapshot with no warm cache is refused with
+  `slopwright update-db` named, and a repair that would not make the file load puts the
+  original text back. A repair nobody can explain is a second bug.
 ## 17.7.1 - 2026-12-31
 
 `--format lsp` owns stdout, so CI is green again.

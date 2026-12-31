@@ -55,7 +55,7 @@ const patchdiff = require('./patchdiff.js');
 const completions = require('./completions.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
-const { doctor, renderDoctor } = require('./doctor.js');
+const { doctor, renderDoctor, repair, renderRepair } = require('./doctor.js');
 
 const VERSION = require('../package.json').version;
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
@@ -400,6 +400,7 @@ function help() {
     '  slopwright update-db [names]     refresh the offline snapshot',
     '  slopwright update-db --from-cache   build a snapshot from a warm cache, no registry',
     '  slopwright doctor                is this install current? data, cache, config, registries',
+    '  slopwright doctor --fix          repair the cache, the snapshot and a config with a dead key',
     '  slopwright cache [prune|expire <days>]   inspect, prune or age out the cache',
     '  slopwright benchmark             measure this machine, and print the numbers',
     '  slopwright benchmark --save [f]  record the numbers; --compare [f] fails a regression',
@@ -3694,6 +3695,18 @@ async function doctorCommand(flags) {
     version: VERSION,
     registryOptions
   });
+  // 17.8.0: --fix repairs the three mechanical checks and refuses the rest with the reason.
+  if (flags.fix) {
+    const rows = repair(result, {
+      root,
+      flags,
+      snapshotFile: require('./snapshot.js').FILE,
+      configPath: flags.config || null
+    });
+    if (flags.json) process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, root, repairs: rows }, null, 2) + '\n');
+    else process.stdout.write(renderRepair(rows));
+    return rows.some((r) => r.status === 'refused') ? 1 : 0;
+  }
   if (flags.json) {
     process.stdout.write(JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
