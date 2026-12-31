@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.3.0 - 2026-12-31
+
+The manifest and the lock are fixed together, or not at all.
+
+### Added
+
+- **`--fix` writes both.** A manifest fixed without its lock leaves the two disagreeing:
+  the install resolves the old name and the tree says the new one, which is a worse state
+  than the typo. A lock this tool can rewrite exactly (`package-lock.json`,
+  `npm-shrinkwrap.json`) is edited as data - the dependency key and the
+  `node_modules/<name>` entry - and the plan prints it as a lock row.
+- **A lock a tool owns is refused by name.** `yarn.lock`, `pnpm-lock.yaml`,
+  `poetry.lock`, `Pipfile.lock`, `Gemfile.lock`, `composer.lock`, `mix.lock`,
+  `pubspec.lock`, `go.sum`, a Gradle lockfile and `packages.lock.json` each carry the
+  generator in their own metadata, and each refusal names the tool and the command that
+  regenerates it (`yarn install`, `poetry lock`, `go mod tidy`, ...). Nothing is written,
+  because the manifest alone is the broken half.
+- A lock the scanner did not read still counts: a manifest in a directory that holds one
+  is not fixed alone either. A lock this tool cannot parse is refused with that reason
+  rather than half-fixed.
+
 ## 17.2.0 - 2026-12-31
 
 More fixable rules.

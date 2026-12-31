@@ -58,6 +58,12 @@ notices.
 - Example: `@tyeps/lodash` against `@types/lodash`.
 - Verdict: **block**, and the suggestion is the corrected scope when the package
   inside it is a real one.
+- `--fix` rewrites the manifest and the lock together. A lock this tool can rewrite
+  exactly (`package-lock.json`, `npm-shrinkwrap.json`) is edited as data, keys and all. A
+  lock a tool owns (`yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `Pipfile.lock`,
+  `Gemfile.lock`, `composer.lock`, `mix.lock`, `pubspec.lock`, `go.sum`, a Gradle
+  lockfile, `packages.lock.json`) is refused by name, with the command that regenerates
+  it, because a manifest fixed alone leaves the two disagreeing.
 - `--fix` rewrites the scope when the package inside it is on the registry, and refuses
   when it cannot confirm that: a fix never writes a name nobody can install.
 - The scope is read before the name-shape rules, so a scoped name is judged as a scope
