@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.8.0 - 2026-12-31
+
+The corpus names are a fixture, measured before a rule ships.
+
+### Added
+
+- **`fixtures/corpus-names.json`**: the 87 names the 17 real projects under
+  `fixtures/corpus` carry, per project and per registry, written down as a fixture of
+  their own (`npm run corpus-names` regenerates it, and the suite fails if it is stale).
+- **`test/corpus-names.js`** judges every one of those names with the answer it really
+  has - a real package, published years ago, 120,000 downloads a week, just above the
+  line that makes an audience an audience - and fails if any rule blocks or warns. It is
+  the same measurement the corpus command makes, at the rules rather than through a scan,
+  so a rule change is caught in the suite before it ships.
+- The measurement has teeth by construction: a deliberately noisy rule (one that fires
+  on anything containing an `e`) is injected in the same test and must produce findings,
+  which is what a real rule change that fires on a real name would do.
+
 ## 16.7.0 - 2026-12-31
 
 The reason sentence carries its evidence.

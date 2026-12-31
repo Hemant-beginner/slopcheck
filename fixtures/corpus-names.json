@@ -1,0 +1,438 @@
+{
+  "generated": "2026-12-31",
+  "projects": [
+    {
+      "project": "conda-env",
+      "names": [
+        {
+          "name": "numpy",
+          "ecosystem": "conda"
+        },
+        {
+          "name": "pandas",
+          "ecosystem": "conda"
+        },
+        {
+          "name": "requests",
+          "ecosystem": "pypi"
+        }
+      ]
+    },
+    {
+      "project": "django-app",
+      "names": [
+        {
+          "name": "celery",
+          "ecosystem": "pypi"
+        },
+        {
+          "name": "Django",
+          "ecosystem": "pypi"
+        },
+        {
+          "name": "djangorestframework",
+          "ecosystem": "pypi"
+        },
+        {
+          "name": "gunicorn",
+          "ecosystem": "pypi"
+        },
+        {
+          "name": "psycopg2-binary",
+          "ecosystem": "pypi"
+        },
+        {
+          "name": "redis",
+          "ecosystem": "pypi"
+        }
+      ]
+    },
+    {
+      "project": "dotnet-api",
+      "names": [
+        {
+          "name": "FluentValidation.AspNetCore",
+          "ecosystem": "nuget"
+        },
+        {
+          "name": "Microsoft.AspNetCore.Authentication.JwtBearer",
+          "ecosystem": "nuget"
+        },
+        {
+          "name": "Microsoft.EntityFrameworkCore.Design",
+          "ecosystem": "nuget"
+        },
+        {
+          "name": "Microsoft.EntityFrameworkCore.SqlServer",
+          "ecosystem": "nuget"
+        },
+        {
+          "name": "Serilog.AspNetCore",
+          "ecosystem": "nuget"
+        },
+        {
+          "name": "Swashbuckle.AspNetCore",
+          "ecosystem": "nuget"
+        }
+      ]
+    },
+    {
+      "project": "flutter-app",
+      "names": [
+        {
+          "name": "http",
+          "ecosystem": "pub"
+        },
+        {
+          "name": "intl",
+          "ecosystem": "pub"
+        },
+        {
+          "name": "provider",
+          "ecosystem": "pub"
+        },
+        {
+          "name": "shared_preferences",
+          "ecosystem": "pub"
+        }
+      ]
+    },
+    {
+      "project": "go-service",
+      "names": [
+        {
+          "name": "github.com/gin-gonic/gin",
+          "ecosystem": "go"
+        },
+        {
+          "name": "github.com/lib/pq",
+          "ecosystem": "go"
+        },
+        {
+          "name": "go.uber.org/zap",
+          "ecosystem": "go"
+        }
+      ]
+    },
+    {
+      "project": "haskell-cli",
+      "names": [
+        {
+          "name": "aeson",
+          "ecosystem": "hackage"
+        },
+        {
+          "name": "base",
+          "ecosystem": "hackage"
+        },
+        {
+          "name": "text",
+          "ecosystem": "hackage"
+        }
+      ]
+    },
+    {
+      "project": "ios-app",
+      "names": [
+        {
+          "name": "Alamofire",
+          "ecosystem": "cocoapods"
+        },
+        {
+          "name": "SDWebImage",
+          "ecosystem": "cocoapods"
+        },
+        {
+          "name": "SnapKit",
+          "ecosystem": "cocoapods"
+        }
+      ]
+    },
+    {
+      "project": "julia-pkg",
+      "names": [
+        {
+          "name": "Dates",
+          "ecosystem": "julia"
+        },
+        {
+          "name": "JSON",
+          "ecosystem": "julia"
+        }
+      ]
+    },
+    {
+      "project": "laravel",
+      "names": [
+        {
+          "name": "fakerphp/faker",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "guzzlehttp/guzzle",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "laravel/framework",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "laravel/pint",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "laravel/tinker",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "mockery/mockery",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "nunomaduro/collision",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "phpunit/phpunit",
+          "ecosystem": "packagist"
+        }
+      ]
+    },
+    {
+      "project": "next-app",
+      "names": [
+        {
+          "name": "eslint",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "jest",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "next",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "prettier",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "react",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "react-dom",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "swr",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "typescript",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "zod",
+          "ecosystem": "npm"
+        }
+      ]
+    },
+    {
+      "project": "phoenix-app",
+      "names": [
+        {
+          "name": "jason",
+          "ecosystem": "hex"
+        },
+        {
+          "name": "phoenix",
+          "ecosystem": "hex"
+        },
+        {
+          "name": "plug",
+          "ecosystem": "hex"
+        }
+      ]
+    },
+    {
+      "project": "r-analysis",
+      "names": [
+        {
+          "name": "dplyr",
+          "ecosystem": "cran"
+        },
+        {
+          "name": "ggplot2",
+          "ecosystem": "cran"
+        }
+      ]
+    },
+    {
+      "project": "rails",
+      "names": [
+        {
+          "name": "bcrypt",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "bootsnap",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "debug",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "jbuilder",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "pg",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "puma",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "rails",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "redis",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "rspec-rails",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "rubocop-rails",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "tzinfo-data",
+          "ecosystem": "rubygems"
+        },
+        {
+          "name": "web-console",
+          "ecosystem": "rubygems"
+        }
+      ]
+    },
+    {
+      "project": "rust-cli",
+      "names": [
+        {
+          "name": "anyhow",
+          "ecosystem": "cargo"
+        },
+        {
+          "name": "assert_cmd",
+          "ecosystem": "cargo"
+        },
+        {
+          "name": "clap",
+          "ecosystem": "cargo"
+        },
+        {
+          "name": "serde",
+          "ecosystem": "cargo"
+        },
+        {
+          "name": "serde_json",
+          "ecosystem": "cargo"
+        },
+        {
+          "name": "tokio",
+          "ecosystem": "cargo"
+        }
+      ]
+    },
+    {
+      "project": "spring-petclinic",
+      "names": [
+        {
+          "name": "com.h2database:h2",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "com.mysql:mysql-connector-j",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-data-jpa",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-parent",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-test",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-thymeleaf",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-validation",
+          "ecosystem": "maven"
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-web",
+          "ecosystem": "maven"
+        }
+      ]
+    },
+    {
+      "project": "swift-cli",
+      "names": [
+        {
+          "name": "swift-argument-parser",
+          "ecosystem": "swift"
+        }
+      ]
+    },
+    {
+      "project": "symfony",
+      "names": [
+        {
+          "name": "doctrine/doctrine-bundle",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/console",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/dotenv",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/framework-bundle",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/maker-bundle",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/phpunit-bridge",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/runtime",
+          "ecosystem": "packagist"
+        },
+        {
+          "name": "symfony/yaml",
+          "ecosystem": "packagist"
+        }
+      ]
+    }
+  ]
+}

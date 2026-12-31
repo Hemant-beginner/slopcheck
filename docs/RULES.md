@@ -168,6 +168,14 @@ refused. Nothing is known either way, and nothing is claimed.
 
 - Verdict: **unknown**, and the run exits 2.
 
+## The corpus
+
+Every name in the real projects shipped under `fixtures/corpus` is a name somebody
+depends on, so a rule that fires on one is this tool being wrong. Their name lists are
+written down in `fixtures/corpus-names.json` (regenerate with `npm run corpus-names`),
+and the suite measures every rule against them: a rule change that fires on a real name
+fails before it ships, not after somebody's install.
+
 ## The same rules, four registries
 
 | Registry | Existence check | Distance rule | Audience signal |
