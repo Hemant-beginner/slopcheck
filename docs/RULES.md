@@ -181,6 +181,17 @@ rule the tool can report, with the number of findings it produced on those real 
 rule that fires twice on the shipped projects is a rule that will fire on every project,
 and this is where a person sees that before a user meets it.
 
+## The false-positive budget
+
+No rule may fire on the shipped real projects without a written justification, and the
+justification lives in `fixtures/corpus-budget.json`: one entry per finding, naming the
+name, the registry, the rule and a sentence a reviewer can argue with. A new finding
+fails the suite until somebody writes that sentence, and an entry the corpus no longer
+produces fails it too, so the table cannot drift into a list of excuses.
+
+The budget is checked two ways in the suite: against the rules directly, and against a
+real `slopwright corpus` run.
+
 ## The same rules, four registries
 
 | Registry | Existence check | Distance rule | Audience signal |

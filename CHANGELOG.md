@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.0.0 - 2026-12-31
+
+The false-positive budget. Block 7 is done.
+
+### Added
+
+- **`fixtures/corpus-budget.json`**: the table every finding on a real name has to
+  appear in, with a written justification - the name, the registry, the rule, and a
+  sentence a reviewer can argue with. It is empty today because nothing fires, and empty
+  is a measurement: the check is the same whether the table holds none or fifty.
+- **`test/corpus-budget.js`** fails when a rule fires on a real name with no entry, and
+  fails when an entry outlives the finding it justifies, so the table cannot become a
+  list of excuses. Its teeth are tested by injecting a noisy rule and watching the
+  budget refuse it until it is written down.
+
+### The block
+
+Block 7, "the typo model, without a model", is complete: keyboard distance (16.1.0),
+token order (16.2.0), segmentation (16.3.0), the confusable table as data with its
+source (16.4.0), related names as a note (16.5.0), the resolved tree as a preference
+(16.6.0), the evidence in the sentence (16.7.0), the corpus as a fixture (16.8.0), rule
+precision (16.9.0), and this budget as its proof. Every rule in it is explainable in one
+sentence, nothing learned, nothing sent anywhere, no dependency added.
+
 ## 16.9.0 - 2026-12-31
 
 Rule precision, in one table.
