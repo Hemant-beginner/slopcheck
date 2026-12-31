@@ -1,7 +1,8 @@
 'use strict';
-// 12.3.0: attestation per version. npm and PyPI both publish one; crates.io
-// publishes no such mechanism, so there the answer says so rather than reporting
-// an absence as a fault.
+// 18.5.0: an in-toto statement of a run, and the shipped check for one. The statement is
+// built from the run manifest, so the subjects are the files that run wrote and the
+// predicate is what it found. A statement edited after the fact, a report edited after the
+// fact, and a manifest edited after the fact are three different failures, told apart.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -10,68 +11,103 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopwright.js');
+const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
 
-function run(args, cwd = ROOT) {
-  return spawnSync(process.execPath, [CLI].concat(args), { cwd, encoding: 'utf8' });
+function run(args) {
+  return spawnSync(process.execPath, [CLI].concat(args), { cwd: ROOT, encoding: 'utf8' });
 }
 
-function project(files, cache) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-attest-'));
-  for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
-  fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify(cache));
-  return dir;
-}
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-attest-'));
+const report = path.join(dir, 'report.json');
+const manifest = path.join(dir, 'run-manifest.json');
+const statementFile = path.join(dir, 'attestation.json');
 
-const now = Date.now();
-const pin = (value) => ({ t: now, v: value, pinned: true });
+const scan = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--json-file', report, '--manifest', manifest]);
+assert.strictEqual(scan.status, 1, 'the fixture has blocked packages');
+const made = run(['attest', manifest]);
+assert.strictEqual(made.status, 0, made.stdout + made.stderr);
+assert.match(made.stdout, /1 subject\(s\), 2 finding\(s\)/);
 
-// 1. PyPI: a version with an attestation passes, one without warns when asked.
+// 1. The statement is the shape a supply-chain review reads, and it says what the run found.
 {
-  const dir = project({
-    'requirements.txt': 'attested-pkg==1.0.0\nplain-pkg==1.0.0\n'
-  }, {
-    'pypi:attested-pkg': pin({ status: 200, body: { name: 'attested-pkg', latest: '1.0.0', versions: ['1.0.0'], hasProjectUrls: true } }),
-    'pypi:plain-pkg': pin({ status: 200, body: { name: 'plain-pkg', latest: '1.0.0', versions: ['1.0.0'], hasProjectUrls: true } }),
-    'pypiv:attested-pkg@1.0.0': pin({ status: 200, body: { version: '1.0.0' } }),
-    'pypiv:plain-pkg@1.0.0': pin({ status: 200, body: { version: '1.0.0' } }),
-    'pypi-attest:attested-pkg@1.0.0': pin({ status: 200, body: { attested: true, version: '1.0.0', predicateType: 'https://slsa.dev/provenance/v1' } }),
-    'pypi-attest:plain-pkg@1.0.0': pin({ status: 200, body: { attested: false, version: '1.0.0' } })
-  });
-  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ attestation: ['plain-pkg'] }, null, 2));
-  const res = run(['check', dir, '--offline', '--cache', path.join(dir, 'cache.json'), '--ci']);
-  assert.match(res.stdout, /WARN\s+plain-pkg[\s\S]*publishes no attestation on PyPI/, 'a required attestation that is missing warns:\n' + res.stdout);
-  assert.ok(!/WARN\s+attested-pkg/.test(res.stdout), 'an attested version is not warned about:\n' + res.stdout);
-  assert.strictEqual(res.status, 0, 'a warning alone does not fail the run');
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   PyPI attestations are checked for the version in play');
+  const statement = JSON.parse(fs.readFileSync(statementFile, 'utf8'));
+  assert.strictEqual(statement._type, 'https://in-toto.io/Statement/v1');
+  assert.strictEqual(statement.predicateType, 'https://slopwright.dev/attestation/v1');
+  assert.strictEqual(statement.subject.length, 1);
+  assert.strictEqual(statement.subject[0].name, 'report.json');
+  assert.match(statement.subject[0].digest.sha256, /^[0-9a-f]{64}$/);
+  const manifestDoc = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  assert.strictEqual(statement.subject[0].digest.sha256, manifestDoc.artifacts[0].sha256,
+    'the subject hash is the manifest hash, not a second reading');
+  assert.strictEqual(statement.predicate.runId, manifestDoc.runId);
+  assert.deepStrictEqual(statement.predicate.findings.packages.map((p) => p.name).sort(), ['lodahs', 'reqeusts']);
+  assert.ok(statement.predicate.manifest.sha256, 'the statement names the manifest it speaks for');
+  console.log('  ok   the statement carries the manifest\'s subjects and the run\'s findings');
 }
 
-// 2. The policy can be "require" for every name.
+// 2. A valid statement verifies.
 {
-  const dir = project({ 'requirements.txt': 'plain-pkg==1.0.0\n' }, {
-    'pypi:plain-pkg': pin({ status: 200, body: { name: 'plain-pkg', latest: '1.0.0', versions: ['1.0.0'], hasProjectUrls: true } }),
-    'pypiv:plain-pkg@1.0.0': pin({ status: 200, body: { version: '1.0.0' } }),
-    'pypi-attest:plain-pkg@1.0.0': pin({ status: 200, body: { attested: false, version: '1.0.0' } })
-  });
-  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ attestation: 'require' }, null, 2));
-  const res = run(['check', dir, '--offline', '--cache', path.join(dir, 'cache.json'), '--ci']);
-  assert.match(res.stdout, /WARN\s+plain-pkg[\s\S]*no attestation/, res.stdout);
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   attestation: require covers every name');
+  const check = run(['attest', '--verify', statementFile, '--json']);
+  assert.strictEqual(check.status, 0, check.stdout + check.stderr);
+  const doc = JSON.parse(check.stdout);
+  assert.strictEqual(doc.ok, 1);
+  assert.strictEqual(doc.bad, 0);
+  assert.strictEqual(doc.manifestState, 'as recorded');
+  console.log('  ok   a statement written from the manifest verifies against it');
 }
 
-// 3. crates.io has no attestation mechanism, and the tool says that rather than
-//    reporting an absence as a fault.
+// 3. A subject hash changed in the statement is a statement edited, not a report edited.
 {
-  const dir = project({ 'Cargo.toml': '[dependencies]\nserde = "1.0.0"\n' }, {
-    'cargo:serde': pin({ status: 200, body: { name: 'serde', latest: '1.0.0', versions: ['1.0.0'] } }),
-    'cargov:serde@1.0.0': pin({ status: 200, body: { version: '1.0.0' } })
-  });
-  const res = run(['check', dir, '--offline', '--cache', path.join(dir, 'cache.json'), '--ci', '--require-provenance']);
-  assert.match(res.stdout, /WARN\s+serde|ok\s+serde/, res.stdout);
-  assert.ok(!/publishes no attestation/.test(res.stdout), 'crates is not blamed for a mechanism it does not have:\n' + res.stdout);
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   crates.io is not reported as missing an attestation it cannot have');
+  const original = fs.readFileSync(statementFile, 'utf8');
+  const edited = JSON.parse(original);
+  edited.subject[0].digest.sha256 = 'f'.repeat(64);
+  fs.writeFileSync(statementFile, JSON.stringify(edited, null, 2) + '\n');
+  const check = run(['attest', '--verify', statementFile]);
+  assert.strictEqual(check.status, 1, check.stdout);
+  assert.match(check.stdout, /statement edited {2}report\.json/, check.stdout);
+  fs.writeFileSync(statementFile, original);
+  console.log('  ok   a changed subject hash is caught, and named as the statement being edited');
 }
 
+// 4. A report changed on disk after the run is a file changed; a deleted one is missing.
+{
+  const before = fs.readFileSync(report, 'utf8');
+  fs.writeFileSync(report, before + '\n');
+  const changed = run(['attest', '--verify', statementFile]);
+  assert.strictEqual(changed.status, 1, changed.stdout);
+  assert.match(changed.stdout, /file changed {2}report\.json/, changed.stdout);
+
+  fs.rmSync(report);
+  const missing = run(['attest', '--verify', statementFile]);
+  assert.strictEqual(missing.status, 1, missing.stdout);
+  assert.match(missing.stdout, /file missing {2}report\.json/, missing.stdout);
+  fs.writeFileSync(report, before);
+  console.log('  ok   a report changed or lost after the run is caught on that file');
+}
+
+// 5. A manifest changed after the statement was written is its own failure, because the
+// statement is then speaking for a record that no longer exists.
+{
+  const original = fs.readFileSync(manifest, 'utf8');
+  const doc = JSON.parse(original);
+  doc.inputs.counts.blocked = 0;
+  fs.writeFileSync(manifest, JSON.stringify(doc, null, 2) + '\n');
+  const check = run(['attest', '--verify', statementFile]);
+  assert.strictEqual(check.status, 1, check.stdout);
+  assert.match(check.stdout, /manifest changed/, check.stdout);
+  fs.writeFileSync(manifest, original);
+  console.log('  ok   a manifest edited after the statement fails the check as a changed manifest');
+}
+
+// 6. Something that is not a statement is refused rather than read as an empty one.
+{
+  const notStatement = path.join(dir, 'not-statement.json');
+  fs.writeFileSync(notStatement, JSON.stringify({ subject: [], predicate: {} }) + '\n');
+  const check = run(['attest', '--verify', notStatement]);
+  assert.notStrictEqual(check.status, 0);
+  assert.match(check.stderr, /not an in-toto statement/, check.stderr);
+  console.log('  ok   a file that is not a statement is refused');
+}
+
+fs.rmSync(dir, { recursive: true, force: true });
 console.log('attestation suite passed');

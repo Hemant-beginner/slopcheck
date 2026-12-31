@@ -43,6 +43,7 @@ const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
 const runManifest = require('./runmanifest.js');
 const decisions = require('./decisions.js');
+const attestation = require('./attestation.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -336,6 +337,8 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  // 18.5.0: check a statement rather than write one.
+  '--verify': (f) => { f.verify = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -447,6 +450,8 @@ function help() {
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
+    '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
+    '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
     '  slopwright policy diff a.json b.json   what a policy change would do, before it lands',
     '  slopwright policy lint           read the config and the baseline, scan nothing',
@@ -525,6 +530,7 @@ function help() {
     '  --sbom-format cyclonedx|spdx    which inventory format (default cyclonedx)',
     '  --history <file>                record this run, and say what changed since the last',
     '  --manifest <file>               record every file this run wrote, with a hash each',
+    '  --verify                        with attest: check a statement instead of writing one',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -3809,6 +3815,66 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 18.5.0: the run as an in-toto statement, and the check for one. The statement is
+// built from the manifest, never from a second reading of the scan, so the subjects and
+// the record they claim to speak for cannot drift apart.
+function attestCommand(arg, flags) {
+  if (flags.verify) {
+    if (!arg) return fail('slopwright: attest --verify needs the statement file\n');
+    const result = attestation.verify(arg, { manifestPath: flags.manifest || null });
+    if (result.error) return fail('slopwright: ' + result.error + '\n');
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+        statement: path.resolve(arg), manifest: result.manifestPath, manifestState: result.manifestState,
+        subjects: result.rows.length, ok: result.ok.length, bad: result.bad.length, rows: result.rows }, null, 2) + '\n');
+    } else {
+      for (const row of result.bad) {
+        process.stdout.write('  ' + row.state + '  ' + row.name +
+          (row.state === 'file changed' ? ' (recorded ' + String(row.statement).slice(0, 12) + ', now ' + String(row.file).slice(0, 12) + ')' : '') + '\n');
+      }
+      process.stdout.write('  ' + result.manifestState + '  ' + result.manifestPath + '\n');
+      process.stdout.write('  ' + result.ok.length + ' subject(s) as attested' +
+        (result.bad.length ? ', ' + result.bad.length + ' not' : '') + '\n');
+    }
+    return result.bad.length || result.manifestState === 'manifest changed' ? 1 : 0;
+  }
+  if (!arg) return fail('slopwright: attest needs a run manifest: slopwright attest run-manifest.json\n');
+  const read = runManifest.read(arg);
+  if (read.error) return fail('slopwright: ' + read.error + '\n');
+  // The findings come from the JSON report the manifest records, when the run wrote one.
+  // A statement that names no findings is still a statement about files; it just has less
+  // to say, and it says so with null rather than an empty list that reads as "none".
+  let findings = null;
+  const jsonArtifact = (read.doc.artifacts || []).find((artifact) => artifact.kind === 'json');
+  if (jsonArtifact) {
+    const reportFile = path.isAbsolute(jsonArtifact.path) ? jsonArtifact.path
+      : path.resolve(path.dirname(path.resolve(arg)), jsonArtifact.path);
+    try {
+      const report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+      findings = {
+        counts: (report.summary && {
+          blocked: report.summary.blocked, warned: report.summary.warned,
+          ok: report.summary.ok, unknown: report.summary.unknown
+        }) || null,
+        packages: (report.packages || []).filter((p) => p.verdict === 'block' || p.verdict === 'warn')
+          .slice(0, 500).map((p) => ({ name: p.name, ecosystem: p.ecosystem, verdict: p.verdict, rule: p.rule || null, reason: p.reason || null }))
+      };
+    } catch (err) {
+      findings = null;
+    }
+  }
+  const statement = attestation.build(arg, read.doc, { findings });
+  const out = attestation.write(flags.out || path.join(path.dirname(path.resolve(arg)), 'attestation.json'), statement);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, statement: out,
+      subjects: statement.subject.length, findings: findings ? findings.packages.length : null }, null, 2) + '\n');
+  } else {
+    process.stdout.write('  wrote the statement to ' + out + ' (' + statement.subject.length + ' subject(s)' +
+      (findings ? ', ' + findings.packages.length + ' finding(s)' : ', no findings recorded') + ')\n');
+  }
+  return 0;
+}
+
 // 18.3.0: the manifest of a run, checked against the files it names. A report that was
 // edited after the run, or lost, is caught here by name; a file that still matches says
 // only that it is the file this run wrote, not who ran it.
@@ -4594,6 +4660,7 @@ async function main(argv) {
   else if (command === 'policy' && rest[1] === 'bundle') process.exitCode = policyBundleCommand(rest.slice(2), flags);
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'manifest') process.exitCode = manifestCommand(rest[1], flags);
+  else if (command === 'attest') process.exitCode = attestCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

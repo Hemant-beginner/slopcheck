@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.5.0 - 2026-12-31
+
+An attestation statement, in the shape a supply-chain review already reads.
+
+### Added
+
+- **`slopwright attest <manifest>`** writes an in-toto Statement v1 about the run: the
+  manifest's artifacts as subjects, each with its sha256, and the predicate holding the
+  tool, the run id, the rules, the counts and the findings with their rules and reasons.
+  The statement is built from the manifest, never from a second reading of the scan, so the
+  subjects and the record they speak for cannot drift apart.
+- **`slopwright attest --verify <statement>`** is the shipped check: it finds the manifest
+  the statement names, and reports as attested, statement edited, file changed, file
+  missing, not in manifest, or manifest changed. Each is a different failure and the report
+  says which one happened.
+- A statement edited after it was written is caught against the manifest; a report edited
+  after the run is caught against the file; a manifest edited after the statement is caught
+  against its own hash.
+
 ## 18.4.0 - 2026-12-31
 
 The decision log: what the run was allowed to accept, and where it says so.
