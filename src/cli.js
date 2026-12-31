@@ -52,6 +52,7 @@ const corpus = require('./corpus.js');
 const why = require('./why.js');
 const locks = require('./locks.js');
 const patchdiff = require('./patchdiff.js');
+const completions = require('./completions.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -404,6 +405,7 @@ function help() {
     '  slopwright benchmark --save [f]  record the numbers; --compare [f] fails a regression',
     '  slopwright benchmark --compare [f] --max-regression <pct>   how much slower is a failure',
     '  slopwright why <name>            the verdict, the rule, the evidence and the fix, in one screen',
+    '  slopwright completions <shell>   bash, zsh or fish completions, generated from the flags',
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
@@ -4361,6 +4363,25 @@ async function whyCommand(nameArg, flags) {
   return 0;
 }
 
+// 17.6.0: the completion files, printed from the same tables the parser reads, so a shell
+// can be set up without the files being installed anywhere.
+function completionsCommand(shell) {
+  const files = completions.build({ BOOLEAN, VALUED });
+  const wanted = shell || '';
+  if (wanted === 'list') {
+    process.stdout.write(Object.keys(files).join('\n') + '\n');
+    return 0;
+  }
+  const NAME = { bash: 'slopwright.bash', zsh: '_slopwright', fish: 'slopwright.fish' };
+  const name = NAME[wanted] && files[NAME[wanted]] ? NAME[wanted] : null;
+  if (!name) {
+    process.stderr.write('slopwright completions: choose one of ' + Object.keys(files).join(', ') + '\n');
+    return 2;
+  }
+  process.stdout.write(files[name]);
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -4437,6 +4458,7 @@ async function main(argv) {
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);
+  else if (command === 'completions') process.exitCode = completionsCommand(rest[1]);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'demo') process.exitCode = await demoCommand(flags);
@@ -4456,6 +4478,6 @@ async function main(argv) {
   }
 }
 
-module.exports = { main, check, parseArgs, explainCommand, whyCommand, planFixes, fixRefusal, knownTarget, VERSION };
+module.exports = { main, check, parseArgs, explainCommand, whyCommand, planFixes, fixRefusal, knownTarget, BOOLEAN, VALUED, VERSION };
 
 if (require.main === module) main(process.argv.slice(2));

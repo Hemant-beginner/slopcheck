@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.6.0 - 2026-12-31
+
+Shell completions that cannot drift.
+
+### Added
+
+- **`slopwright completions bash|zsh|fish`**, and the same three files checked in under
+  `completions/` (`npm run completions` regenerates them). Every flag and command comes
+  from the tables the parser reads, so a flag added to the parser and forgotten here fails
+  the suite instead of shipping a completion that offers the wrong thing.
+- The files are in the published package, and the command prints what the file holds, so a
+  shell can be set up from the tool without the files being installed anywhere.
+
 ## 17.5.0 - 2026-12-31
 
 Editor detail.
