@@ -137,6 +137,18 @@
           }
         }
       }
+    },
+    "root": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "the root this query was narrowed to, if any"
+    },
+    "roots": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "how many distinct roots the runs in this answer came from"
     }
   }
 }

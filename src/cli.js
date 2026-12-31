@@ -280,6 +280,8 @@ const VALUED = {
   '--history': (f, v) => { f.history = v; },
   // 18.7.0: how many days of history to keep.
   '--keep': (f, v) => { f.keep = v === undefined ? 0 : Number(v); },
+  // 18.8.0: one history file, many roots. A query per root sees only its own runs.
+  '--root': (f, v) => { f.root = v; },
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
@@ -453,6 +455,7 @@ function help() {
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
     '  slopwright history --keep <days>  drop old runs, but never one a live waiver cites',
+    '  slopwright history --root <path>  one file, many roots: only this root\'s runs',
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
@@ -536,6 +539,7 @@ function help() {
     '  --manifest <file>               record every file this run wrote, with a hash each',
     '  --verify                        with attest: check a statement instead of writing one',
     '  --keep <days>                   with history: drop entries older than this, keeping cited ones',
+    '  --root <path>                   with history: only the runs recorded for this root',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -3921,6 +3925,16 @@ function historyCommand(rootArg, flags) {
   if (!read.entries.length) {
     return fail('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
   }
+  // 18.8.0: a monorepo and a single repository can share one record. The root each entry
+  // was recorded for is what keeps them apart, so a query per root answers about that root
+  // and says how many runs it left out rather than quietly averaging two projects together.
+  const rootFilter = flags.root ? path.resolve(flags.root) : null;
+  const entries = rootFilter
+    ? read.entries.filter((entry) => entry.root && path.resolve(entry.root) === rootFilter)
+    : read.entries;
+  if (rootFilter && !entries.length) {
+    return fail('slopwright: no recorded runs for ' + rootFilter + ' in ' + file + '\n');
+  }
   // 18.1.0: fold runs that record exactly the same thing. Every change stays; the quiet
   // nights become one line that says how many they were.
   if (flags.compact) {
@@ -4042,14 +4056,16 @@ function historyCommand(rootArg, flags) {
     return report.invalid > 0 ? 1 : 0;
   }
   const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
-  const rows = history.trend(read.entries, limit);
-  const changes = history.transitions(read.entries, limit);
+  const rows = history.trend(entries, limit);
+  const changes = history.transitions(entries, limit);
   if (flags.json) {
     process.stdout.write(JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
       version: VERSION,
       file,
-      runs: read.entries.length,
+      root: rootFilter,
+      runs: entries.length,
+      roots: new Set(entries.map((entry) => entry.root || null)).size,
       rows,
       changes
     }, null, 2) + '\n');
@@ -4060,13 +4076,13 @@ function historyCommand(rootArg, flags) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, history.renderPage({
       file,
-      entries: read.entries,
+      entries,
       rows,
       changes,
       version: VERSION,
       generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19)
     }));
-    process.stderr.write('slopwright: wrote ' + target + ' (' + read.entries.length + ' run(s))\n');
+    process.stderr.write('slopwright: wrote ' + target + ' (' + entries.length + ' run(s))\n');
     return 0;
   }
   process.stdout.write(history.renderTrend(rows, file));

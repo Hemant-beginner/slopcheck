@@ -6,6 +6,17 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.8.0 - 2026-12-31
+
+One history, many roots.
+
+### Added
+
+- **`history --root <path>`** narrows a history file to the runs recorded for one root, so
+  a monorepo and a single repository can share one record without their runs answering for
+  each other. The answer says which root it was narrowed to and how many roots it covers.
+- A root with no runs is refused by name rather than answered with an empty table.
+
 ## 18.7.0 - 2026-12-31
 
 Retention: old runs can go, the run a decision rests on cannot.
