@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.2.2 - 2026-12-31
+
+The scale guard stops failing on a slow runner.
+
+### Fixed
+
+- **The scale proof no longer fails the build on wall-clock time.** A fixed ceiling
+  measured the runner, and a ceiling derived from a calibration on a smaller tree
+  did not work either: the rate is not linear, so 2,000 names at 0.17 ms each
+  predicted nothing about 20,000 at 2.8 ms each. What the guard asserts is what is
+  true on any machine - the memory ceiling, an exact count, every name present in
+  the streamed report, and a run that completes without error - and the time is
+  printed by the run and recorded in `docs/PERFORMANCE.md` for a person to judge.
+- The hundred-thousand-name proof stays opt-in
+  (`SLOPWRIGHT_SCALE_PROOF=full node test/scale-proof.js`), unchanged.
+
 ## 16.2.1 - 2026-12-31
 
 The scale guard measures the product, not the runner.

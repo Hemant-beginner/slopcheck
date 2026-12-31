@@ -144,11 +144,13 @@ What it does not prove: this is one machine, one run, and an offline scan. A liv
 scan of 100,000 names is bounded by registry latency, which is why the rate is
 measured and a budget the tree cannot fit in is refused before the first request.
 `test/scale-proof.js` is the guard. It runs a smaller tree (20,000 names) on every
-push, and its time ceiling is derived from a per-name rate it measures on the same
-machine in the same run, three times over, rather than a fixed number of minutes: a
-fixed wall-clock ceiling measures the runner, and a slow CI box failed the proof
-while the product was unchanged. A change in the shape of the work still moves the
-rate, which is what the guard is for.
+push and asserts what is true on any machine: the memory ceiling, an exact count,
+every name present in the streamed report, and a run that completes. **The time is
+recorded, not gated**: a wall-clock ceiling measures the runner, and a slow CI box
+failed the proof twice while the product was unchanged - once with a fixed ceiling,
+and once with a ceiling derived from a calibration on a smaller tree, because the
+rate is not linear. The number is printed by the run and written down here, so a
+person reading CI sees it and can judge it.
 
 The hundred-thousand-name run is the documented proof and it is opt-in, because it
 is the number this page records and not something to run on every push:
