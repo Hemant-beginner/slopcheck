@@ -353,6 +353,7 @@ const BOOLEAN = {
   '--merge': (f) => { f.merge = true; },
   '--precision': (f) => { f.precision = true; },
   '--explain-exit': (f) => { f.explainExit = true; },
+  '--compact': (f) => { f.compact = true; },
   '--all': (f) => { f.all = true; },
   '--markdown': (f) => { f.markdown = true; },
   '--fail-on-unknown': (f) => { f.failOnUnknown = true; },
@@ -374,7 +375,7 @@ function parseArgs(argv) {
   const flags = { json: false, offline: false, refresh: false, ci: false, color: null, fix: false,
                   cache: null, failOn: null, summary: false, noConfig: false, maxLock: null,
                   jobs: null, maxNames: null, timeout: null, resume: false, failOnUnknown: null, reason: null, until: null,
-                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false, explainExit: false,
+                  sarif: null, junit: null, jsonFile: null, annotations: null, html: null, dryRun: false, precision: false, explainExit: false, compact: false,
                   changed: null, diff: null, baseline: null, saveBaseline: null, config: null,
                   baselineUntil: null, baselineReason: null,
                   record: null, replay: null, sinceLock: null, minAge: null,
@@ -499,6 +500,7 @@ function help() {
     '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --explain-exit                  say why the run ended with the code it did',
+    '  --compact                       with history: fold runs that record the same thing',
     '  --offline / --refresh           never use the network / ignore the cache',
     '  --cache <path>                  cache file (default ./.slopwright-cache.json)',
     '  --max-lock <n>                  lockfile names to check (default 400, 0 all)',
@@ -3759,6 +3761,31 @@ function historyCommand(rootArg, flags) {
   }
   if (!read.entries.length) {
     return fail('slopwright: no recorded runs in ' + file + '; run a scan with --history first\n');
+  }
+  // 18.1.0: fold runs that record exactly the same thing. Every change stays; the quiet
+  // nights become one line that says how many they were.
+  if (flags.compact) {
+    const before = history.changes(read.entries);
+    const folded = history.compact(read.entries);
+    const after = history.changes(folded.entries);
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      return fail('slopwright: compaction would lose a change, so nothing was written\n');
+    }
+    if (!flags.dryRun) {
+      const tmp = file + '.compact';
+      fs.writeFileSync(tmp, folded.entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
+      fs.renameSync(tmp, file);
+    }
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file,
+        before: read.entries.length, after: folded.entries.length, folded: folded.folded,
+        changes: after.length, written: !flags.dryRun }, null, 2) + '\n');
+    } else {
+      process.stdout.write('  ' + folded.folded + ' run(s) folded, ' + read.entries.length + ' entries became ' +
+        folded.entries.length + ', ' + after.length + ' change(s) kept' +
+        (flags.dryRun ? ' (dry run, nothing written)' : '') + '\n');
+    }
+    return 0;
   }
   const limit = Number.isFinite(flags.limit) && flags.limit > 0 ? flags.limit : 20;
   const rows = history.trend(read.entries, limit);

@@ -141,6 +141,53 @@ function transitions(entries, limit = 20) {
   return out;
 }
 
+// --- 18.1.0: compaction ------------------------------------------------------------
+// A nightly monitor writes a run a day and most of them say nothing, which makes the file
+// unreadable within a quarter. Compaction folds runs that record exactly the same thing
+// into one entry that keeps the first and last time and the number folded: every change
+// stays, and the quiet nights become one line that says how many they were.
+function signature(entry) {
+  return JSON.stringify({
+    counts: entry.counts || null,
+    findings: Array.isArray(entry.findings) ? entry.findings.slice().sort() : null,
+    version: entry.version || null,
+    root: entry.root || null
+  });
+}
+
+function compact(entries) {
+  const kept = [];
+  let folded = 0;
+  for (const entry of entries) {
+    const last = kept[kept.length - 1];
+    if (last && signature(last) === signature(entry)) {
+      last.lastAt = entry.at;
+      last.repeat = (last.repeat || 1) + 1;
+      folded++;
+      continue;
+    }
+    kept.push({ ...entry });
+  }
+  return { entries: kept, folded };
+}
+
+// The changes a history records, as pairs of added and resolved names. Compaction must
+// leave this list exactly as it was: that is what "keeping every change" means.
+function changes(entries) {
+  const out = [];
+  for (let i = 1; i < entries.length; i++) {
+    const before = entries[i - 1];
+    const after = entries[i];
+    if (!Array.isArray(before.findings) || !Array.isArray(after.findings)) continue;
+    const had = new Set(before.findings);
+    const now = new Set(after.findings);
+    const added = [...now].filter((n) => !had.has(n)).sort();
+    const resolved = [...had].filter((n) => !now.has(n)).sort();
+    if (added.length || resolved.length) out.push({ added, resolved });
+  }
+  return out;
+}
+
 const NAME_SHOWN = 12;
 
 function listNames(names) {
@@ -253,5 +300,5 @@ ${changed || '    <div class="none">One run recorded, so there is nothing to com
 `;
 }
 
-module.exports = { read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
+module.exports = { compact, changes, signature, read, append, delta, describe, trend, renderTrend, transitions, renderPage, COUNTS };
 

@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.1.0 - 2026-12-31
+
+History that stays readable.
+
+### Added
+
+- **`history --compact`** folds runs that record exactly the same thing into one entry:
+  the first time, the last time, and how many it was. Ninety quiet nights become three
+  lines, and every change stays - the command compares the change list before and after
+  and refuses to write if compaction would lose one.
+- `--dry-run` reports what it would fold and writes nothing; `--json` carries the counts;
+  the file is replaced through a temporary file and a rename, so a reader never sees half
+  a history.
+
 ## 18.0.0 - 2026-12-31
 
 The fix plan that travels. Block 8 is done.
