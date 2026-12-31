@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.7.0 - 2026-12-31
+
+The hook's fast path.
+
+### Changed
+
+- **A commit that touches only manifests is checked as those files.** The pre-commit hook
+  already ran `check . --staged`; it now runs `check <the staged manifests> --ci` when the
+  commit carries no source file, so the tree around the commit is never walked. A hook
+  that takes four seconds is a hook people remove, and the commit already knows which
+  files it changed.
+- A commit that touches a source file still gets the whole staged scan, because an import
+  is a name too and the fast path only knows manifests. A commit that touches neither
+  exits before the tool is loaded at all.
+- The manifest list the hook matches is the one the scanner reads: npm, PyPI, Cargo, Go,
+  Ruby, Composer, Maven and Gradle, not the two shapes it had before.
+
+### Measured
+
+- Two hundred manifests, one staged: the hook reads one manifest, names the file it read,
+  and finishes in about 0.1 s. The suite asserts the count of manifests read, the file
+  named, that none of the other two hundred appears, and a time ceiling a person would
+  accept.
+
 ## 17.6.0 - 2026-12-31
 
 Shell completions that cannot drift.

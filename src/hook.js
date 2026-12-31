@@ -33,12 +33,28 @@ function script(cliPath, kind = 'pre-commit') {
       end
     ].join('\n');
   }
+  const MANIFESTS = '(^|/)(package\\.json|package-lock\\.json|npm-shrinkwrap\\.json|yarn\\.lock|pnpm-lock\\.yaml|pyproject\\.toml|Pipfile|requirements.*\\.txt|constraints.*\\.txt|Cargo\\.toml|Cargo\\.lock|go\\.mod|go\\.sum|Gemfile|Gemfile\\.lock|composer\\.json|composer\\.lock|pom\\.xml|build\\.gradle)$';
+  const SOURCES = '\\.(js|mjs|cjs|jsx|ts|tsx|mts|cts|py)$';
   return [
     start,
     '# Added by `slopwright hook install`. Remove with `slopwright hook remove`.',
     'files=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null)',
     '[ -z "$files" ] && exit 0',
-    'if ! printf \'%s\\n\' "$files" | grep -Eq \'(^|/)(package\\.json|package-lock\\.json|npm-shrinkwrap\\.json|yarn\\.lock|pnpm-lock\\.yaml|pyproject\\.toml|Pipfile|requirements.*\\.txt|constraints.*\\.txt)$|\\.(js|mjs|cjs|jsx|ts|tsx|mts|cts|py)$\'; then',
+    'manifests=$(printf \'%s\\n\' "$files" | grep -E \'' + MANIFESTS + '\' | tr \'\\n\' \' \')',
+    'sources=$(printf \'%s\\n\' "$files" | grep -E \'' + SOURCES + '\')',
+    '# 17.7.0: the fast path. A commit that touches only manifests is checked as those',
+    '# files, with no walk of the tree: a hook that takes four seconds is a hook people',
+    '# remove, and the commit already knows which files it changed.',
+    'if [ -n "$manifests" ] && [ -z "$sources" ]; then',
+    '  if command -v slopwright >/dev/null 2>&1; then',
+    '    exec slopwright check $manifests --ci $SLOPWRIGHT_ARGS',
+    '  fi',
+    '  CLI="' + cliPath + '"',
+    '  if [ -f "$CLI" ]; then',
+    '    exec node "$CLI" check $manifests --ci $SLOPWRIGHT_ARGS',
+    '  fi',
+    'fi',
+    'if [ -z "$manifests" ] && [ -z "$sources" ]; then',
     '  exit 0',
     'fi',
     'if command -v slopwright >/dev/null 2>&1; then',
