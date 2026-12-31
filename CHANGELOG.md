@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.1.0 - 2026-12-31
+
+Why, in one screen.
+
+### Added
+
+- **`slopwright why <name>`**: the verdict, the rule and its sentence, the evidence
+  behind the verdict, and the exact command that fixes it - the four things a person
+  needs at the moment of the mistake, on one screen. `explain` prints everything the
+  tool knows, which is right for a review and too much at a prompt.
+- It is the short projection of the same document: `why` asks `explain` for the document
+  and formats it, rather than building a second answer that could drift. A test runs both
+  for the same names and asserts every line `why` prints comes from a field of
+  `explain --json`, and that every whole number on a line is a number in it.
+- `why --json` is the same projection as an object, and the exit code is the verdict's:
+  1 blocked, 2 unknown, 0 otherwise. A clean name prints `fix none: nothing to fix`, and
+  a name nobody could check says the fix waits for the registry instead of guessing one.
+
 ## 17.0.0 - 2026-12-31
 
 The false-positive budget. Block 7 is done.

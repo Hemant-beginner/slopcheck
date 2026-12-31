@@ -49,6 +49,7 @@ const cacheCmd = require('./cachecmd.js');
 const benchmark = require('./benchmark.js');
 const explainAll = require('./explain-all.js');
 const corpus = require('./corpus.js');
+const why = require('./why.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -400,6 +401,7 @@ function help() {
     '  slopwright benchmark             measure this machine, and print the numbers',
     '  slopwright benchmark --save [f]  record the numbers; --compare [f] fails a regression',
     '  slopwright benchmark --compare [f] --max-regression <pct>   how much slower is a failure',
+    '  slopwright why <name>            the verdict, the rule, the evidence and the fix, in one screen',
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
@@ -3358,6 +3360,9 @@ async function explainCommand(nameArg, flags) {
   }
   const result = await explain(nameArg, { data: loadData(), registries, ecosystem: registry, range: flags.range || null });
   cache.save();
+  // 17.1.0: `why` is the short projection of this document, so it asks for the document
+  // rather than building a second one that could disagree with it.
+  if (flags.collect) return { doc: result };
   if (flags.json) {
     result.schemaVersion = SCHEMA_VERSION;
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
@@ -4171,6 +4176,27 @@ async function corpusCommand(flags) {
   return summary.exitCode;
 }
 
+// 17.1.0: why <name>. The verdict, the rule, the evidence and the command that fixes it,
+// in one screen. Every line is a field of explain --json for the same name.
+async function whyCommand(nameArg, flags) {
+  if (!nameArg) {
+    process.stderr.write('slopwright why: give a package name\n');
+    return 2;
+  }
+  const got = await explainCommand(nameArg, { ...flags, collect: true });
+  if (!got || !got.doc) return 2;
+  const short = why.project(got.doc);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...short }, null, 2) + '\n');
+  } else {
+    const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+    process.stdout.write(why.render(short, { colour }));
+  }
+  if (short.verdict === 'block') return 1;
+  if (short.verdict === 'unknown') return 2;
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -4246,6 +4272,7 @@ async function main(argv) {
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
+  else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'demo') process.exitCode = await demoCommand(flags);
@@ -4265,6 +4292,6 @@ async function main(argv) {
   }
 }
 
-module.exports = { main, check, parseArgs, explainCommand, VERSION };
+module.exports = { main, check, parseArgs, explainCommand, whyCommand, VERSION };
 
 if (require.main === module) main(process.argv.slice(2));

@@ -455,6 +455,27 @@ the Latin letters outside ASCII, Armenian and Cherokee. Fullwidth forms and the
 mathematical alphanumerics need no entry, because NFKC folds them before the table is
 read, and the suite asserts that they are not duplicated by hand.
 
+## Why, in one screen
+
+```bash
+slopwright why lodahs
+```
+
+```
+  verdict    block   not on npm - did you mean lodash? (1 edit on the qwerty layout)
+  rule       not-on-registry  The registry has no package by this name. Either it is a typo, or it is a name an AI made up.
+  evidence   on npm: no, this name is not on npm
+  evidence   lodash, 190.6M downloads a week, 1 edit away
+  fix        slopwright check --fix   (writes lodash)
+```
+
+`explain` prints everything the tool knows, which is right when you are reviewing a
+finding. `why` prints the four things you need at the moment of the mistake: the verdict,
+the rule, the evidence behind it, and the command that fixes it. Every line comes from a
+field of `explain --json` for the same name, and a test holds the two together so they
+cannot become different answers. `why --json` is the same projection as an object, and
+the exit code is the verdict's: 1 blocked, 2 unknown, 0 otherwise.
+
 ## Findings on the line, not in a table
 
 ```bash
