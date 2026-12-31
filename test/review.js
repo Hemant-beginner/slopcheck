@@ -58,7 +58,7 @@ function review(target, extra = []) {
   const doc = JSON.parse(res.stdout);
   assert.strictEqual(doc.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(doc.exitCode, 1);
-  assert.deepStrictEqual(doc.sections.map((s) => s.name), ['check', 'audit', 'policy']);
+  assert.deepStrictEqual(doc.sections.map((s) => s.name), ['check', 'audit', 'policy', 'decisions']);
   assert.strictEqual(doc.sections.find((s) => s.name === 'audit').state, 'n/a');
   assert.match(doc.run.id, /^[0-9a-f]{16}$/, 'the review names the run it came from');
   assert.match(doc.summary.sentence, /not clean/);

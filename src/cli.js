@@ -42,6 +42,7 @@ const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
 const runManifest = require('./runmanifest.js');
+const decisions = require('./decisions.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -2500,6 +2501,20 @@ async function reviewCommand(rootArg, flags) {
     detail: linted.errors.slice(0, 20).map((e) => 'POLICY ' + e)
   });
 
+  // 18.4.0: the decisions this run is standing on, with the file and line each one is
+  // written on. They do not change the verdict - a waiver was already applied to the
+  // scan - but a reviewer reading "2 blocked" deserves to know what was silenced to get
+  // there, and where the silence lives.
+  const decisionReport = decisions.report({ root, flags, baselinePath: flags.baseline || null });
+  sections.push({
+    name: 'decisions',
+    exitCode: 0,
+    sentence: decisionReport.decisions.length
+      ? decisionReport.decisions.length + ' decision(s) in force'
+      : 'none: nothing is waived, downgraded or switched off',
+    detail: decisionReport.lines.slice(0, 20)
+  });
+
   // The worst code wins, and 2 outranks 1: "something could not be checked" is a worse
   // answer than "something is wrong", because the second one is at least known.
   const worst = sections.reduce((code, section) => Math.max(code, section.exitCode), 0);
@@ -2512,6 +2527,7 @@ async function reviewCommand(rootArg, flags) {
       root,
       run: runRecord.record({ root, version: VERSION, results: (checked && checked.results) || [] }),
       sections,
+      decisions: decisionReport.decisions,
       summary: {
         exitCode: worst,
         sentence: failed.length
@@ -2528,7 +2544,7 @@ async function reviewCommand(rootArg, flags) {
   lines.push('');
   for (const section of sections) {
     const mark = section.state === 'n/a' ? 'n/a' : section.exitCode === 0 ? 'ok  ' : section.exitCode === 1 ? 'FAIL' : 'UNKNOWN';
-    lines.push('  ' + mark.padEnd(8) + section.name.padEnd(8) + section.sentence);
+    lines.push('  ' + mark.padEnd(8) + section.name.padEnd(10) + section.sentence);
     for (const line of section.detail) lines.push('           ' + line);
   }
   lines.push('');

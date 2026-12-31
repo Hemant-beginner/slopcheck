@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.4.0 - 2026-12-31
+
+The decision log: what the run was allowed to accept, and where it says so.
+
+### Added
+
+- **review prints a decisions section**: every waiver, baseline entry, downgrade and
+  off-switch the run stood on, each with the file and line it is written on, and its reason,
+  expiry, owner and ticket. A flag shows as "the command line".
+- The same list in `review --json` as `decisions`, so a tool can read what was accepted
+  without parsing prose.
+- An expired waiver is reported as an expired waiver, not as a live decision.
+- A decision does not change the verdict: it explains the number a reviewer is reading.
+
 ## 18.3.0 - 2026-12-31
 
 Run manifests: what a run was made from, and what it wrote.
