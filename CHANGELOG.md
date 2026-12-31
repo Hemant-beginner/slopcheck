@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.4.0 - 2026-12-31
+
+The confusable table says where it came from.
+
+### Added
+
+- **`data/confusables.json`**: the look-alike rule's table is data now, grouped by
+  script, and every block cites the document it was read from - Unicode Technical
+  Standard #39, Unicode Security Mechanisms, version 18.0.0 (revision 34), 2026-08-27,
+  Table 3, read on 2026-12-31 - with a note saying which pairs the rule can act on and
+  which of the standard's it cannot.
+- **More scripts**: Armenian and Cherokee join Cyrillic, Greek and the Latin letters
+  outside ASCII, for 88 letters across five scripts. A name spelled in any of them now
+  folds to the ASCII it reads as.
+- **A Cherokee capital needed its own lookup.** The skeleton lowered the letter before
+  reading the table, and lowering a Cherokee capital gives a small letter the table does
+  not hold, so the block was inert. The letter itself is looked up first now.
+
+### Changed
+
+- `test/confusables.js` audits the data rather than trusting it: every block resolves to
+  a citation with a version, a URL and the dates it was read, no letter is claimed by two
+  scripts, every target is one lowercase ASCII letter, every script has a name that fires
+  the rule, and the forms NFKC already folds are not duplicated by hand.
+- Nothing about a verdict changed: the same letters map to the same ASCII, and the
+  audience line that keeps a real package safe is untouched.
+
 ## 16.3.1 - 2026-12-31
 
 The benchmark history gate stops failing on a busy machine.

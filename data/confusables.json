@@ -1,0 +1,140 @@
+{
+  "generated": "2026-12-31",
+  "note": "The letters a look-alike name can be spelled with, grouped by script, and the source each group was read from. NFKC runs before this table, so fullwidth forms, the mathematical alphanumerics and other compatibility forms fold to ASCII without an entry here; what is left is the letters that render as a Latin one in a script that writes another alphabet.",
+  "sources": {
+    "uts39": {
+      "name": "Unicode Technical Standard #39, Unicode Security Mechanisms",
+      "version": "18.0.0 (revision 34)",
+      "date": "2026-08-27",
+      "url": "https://www.unicode.org/reports/tr39/",
+      "table": "Table 3, confusables (confusables.txt)",
+      "retrieved": "2026-12-31",
+      "note": "The pairs below are the ones this rule can act on: one letter that renders as one Latin letter. The standard lists more, including sequences of several characters, which a name check cannot use because a package name is judged letter by letter."
+    }
+  },
+  "scripts": [
+    {
+      "script": "cyrillic",
+      "source": "uts39",
+      "note": "Cyrillic letters whose shape is the Latin letter beside them.",
+      "letters": {
+        "а": "a",
+        "в": "b",
+        "е": "e",
+        "к": "k",
+        "м": "m",
+        "н": "h",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "т": "t",
+        "у": "y",
+        "х": "x",
+        "ѕ": "s",
+        "і": "i",
+        "ј": "j",
+        "ԁ": "d",
+        "һ": "h",
+        "ԛ": "q",
+        "ԝ": "w",
+        "ѵ": "v",
+        "ӏ": "l",
+        "п": "n",
+        "г": "r"
+      }
+    },
+    {
+      "script": "greek",
+      "source": "uts39",
+      "note": "Greek letters that render as a Latin one, including the lunate sigma and the yot.",
+      "letters": {
+        "α": "a",
+        "β": "b",
+        "ε": "e",
+        "η": "n",
+        "ι": "i",
+        "κ": "k",
+        "ν": "v",
+        "ο": "o",
+        "ρ": "p",
+        "τ": "t",
+        "υ": "u",
+        "χ": "x",
+        "γ": "y",
+        "ω": "w",
+        "μ": "u",
+        "σ": "o",
+        "ϲ": "c",
+        "ϳ": "j"
+      }
+    },
+    {
+      "script": "latin-extended",
+      "source": "uts39",
+      "note": "Latin letters outside ASCII that render as one inside it: the small capitals, the dotless i and j, and the IPA forms.",
+      "letters": {
+        "ı": "i",
+        "ȷ": "j",
+        "ɑ": "a",
+        "ɡ": "g",
+        "ʀ": "r",
+        "ᴏ": "o",
+        "ᴜ": "u",
+        "ᴀ": "a",
+        "ᴄ": "c",
+        "ᴅ": "d",
+        "ᴇ": "e",
+        "ʜ": "h",
+        "ɪ": "i",
+        "ᴊ": "j",
+        "ᴋ": "k",
+        "ʟ": "l",
+        "ᴍ": "m",
+        "ɴ": "n",
+        "ᴘ": "p",
+        "ꜱ": "s",
+        "ᴛ": "t",
+        "ᴠ": "v",
+        "ᴡ": "w",
+        "ᴢ": "z"
+      }
+    },
+    {
+      "script": "armenian",
+      "source": "uts39",
+      "note": "Armenian letters whose shape is a Latin one.",
+      "letters": {
+        "օ": "o",
+        "ս": "u",
+        "հ": "h",
+        "ո": "n",
+        "ց": "g",
+        "ք": "p",
+        "զ": "q",
+        "ա": "w"
+      }
+    },
+    {
+      "script": "cherokee",
+      "source": "uts39",
+      "note": "Cherokee syllabary letters that render as a Latin capital: the block was designed beside the Latin alphabet, so the shapes collide.",
+      "letters": {
+        "Ꭺ": "a",
+        "Ᏼ": "b",
+        "Ꮯ": "c",
+        "Ꭼ": "e",
+        "Ꮐ": "g",
+        "Ꮋ": "h",
+        "Ꭻ": "j",
+        "Ꭶ": "k",
+        "Ꮮ": "l",
+        "Ꮇ": "m",
+        "Ꭲ": "i",
+        "Ᏺ": "p",
+        "Ꮪ": "s",
+        "Ꮃ": "w",
+        "Ꮓ": "z"
+      }
+    }
+  ]
+}

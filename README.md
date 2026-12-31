@@ -448,6 +448,13 @@ audience of its own:
 
 A pure ASCII name is untouched: the edit-distance rules still own those.
 
+The table behind the rule is data, in `data/confusables.json`, and every block of it
+cites the document it was read from: Unicode Technical Standard #39, Unicode Security
+Mechanisms, version 18.0.0 (revision 34), 2026-08-27, Table 3. It covers Cyrillic, Greek,
+the Latin letters outside ASCII, Armenian and Cherokee. Fullwidth forms and the
+mathematical alphanumerics need no entry, because NFKC folds them before the table is
+read, and the suite asserts that they are not duplicated by hand.
+
 ## Findings on the line, not in a table
 
 ```bash

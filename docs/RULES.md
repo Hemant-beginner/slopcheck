@@ -110,6 +110,23 @@ there is an install script.
 
 - Verdict: **warn**.
 
+## `look-alike`
+
+The name is spelled in another alphabet and renders as a Latin one: a Cyrillic `о` is
+not a Latin `o`, and a registry treats the two as different packages.
+
+- Example: `lоdash` renders as `lodash` and is a different package.
+- Verdict: **block** when the name has no audience of its own, **warn** when it exists
+  with one, **unknown** when nobody could check it. Above 1,000 weekly downloads the
+  name is a package and the rule leaves it alone.
+- The table behind it is `data/confusables.json`, grouped by script, and every block
+  cites the document it was read from: Unicode Technical Standard #39, Unicode Security
+  Mechanisms, version 18.0.0 (revision 34), 2026-08-27, Table 3, read on 2026-12-31. The
+  suite fails if a block has no citation, if a letter is claimed by two scripts, or if a
+  script ships without a name that fires.
+- Fullwidth forms and the mathematical alphanumerics carry no entry, because NFKC folds
+  them before the table is read.
+
 ## `clean`
 
 On the registry, with a real audience, and not one edit from something people

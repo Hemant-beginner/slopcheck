@@ -116,19 +116,25 @@ function fmtCount(n) {
 // Latin "a", and a registry treats them as two different names. The rule fires only
 // when the name is not itself a package with an audience: a package that has its own
 // users is a package, not a typo, however it is spelled.
-const CONFUSABLE = new Map(Object.entries({
-  // Cyrillic
-  'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p',
-  'с': 'c', 'т': 't', 'у': 'y', 'х': 'x', 'ѕ': 's', 'і': 'i', 'ј': 'j', 'ԁ': 'd',
-  'һ': 'h', 'ԛ': 'q', 'ԝ': 'w', 'ɡ': 'g', 'ѵ': 'v', 'ӏ': 'l', 'п': 'n', 'г': 'r',
-  // Greek
-  'α': 'a', 'β': 'b', 'ε': 'e', 'η': 'n', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ο': 'o',
-  'ρ': 'p', 'τ': 't', 'υ': 'u', 'χ': 'x', 'γ': 'y', 'ω': 'w', 'μ': 'u', 'σ': 'o',
-  // Latin look-alikes outside ASCII
-  'ı': 'i', 'ȷ': 'j', 'ɑ': 'a', 'ɡ': 'g', 'ʀ': 'r', 'ᴏ': 'o', 'ᴜ': 'u', 'ᴀ': 'a',
-  'ᴄ': 'c', 'ᴅ': 'd', 'ᴇ': 'e', 'ʜ': 'h', 'ɪ': 'i', 'ᴊ': 'j', 'ᴋ': 'k', 'ʟ': 'l',
-  'ᴍ': 'm', 'ɴ': 'n', 'ᴘ': 'p', 'ꜱ': 's', 'ᴛ': 't', 'ᴠ': 'v', 'ᴡ': 'w', 'ᴢ': 'z'
-}));
+// 16.4.0: the table is data, with the source it was read from. A rule whose table
+// cannot say where it came from is folklore: a person cannot audit it, and a letter
+// nobody can trace is a letter nobody can defend when it flags a real package.
+const CONFUSABLE_DOC = (() => {
+  try {
+    return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'confusables.json'), 'utf8'));
+  } catch (e) { return { sources: {}, scripts: [] }; }
+})();
+
+// Script order is the file's order, so the first block to claim a letter owns it.
+const CONFUSABLE = (() => {
+  const map = new Map();
+  for (const block of CONFUSABLE_DOC.scripts || []) {
+    for (const [from, to] of Object.entries(block.letters || {})) {
+      if (!map.has(from)) map.set(from, to);
+    }
+  }
+  return map;
+})();
 
 // The ASCII a name would read as if every letter were the Latin one it looks like.
 // NFKC first, so fullwidth and compatibility forms fold before the letter map runs.
@@ -140,7 +146,10 @@ function asciiSkeleton(name) {
   let mapped = normalised !== name;
   for (const ch of normalised) {
     if (/^[\x00-\x7F]$/.test(ch)) { out += ch.toLowerCase(); continue; }
-    const latin = CONFUSABLE.get(ch.toLowerCase());
+    // 16.4.0: the letter itself first, then its lowercase. Cherokee and Armenian
+    // write some of these in a case the Latin letter is not written in, and lowering
+    // a Cherokee capital gives a small letter the table does not hold.
+    const latin = CONFUSABLE.get(ch) || CONFUSABLE.get(ch.toLowerCase());
     if (latin) { out += latin; mapped = true; continue; }
     out += ch;
   }
