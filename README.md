@@ -4,6 +4,8 @@
 
 <p align="center">Node 18 or newer &middot; no dependencies &middot; sixteen registries &middot; a command and a GitHub Action</p>
 
+<p align="center"><a href="https://hemant-beginner.github.io/slopwright/"><b>hemant-beginner.github.io/slopwright</b></a></p>
+
 ## Watch it work
 
 [![Slopwright, in 60 seconds](docs/demo-thumbnail.png)](https://cdn.jsdelivr.net/gh/Hemant-beginner/slopwright@main/docs/demo.mp4)
