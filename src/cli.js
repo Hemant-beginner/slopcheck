@@ -45,6 +45,7 @@ const runManifest = require('./runmanifest.js');
 const decisions = require('./decisions.js');
 const attestation = require('./attestation.js');
 const timeOrigin = require('./timeorigin.js');
+const auditExport = require('./auditexport.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -457,6 +458,7 @@ function help() {
     '  slopwright history --keep <days>  drop old runs, but never one a live waiver cites',
     '  slopwright history --root <path>  one file, many roots: only this root\'s runs',
     '  slopwright manifest <file>       what a run was made from, checked against the files it wrote',
+    '  slopwright audit-export [path]   one file for an auditor: findings, evidence, decisions, rules',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -3828,6 +3830,48 @@ function policyDiffCommand(rest, flags) {
 
 // 8.9.0: the history page. A reading of the record, not a scan: it opens the file
 // the scans appended to, and writes what a person can still read a month later.
+// 18.9.0: the export an auditor reads. It runs the scan itself so the file and the
+// report cannot disagree, and it copies the decisions in rather than pointing at a config
+// that may not exist by the time somebody reads this.
+async function auditExportCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  const collected = await check(root, { ...flags, collect: true, quiet: true, json: false, jsonFile: null });
+  if (!collected || !collected.results) {
+    // A run that could not scan has nothing to export, and 2 without a reason is the code
+    // a log keeps while the explanation is lost.
+    recordWhy('the scan could not run, so there is nothing to export');
+    return 2;
+  }
+  const decisionReport = decisions.report({ root, flags, baselinePath: flags.baseline || null });
+  const catalogue = ruleCatalogue();
+  const loaded = (() => { try { return configFile.loadWithPolicy(root, flags.config || null, flags.policyFile || null); } catch (err) { return { config: {} }; } })();
+  const configured = (loaded.config && loaded.config.rules) || {};
+  const rules = catalogue.map((rule) => ({ id: rule.id, severity: configured[rule.id] || rule.severity || null }));
+  const doc = auditExport.build({
+    root,
+    version: VERSION,
+    findings: collected.results.map((r) => packageRecord(r, root)),
+    decisions: decisionReport.decisions,
+    rules,
+    counts: collected.summary ? { blocked: collected.summary.blocked, warned: collected.summary.warned,
+      ok: collected.summary.ok, unknown: collected.summary.unknown } : null,
+    history: flags.history ? path.resolve(flags.history) : null
+  });
+  const file = auditExport.write(flags.out || path.join(root, 'slopwright-audit.json'), doc);
+  const coverage = auditExport.audit(doc, collected.results.map((r) => packageRecord(r, root)));
+  if (!coverage.ok) {
+    return fail('slopwright: the export does not carry every finding: ' + coverage.problems.join('; ') + '\n');
+  }
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, file,
+      findings: doc.findings.length, decisions: doc.decisions.length, rules: doc.rules.length }, null, 2) + '\n');
+  } else {
+    process.stdout.write('  wrote the audit export to ' + file + ' (' + doc.findings.length + ' finding(s), ' +
+      doc.decisions.length + ' decision(s), ' + doc.rules.length + ' rule(s))\n');
+  }
+  return 0;
+}
+
 // 18.5.0: the run as an in-toto statement, and the check for one. The statement is
 // built from the manifest, never from a second reading of the scan, so the subjects and
 // the record they claim to speak for cannot drift apart.
@@ -4743,6 +4787,7 @@ async function main(argv) {
   else if (command === 'history') process.exitCode = historyCommand(rest[1], flags);
   else if (command === 'manifest') process.exitCode = manifestCommand(rest[1], flags);
   else if (command === 'attest') process.exitCode = attestCommand(rest[1], flags);
+  else if (command === 'audit-export') process.exitCode = await auditExportCommand(rest[1], flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);

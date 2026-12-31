@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.9.0 - 2026-12-31
+
+An audit export: what was known, and what was accepted.
+
+### Added
+
+- **`slopwright audit-export [path] --out <file>`** writes one file for an auditor: every
+  finding with the evidence behind it, the decision that applied to it (waiver, baseline or
+  an explicit none) with the file, line, reason, expiry, owner and ticket, the rules in
+  force with their severities, the tool version and the counts.
+- A name a decision silences is exported too, marked accepted, so the file answers "what
+  was accepted" and not only "what was still broken".
+- The export checks itself before it is written: a finding in the report that the file does
+  not carry is a failure, not a shorter file.
+
 ## 18.8.0 - 2026-12-31
 
 One history, many roots.
