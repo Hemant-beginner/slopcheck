@@ -74,6 +74,7 @@ complete -c slopwright -l trend -r
 complete -c slopwright -l registry -r
 complete -c slopwright -l range -r
 complete -c slopwright -l config -r
+complete -c slopwright -l apply-plan -r
 complete -c slopwright -l explain-rule -r
 complete -c slopwright -l record -r
 complete -c slopwright -l replay -r

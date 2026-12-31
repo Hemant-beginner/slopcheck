@@ -6,6 +6,31 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.0.0 - 2026-12-31
+
+The fix plan that travels. Block 8 is done.
+
+### Added
+
+- **The plan document carries what makes it applicable elsewhere**: a `planVersion`, a
+  checksum over the plan and the tree it was built from, and the `sha256` of every file it
+  read. `--fix --json` writes it, unchanged in shape apart from those fields.
+- **`slopwright fix --apply-plan <file>`** applies it: the checksum is verified, every file
+  is compared with the state the plan recorded, and the change is replayed - the plan
+  carries the name, the ecosystem and the line, so nothing is judged a second time.
+- A tree that has moved is refused by name (`the tree has moved since the plan was made:
+  package.json`), a plan changed after it was made is refused by its checksum, and a
+  `planVersion` this build does not read is refused as itself. Nothing is written in any
+  of those cases.
+
+### The block
+
+Block 8, "the developer's minute", is complete: why in one screen (17.1.0), more fixable
+rules (17.2.0), the manifest and the lock together (17.3.0), a patch before a write
+(17.4.0), editor detail (17.5.0), completions that cannot drift (17.6.0), the hook's fast
+path (17.7.0), `doctor --fix` (17.8.0), `--explain-exit` (17.9.0), and this plan as its
+proof.
+
 ## 17.9.0 - 2026-12-31
 
 Why the run ended with the code it did.

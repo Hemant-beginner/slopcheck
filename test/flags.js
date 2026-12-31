@@ -32,7 +32,7 @@ for (const flag of new Set(mentioned)) {
     '--max-lock', '--registry', '--json-file', '--sarif', '--html', '--dry-run', '--changed',
     '--baseline', '--save-baseline', '--github-annotations', '--no-config',
     '--force', '--color', '--no-color', '--summary', '--json', '--fix', '--ci', '--help',
-    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--resume', '--from-cache', '--save', '--compare', '--max-regression', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json', '--format', '--out', '--limit', '--sbom-format', '--state', '--watch', '--cross-ecosystem', '--family', '--azure-summary', '--junit-rules', '--sarif-baseline', '--json-stream', '--gitlab', '--policy-key', '--policy-bundle', '--with', '--from-baseline', '--against-baseline', '--owner', '--ticket', '--precision', '--explain-exit'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
+    '--version', '--config', '--range', '--explain-rule', '--record', '--replay', '--since-lock', '--min-age', '--junit', '--jobs', '--max-names', '--baseline-until', '--baseline-reason', '--diff', '--fail-on-unknown', '--no-fail-on-unknown', '--merge', '--reason', '--until', '--staged', '--pre-push', '--github-summary', '--runs', '--ignore-dev', '--no-ignore-dev', '--all', '--markdown', '--timeout', '--resume', '--from-cache', '--save', '--compare', '--max-regression', '--provenance', '--require-provenance', '--policy-file', '--feed', '--registry-token-file', '--sbom', '--history', '--trend', '--quiet', '--rules-json', '--format', '--out', '--limit', '--sbom-format', '--state', '--watch', '--cross-ecosystem', '--family', '--azure-summary', '--junit-rules', '--sarif-baseline', '--json-stream', '--gitlab', '--policy-key', '--policy-bundle', '--with', '--from-baseline', '--against-baseline', '--owner', '--ticket', '--precision', '--explain-exit', '--apply-plan'].includes(flag), 'help mentions ' + flag + ' but nothing tests it');
 }
 console.log('  ok   help lists every flag, and every listed flag is tested here');
 
@@ -127,6 +127,13 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
   assert.ok(/\x1b\[/.test(coloured), '--color should emit colour codes');
   const noColour = run(['check', 'fixtures/before', '--offline', '--cache', CACHE, '--no-color']).stdout;
   assert.ok(!/\x1b\[/.test(noColour), '--no-color should not emit colour codes');
+}
+
+{
+  // 18.0.0: a plan applied elsewhere, refused when there is no such plan.
+  const res = run(['fix', '--apply-plan', 'no-such-plan.json']);
+  assert.strictEqual(res.status, 2, res.stdout + res.stderr);
+  assert.match(res.stderr, /could not read the plan/, res.stderr);
 }
 
 {

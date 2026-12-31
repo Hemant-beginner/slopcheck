@@ -53,6 +53,7 @@ const why = require('./why.js');
 const locks = require('./locks.js');
 const patchdiff = require('./patchdiff.js');
 const completions = require('./completions.js');
+const planDoc = require('./plan.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor, repair, renderRepair } = require('./doctor.js');
@@ -284,6 +285,7 @@ const VALUED = {
   },
   '--range': (f, v) => { f.range = v; },
   '--config': (f, v) => { f.config = v; },
+  '--apply-plan': (f, v) => { f.applyPlan = v; },
   '--explain-rule': (f, v) => { f.explainRule = v; },
   '--record': (f, v) => { f.record = v; },
   '--replay': (f, v) => { f.replay = v; },
@@ -433,6 +435,7 @@ function help() {
     '  slopwright benchmark --compare [f] --max-regression <pct>   how much slower is a failure',
     '  slopwright why <name>            the verdict, the rule, the evidence and the fix, in one screen',
     '  slopwright completions <shell>   bash, zsh or fish completions, generated from the flags',
+    '  slopwright fix --apply-plan <f>  apply a plan --fix --json wrote, refusing a tree that moved',
     '  slopwright corpus                the real projects shipped here, as a false-positive check',
     '  slopwright corpus --precision    per rule, how many findings those real names produced',
     '  slopwright history [--html <f>]  every recorded run, and what changed between them',
@@ -1728,20 +1731,12 @@ async function check(rootArg, flags) {
     // reviewer can read it first. It never changes a file on its own.
     if (flags.json) {
       const plan = planFixes(results, data);
+      // 18.0.0: the document a second machine can apply: a version, a checksum over the
+      // plan and the tree it was built from, and the state of every file it touches.
+      const built = planDoc.build({ root, schemaVersion: SCHEMA_VERSION, version: VERSION, plan });
       const out = {
-        schemaVersion: SCHEMA_VERSION,
-        version: VERSION,
-        root,
+        ...built,
         dryRun: true,
-        plan: plan.map((change) => ({
-          file: path.relative(root, change.file) || path.basename(change.file),
-          line: change.line,
-          kind: change.kind === 'spec' ? 'version' : 'name',
-          from: change.from,
-          to: change.to,
-          before: change.before || null,
-          after: change.after || null
-        })),
         refused: (plan.refused || []).map((r) => ({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why: r.why })),
         summary: {
           changes: plan.length,
@@ -4360,6 +4355,29 @@ function completionsCommand(shell) {
   return 0;
 }
 
+// 18.0.0: apply a plan somewhere else. The plan carries a checksum over itself and the
+// state of every file it read, so a tree that has moved is refused rather than half-fixed.
+function applyPlanCommand(flags) {
+  const file = path.resolve(flags.applyPlan);
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (err) { return fail('slopwright: could not read the plan at ' + file + ': ' + (err.code || err.message) + '\n'); }
+  const root = process.cwd();
+  const refusal = planDoc.verify(doc, root);
+  if (refusal) return fail('slopwright: this plan cannot be applied here: ' + refusal + '\n');
+  const touched = planDoc.apply(doc, root, replaceNameInFile);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+      planVersion: doc.planVersion, checksum: doc.checksum, changes: (doc.plan || []).length,
+      applied: touched.length, files: touched }, null, 2) + '\n');
+  } else {
+    process.stdout.write('  applied ' + (doc.plan || []).length + ' change(s) in ' + touched.length +
+      ' file(s) from ' + path.basename(file) + '\n');
+    for (const name of touched) process.stdout.write('    ' + name + '\n');
+  }
+  return 0;
+}
+
 function init() {
   const file = path.join(process.cwd(), configFile.NAME);
   if (fs.existsSync(file)) {
@@ -4435,6 +4453,7 @@ async function main(argv) {
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);
   else if (command === 'completions') process.exitCode = completionsCommand(rest[1]);
+  else if (command === 'fix' && flags.applyPlan) process.exitCode = applyPlanCommand(flags);
   else if (command === 'check' && flags.watch) process.exitCode = await watchCommand(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'check') process.exitCode = await check(rest.length > 2 ? rest.slice(1) : rest[1], flags);
   else if (command === 'demo') process.exitCode = await demoCommand(flags);
