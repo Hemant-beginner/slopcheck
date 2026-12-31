@@ -127,6 +127,22 @@ not a Latin `o`, and a registry treats the two as different packages.
 - Fullwidth forms and the mathematical alphanumerics carry no entry, because NFKC folds
   them before the table is read.
 
+## `related-name`
+
+A note, never a finding. The name is a popular name with a variant marker on it, or
+the name a variant was made from: `colors` and `color`, `lodash` and `lodash-es`,
+`chalk` and `chalkjs`. These pairs are the most common false positive in the tool's own
+corpus, and the honest answer is to name the relationship rather than to call either
+spelling wrong.
+
+- The note rides beside the verdict in `check --format text`, in `--json` as `note`, and
+  in `explain`. It never changes a verdict: a name that blocked still blocks, a name
+  that was clean is still clean, and the note is not the rule that decided either.
+- The markers are `js`, `es`, `esm`, `cjs`, `mjs`, `node`, `browser`, `web`, `compat`,
+  `next`, `legacy`, `lite`, `min`, `umd`, `amd`, `types`, `core`, and a bare `s`.
+- Because it is a note, `related-name` cannot appear as a finding and cannot count
+  against a project in the false-positive check.
+
 ## `clean`
 
 On the registry, with a real audience, and not one edit from something people
@@ -212,6 +228,7 @@ Each finding keeps the file, the line and the field it came from.
 | `security-holding` | `lodahs` (npm) - The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before. | block |
 | `near-name` | `expresss` (npm) - One edit from express, and it has no audience of its own. | block |
 | `segmented-name` | `expressvalidator` (npm) - npm has no such name, and it is express and validator joined: nobody mistyped one word into another, so there is no name to suggest. | block |
+| `related-name` | `color` (npm) - colors is the same name with an s on the end, so the report carries a note naming both spellings and the verdict stays whatever the registry answer earned. | ok |
 | `scope-typo` | `@tyeps/lodash` (npm) - The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs. | block |
 | `near-name-two-edits` | `expres` (npm) - Two edits from a package with millions of downloads a week. Not proof, worth a look. | warn |
 | `new-and-thin` | `react-helmet-async-helper` (npm) - Published days ago by one maintainer with almost no downloads. | warn |

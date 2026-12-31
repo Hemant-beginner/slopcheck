@@ -2560,6 +2560,7 @@ function packageRecord(r, root) {
     verdict: r.verdict,
     rule: r.rule,
     reason: r.reason,
+    note: r.note || undefined,
     accepted: Boolean(r.accepted),
     dev: Boolean(r.dev),
     baselineExpired: r.baselineExpired || null,

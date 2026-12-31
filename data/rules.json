@@ -146,6 +146,29 @@
       ]
     },
     {
+      "id": "related-name",
+      "sentence": "The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.",
+      "severity": "ok",
+      "ecosystems": [
+        "npm",
+        "pypi",
+        "cargo",
+        "go",
+        "rubygems",
+        "packagist",
+        "maven",
+        "nuget",
+        "pub",
+        "hex",
+        "swift",
+        "cocoapods",
+        "hackage",
+        "julia",
+        "conda",
+        "cran"
+      ]
+    },
+    {
       "id": "segmented-name",
       "sentence": "The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles.",
       "severity": "block",

@@ -87,6 +87,8 @@ async function explain(name, opts) {
     }
     const verdict = judgeNpm(name, info, { popular: data.npmPopular, topNames: data.npmTop });
     Object.assign(out, { verdict: verdict.verdict, rule: verdict.rule, reason: verdict.reason });
+    // 16.5.0: the variant note, carried beside the verdict and never part of it.
+    if (verdict.note) out.note = verdict.note;
     out.facts = npmFacts(info, downloads) || [['on npm', 'no, this name is not on npm']];
     if (opts.range && info && info.status === 200) out.range = rangeEvidence(info.body.versions, opts.range, 'npm');
     out.nearest = nearestN(name, data.npmPopular, 3);
@@ -98,6 +100,7 @@ async function explain(name, opts) {
     const info = await registries.pypi(name);
     const verdict = judgePypi(name, info, { popular: data.pypiPopular, topNames: data.pypiTop });
     Object.assign(out, { verdict: verdict.verdict, rule: verdict.rule, reason: verdict.reason });
+    if (verdict.note) out.note = verdict.note;
     out.facts = pypiFacts(info) || [['on PyPI', 'no, this name is not on PyPI']];
     if (opts.range && info && info.status === 200) out.range = rangeEvidence(info.body.versions, opts.range, 'pypi');
     out.nearest = nearestN(name, data.pypiPopular, 3);
@@ -118,6 +121,7 @@ function renderExplain(result, { colour = false } = {}) {
   out.push(paint('bold', 'slopwright') + '  explain  ' + result.name);
   out.push('');
   out.push('  verdict   ' + paint(result.verdict, LABEL[result.verdict].padEnd(7)) + '  ' + result.reason);
+  if (result.note) out.push('  note      ' + paint('dim', result.note));
   out.push('');
   out.push(paint('dim', '  registry facts'));
   for (const [key, value] of result.facts) out.push('    ' + key.padEnd(pad) + '  ' + value);

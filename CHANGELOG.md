@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.5.0 - 2026-12-31
+
+A related name is a note, never a typo.
+
+### Added
+
+- **`related-name`**, a note-only rule. `colors` and `color`, `lodash` and `lodash-es`,
+  `chalk` and `chalkjs` are the same name with a variant marker on it, and these pairs
+  are the most common false positive in the tool's own corpus. The note names both
+  spellings and rides beside the verdict in the text report, in `--json` as `note`, and
+  in `explain`.
+- The markers are `js`, `es`, `esm`, `cjs`, `mjs`, `node`, `browser`, `web`, `compat`,
+  `next`, `legacy`, `lite`, `min`, `umd`, `amd`, `types`, `core` and a bare `s`.
+
+### Changed
+
+- **The note never changes a verdict.** A plural typosquat such as `chalks` still blocks
+  as a near name with `chalk` as the suggestion, a name that is not on the registry
+  still blocks, and a clean name stays clean; the note is added beside the answer, never
+  instead of it.
+- `related-name` cannot become a finding: it carries severity `ok`, so it never counts
+  against a project in the false-positive check and a policy can still name it.
+- `check --json` gains an optional `note` field per package, and the schema carries it.
+
 ## 16.4.0 - 2026-12-31
 
 The confusable table says where it came from.

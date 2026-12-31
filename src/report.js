@@ -36,7 +36,9 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     const kinds = (r.kinds || []).filter((k) => k !== 'dependencies' && k !== 'requirements' && k !== 'import' && k !== 'manifest');
     const kindTag = kinds.length ? '  [' + kinds.join(', ') + ']' : '';
     out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + r.name + pad + '  ' +
-      p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason + p('dim', kindTag));
+      p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason + p('dim', kindTag) +
+      // 16.5.0: a note rides beside the reason and never changes the verdict.
+      (r.note ? p('dim', ' [' + r.note + ']') : ''));
     const where = (r.occurrences || []).slice(0, 3)
       .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');

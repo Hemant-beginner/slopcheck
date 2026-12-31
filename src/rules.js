@@ -1,6 +1,7 @@
 'use strict';
 const { nearest, distance, tokenOrder } = require('./distance.js');
 const { segment, segmentationSentence } = require('./segment.js');
+const { related, relatedSentence } = require('./related.js');
 
 // 10.1.0: the import-name table. A Python module is often not the name you
 // install, and no distance rule can know that: cv2 is not a typo of anything.
@@ -50,6 +51,30 @@ function segmentOf(name, ctx) {
   const found = segment(name, popular);
   cache.set(name, found);
   return found;
+}
+
+// 16.5.0: the note a name earns when it is a known variant of a popular one. Cached
+// per popular list, like the segmentation split, because it runs on every name.
+const RELATED = new WeakMap();
+function relatedOf(name, ctx) {
+  const popular = ctx && ctx.popular;
+  if (!popular) return null;
+  let cache = RELATED.get(popular);
+  if (!cache) { cache = new Map(); RELATED.set(popular, cache); }
+  if (cache.has(name)) return cache.get(name);
+  const found = related(name, popular);
+  cache.set(name, found);
+  return found;
+}
+
+// The note is attached to whatever verdict the name earned. It never replaces one:
+// `related-name` is a note-only rule id, and a typosquat keeps the finding it earned.
+function withNote(result, name, ctx) {
+  if (!result || result.note) return result;
+  const found = relatedOf(name, ctx);
+  if (!found) return result;
+  result.note = relatedSentence(found, name);
+  return result;
 }
 
 function aliasKey(name) {
@@ -598,6 +623,7 @@ const RULES = {
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
+  'related-name': 'The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.',
   'segmented-name': 'The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles.',
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
   'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
@@ -960,6 +986,9 @@ const RULE_META = {
   // Fires where the name list and the registry answer are both read: the join and the
   // affix are facts about the popular list, and both ecosystems ship one.
   'segmented-name': { severity: 'block', ecosystems: ['npm', 'pypi'] },
+  // A note, never a verdict: it cannot block, cannot warn, and never appears as a
+  // finding, so it cannot count against a project in the false-positive check.
+  'related-name': { severity: 'ok', ecosystems: ALL },
   'scope-typo': { severity: 'block', ecosystems: ['npm'] },
   'wrong-ecosystem': { severity: 'block', ecosystems: ALL },
   'too-new': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },
@@ -991,4 +1020,10 @@ function catalogue() {
   });
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm, judgePypi, judgeCargo, judgeGo, judgeRubygems, judgePackagist, judgeMaven, judgeNuget, judgePub, judgeHex, judgeSwift, judgeCocoapods, judgeHackage, judgeJulia, judgeConda, judgeCran, applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue };
+// 16.5.0: every judge returns through here, so a variant of a popular name carries its
+// note whichever rule answered. The wrapper adds a field and changes no verdict.
+function noted(judge) {
+  return function (name, info, ctx) { return withNote(judge(name, info, ctx), name, ctx); };
+}
+
+module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };
