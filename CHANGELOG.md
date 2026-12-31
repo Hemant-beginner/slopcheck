@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.1.0 - 2026-12-31
+
+Keyboard distance: a finger slipping is not a different name.
+
+### Added
+
+- **Layouts as data**, in `data/keyboard-layouts.json`: qwerty, qwertz, azerty and
+  dvorak, each as its rows and stagger. Adjacency is derived from the rows rather
+  than copied from a table, so a layout can be read and checked.
+- **A weighted edit distance** in `src/distance.js`: a substitution between
+  neighbouring keys costs 0.4 of an edit, a distant one a whole edit, and a
+  transposition 0.6. The integer distance still decides whether a name is close
+  enough to be a typo; the weighted measure decides which of two equally close
+  names is suggested, so the more likely mistake comes first.
+- **`keyboard` in the config**, written by `slopwright init` as `qwerty`, and
+  refused if it names a layout that does not ship. The declared layout is the one
+  the measure uses.
+
 ## 16.0.1 - 2026-12-31
 
 The annotations that made every JSON report unparseable under GitHub Actions.

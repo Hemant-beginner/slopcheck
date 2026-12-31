@@ -79,6 +79,11 @@
           "distance": {
             "type": "integer",
             "minimum": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "16.1.0: the weighted distance on the declared keyboard layout, which orders two equally close candidates."
           }
         }
       }

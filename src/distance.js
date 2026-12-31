@@ -20,6 +20,82 @@ function distance(a, b) {
   return d[m][n];
 }
 
+// 16.1.0: which keys are next to which, per layout. A substitution between
+// neighbouring keys is how a typo is actually made - q for w is a finger
+// slipping, q for m is something else - so the measure weighs it less. The
+// layouts are data, so a person can read them and add their own.
+let LAYOUTS = null;
+
+function layouts() {
+  if (!LAYOUTS) {
+    try { LAYOUTS = require('../data/keyboard-layouts.json').layouts; }
+    catch (e) { LAYOUTS = {}; }
+  }
+  return LAYOUTS;
+}
+
+function layoutNames() {
+  return Object.keys(layouts());
+}
+
+function neighbours(layout = 'qwerty') {
+  const spec = layouts()[layout];
+  if (!spec) return null;
+  const positions = new Map();
+  spec.rows.forEach((row, r) => {
+    [...row].forEach((key, c) => positions.set(key, { row: r, col: c + (spec.stagger[r] || 0) }));
+  });
+  const near = new Set();
+  for (const [a, pa] of positions) {
+    for (const [b, pb] of positions) {
+      if (a === b) continue;
+      if (Math.abs(pa.row - pb.row) > 1) continue;
+      if (Math.abs(pa.col - pb.col) > 1) continue;
+      near.add(a + b);
+    }
+  }
+  return near;
+}
+
+// The layout the config declares, used wherever a caller does not name one.
+let DEFAULT_LAYOUT = 'qwerty';
+function setLayout(name) {
+  if (name && layouts()[name]) DEFAULT_LAYOUT = name;
+  return DEFAULT_LAYOUT;
+}
+function currentLayout() { return DEFAULT_LAYOUT; }
+
+const NEIGHBOURS = new Map();
+function adjacent(a, b, layout = DEFAULT_LAYOUT) {
+  if (!NEIGHBOURS.has(layout)) NEIGHBOURS.set(layout, neighbours(layout));
+  const near = NEIGHBOURS.get(layout);
+  return Boolean(near && near.has(a + b));
+}
+
+// The same alignment as `distance`, with the substitution cost set by the
+// keyboard: a neighbouring key is 0.4 of an edit, a distant one a whole edit, and
+// a transposition 0.6. Floats are kept to two places so a comparison of two
+// candidates is exact.
+function keyboardDistance(a, b, layout = DEFAULT_LAYOUT) {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 3) return Math.abs(m - n);
+  const d = [];
+  for (let i = 0; i <= m; i++) { d[i] = [i]; }
+  for (let j = 0; j <= n; j++) { d[0][j] = j; }
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      let cost = 1;
+      if (a[i - 1] === b[j - 1]) cost = 0;
+      else if (adjacent(a[i - 1], b[j - 1], layout)) cost = 0.4;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 0.6);
+      }
+    }
+  }
+  return Math.round(d[m][n] * 100) / 100;
+}
+
 function normalise(name) {
   return String(name).toLowerCase().replace(/[._-]+/g, '-');
 }
@@ -50,7 +126,7 @@ function typoDistance(a, b) {
 
 // Nearest known-popular name within maxDistance. Names are compared with
 // separators flattened so `cross_env` and `cross-env` count as the same word.
-function nearest(name, popular, maxDistance = 2) {
+function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT) {
   const target = normalise(name);
   let best = null;
   for (const entry of popular) {
@@ -58,15 +134,19 @@ function nearest(name, popular, maxDistance = 2) {
     if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
     const d = typoDistance(target, candidate);
     if (d === 0 || d > maxDistance) continue;
-    if (!best || d < best.distance || (d === best.distance && entry.weekly > best.weekly)) {
-      best = { name: entry.name, weekly: entry.weekly || 0, distance: d };
+    // 16.1.0: two names the same number of edits away are not equally likely. The
+    // weighted measure breaks the tie: the one made of neighbouring keys first.
+    const weight = keyboardDistance(target, candidate, layout);
+    if (!best || d < best.distance || (d === best.distance && weight < best.weight) ||
+      (d === best.distance && weight === best.weight && entry.weekly > best.weekly)) {
+      best = { name: entry.name, weekly: entry.weekly || 0, distance: d, weight };
     }
   }
   return best;
 }
 
 // The n closest popular names, closest first, then by downloads.
-function nearestN(name, popular, n = 3, maxDistance = 3) {
+function nearestN(name, popular, n = 3, maxDistance = 3, layout = DEFAULT_LAYOUT) {
   const target = normalise(name);
   const found = [];
   for (const entry of popular) {
@@ -74,10 +154,11 @@ function nearestN(name, popular, n = 3, maxDistance = 3) {
     if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
     const d = typoDistance(target, candidate);
     if (d === 0 || d > maxDistance) continue;
-    found.push({ name: entry.name, weekly: entry.weekly || 0, distance: d });
+    found.push({ name: entry.name, weekly: entry.weekly || 0, distance: d,
+      weight: keyboardDistance(target, candidate, layout) });
   }
-  found.sort((a, b) => a.distance - b.distance || b.weekly - a.weekly);
+  found.sort((a, b) => a.distance - b.distance || a.weight - b.weight || b.weekly - a.weekly);
   return found.slice(0, n);
 }
 
-module.exports = { distance, typoDistance, nearest, nearestN, normalise, confusable };
+module.exports = { distance, typoDistance, nearest, nearestN, normalise, confusable, keyboardDistance, adjacent, layoutNames, neighbours, setLayout, currentLayout };

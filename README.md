@@ -929,6 +929,21 @@ that is slow:
 
 A private feed that is throttling does not slow the public registry down with it.
 
+## Which keyboard the typo was made on
+
+Two names the same number of edits apart are not equally likely. A substitution
+between neighbouring keys is a finger slipping; a substitution across the keyboard
+is a different word. The layouts ship as data (`qwerty`, `qwertz`, `azerty`,
+`dvorak`), the measure weighs a neighbouring key at 0.4 of an edit and a
+transposition at 0.6, and the suggestion you get is the one the keyboard makes more
+likely. The layout is declared in `.slopwrightrc.json`:
+
+```json
+{ "keyboard": "qwerty" }
+```
+
+A layout this tool does not ship is a refusal rather than a silent fallback.
+
 ## A number that is remembered
 
 `slopwright benchmark` measures this machine and prints the numbers. Printed

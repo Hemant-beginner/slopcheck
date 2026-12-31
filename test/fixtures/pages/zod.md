@@ -21,8 +21,8 @@ This name is in no family: nothing in the popular list sits one edit from it.
 
 ## Nearest popular names
 
+- zx: 2 edits, 2335715 downloads a week
 - gopd: 2 edits, 300736489 downloads a week
-- cors: 2 edits, 133533445 downloads a week
 - got: 2 edits, 46853795 downloads a week
 
 ## What this page cannot say

@@ -25,8 +25,8 @@ and not an accusation about any of them: chai, chalk.
 ## Nearest popular names
 
 - chai: 1 edit, 230174000 downloads a week
+- cli: 3 edits, 1157145 downloads a week
 - sharp: 3 edits, 201021204 downloads a week
-- cac: 3 edits, 70032523 downloads a week
 
 ## What this page cannot say
 

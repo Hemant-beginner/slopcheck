@@ -22,8 +22,8 @@ This name is in no family: nothing in the popular list sits one edit from it.
 ## Nearest popular names
 
 - next: 2 edits, 98414066 downloads a week
+- ext: 2 edits, 11751349 downloads a week
 - ejs: 2 edits, 59430245 downloads a week
-- jsep: 2 edits, 17350083 downloads a week
 
 ## What this page cannot say
 

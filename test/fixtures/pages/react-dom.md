@@ -23,7 +23,7 @@ This name is in no family: nothing in the popular list sits one edit from it.
 
 - react-dnd: 2 edits, 5138657 downloads a week
 - react-is: 3 edits, 472651185 downloads a week
-- react-icons: 3 edits, 11374359 downloads a week
+- react-rnd: 3 edits, 1774909 downloads a week
 
 ## What this page cannot say
 

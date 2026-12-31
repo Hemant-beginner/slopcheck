@@ -21,9 +21,9 @@ This name is in no family: nothing in the popular list sits one edit from it.
 
 ## Nearest popular names
 
+- deptry: 3 edits
 - cycler: 3 edits
 - cleo: 3 edits
-- cedarpy: 3 edits
 
 ## What this page cannot say
 

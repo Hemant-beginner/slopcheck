@@ -26,7 +26,7 @@ and not an accusation about any of them: ulid, uuid.
 
 - ulid: 1 edit, 16795759 downloads a week
 - bull: 2 edits, 1927780 downloads a week
-- zod: 3 edits, 458962632 downloads a week
+- yuku: 3 edits, 8583284 downloads a week
 
 ## What this page cannot say
 

@@ -755,6 +755,8 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 16.1.0: the layout the config declares is the one the typo measure uses.
+  require('./distance.js').setLayout(config.keyboard || 'qwerty');
   const data = loadData();
   const cachePath = flags.cache ? path.resolve(flags.cache)
     : config.cache ? path.resolve(cfg.dir || root, config.cache)

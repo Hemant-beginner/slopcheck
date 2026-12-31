@@ -1,0 +1,23 @@
+{
+  "generated": "2026-12-31",
+  "source": "The physical key order of each layout, as published by the layout's own specification; adjacency is derived from the rows and the stagger, not copied.",
+  "note": "Rows are written left to right with the stagger of each row in key widths. Two keys are adjacent when they are on the same row and one apart, or on neighbouring rows and within one column after the stagger is applied.",
+  "layouts": {
+    "qwerty": {
+      "rows": ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+      "stagger": [0, 0.5, 0.75]
+    },
+    "qwertz": {
+      "rows": ["qwertzuiop", "asdfghjkl", "yxcvbnm"],
+      "stagger": [0, 0.5, 0.75]
+    },
+    "azerty": {
+      "rows": ["azertyuiop", "qsdfghjklm", "wxcvbn"],
+      "stagger": [0, 0.5, 0.75]
+    },
+    "dvorak": {
+      "rows": ["pyfgcrl", "aoeuidhtns", "qjkxbmwvz"],
+      "stagger": [0, 0.5, 0.75]
+    }
+  }
+}

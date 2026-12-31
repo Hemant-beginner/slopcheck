@@ -4,7 +4,7 @@ const path = require('path');
 
 const NAME = '.slopwrightrc.json';
 const ECOSYSTEMS = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget'];
-const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends', 'policyVersion', 'waiverBudget', 'examples']);
+const KEYS = new Set(['ignore', 'ignorePaths', 'failOn', 'offline', 'cache', 'rules', 'scopes', 'minAgeDays', 'failOnUnknown', 'ignoreDev', 'policyFile', 'feeds', 'prose', 'dev', 'attestation', 'crossEcosystem', 'extends', 'policyVersion', 'waiverBudget', 'examples', 'keyboard']);
 const SEVERITIES = new Set(['block', 'warn', 'off']);
 
 // 13.2.0: the policy document version this build reads. One, until a shape changes.
@@ -74,6 +74,15 @@ function parse(text, file) {
       throw fail('bad config ' + file + ': "' + key + '" must be a list of strings');
     }
   }
+  // 16.1.0: the keyboard the typos were made on, which is what decides whether a
+  // substitution is a finger slipping or a different name entirely.
+  if ('keyboard' in config) {
+    const known = require('./distance.js').layoutNames();
+    if (typeof config.keyboard !== 'string' || !known.includes(config.keyboard)) {
+      throw fail('bad config ' + file + ': "keyboard" must be one of ' + known.join(', '));
+    }
+  }
+
   // An ignore is either a bare name, or a decision with a reason and a date.
   if ('ignore' in config) {
     if (!Array.isArray(config.ignore)) throw fail('bad config ' + file + ': "ignore" must be a list');
@@ -376,6 +385,10 @@ function starter() {
   // Scopes this project owns. Names inside them are yours, so they are never
   // reported as typos and never looked up on the public registry.
   "scopes": [],
+
+  // The keyboard the typos were made on: qwerty, qwertz, azerty or dvorak.
+  // It decides whether two names are one finger apart or a different word.
+  "keyboard": "qwerty",
 
   // Refuse a version published more recently than this many days. 0 is off.
   "minAgeDays": 0,
