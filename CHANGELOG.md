@@ -6,6 +6,36 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 19.4.0 - 2026-12-31
+
+Version negotiation: the reader says what it read, and refuses what it cannot.
+
+### Added
+
+- The contract reports the range this reader accepts (schema 3 to the one it writes) and,
+  per document, the version it read and whether it was upgraded.
+- **`--require-schema <n>`** sets a floor: a document older than it is refused with both
+  versions named, on one document (`--doc`) or across the whole contract.
+- A document older than the reader accepts is not upgraded by guess: it is refused.
+
+## 19.3.0 - 2026-12-31
+
+Deprecation: a field can leave without the exit being a surprise.
+
+### Added
+
+- A schema field may be marked **deprecated** with what replaces it and the schema version
+  that will not carry it. A document using it still reads; the reader says which field and
+  what to use instead. A deprecation that breaks a caller is a removal with extra steps.
+- **`slopwright contract --doc <file> --schema <file>`** reads one document against one
+  schema and reports what is deprecated in it, with `--json` for the same answer as data.
+- The suite checks the annotations themselves: a deprecated field with no replacement or no
+  removal version fails, so a field cannot be half-retired.
+- `check --json`'s `sbom` is the first field to be marked: the run manifest records every
+  file a run wrote with its hash, which is what that field was trying to say. It is removed
+  in schema 20.
+- A field present as null is not treated as a use of it.
+
 ## 19.2.0 - 2026-12-31
 
 Conformance: the specification, as cases any implementation can be held to.

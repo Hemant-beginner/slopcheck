@@ -10,6 +10,9 @@ const ID_LENGTH = 16;
 // The schema an upgraded document comes out as. Kept here so the reader does not have to
 // know how the CLI is wired; test/run-record.js holds it to the schema the tool ships.
 const CURRENT_SCHEMA = 10;
+// 19.4.0: the oldest document this reader accepts. Older than this is refused rather than
+// guessed at, because a schema 2 document is missing fields no upgrade can invent.
+const MIN_SCHEMA = 3;
 
 // What identifies a run is its findings: the verdicts, not the reasons, because a
 // reason is a sentence and sentences are not part of the contract.
@@ -34,7 +37,7 @@ function upgrade(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return null;
   const from = doc.schemaVersion;
   if (from === 10) return { doc, from, upgraded: false };
-  if (!Number.isInteger(from) || from < 3 || from > 9) return null;
+  if (!Number.isInteger(from) || from < MIN_SCHEMA || from > 9) return null;
   const packages = Array.isArray(doc.packages) ? doc.packages : [];
   const run = doc.run && typeof doc.run === 'object'
     ? doc.run
@@ -42,4 +45,4 @@ function upgrade(doc) {
   return { doc: { ...doc, schemaVersion: CURRENT_SCHEMA, run }, from, upgraded: !doc.run };
 }
 
-module.exports = { record, findingsId, upgrade, ID_LENGTH, CURRENT_SCHEMA };
+module.exports = { record, findingsId, upgrade, ID_LENGTH, CURRENT_SCHEMA, MIN_SCHEMA };

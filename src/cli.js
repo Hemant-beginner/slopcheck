@@ -48,6 +48,7 @@ const timeOrigin = require('./timeorigin.js');
 const auditExport = require('./auditexport.js');
 const auditTrail = require('./audittrail.js');
 const conformance = require('./conformance.js');
+const deprecation = require('./deprecation.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -290,6 +291,11 @@ const VALUED = {
   // 19.2.0: which binary the conformance suite is run against, and which cases.
   '--binary': (f, v) => { f.binary = v; },
   '--cases': (f, v) => { f.cases = v; },
+  // 19.3.0: read one document against one schema, and say what is deprecated in it.
+  '--doc': (f, v) => { f.doc = v; },
+  // 19.4.0: the oldest schema version a caller is willing to read.
+  '--require-schema': (f, v) => { f.requireSchema = v === undefined ? null : Number(v); },
+  '--schema': (f, v) => { f.schema = v; },
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
@@ -468,6 +474,7 @@ function help() {
     '  slopwright audit-export [path]   one file for an auditor: findings, evidence, decisions, rules',
     '  slopwright audit-trail <dir> --on <date>   what was known on that date, and from which file',
     '  slopwright conformance --binary <path>     hold any implementation to the specification',
+    '  slopwright contract --doc <f> --schema <s>   read one document, and name what is deprecated',
     '  slopwright attest <manifest>     an in-toto statement of the run, with its findings',
     '  slopwright attest --verify <s>   check a statement against the manifest and the files',
     '  slopwright policy init [path]    draft a policy file from what this repository is',
@@ -554,6 +561,9 @@ function help() {
     '  --on <date>                     with audit-trail: the date to reconstruct, YYYY-MM-DD',
     '  --binary <path>                 with conformance: the binary to test',
     '  --cases <file>                  with conformance: the cases to run (default data/conformance.json)',
+    '  --doc <file>                    with contract: read one document against --schema',
+    '  --require-schema <n>            with contract: refuse a document older than schema n',
+    '  --schema <file>                 with contract --doc: the schema to read it against',
     '  --trend [n]                     the last n recorded runs as a table (default 10)',
     '  --quiet                         monitor: say nothing when nothing is new',
     '  --rules-json                    print the rule catalogue as data',
@@ -2437,6 +2447,41 @@ async function monitorWithState(target, flags) {
 // and validates the document against the schema it ships, then reads the checked-in
 // documents from every schema version this tool has written.
 function contractCommand(flags) {
+  // 19.3.0: one document against one schema. A field marked deprecated in the schema is
+  // reported and the document still reads: a deprecation that breaks a caller is a removal
+  // with extra steps.
+  if (flags.doc) {
+    const schemaFile = path.resolve(flags.schema || path.join(__dirname, '..', 'schema', 'check.schema.json'));
+    let schemaDoc;
+    let document;
+    try { schemaDoc = JSON.parse(fs.readFileSync(schemaFile, 'utf8')); }
+    catch (err) { return fail('slopwright: cannot read the schema at ' + schemaFile + ' (' + (err.code || err.message) + ')\n'); }
+    try { document = JSON.parse(fs.readFileSync(path.resolve(flags.doc), 'utf8')); }
+    catch (err) { return fail('slopwright: cannot read the document at ' + flags.doc + ' (' + (err.code || err.message) + ')\n'); }
+    const floor = flags.requireSchema === undefined ? null : flags.requireSchema;
+    if (floor !== null && (!Number.isInteger(floor) || floor < 1)) {
+      return fail('slopwright: --require-schema takes a schema version, like 9\n');
+    }
+    const readFrom = document && document.schemaVersion;
+    if (floor !== null && (!Number.isInteger(readFrom) || readFrom < floor)) {
+      recordWhy('the document is schema ' + readFrom + ' and the floor asked for is ' + floor);
+      return fail('slopwright: the document at ' + flags.doc + ' is schema ' + readFrom +
+        ', older than the floor of ' + floor + '\n');
+    }
+    const errors = require('./schema.js').validate(schemaDoc, document);
+    const deprecated = deprecation.warnings(schemaDoc, document);
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+        document: path.resolve(flags.doc), schema: schemaFile, valid: errors.length === 0, errors,
+        deprecations: deprecated.map((warning) => ({ ...warning, sentence: deprecation.sentence(warning) })) }, null, 2) + '\n');
+    } else {
+      process.stdout.write('  ' + path.resolve(flags.doc) + ': ' + (errors.length ? 'does not match ' + path.basename(schemaFile) : 'matches ' + path.basename(schemaFile)) + '\n');
+      for (const error of errors) process.stdout.write('    ' + error + '\n');
+      for (const warning of deprecated) process.stdout.write('    deprecated  ' + deprecation.sentence(warning) + '\n');
+      if (!deprecated.length) process.stdout.write('    nothing deprecated in it\n');
+    }
+    return errors.length ? 1 : 0;
+  }
   const results = contract.runAll();
   const docs = contract.reader();
   const readerRows = [];
@@ -2450,13 +2495,24 @@ function contractCommand(flags) {
       error: up ? null : 'schemaVersion ' + doc.schemaVersion + ' is not one this reader knows'
     });
   }
-  const failed = results.filter((r) => r.status === 'fail').concat(readerRows.filter((r) => !r.ok).map((r) => ({ name: r.file, errors: [r.error] })));
+  // 19.4.0: a floor turns "this reader can read it" into "this caller will accept it".
+  const floor = flags.requireSchema === undefined ? null : flags.requireSchema;
+  if (floor !== null && (!Number.isInteger(floor) || floor < 1)) {
+    return fail('slopwright: --require-schema takes a schema version, like 9\n');
+  }
+  for (const row of readerRows) {
+    row.belowFloor = floor !== null && (!Number.isInteger(row.from) || row.from < floor);
+    if (row.belowFloor) row.error = 'schema ' + row.from + ' is older than the floor of ' + floor;
+  }
+  const failed = results.filter((r) => r.status === 'fail').concat(readerRows.filter((r) => !r.ok || r.belowFloor).map((r) => ({ name: r.file, errors: [r.error] })));
   if (flags.json) {
     process.stdout.write(JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
       version: VERSION,
       commands: results,
       reader: readerRows,
+      readerRange: { from: runRecord.MIN_SCHEMA, to: runRecord.CURRENT_SCHEMA },
+      floor,
       summary: { checked: results.length, failed: failed.length, documents: docs.length },
       exitCode: failed.length ? 1 : 0
     }, null, 2) + '\n');

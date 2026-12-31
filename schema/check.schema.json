@@ -957,7 +957,12 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "deprecated": {
+        "replacement": "the run manifest (--manifest), which records every file the run wrote with its hash",
+        "removeIn": 20,
+        "since": 19
+      }
     },
     "registries": {
       "type": "object",

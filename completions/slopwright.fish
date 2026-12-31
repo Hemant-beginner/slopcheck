@@ -77,6 +77,9 @@ complete -c slopwright -l root -r
 complete -c slopwright -l on -r
 complete -c slopwright -l binary -r
 complete -c slopwright -l cases -r
+complete -c slopwright -l doc -r
+complete -c slopwright -l require-schema -r
+complete -c slopwright -l schema -r
 complete -c slopwright -l manifest -r
 complete -c slopwright -l trend -r
 complete -c slopwright -l registry -r
