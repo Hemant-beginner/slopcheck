@@ -77,4 +77,22 @@ function run(args, cwd) {
   console.log('  ok   one fixture per severity, and the fix only where it was proved');
 }
 
+// 4. The environment CI runs in: under GitHub Actions an annotation is printed for free,
+// and a machine format must still own stdout. This is the case that was red on the pushed
+// head: the JSON report carried `::error` lines, so a client's parser read two documents.
+{
+  const env = { ...process.env, GITHUB_ACTIONS: 'true' };
+  const lsp = spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', CACHE, '--format', 'lsp'],
+    { cwd: ROOT, encoding: 'utf8', env });
+  assert.doesNotThrow(() => JSON.parse(lsp.stdout), 'stdout must be the JSON report alone:\n' + lsp.stdout.slice(0, 400));
+  assert.match(lsp.stderr, /^::error file=/m, 'and the annotation goes to stderr, where a person still sees it');
+
+  const vscode = spawnSync(process.execPath, [CLI, 'check', 'fixtures/before', '--offline', '--cache', CACHE, '--format', 'vscode'],
+    { cwd: ROOT, encoding: 'utf8', env });
+  for (const line of vscode.stdout.split('\n').filter(Boolean)) {
+    assert.ok(!line.startsWith('::'), 'the vscode format is the only thing on stdout: ' + line);
+  }
+  console.log('  ok   under GitHub Actions the machine format still owns stdout');
+}
+
 console.log('editor-formats suite passed');

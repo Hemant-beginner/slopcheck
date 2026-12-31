@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.7.1 - 2026-12-31
+
+`--format lsp` owns stdout, so CI is green again.
+
+### Fixed
+
+- **Under GitHub Actions, `--format lsp` printed its annotations onto stdout**, so the
+  report carried a JSON document followed by `::error file=...` lines and any client
+  parsing it failed. The machine-format list that keeps stdout clean had `vscode`,
+  `gitlab`, `azure` and `bitbucket` in it and was missing `lsp`, which 17.5.0 added. It is
+  the same defect 16.0.1 fixed for `--json` and `--json-stream`: a machine format owns
+  stdout, and an annotation goes to stderr where a person still sees it.
+- The suite now runs that case with `GITHUB_ACTIONS=true`, so the environment CI uses is
+  the environment the test uses. It passed locally and failed only on the runner, which is
+  the one place a format test must not be blind.
+
 ## 17.7.0 - 2026-12-31
 
 The hook's fast path.

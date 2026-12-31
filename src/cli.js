@@ -2273,7 +2273,8 @@ async function check(rootArg, flags) {
   // `::error file=...` lines that are not JSON. The annotations still go to the log,
   // on stderr, because a person watching CI still wants them.
   const machineOutput = flags.json || flags.jsonStream || flags.summary ||
-    flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket';
+    flags.format === 'vscode' || flags.format === 'lsp' || flags.format === 'gitlab' ||
+    flags.format === 'azure' || flags.format === 'bitbucket';
   const wantAnnotations = flags.annotations === true ||
     (flags.annotations === null && process.env.GITHUB_ACTIONS === 'true');
   if (wantAnnotations) {
