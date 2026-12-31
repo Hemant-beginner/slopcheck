@@ -1,0 +1,331 @@
+{
+  "changed": null,
+  "config": null,
+  "diff": null,
+  "filesScanned": 4,
+  "fix": {
+    "name": [
+      "npm",
+      "pypi",
+      "rubygems",
+      "packagist",
+      "maven",
+      "nuget"
+    ],
+    "range": [
+      "npm",
+      "pypi",
+      "cargo",
+      "rubygems",
+      "packagist"
+    ]
+  },
+  "history": null,
+  "ignored": [],
+  "packages": [
+    {
+      "accepted": false,
+      "baselineExpired": null,
+      "dev": false,
+      "ecosystem": "npm",
+      "evidence": {
+        "crossEcosystem": null,
+        "downloadsWeekly": null,
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "<time>",
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "latest": "5.3.0",
+        "maintainers": null,
+        "name": "found",
+        "policy": null,
+        "provenance": null,
+        "range": {
+          "satisfiedBy": "4.22.3",
+          "spec": "^4.19.2",
+          "status": "satisfied"
+        },
+        "registry": "npm",
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        },
+        "source": "cache"
+      },
+      "ignoreExpired": null,
+      "kinds": [
+        "dependencies"
+      ],
+      "name": "express",
+      "occurrences": [
+        {
+          "file": "package.json",
+          "kind": "dependencies",
+          "line": 6,
+          "source": "dependencies"
+        },
+        {
+          "file": "src/app.js",
+          "kind": null,
+          "line": 1,
+          "source": "import"
+        }
+      ],
+      "parents": [],
+      "policy": null,
+      "range": {
+        "satisfiedBy": "4.22.3",
+        "spec": "^4.19.2",
+        "status": "satisfied"
+      },
+      "reason": "well known package, ^4.19.2 satisfied by 4.22.3",
+      "rule": "clean",
+      "verdict": "ok"
+    },
+    {
+      "accepted": false,
+      "baselineExpired": null,
+      "dev": false,
+      "ecosystem": "npm",
+      "evidence": {
+        "crossEcosystem": null,
+        "downloadsWeekly": null,
+        "endpoint": null,
+        "fetchedAt": "<time>",
+        "installScript": {
+          "detail": "offline or no cache entry",
+          "status": "unknown",
+          "why": "not checked"
+        },
+        "latest": null,
+        "maintainers": null,
+        "name": "bundled",
+        "policy": null,
+        "provenance": null,
+        "range": {
+          "satisfiedBy": "4.18.1",
+          "spec": "^4.17.21",
+          "status": "satisfied"
+        },
+        "registry": "npm",
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        },
+        "source": "bundled"
+      },
+      "ignoreExpired": null,
+      "kinds": [
+        "dependencies"
+      ],
+      "name": "lodash",
+      "occurrences": [
+        {
+          "file": "package.json",
+          "kind": "dependencies",
+          "line": 7,
+          "source": "dependencies"
+        },
+        {
+          "file": "src/app.js",
+          "kind": null,
+          "line": 2,
+          "source": "import"
+        }
+      ],
+      "parents": [],
+      "policy": null,
+      "range": {
+        "satisfiedBy": "4.18.1",
+        "spec": "^4.17.21",
+        "status": "satisfied"
+      },
+      "reason": "well known package, ^4.17.21 satisfied by 4.18.1",
+      "rule": "clean",
+      "verdict": "ok"
+    },
+    {
+      "accepted": false,
+      "baselineExpired": null,
+      "dev": false,
+      "ecosystem": "pypi",
+      "evidence": {
+        "crossEcosystem": null,
+        "downloadsWeekly": null,
+        "endpoint": null,
+        "fetchedAt": "<time>",
+        "installScript": {
+          "status": "unknown",
+          "why": "PyPI publishes no install-script flag"
+        },
+        "latest": null,
+        "maintainers": null,
+        "name": "bundled",
+        "policy": null,
+        "provenance": null,
+        "range": null,
+        "registry": "pypi",
+        "signature": {
+          "status": "not-supported",
+          "why": "this registry publishes no release signatures"
+        },
+        "source": "bundled"
+      },
+      "ignoreExpired": null,
+      "kinds": [
+        "requirements",
+        "import"
+      ],
+      "name": "requests",
+      "occurrences": [
+        {
+          "file": "requirements.txt",
+          "kind": "requirements",
+          "line": 1,
+          "source": "requirements"
+        },
+        {
+          "file": "src/report.py",
+          "kind": "import",
+          "line": 2,
+          "source": "import"
+        }
+      ],
+      "parents": [],
+      "policy": null,
+      "reason": "well known package, version 2.31.0 published",
+      "rule": "clean",
+      "verdict": "ok"
+    }
+  ],
+  "policyFile": null,
+  "provenance": {
+    "cache": 2,
+    "live": 0,
+    "refused": 0,
+    "shards": [],
+    "snapshot": 0,
+    "snapshotDate": "<time>",
+    "timedOut": 0
+  },
+  "registries": {
+    "credentials": {
+      "ecosystems": [],
+      "source": null
+    },
+    "endpoints": {},
+    "feeds": {
+      "names": {},
+      "scopes": {}
+    }
+  },
+  "root": "<root>/fixtures/clean",
+  "run": {
+    "at": "<time>",
+    "id": "c1448f37ceed30ce",
+    "root": "<root>/fixtures/clean",
+    "version": "<version>"
+  },
+  "sbom": null,
+  "schemaVersion": 10,
+  "skipped": 0,
+  "summary": {
+    "accepted": 0,
+    "ageJudged": 0,
+    "ageUnchecked": 0,
+    "baselineExpired": 0,
+    "blocked": 0,
+    "concurrency": [],
+    "devSkipped": 0,
+    "diffSkipped": 0,
+    "expiredIgnores": 0,
+    "failOnUnknown": "error",
+    "ignored": 0,
+    "installScripts": {
+      "none": 1,
+      "present": 0,
+      "unknown": 2
+    },
+    "jobs": 8,
+    "maintainerChanges": 0,
+    "manifests": {
+      "files": [
+        {
+          "file": "package.json",
+          "hash": "8cf0e3af1bb8f5293ae9d2d4cbc3b47a44a77655a970e1612262359c44d303a0",
+          "state": "new"
+        },
+        {
+          "file": "requirements.txt",
+          "hash": "1d277ef3981a3e49b02912a0f03fe1ab563539d7e4e1b5c1e6404a57b19d883f",
+          "state": "new"
+        },
+        {
+          "file": "src/app.js",
+          "hash": "83aac2011ff6f76a327f101af466d15c4c0467fc46ae2d122455151d07a71526",
+          "state": "new"
+        },
+        {
+          "file": "src/report.py",
+          "hash": "ae99f29cb77e219f86cd5571dfb79d8c18753a53bec126c3edff1b8fa42aad16",
+          "state": "new"
+        }
+      ],
+      "read": 4,
+      "skipped": 0
+    },
+    "minAgeDays": 0,
+    "mirrors": [],
+    "networkCalls": 0,
+    "notFromRegistry": 0,
+    "notFromRegistryKinds": {},
+    "ok": 3,
+    "privateScoped": 0,
+    "provenance": null,
+    "rangesChecked": 2,
+    "rangesUnchecked": 0,
+    "rangesUnsatisfiable": 0,
+    "scanned": 4,
+    "signatures": {
+      "invalid": 0,
+      "notSupported": 1,
+      "unknown": 1,
+      "unsigned": 1,
+      "verified": 0
+    },
+    "silencedByPolicy": 0,
+    "sinceSkipped": 0,
+    "skipped": 0,
+    "snapshotDate": null,
+    "snapshotHits": 0,
+    "snapshotSource": "bundled",
+    "unknown": 0,
+    "warned": 0,
+    "windows": 1
+  },
+  "timeOrigins": {
+    "at": {
+      "means": "when this machine ran, from its own clock",
+      "origin": "scan"
+    },
+    "fetchedAt": {
+      "means": "when this machine fetched the answer",
+      "origin": "scan"
+    },
+    "published": {
+      "means": "the date the registry published the version, as the registry states it",
+      "origin": "registry"
+    },
+    "recorded": {
+      "means": "when this record was written, from this machine's clock",
+      "origin": "scan"
+    },
+    "snapshotDate": {
+      "means": "when the offline snapshot was built, from this machine's clock",
+      "origin": "scan"
+    }
+  },
+  "version": "<version>"
+}

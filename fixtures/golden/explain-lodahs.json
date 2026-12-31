@@ -1,0 +1,69 @@
+{
+  "ecosystem": "npm",
+  "elsewhere": null,
+  "facts": [
+    [
+      "on npm",
+      "yes, latest 0.0.1-security"
+    ],
+    [
+      "description",
+      "security holding package"
+    ],
+    [
+      "first published",
+      "2019-11-25, 2,593 days ago"
+    ],
+    [
+      "last published",
+      "2022-05-08"
+    ],
+    [
+      "maintainers",
+      "adam_baldwin"
+    ],
+    [
+      "versions",
+      "1"
+    ],
+    [
+      "install scripts",
+      "none"
+    ],
+    [
+      "repository",
+      "linked"
+    ],
+    [
+      "downloads",
+      "9.1k/week (week ending 2026-12-28)"
+    ]
+  ],
+  "name": "lodahs",
+  "nearest": [
+    {
+      "distance": 1,
+      "name": "lodash",
+      "weekly": 190552547,
+      "weight": 0.6
+    },
+    {
+      "distance": 3,
+      "name": "log4js",
+      "weekly": 6831785,
+      "weight": 2.4
+    },
+    {
+      "distance": 3,
+      "name": "mocha",
+      "weekly": 11539032,
+      "weight": 2.8
+    }
+  ],
+  "range": null,
+  "reason": "name is held by npm security - one keystroke from lodash",
+  "rule": "security-holding",
+  "ruleText": "npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.",
+  "schemaVersion": 10,
+  "verdict": "block"
+}

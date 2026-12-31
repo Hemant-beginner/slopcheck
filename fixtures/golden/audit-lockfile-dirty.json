@@ -1,0 +1,20 @@
+{
+  "entries": 2,
+  "lockfile": "package-lock.json",
+  "orphans": [
+    {
+      "line": 18,
+      "name": "lodahs",
+      "path": "node_modules/lodahs",
+      "resolved": "https://registry.npmjs.org/lodahs/-/lodahs-0.0.1-security.tgz",
+      "version": "0.0.1-security"
+    }
+  ],
+  "root": "<root>/fixtures/lockfile-dirty",
+  "schemaVersion": 10,
+  "summary": {
+    "orphans": 1
+  },
+  "topLevel": 1,
+  "version": "<version>"
+}
