@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 18.6.0 - 2026-12-31
+
+Timestamps that say whose clock they came from.
+
+### Added
+
+- **`timeOrigins` in the check report**, on stdout and in the `--json-file` report: every
+  time field the report carries, with the origin it came from - registry, scan, flag, policy,
+  file or record - and one sentence saying what it means. A published date is the registry's
+  claim; a fetch time is this machine's; the two are never presented as the same fact.
+- A declaration for each time field in one place, and a suite check that walks every schema
+  and fails on a time field with no declared origin, and on a declared origin nothing uses.
+  A count called `sinceSkipped` is a number and is not treated as a time.
+
 ## 18.5.0 - 2026-12-31
 
 An attestation statement, in the shape a supply-chain review already reads.

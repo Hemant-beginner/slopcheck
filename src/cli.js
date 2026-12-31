@@ -44,6 +44,7 @@ const { catalogue: ruleCatalogue } = require('./rules.js');
 const runManifest = require('./runmanifest.js');
 const decisions = require('./decisions.js');
 const attestation = require('./attestation.js');
+const timeOrigin = require('./timeorigin.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -2181,6 +2182,9 @@ async function check(rootArg, flags) {
       registries: registries.describe(),
       // 9.8.0: how many answers came live, from the cache, from the snapshot, or not at all.
       provenance: registries.provenance(),
+      // 18.6.0: whose clock each time in this report came from. A published date is the
+      // registry's; a fetch time is this machine's; they are never the same fact.
+      timeOrigins: timeOrigin.forReport(),
       sbom: flags.sbom ? path.resolve(flags.sbom) : null,
       history: historyReport,
       fix: {
@@ -2256,6 +2260,7 @@ async function check(rootArg, flags) {
   if (flags.jsonFile) {
     const file = path.resolve(flags.jsonFile);
     fs.writeFileSync(file, JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, root, summary, ignored, skipped,
+      timeOrigins: timeOrigin.forReport(),
       packages: results.map((r) => ({ name: r.name, ecosystem: r.ecosystem, verdict: r.verdict,
         rule: r.rule, reason: r.reason, accepted: Boolean(r.accepted), policy: r.policy || null,
         parents: r.parents || [], range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,

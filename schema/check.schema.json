@@ -1213,6 +1213,10 @@
           }
         }
       }
+    },
+    "timeOrigins": {
+      "type": "object",
+      "description": "whose clock each time field in this report came from"
     }
   }
 }
