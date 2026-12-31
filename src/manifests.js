@@ -22,6 +22,10 @@ const crypto = require('crypto');
 const VERSION = 1;
 // A record that grows without bound is a second cache nobody prunes.
 const MAX_ENTRIES = 20000;
+// One file's extraction, as JSON. A 100,000-name lock is a megabyte of answers
+// this record would otherwise duplicate on disk for no gain: it is cheaper to
+// read that file again than to carry its parse around.
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 function sha(text) {
   return crypto.createHash('sha256').update(text).digest('hex');
@@ -123,9 +127,17 @@ function session({ file = null, entries = {}, narrowed = false } = {}) {
 
     // A file that was parsed: record what came out of it.
     store(abs, plan, parsed) {
-      files.push({ file: abs, hash: plan.hash, state: plan.state });
       readCount++;
-      if (!plan.hash) return;
+      if (!plan.hash) { files.push({ file: abs, hash: plan.hash, state: plan.state }); return; }
+      let size = 0;
+      try { size = JSON.stringify(parsed).length; } catch (e) { size = MAX_FILE_BYTES + 1; }
+      if (size > MAX_FILE_BYTES) {
+        // Too big to be worth carrying: it is read again next time, and the report
+        // says which file and why.
+        files.push({ file: abs, hash: plan.hash, state: 'large' });
+        return;
+      }
+      files.push({ file: abs, hash: plan.hash, state: plan.state });
       keep(abs, {
         h: plan.hash, c: plan.contextHash,
         size: plan.stat ? plan.stat.size : null,
@@ -158,6 +170,7 @@ function describe(state) {
   if (state === 'identical') return 'same bytes, not parsed';
   if (state === 'changed') return 'changed, read again';
   if (state === 'new') return 'new, read';
+  if (state === 'large') return 'read, too large to record';
   return state;
 }
 

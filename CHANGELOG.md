@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.0.0 - 2026-12-31
+
+The scale proof: a hundred thousand names, inside the documented ceiling.
+
+### Added
+
+- **`test/scale-proof.js`**: a generated 100,000-name lockfile, scanned offline
+  with the report streamed, inside the time budget and the memory budget, with
+  every name accounted for. Measured at 16.0.0: 71-93 s, 270-338 bytes per name,
+  0.3 MB in one window. The guard fails on the time, the memory or the count.
+- **`docs/PERFORMANCE.md` records the case**, with the command to repeat it and
+  the three things that make it fit: the windowed scan, the streamed report, and
+  the manifest record refusing to carry a file whose extraction is over 4 MB.
+
+### Fixed
+
+- **A manifest whose extraction is larger than 4 MB is read again rather than
+  recorded**, and the report says `read, too large to record`. Carrying a
+  100,000-name lock's parse in the manifest record cost more than reading the file.
+- **`--timeout` no longer refuses an offline scan.** The cold-start estimate counts
+  names that need the registry, and an offline run asks for none, so it has nothing
+  to run out of.
+
 ## 15.9.0 - 2026-12-31
 
 Performance history: the numbers are written down, and a regression fails.

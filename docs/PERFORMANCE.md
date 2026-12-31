@@ -115,3 +115,34 @@ What this does not say: the ceiling is on the window, not on the whole run. The
 verdicts for every name accumulate by design - they are the report - so a tree
 past `--max-names` is refused rather than attempted, and a million-name tree has
 still not been measured.
+
+## At a hundred thousand names
+
+The scale proof, on the same harness the rest of the suite uses: a generated
+lockfile of 100,000 names, offline, cold cache, streamed report.
+
+| Number | Value | Ceiling |
+| --- | --- | --- |
+| Wall time | 71 s (85 s on a second run, same machine) | 240 s |
+| Bytes per name, beyond the runtime's own heap | 270-338 | 5,000 |
+| Answers held in one window (800 names) | 0.3 MB | 1.0 MB |
+| Packages in the stream | 100,000, every one unchecked offline | exactly 100,000 |
+
+```bash
+node -e "…a 100,000-name package-lock.json…"
+SLOPWRIGHT_MEMORY_PROBE=1 slopwright check /tmp/scale --offline --cache /tmp/c.json \
+  --ci --max-lock 0 --max-names 100000 --timeout 240 --json-stream | wc -l   # 100002
+```
+
+Three things make it fit: the scanner works in windows, so only one window of
+answers is held at once; `--json-stream` writes each verdict as it lands, so the
+report is never assembled as one document; and the manifest record refuses to
+carry a file whose extraction is larger than 4 MB, so a lockfile this size is
+read again next time rather than duplicated on disk.
+
+What it does not prove: this is one machine, one run, and an offline scan. A live
+scan of 100,000 names is bounded by registry latency, which is why the rate is
+measured and a budget the tree cannot fit in is refused before the first request.
+`test/scale-proof.js` is the guard: it fails if the time, the memory or the count
+moves, and `test/json-stream.js` proves the streamed output equals the assembled
+document field for field on a smaller tree.

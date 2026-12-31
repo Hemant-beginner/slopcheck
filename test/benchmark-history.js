@@ -47,8 +47,10 @@ const baseline = path.join(dir, 'benchmark.json');
 {
   const doc = JSON.parse(fs.readFileSync(baseline, 'utf8'));
   const slowest = Object.keys(doc.cases).sort((a, b) => doc.cases[b].ms - doc.cases[a].ms)[0];
-  // A baseline twice as fast as this machine: every run of that case looks slower.
-  doc.cases[slowest].ms = Math.max(1, Math.round(doc.cases[slowest].ms / 4));
+  // A baseline a thousand times faster than anything this machine can do: the case
+  // is slower than the record however fast the run was. Dividing the recorded
+  // number instead would depend on how slow that first run happened to be.
+  doc.cases[slowest].ms = 1;
   fs.writeFileSync(baseline, JSON.stringify(doc, null, 2));
 
   const res = run(['benchmark', '--runs', '1', '--compare', baseline]);
@@ -60,10 +62,17 @@ const baseline = path.join(dir, 'benchmark.json');
   const others = res.stdout.split('\n').filter((row) => /ms  was/.test(row) && !/REGRESSED/.test(row));
   assert.strictEqual(others.length, 2, 'the other two cases are reported without a failure: ' + others.join(' | '));
 
-  // 4. The percentage is the caller's: a generous one passes the same numbers.
-  const loose = run(['benchmark', '--runs', '1', '--compare', baseline, '--max-regression', '1000']);
-  assert.strictEqual(loose.status, 0, 'a percentage that allows it passes: ' + loose.stdout);
-  assert.match(loose.stdout, /nothing regressed past 1000%/, loose.stdout);
+  // 4. The percentage is the caller's, and it is the line the comparison draws:
+  // checked on the comparison itself, so a slow machine cannot decide the answer.
+  const { compare } = require('../src/benchmark.js');
+  const rows = [{ case: 'a case', ms: 200, rssMb: 10 }];
+  const doc2 = { cases: { 'a case': { ms: 100 } } };
+  assert.strictEqual(compare(rows, doc2, { maxRegressionPct: 150 }).failed.length, 0,
+    'twice as slow passes a 150% allowance');
+  assert.strictEqual(compare(rows, doc2, { maxRegressionPct: 50 }).failed.length, 1,
+    'and fails a 50% one');
+  assert.strictEqual(compare(rows, { cases: {} }, { maxRegressionPct: 1 }).rows[0].verdict, 'new',
+    'a case the baseline never had is new, not a regression');
 }
 
 // 5. A missing baseline is a refusal, not a comparison against nothing.

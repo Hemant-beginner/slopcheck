@@ -1264,7 +1264,9 @@ async function check(rootArg, flags) {
   // names. Say so before the first request, with the numbers that decided it.
   const ratePath = rate.recordPath(cachePath);
   const learned = rate.read(ratePath);
-  if (flags.timeout !== null && flags.timeout !== undefined && queue.length) {
+  // Offline asks nothing, so there is no rate to estimate: a scan with no network
+  // cannot run out of the registry's time.
+  if (!offline && flags.timeout !== null && flags.timeout !== undefined && queue.length) {
     const knownNames = queue.filter((pkg) => snapshot.peek(pkg.ecosystem + ':' + pkg.name)).length;
     const liveNames = queue.length - knownNames;
     const seconds = rate.estimateSeconds(liveNames, learned.perNameMs, jobs);
