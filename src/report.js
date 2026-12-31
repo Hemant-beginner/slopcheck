@@ -259,7 +259,10 @@ function renderVscode({ results, root }) {
     const severity = SEVERITY[result.verdict];
     if (!severity) continue;
     const rule = result.rule ? ' (' + result.rule + ')' : '';
-    const message = severity + ': ' + result.ecosystem + ':' + result.name + ' - ' + result.reason + rule;
+    // 17.5.0: the fix is the thing a person acts on, so the line an editor reads carries
+    // it too: [fix: lodash] after the rule.
+    const fix = result.near && result.near.name && result.verdict === 'block' ? ' [fix: ' + result.near.name + ']' : '';
+    const message = severity + ': ' + result.ecosystem + ':' + result.name + ' - ' + result.reason + rule + fix;
     const where = (result.occurrences && result.occurrences.length)
       ? result.occurrences
       : [{ file: path.join(root, 'package.json'), line: 1 }];
@@ -271,5 +274,43 @@ function renderVscode({ results, root }) {
   return lines.length ? lines.join('\n') + '\n' : '';
 }
 
-module.exports = { printReport, renderMarkdown, renderJobSummary, renderVscode, COLORS };
+// --- 17.5.0: the same finding as a language-server diagnostic ----------------------
+// The vscode line exists for a CI log, where a line is all the room there is. An editor
+// can show more: the rule as the code, a link to what the rule means, and the fix in the
+// data the client reads. This is the shape LSP defines, and nothing here needs a server.
+const LSP_SEVERITY = { block: 1, warn: 2, unknown: 3 };
+const RULE_DOC = 'https://github.com/Hemant-beginner/slopwright/blob/main/docs/RULES.md#';
+
+function renderLsp({ results, root }) {
+  const out = [];
+  for (const result of results) {
+    const severity = LSP_SEVERITY[result.verdict];
+    if (!severity) continue;
+    const where = (result.occurrences && result.occurrences.length)
+      ? result.occurrences
+      : [{ file: path.join(root, 'package.json'), line: 1 }];
+    for (const occurrence of where) {
+      const line = Math.max(0, (occurrence.line || 1) - 1);
+      const diagnostic = {
+        range: { start: { line, character: 0 }, end: { line, character: 1000 } },
+        severity,
+        code: result.rule || null,
+        source: 'slopwright',
+        message: result.ecosystem + ':' + result.name + ' - ' + result.reason,
+        data: { name: result.name, ecosystem: result.ecosystem, verdict: result.verdict }
+      };
+      if (result.rule) diagnostic.codeDescription = { href: RULE_DOC + result.rule };
+      if (result.near && result.near.name && result.verdict === 'block') {
+        diagnostic.data.fix = { name: result.near.name, newText: result.near.name };
+      }
+      out.push({
+        uri: 'file://' + path.resolve(occurrence.file),
+        diagnostic
+      });
+    }
+  }
+  return JSON.stringify(out, null, 2) + '\n';
+}
+
+module.exports = { printReport, renderMarkdown, renderJobSummary, renderVscode, renderLsp, COLORS };
 

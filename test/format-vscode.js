@@ -107,7 +107,7 @@ function cacheCopy() {
 {
   const bad = run(['check', 'fixtures/clean', '--format', 'nope']);
   assert.strictEqual(bad.status, 2, 'an unknown format is exit 2');
-  assert.match(bad.stderr, /--format nope is not a format this tool writes \(text, vscode, gitlab, azure, bitbucket\)/);
+  assert.match(bad.stderr, /--format nope is not a format this tool writes \(text, vscode, lsp, gitlab, azure, bitbucket\)/);
   const clash = run(['check', 'fixtures/clean', '--offline', '--cache', CACHE, '--format', 'vscode', '--json']);
   assert.strictEqual(clash.status, 2, 'two outputs at once is exit 2');
   assert.match(clash.stderr, /asks for another/);

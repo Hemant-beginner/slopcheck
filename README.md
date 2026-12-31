@@ -510,10 +510,15 @@ fixtures/before/src/app.js:2:1: error: npm:lodahs - name is held by npm security
 ```
 
 One line per place a finding appears, in the shape an editor and a CI log already read:
-`path:line:col: severity: message (rule)`. A blocked name is an `error`, a warning is a
+`path:line:col: severity: message (rule) [fix: the name it would be]`. A blocked name is an `error`, a warning is a
 `warning`, and a name nobody could check is `information` while the exit code still says 2.
 A clean scan prints nothing. `--format text` is the default table, so nothing changes for
 a script that does not ask.
+
+An editor can show more than a line. `--format lsp` prints the same findings as
+language-server diagnostics: a `file://` URI, a range, the severity LSP defines (1 error,
+2 warning, 3 information), the rule as `code` with a `codeDescription` link to what that
+rule means, and the fix in `data.fix` where the tool proved one.
 
 ## Which run was this?
 

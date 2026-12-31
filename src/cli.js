@@ -35,7 +35,7 @@ const { pick, parseRange } = require('./semver.js');
 const parents = require('./parents.js');
 const { audit } = require('./audit.js');
 const pep440 = require('./pep440.js');
-const { printReport, renderMarkdown, renderJobSummary, renderVscode } = require('./report.js');
+const { printReport, renderMarkdown, renderJobSummary, renderVscode, renderLsp } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
@@ -423,6 +423,7 @@ function help() {
     '  --json-stream                   one JSON document per package, written as it is judged',
     '  --summary                       markdown table, for a pull request',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
+    '  --format lsp                    the same findings as language-server diagnostics',
     '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
     '  --format azure                  Azure DevOps logging commands, with --azure-summary [file]',
     '  --format bitbucket              a Code Insights report and its annotations, as files to upload',
@@ -747,11 +748,11 @@ async function check(rootArg, flags) {
     }
   }
   if (flags.format !== null && flags.format !== undefined) {
-    if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'gitlab' && flags.format !== 'azure' && flags.format !== 'bitbucket') {
-      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, gitlab, azure, bitbucket)\n');
+    if (flags.format !== 'text' && flags.format !== 'vscode' && flags.format !== 'lsp' && flags.format !== 'gitlab' && flags.format !== 'azure' && flags.format !== 'bitbucket') {
+      process.stderr.write('slopwright: --format ' + flags.format + ' is not a format this tool writes (text, vscode, lsp, gitlab, azure, bitbucket)\n');
       return 2;
     }
-    if (flags.format === 'vscode' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket') {
+    if (flags.format === 'vscode' || flags.format === 'lsp' || flags.format === 'gitlab' || flags.format === 'azure' || flags.format === 'bitbucket') {
       const clash = ['json', 'summary', 'sarif', 'junit', 'html', 'githubSummary'].filter((key) => flags[key] !== null && flags[key] !== undefined && flags[key] !== false);
       if (flags.annotations === true) clash.push('githubAnnotations');
       if (clash.length) {
@@ -2110,6 +2111,9 @@ async function check(rootArg, flags) {
     // Nothing else on stdout: an editor reads this stream, and a stray table line would
     // arrive as a finding with a nonsense path.
     process.stdout.write(renderVscode({ results, root }));
+  } else if (flags.format === 'lsp') {
+    // 17.5.0: the same findings as language-server diagnostics, for a thin client.
+    process.stdout.write(renderLsp({ results, root }));
   } else if (flags.format === 'bitbucket') {
     // 14.3.0: the report and its annotations, as files a pipeline step uploads. More
     // annotations than one request accepts becomes more than one file, and the count is

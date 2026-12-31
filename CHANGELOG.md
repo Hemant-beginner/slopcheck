@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.5.0 - 2026-12-31
+
+Editor detail.
+
+### Added
+
+- **`--format lsp`**: the same findings as language-server diagnostics, for a thin client.
+  Each entry is a `file://` URI plus a diagnostic with a range, the severity LSP defines
+  (1 error, 2 warning, 3 information), the rule as `code`, a `codeDescription` link to what
+  that rule means, and `data.fix` where the tool proved one. No server, no protocol
+  handshake: the shapes a client already reads.
+- **The vscode line carries the fix**: `path:line:col: severity: message (rule) [fix: name]`,
+  because the fix is the thing a person acts on and a CI log has room for it.
+
+### Changed
+
+- A warning never carries a fix it did not prove: `data.fix` appears only on a block with a
+  candidate, which the suite checks per severity.
+
 ## 17.4.0 - 2026-12-31
 
 A patch before a write.
