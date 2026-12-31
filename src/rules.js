@@ -264,6 +264,20 @@ function judgeNpm(name, info, ctx) {
     return { verdict: 'unknown', rule: 'unknown', reason: refusedReason(info, 'npm') };
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
+  // A wrong scope is its own typosquat shape: @tyeps/lodash reads as @types/lodash.
+  const scope = scopeTypo(name);
+  if (scope) {
+    const bare = name.split('/')[1] || '';
+    const fixable = bare && ctx.topNames.has(bare) ? { name: scope.scope + '/' + bare, weekly: 0, distance: 1 } : null;
+    return {
+      verdict: 'block',
+      rule: 'scope-typo',
+      reason: 'the scope ' + name.split('/')[0] + ' is one keystroke from ' + scope.scope +
+        (fixable ? ' - did you mean ' + fixable.name + '?' : ''),
+      near: fixable
+    };
+  }
+
   if (info.status === 404) {
     // 16.2.0: the same words in a different order is a different mistake from a
     // misspelled one, and it is a likelier one: the person knew every word.
@@ -300,20 +314,6 @@ function judgeNpm(name, info, ctx) {
       near
     };
   }
-  // A wrong scope is its own typosquat shape: @tyeps/lodash reads as @types/lodash.
-  const scope = scopeTypo(name);
-  if (scope) {
-    const bare = name.split('/')[1] || '';
-    const fixable = bare && ctx.topNames.has(bare) ? { name: scope.scope + '/' + bare, weekly: 0, distance: 1 } : null;
-    return {
-      verdict: 'block',
-      rule: 'scope-typo',
-      reason: 'the scope ' + name.split('/')[0] + ' is one keystroke from ' + scope.scope +
-        (fixable ? ' - did you mean ' + fixable.name + '?' : ''),
-      near: fixable
-    };
-  }
-
   const near = nearestFor(name, ctx);
   const weekly = info.downloads ? info.downloads.weekly : null;
   // A package with a real audience of its own is not a typo, even when the name

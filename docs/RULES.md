@@ -58,6 +58,10 @@ notices.
 - Example: `@tyeps/lodash` against `@types/lodash`.
 - Verdict: **block**, and the suggestion is the corrected scope when the package
   inside it is a real one.
+- `--fix` rewrites the scope when the package inside it is on the registry, and refuses
+  when it cannot confirm that: a fix never writes a name nobody can install.
+- The scope is read before the name-shape rules, so a scoped name is judged as a scope
+  rather than as a name with words in it.
 - Scopes on the known list are never flagged, so `@babel/core`, `@types/node`
   and `@sveltejs/kit` stay clean.
 

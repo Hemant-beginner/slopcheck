@@ -2714,6 +2714,8 @@ function isLockFile(file, source) {
 // rename installs cleanly and breaks at runtime, which is worse than no fix at
 // all, so the bar is evidence and not similarity.
 const FIXABLE_RULES = new Set(['not-on-registry', 'security-holding']);
+// 17.2.0: scope-typo is handled before this set is read, because its candidate is the
+// corrected scope rather than a name one edit away.
 const MIN_FIX_LENGTH = 5;
 const NPM_AUDIENCE_WEEKLY = 10000;
 
@@ -2735,6 +2737,27 @@ function popularFor(data, ecosystem) {
 // The tests are the five the plan set down: the rule that found it, one candidate
 // within one edit, a runner-up that is not as close, a candidate with a real
 // audience, and a name long enough for one edit to mean something.
+// 17.2.0: a fix is only written when the name it would be written as is a package on
+// the registry. The candidate comes from the popular list, so this is true by
+// construction - and it is checked anyway, because "by construction" is how a tool ends
+// up writing a name nobody can install.
+function knownTarget(ecosystem, name, data) {
+  if (!data || !name) return false;
+  const norm = (n) => String(n).toLowerCase().replace(/[._-]+/g, '-');
+  switch (ecosystem) {
+    case 'npm': return Boolean(data.npmTop && data.npmTop.has(name));
+    case 'pypi': return Boolean(data.pypiTop && data.pypiTop.has(norm(name)));
+    case 'cargo': return Boolean(data.cratesTop && data.cratesTop.has(name));
+    case 'rubygems': return Boolean(data.rubygemsTop && data.rubygemsTop.has(name));
+    case 'packagist': return Boolean(data.packagistTop && data.packagistTop.has(String(name).toLowerCase()));
+    case 'maven': return Boolean(data.mavenTop && data.mavenTop.has(name));
+    case 'nuget': return Boolean(data.nugetTop && data.nugetTop.has(String(name).toLowerCase()));
+    case 'pub': return Boolean(data.pubTop && data.pubTop.has(String(name).toLowerCase()));
+    case 'hex': return Boolean(data.hexTop && data.hexTop.has(String(name).toLowerCase()));
+    default: return false;
+  }
+}
+
 function fixRefusal(result, data) {
   if (!FIXABLE_RULES.has(result.rule)) return 'the rule that found it is not proof of a typo';
   if (String(result.name).length < MIN_FIX_LENGTH) {
@@ -2777,6 +2800,20 @@ function planFixes(results, data) {
       continue;
     }
     if (r.verdict !== 'block') continue;
+    // 17.2.0: a wrong scope is as mechanical as a wrong name: @tyeps/lodash is
+    // @types/lodash with one letter in the scope, and the package inside it is real.
+    if (r.rule === 'scope-typo' && r.near && r.near.name) {
+      // The scope is one from the list of scopes people actually use, so the part to
+      // verify is the package inside it: @types/lodash is real when lodash is.
+      const bare = String(r.near.name).split('/')[1] || '';
+      if (!knownTarget(r.ecosystem, bare, data)) {
+        plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false,
+          why: 'the name it would be written as is not a package on this registry' });
+        continue;
+      }
+      fixes.push({ fix: r, to: r.near.name, byRule: 'scope-typo' });
+      continue;
+    }
     if (!r.near || !r.near.name) {
       // 16.3.0: a name built out of words is refused for its own reason: the split is
       // what the finding is, and there is no single name it should have been.
@@ -2792,7 +2829,14 @@ function planFixes(results, data) {
       continue;
     }
     const proved = nearestN(r.name, popularFor(data, r.ecosystem), 1, 1)[0];
-    fixes.push({ fix: r, to: proved ? proved.name : r.near.name });
+    const to = proved ? proved.name : r.near.name;
+    // 17.2.0: never write a name that is not on the registry, whatever produced it.
+    if (!knownTarget(r.ecosystem, to, data)) {
+      plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false,
+        why: 'the name it would be written as is not a package on this registry' });
+      continue;
+    }
+    fixes.push({ fix: r, to });
   }
   for (const { fix, to } of fixes) {
     const files = new Map();
@@ -4292,6 +4336,6 @@ async function main(argv) {
   }
 }
 
-module.exports = { main, check, parseArgs, explainCommand, whyCommand, VERSION };
+module.exports = { main, check, parseArgs, explainCommand, whyCommand, planFixes, fixRefusal, knownTarget, VERSION };
 
 if (require.main === module) main(process.argv.slice(2));

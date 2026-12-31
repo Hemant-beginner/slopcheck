@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.2.0 - 2026-12-31
+
+More fixable rules.
+
+### Added
+
+- **`scope-typo` is fixable by name.** `@tyeps/lodash` is `@types/lodash` with one
+  letter in the scope, and the package inside it is real, so the fix is as mechanical as
+  the name cases. The edit is shown in the plan (`@tyeps/lodash -> @types/lodash`) before
+  it is written, and a dry run still writes nothing.
+- **A fix never writes a name that is not on the registry.** Every candidate is checked
+  against that registry's own list before anything is written, whatever produced it, and
+  a candidate that cannot be confirmed is refused with that sentence rather than skipped.
+
+### Fixed
+
+- **A scoped name was being read as a compound.** `@tyeps/lodash` was judged as `tyeps`
+  plus `lodash` and reported as a `segmented-name` with nothing to fix, because the
+  segmentation split ran before the scope check. The scope is read first now, which is
+  the more specific shape: one letter in the scope, a real package inside it.
+
 ## 17.1.0 - 2026-12-31
 
 Why, in one screen.
