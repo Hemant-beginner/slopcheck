@@ -1,5 +1,6 @@
 'use strict';
 const { nearest, distance, tokenOrder } = require('./distance.js');
+const { segment, segmentationSentence } = require('./segment.js');
 
 // 10.1.0: the import-name table. A Python module is often not the name you
 // install, and no distance rule can know that: cv2 is not a typo of anything.
@@ -34,6 +35,21 @@ function familyHint(ecosystem, name) {
   const family = familyOf(ecosystem, name);
   if (!family || family.length < 3) return '';
   return ' (one of ' + family.length + ' names one edit apart in the same family: ' + family.join(', ') + ')';
+}
+
+// 16.3.0: what the name is made of, if it is made of words. Cached per popular
+// list, because the list is the same for every name in a scan and the split search
+// runs on every 404.
+const SEGMENTED = new WeakMap();
+function segmentOf(name, ctx) {
+  const popular = ctx && ctx.popular;
+  if (!popular) return null;
+  let cache = SEGMENTED.get(popular);
+  if (!cache) { cache = new Map(); SEGMENTED.set(popular, cache); }
+  if (cache.has(name)) return cache.get(name);
+  const found = segment(name, popular);
+  cache.set(name, found);
+  return found;
 }
 
 function aliasKey(name) {
@@ -203,6 +219,14 @@ function judgeNpm(name, info, ctx) {
         near: { name: swapped.name, weekly: swapped.weekly, distance: 1 }
       };
     }
+    // 16.3.0: a name built out of words is not a misspelling of anything, so there
+    // is no name to suggest: the finding says what the name is made of and stops.
+    const built = segmentOf(name, ctx);
+    if (built) {
+      return { verdict: 'block', rule: 'segmented-name',
+        reason: 'not on npm - ' + segmentationSentence(built, name) + ', and no package by this name exists',
+        near: null, segmentation: built };
+    }
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('npm', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' + hint, near };
@@ -237,6 +261,16 @@ function judgeNpm(name, info, ctx) {
   const weekly = info.downloads ? info.downloads.weekly : null;
   // A package with a real audience of its own is not a typo, even when the name
   // sits one letter from another popular package (safe-buffer / safer-buffer).
+  if (near && near.distance === 1 && (weekly === null || weekly < SMALL_WEEKLY)) {
+    // 16.3.0: a name built out of words is a name of its own, not a typosquat of the
+    // name one of its parts came from. It is a warn at most, and it is never rewritten.
+    const built = segmentOf(name, ctx);
+    if (built) {
+      return { verdict: 'warn', rule: 'segmented-name',
+        reason: segmentationSentence(built, name) + (weekly === null ? ', downloads unknown' : '; it has ' + fmtCount(weekly) + ' downloads a week of its own'),
+        near: null, segmentation: built };
+    }
+  }
   if (near && near.distance === 1 && weekly !== null && weekly < SMALL_WEEKLY) {
     return {
       verdict: 'block',
@@ -269,7 +303,7 @@ function judgeNpm(name, info, ctx) {
     };
   }
   if (near && near.distance === 2 && name.length >= 6 && near.weekly >= 5000000 &&
-      weekly !== null && weekly < SMALL_WEEKLY) {
+      weekly !== null && weekly < SMALL_WEEKLY && !segmentOf(name, ctx)) {
     return { verdict: 'warn', rule: 'near-name-two-edits', reason: 'two edits from ' + near.name + ' (' + fmtCount(near.weekly) + ' downloads/week)', near };
   }
   return { verdict: 'ok', rule: 'clean', reason: 'real package' + (weekly !== null ? ', ' + fmtCount(weekly) + ' downloads/week' : '') };
@@ -300,12 +334,23 @@ function judgePypi(name, info, ctx) {
   }
   if (!info) return { verdict: 'unknown', rule: 'unknown', reason: 'registry not checked (offline, no cache entry)' };
   if (info.status === 404) {
+    const built = segmentOf(name, ctx);
+    if (built) {
+      return { verdict: 'block', rule: 'segmented-name',
+        reason: 'not on PyPI - ' + segmentationSentence(built, name) + ', and no package by this name exists',
+        near: null, segmentation: built };
+    }
     const near = nearest(name, ctx.popular, 2);
     const hint = near ? ' - did you mean ' + near.name + '?' + familyHint('pypi', near.name) : '';
     return { verdict: 'block', rule: 'not-on-registry', reason: 'not on PyPI' + hint, near };
   }
   const body = info.body;
   const near = nearest(name, ctx.popular, 2);
+  if (near && near.distance === 1 && segmentOf(name, ctx)) {
+    const built = segmentOf(name, ctx);
+    return { verdict: 'warn', rule: 'segmented-name',
+      reason: segmentationSentence(built, name) + '; it is a package of its own', near: null, segmentation: built };
+  }
   if (near && near.distance === 1) {
     // PyPI publishes no download counts, so one edit alone is a warning.
     // A thin package (few files, no project links) is the typosquat shape.
@@ -544,6 +589,7 @@ const RULES = {
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
+  'segmented-name': 'The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles.',
   'scope-typo': 'The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.',
   'wrong-ecosystem': 'The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.',
   'maintainer-changed': 'The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now.',
@@ -902,6 +948,9 @@ const RULE_META = {
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
+  // Fires where the name list and the registry answer are both read: the join and the
+  // affix are facts about the popular list, and both ecosystems ship one.
+  'segmented-name': { severity: 'block', ecosystems: ['npm', 'pypi'] },
   'scope-typo': { severity: 'block', ecosystems: ['npm'] },
   'wrong-ecosystem': { severity: 'block', ecosystems: ALL },
   'too-new': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo'] },

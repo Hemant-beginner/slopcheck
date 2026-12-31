@@ -6,6 +6,34 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 16.3.0 - 2026-12-31
+
+A name built out of words is not a typo of the words inside it.
+
+### Added
+
+- **`segmented-name`**: a name made of two popular names joined
+  (`expressvalidator`, `chalkcommander`) or of one popular name with a word beside
+  it (`lodashhelpers`, `chalkanimation`, `mylodash`) is reported as the words it is
+  built from, not as a misspelling of the package it resembles. Nobody mistypes a
+  word into another word; they compose one.
+- The split is read against the popular list the scan already carries, so there is
+  nothing new to download and every answer can be checked by a person against the
+  same list the rest of the tool uses.
+
+### Changed
+
+- **A compound is never blocked as a typosquat.** Two names joined and not on the
+  registry still block, because the install fails either way, but the finding now
+  names the join and suggests nothing. A compound that is on the registry is a
+  warn at most: it is its own package, with its own audience, and `chalkjs` is the
+  case that used to block.
+- **`--fix` refuses a segmented name and says why**: there is no single name it
+  should have been, so the refusal is not "nothing was close enough".
+- A letter typed twice is a keystroke and not a word, so `requestss` stays a typo
+  of `requests`, and `lodashdebounce` stays a correction to `lodash.debounce`,
+  which is the name it is written without the dot.
+
 ## 16.2.2 - 2026-12-31
 
 The scale guard stops failing on a slow runner.

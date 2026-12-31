@@ -38,6 +38,12 @@
       "verdict": "block",
       "why": "One edit from express, and it has no audience of its own."
     },
+    "segmented-name": {
+      "name": "expressvalidator",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "why": "npm has no such name, and it is express and validator joined: nobody mistyped one word into another, so there is no name to suggest."
+    },
     "scope-typo": {
       "name": "@tyeps/lodash",
       "ecosystem": "npm",

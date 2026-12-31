@@ -146,6 +146,15 @@
       ]
     },
     {
+      "id": "segmented-name",
+      "sentence": "The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles.",
+      "severity": "block",
+      "ecosystems": [
+        "npm",
+        "pypi"
+      ]
+    },
+    {
       "id": "scope-typo",
       "sentence": "The scope is one keystroke from a scope people actually use. The package inside it may be the real name, which is exactly why it installs.",
       "severity": "block",

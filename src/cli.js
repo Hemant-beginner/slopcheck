@@ -2761,7 +2761,12 @@ function planFixes(results, data) {
     }
     if (r.verdict !== 'block') continue;
     if (!r.near || !r.near.name) {
-      plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why: 'nothing popular is close enough to be the intent' });
+      // 16.3.0: a name built out of words is refused for its own reason: the split is
+      // what the finding is, and there is no single name it should have been.
+      const why = r.rule === 'segmented-name'
+        ? 'the name is built out of words, not mistyped from one, so there is nothing to rename it to'
+        : 'nothing popular is close enough to be the intent';
+      plan.refused.push({ name: r.name, ecosystem: r.ecosystem, rule: r.rule, fixable: false, why });
       continue;
     }
     const refusal = fixRefusal(r, data);

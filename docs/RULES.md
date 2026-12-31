@@ -76,6 +76,24 @@ of its own. That is the shape of a typosquat.
   the same distance is only a warning.
 - Verdict: **block**, or **warn** when the audience cannot be established.
 
+## `segmented-name`
+
+The name is built out of words rather than mistyped from one: two popular names
+joined (`expressvalidator`, `chalkcommander`), or one popular name with a word
+beside it (`lodashhelpers`, `chalkanimation`, `mylodash`). Nobody mistypes a word
+into another word, so this is a name somebody composed, and the finding says
+which words it is made of instead of naming the package it resembles.
+
+- Two names joined: **block** when the registry has no such name, because the
+  install fails whatever the name means.
+- One name with a word beside it, on the registry: **warn** at most, and never a
+  block, because the name is its own package and not a typosquat of the name
+  inside it.
+- `--fix` refuses it, and says why: there is no single name it should have been.
+- A letter typed twice is not a word: `requestss` is still a typo of `requests`.
+- The split is read against the popular list the scan already carries, so every
+  answer can be checked against the same list the rest of the tool uses.
+
 ## `near-name-two-edits`
 
 Two edits from a very popular package (5 million downloads a week or more). Not
@@ -176,6 +194,7 @@ Each finding keeps the file, the line and the field it came from.
 | `unsatisfiable-range` | `react` (npm) - The name is real, but ^20.0.0 has no published version while the newest is 19.3.1. | block |
 | `security-holding` | `lodahs` (npm) - The name exists, its only version is 0.0.1-security, and npm holds it because it was typosquatted before. | block |
 | `near-name` | `expresss` (npm) - One edit from express, and it has no audience of its own. | block |
+| `segmented-name` | `expressvalidator` (npm) - npm has no such name, and it is express and validator joined: nobody mistyped one word into another, so there is no name to suggest. | block |
 | `scope-typo` | `@tyeps/lodash` (npm) - The scope is one keystroke from @types, and the package inside it is a real name, which is why it installs. | block |
 | `near-name-two-edits` | `expres` (npm) - Two edits from a package with millions of downloads a week. Not proof, worth a look. | warn |
 | `new-and-thin` | `react-helmet-async-helper` (npm) - Published days ago by one maintainer with almost no downloads. | warn |
