@@ -455,6 +455,28 @@ the Latin letters outside ASCII, Armenian and Cherokee. Fullwidth forms and the
 mathematical alphanumerics need no entry, because NFKC folds them before the table is
 read, and the suite asserts that they are not duplicated by hand.
 
+## A patch before a write
+
+```bash
+slopwright check . --fix --dry-run --diff
+```
+
+```
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "dependencies": {
+-    "lodahs": "^4.17.21"
++    "lodash": "^4.17.21"
+```
+
+A dry run that says "three files would change" is not reviewable. `--fix --dry-run --diff`
+prints a unified patch instead: read it line by line, or pipe it to `patch -p1`. Nothing is
+written, the exit code is 1 when there is something to fix and 0 when there is not, and the
+patch is computed by the same code that writes the fix, so it cannot describe a change the
+fix would not make. (`--diff <ref>` on its own still means "only the names this commit
+added"; with `--fix` it means the patch, and a ref there is refused rather than guessed.)
+
 ## Why, in one screen
 
 ```bash

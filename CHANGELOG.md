@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 17.4.0 - 2026-12-31
+
+A patch before a write.
+
+### Added
+
+- **`--fix --dry-run --diff` prints a unified diff** of every change, writes nothing, and
+  exits 1 when there is something to fix and 0 when there is not. The patch is generated
+  from the same computation the write uses - `nextTextFor` is the one place a change is
+  worked out - so the diff cannot describe something else than the fix.
+- The suite applies the printed patch with `patch -p1 --dry-run`, which is the point of
+  printing one, and checks that a clean project produces no patch and exit 0.
+
+### Changed
+
+- `--diff` now has two meanings and they are kept apart: on its own it still narrows the
+  scan to the names a commit added, and with `--fix --dry-run` it asks for the patch. A
+  ref given with `--fix` is refused with a sentence rather than guessed at.
+- A path outside the working directory is named by its base in the patch header, so a
+  patch made against a project elsewhere still applies with `patch -p1` from that project.
+
 ## 17.3.0 - 2026-12-31
 
 The manifest and the lock are fixed together, or not at all.

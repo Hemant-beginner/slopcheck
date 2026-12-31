@@ -51,6 +51,7 @@ const explainAll = require('./explain-all.js');
 const corpus = require('./corpus.js');
 const why = require('./why.js');
 const locks = require('./locks.js');
+const patchdiff = require('./patchdiff.js');
 const { renderHtml } = require('./html.js');
 const hook = require('./hook.js');
 const { doctor, renderDoctor } = require('./doctor.js');
@@ -891,7 +892,10 @@ async function check(rootArg, flags) {
   // occurrence is an added line is checked, in a lockfile or in a source file.
   let diffSkipped = 0;
   let diffInfo = null;
-  if (flags.diff) {
+  // 17.4.0: with --fix --dry-run, --diff asks for a patch, not for the names a commit
+  // added. The two questions share a flag, so the patch wins only in that combination.
+  const diffIsPatch = Boolean(flags.fix && flags.dryRun && flags.diff === 'HEAD');
+  if (flags.diff && !diffIsPatch) {
     const ref = typeof flags.diff === 'string' && flags.diff ? flags.diff : 'HEAD';
     const got = diffLines.addedLines(root, ref);
     if (got.error) {
@@ -1749,7 +1753,14 @@ async function check(rootArg, flags) {
       process.stdout.write(JSON.stringify(out, null, 2) + '\n');
       return results.some((r) => r.verdict === 'block') ? 1 : 0;
     }
-    const changed = applyFixes(results, { dryRun: flags.dryRun, data });
+    // 17.4.0: --fix --dry-run --diff prints a patch instead of a list. A ref with --fix is
+    // a different question, and asking both at once is refused rather than guessed.
+    const wantsPatch = Boolean(flags.fix && flags.dryRun && flags.diff === 'HEAD');
+    if (flags.fix && flags.diff && flags.diff !== 'HEAD') {
+      process.stderr.write('slopwright: --diff <ref> narrows the scan; with --fix use --diff on its own for a patch\n');
+      return 2;
+    }
+    const changed = applyFixes(results, { dryRun: flags.dryRun, data, patch: wantsPatch });
     if (changed && !flags.dryRun) return check(rootArg, { ...flags, fix: false, dryRun: false });
     if (flags.dryRun) return results.some((r) => r.verdict === 'block') ? 1 : 0;
   }
@@ -3221,52 +3232,67 @@ async function resolveCommand(rootArg, flags) {
   return 0;
 }
 
-function applyFixes(results, { dryRun = false, data = null } = {}) {
+// 17.4.0: what a change would write to one file, computed without writing it. Both the
+// write and the patch read this, so a diff cannot describe something else than the fix.
+function nextTextFor(change, text) {
+  if (change.kind === 'spec') {
+    const lines = text.split(/\r?\n/);
+    const index = change.line - 1;
+    if (lines[index] === undefined || !lines[index].includes(change.from)) return null;
+    lines[index] = lines[index].split(change.from).join(change.to);
+    return lines.join('\n');
+  }
+  if (change.lock) return locks.fixLockJson(text, change.from, change.to);
+  const replaced = replaceNameInFile(text, change.from, change.to, change.ecosystem, change.line);
+  let next = replaced ? replaced.text : text;
+  if (/requirements.*\.txt$/i.test(change.file)) {
+    const seen = new Set();
+    next = next.split(/\r?\n/).filter((line) => {
+      const key = line.trim();
+      if (!key || key.startsWith('#')) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).join('\n');
+  }
+  return next === text ? null : next;
+}
+
+function applyFixes(results, { dryRun = false, data = null, patch = false } = {}) {
   const plan = planFixes(results, data);
-  printPlan(plan, dryRun);
-  if (dryRun || !plan.length) return 0;
+  if (!patch) printPlan(plan, dryRun);
+  if (!plan.length) return 0;
+  if (patch) {
+    // 17.4.0: the diff is the review. Every file is read, the change is computed, and a
+    // unified patch is printed; nothing is written.
+    const touched = new Set();
+    const chunks = [];
+    for (const change of plan) {
+      let text;
+      try { text = fs.readFileSync(change.file, 'utf8'); } catch (e) { continue; }
+      const next = nextTextFor(change, text);
+      if (!next || next === text) continue;
+      const relative = path.relative(process.cwd(), change.file);
+      // A patch is applied from where it was made, so a path outside the working
+      // directory is named by its base rather than by ../../.. chains.
+      const rel = relative && !relative.startsWith('..') ? relative : path.basename(change.file);
+      const diff = patchdiff.unified(change.file, text, next, { label: rel });
+      if (diff) { chunks.push(diff); touched.add(change.file); }
+    }
+    process.stdout.write(chunks.join(''));
+    if (!chunks.length) process.stdout.write('  no patch: every change was already in place\n');
+    process.stdout.write('  ' + touched.size + ' file(s) in the patch, nothing written (--fix --dry-run --diff)\n\n');
+    return touched.size;
+  }
+  if (dryRun) return 0;
   const touched = new Map();
   for (const change of plan) {
     let text;
     try { text = fs.readFileSync(change.file, 'utf8'); } catch (e) { continue; }
-    if (change.kind === 'spec') {
-      // One line, so a spec that also appears elsewhere in the file stays put.
-      const lines = text.split(/\r?\n/);
-      const index = change.line - 1;
-      if (lines[index] === undefined || !lines[index].includes(change.from)) continue;
-      lines[index] = lines[index].split(change.from).join(change.to);
-      const nextSpec = lines.join('\n');
-      if (nextSpec !== text) {
-        fs.writeFileSync(change.file, nextSpec);
-        touched.set(change.file, (touched.get(change.file) || 0) + 1);
-      }
-      continue;
-    }
-    // 17.3.0: a lock is rewritten as data, not as text: the keys carry the name.
-    if (change.lock) {
-      const nextLock = locks.fixLockJson(text, change.from, change.to);
-      if (nextLock && nextLock !== text) {
-        fs.writeFileSync(change.file, nextLock);
-        touched.set(change.file, (touched.get(change.file) || 0) + 1);
-      }
-      continue;
-    }
-    const replaced = replaceNameInFile(text, change.from, change.to, change.ecosystem, change.line);
-    let next = replaced ? replaced.text : text;
-    if (/requirements.*\.txt$/i.test(change.file)) {
-      const seen = new Set();
-      next = next.split(/\r?\n/).filter((line) => {
-        const key = line.trim();
-        if (!key || key.startsWith('#')) return true;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      }).join('\n');
-    }
-    if (next !== text) {
-      fs.writeFileSync(change.file, next);
-      touched.set(change.file, (touched.get(change.file) || 0) + 1);
-    }
+    const next = nextTextFor(change, text);
+    if (!next || next === text) continue;
+    fs.writeFileSync(change.file, next);
+    touched.set(change.file, (touched.get(change.file) || 0) + 1);
   }
   return touched.size;
 }
