@@ -361,6 +361,16 @@ Changes to behaviour, oldest first:
 - 21.4.0: Schema 23 for the new field.
 - 21.6.0: Schema 24 for the budget field.
 
+## 22.x (2027-01-01)
+
+The major itself:
+
+- slopwright gate [path]: a tree path in, a verdict document out, three exit codes - 0 pass, 1 refuse, 2 cannot check. Everything the block built is behind it: the names the tree declares, the pins its lock records, the acceptances in .slopwright/allow, and the fix for every refusal in the shape an agent can act on.
+- schema/gate.schema.json and docs/GATE.md: the protocol as a document and as prose, so a package manager, an editor or an agent can call it without knowing how it is made.
+- test/gate.js proves the block the two ways it asked for: three real package managers wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and an agent-shaped consumer that reads the refusal document, applies the edit it names with no person in the loop, and re-runs to a pass.
+
+1 release(s) in this major: 22.0.0.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

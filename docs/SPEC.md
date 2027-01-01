@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 21.9.0. Document schema version: 24.
+Tool version: 22.0.0. Document schema version: 24.
 
 ## Exit codes
 
@@ -127,6 +127,25 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `schemaVersion` | integer |  |
 | `summary` | object |  |
 | `version` | string |  |
+
+### slopwright gate --json (v24) (`gate.schema.json`)
+
+The gate's protocol: a tree path in, this document out, and three exit codes. 0 means every name resolves and the lock carries its integrity, 1 means something was refused and the fix is in the document, 2 means the gate could not check.
+
+Required: `refusals`, `root`, `schemaVersion`, `unverified`, `verdict`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `counts` | object |  |
+| `exit` | integer |  |
+| `lock` | object or null |  |
+| `refusals` | array |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `unverified` | array |  |
+| `verdict` | string |  |
+| `version` | string |  |
+| `why` | string |  |
 
 ### slopwright history --json (v24) (`history.schema.json`)
 
@@ -295,6 +314,7 @@ codes above. A command that writes a document to a file says which file.
 - `doctor`
 - `explain`
 - `fix`
+- `gate`
 - `gate-log`
 - `guard`
 - `history`

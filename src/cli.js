@@ -43,6 +43,7 @@ const shims = require('./shims.js');
 const allowFile = require('./allow.js');
 const lockGate = require('./lockgate.js');
 const gateLog = require('./gatelog.js');
+const gate = require('./gate.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -479,6 +480,7 @@ function help() {
     '  slopwright add <eco> <name> --budget <s>  ...with a time cap (default 5)',
     '  slopwright add --watch-gate      ...a warm session: one name per line on stdin, one document per line',
     '  slopwright gate-log [--limit n]  what the gate decided here, with the evidence it decided on',
+    '  slopwright gate [path]           one entry point: a tree in, a verdict document out, three exit codes',
     '  slopwright add <eco> <name> --no-gate-log  ...and leave nothing in .slopwright/gate.log',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
@@ -5070,6 +5072,24 @@ async function addCommand(args, flags) {
   return out.code;
 }
 
+// 22.0.0: the gate as one entry point. A tree path in, a verdict document out, three exit
+// codes - the thing a package manager, an editor or an agent can call without knowing how
+// any of it is made.
+async function gateCommand(root, flags) {
+  const got = await gate.run(root, flags, { scan: check,
+    lockGate: (tree, f) => lockGate.run(tree, f, check, { verify: (eco, name, version) => lockVersion(eco, name, version, f) }) });
+  if (!got.doc) return fail('slopwright: the gate could not read this tree\n');
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, exit: got.code, ...got.doc }, null, 2) + '\n');
+    return got.code;
+  }
+  if (got.doc.why) process.stderr.write('slopwright: ' + got.doc.why + '\n');
+  process.stdout.write(gate.render(got.doc));
+  if (got.code === 1) recordWhy('the gate refused ' + got.doc.refusals.length + ' name(s)');
+  if (got.code === 2) recordWhy('the gate could not check this tree');
+  return got.code;
+}
+
 // 21.9.0: what the gate decided here, and why.
 function gateLogCommand(flags) {
   const read = gateLog.read(process.cwd(), flags.limit);
@@ -5304,6 +5324,7 @@ async function main(argv) {
   else if (command === 'allow') process.exitCode = allowCommand(flags);
   else if (command === 'lock-gate') process.exitCode = await lockGateCommand(rest[1], flags);
   else if (command === 'gate-log') process.exitCode = gateLogCommand(flags);
+  else if (command === 'gate') process.exitCode = await gateCommand(rest[1], flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);

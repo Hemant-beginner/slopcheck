@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.0.0 - 2027-01-01
+
+The gate, as one entry point. Block 12 complete.
+
+### Added
+
+- **`slopwright gate [path]`**: a tree path in, a verdict document out, three exit codes -
+  0 pass, 1 refuse, 2 cannot check. Everything the block built is behind it: the names the
+  tree declares, the pins its lock records, the acceptances in `.slopwright/allow`, and the
+  fix for every refusal in the shape an agent can act on.
+- `schema/gate.schema.json` and `docs/GATE.md`: the protocol as a document and as prose, so
+  a package manager, an editor or an agent can call it without knowing how it is made.
+- `test/gate.js` proves the block the two ways it asked for: three real package managers
+  wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and
+  an agent-shaped consumer that reads the refusal document, applies the edit it names with
+  no person in the loop, and re-runs to a pass.
+
+### Notes
+
+- 2 is never clean and never broken: it means nobody could answer, and a gate that cannot
+  answer does not let an install through.
+- No daemon, no proxy, no interception of an install the gate did not start. It runs when
+  something calls it, and says so when it did not run.
+
 ## 21.9.0 - 2027-01-01
 
 The gate's own log.
