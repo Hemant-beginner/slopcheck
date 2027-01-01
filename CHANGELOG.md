@@ -6,6 +6,31 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.2.0 - 2027-01-01
+
+The gate in front of the install.
+
+### Added
+
+- **PATH shims for npm, pip and cargo**: three small scripts, `bin/shims/{npm,pip,cargo}`,
+  that sit on PATH ahead of the real package manager. When the command would add a name,
+  the name is judged by `slopwright add` first: a refusal exits 1 and installs nothing, and
+  a gate that cannot answer exits 2 rather than letting an unverified name through. A
+  version is not a name (`lodash@4.17.21` is judged as `lodash`), a scoped name keeps its
+  scope, `-r requirements.txt` names no package on the command line, and anything that is
+  not an install goes straight through without a request.
+- **`slopwright shims`**: `shims list` says what they do, `shims <name>` prints one, and
+  `shims --install <dir>` writes all four files executable and prints the PATH line.
+- `docs/SHIMS.md`: install, what they do, what they deliberately do not do (no daemon, no
+  proxy, no interception of an install the shim did not start), and the two settings.
+
+### Verified
+
+- `test/shims.js` uses a stub package manager that records the call: it proves the refusal
+  exits 1 with nothing installed, that a real name runs the original command line, and that
+  a gate which errors or cannot check a name fails closed. The real install against a real
+  registry is a separate case, and it says why it skipped when it skips.
+
 ## 21.1.1 - 2027-01-01
 
 The fixture a clean checkout lost.

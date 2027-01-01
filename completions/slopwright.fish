@@ -23,6 +23,7 @@ complete -c slopwright -f -n "__fish_use_subcommand" -a resolve
 complete -c slopwright -f -n "__fish_use_subcommand" -a contract
 complete -c slopwright -f -n "__fish_use_subcommand" -a completions
 complete -c slopwright -f -n "__fish_use_subcommand" -a add
+complete -c slopwright -f -n "__fish_use_subcommand" -a shims
 complete -c slopwright -l verify
 complete -c slopwright -l no-imports
 complete -c slopwright -l include-docs
@@ -127,6 +128,7 @@ complete -c slopwright -l gitlab -r
 complete -c slopwright -l changed -r
 complete -c slopwright -l diff -r
 complete -c slopwright -l reason -r
+complete -c slopwright -l install -r
 complete -c slopwright -l runs -r
 complete -c slopwright -l github-summary -r
 complete -c slopwright -l until -r

@@ -39,6 +39,7 @@ const { printReport, renderMarkdown, renderJobSummary, renderVscode, renderLsp }
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const addOne = require('./add.js');
+const shims = require('./shims.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -350,6 +351,8 @@ const VALUED = {
   '--changed': (f, v) => { f.changed = v; },
   '--diff': (f, v) => { f.diff = v; },
   '--reason': (f, v) => { f.reason = v; },
+  // 21.2.0: where to write the PATH shims.
+  '--install': (f, v) => { f.install = v; },
   '--runs': (f, v) => { f.runs = Number(v); },
   '--github-summary': (f, v) => { f.githubSummary = v; },
   '--until': (f, v) => { f.until = v; },
@@ -458,6 +461,7 @@ function help() {
     '  slopwright explain --all [path]  the evidence for every finding, in one page',
     '  slopwright add <eco> <name>     judge one name before it is added (npm, pypi, cargo)',
     '  slopwright add <eco> <name> --write  ...and put it in the manifest',
+    '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
@@ -5184,6 +5188,7 @@ async function main(argv) {
   else if (command === 'benchmark') process.exitCode = await benchmarkCommand(flags);
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
   else if (command === 'add') process.exitCode = await addCommand(rest.slice(1), flags);
+  else if (command === 'shims') process.exitCode = shims.command(rest[1], flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);

@@ -7,7 +7,7 @@
 const COMMANDS = [
   'check', 'explain', 'why', 'corpus', 'fix', 'doctor', 'cache', 'benchmark', 'update-db',
   'policy', 'report', 'diff', 'audit', 'sbom', 'init', 'hook', 'watch', 'monitor', 'trend',
-  'history', 'resolve', 'contract', 'completions', 'add'
+  'history', 'resolve', 'contract', 'completions', 'add', 'shims'
 ];
 
 function flags(tables) {

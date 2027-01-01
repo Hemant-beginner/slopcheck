@@ -21,7 +21,7 @@ const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '
   '--baseline', '--save-baseline', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version', '--format',
-  '--sign', '--verify-signatures', '--manifest', '--verify', '--keep', '--root', '--on', '--binary', '--cases', '--doc', '--schema', '--require-schema', '--no-imports', '--include-docs', '--strict-coverage', '--write'];
+  '--sign', '--verify-signatures', '--manifest', '--verify', '--keep', '--root', '--on', '--binary', '--cases', '--doc', '--schema', '--require-schema', '--no-imports', '--include-docs', '--strict-coverage', '--write', '--install'];
 for (const flag of DOCUMENTED) {
   assert.ok(HELP.includes(flag), flag + ' is accepted but missing from --help');
 }
@@ -163,6 +163,16 @@ console.log('  ok   help lists every flag, and every listed flag is tested here'
 {
   const version = run(['--version']).stdout.trim();
   assert.ok(/^\d+\.\d+\.\d+$/.test(version), '--version should print a version, got ' + version);
+}
+
+{
+  const into = path.join(os.tmpdir(), 'slopwright-flag-shims');
+  fs.rmSync(into, { recursive: true, force: true });
+  const res = run(['shims', '--install', into]);
+  assert.strictEqual(res.status, 0, '--install should write the shims: ' + res.stderr);
+  assert.ok(fs.existsSync(path.join(into, 'npm')), '--install writes the npm shim');
+  assert.ok(fs.statSync(path.join(into, 'shim')).mode & 0o100, 'and the shared script is executable');
+  fs.rmSync(into, { recursive: true, force: true });
 }
 
 console.log('  ok   every flag does what the help says');

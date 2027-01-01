@@ -1,0 +1,111 @@
+#!/bin/sh
+# slopwright PATH shim: the gate in front of an install.
+#
+# A gate a person has to remember to type is a gate nobody uses, so this sits on PATH
+# ahead of the real package manager: it judges the names an install would add, and only
+# then hands the same command line to the real one. It fails closed - a gate that cannot
+# answer is a refusal, not a pass - because the one thing a shim must never do is let an
+# unchecked name through while looking like it checked.
+#
+# The gate is `slopwright add <ecosystem> <name>`, and its three codes are the contract:
+# 0 means the name is real, 1 means it was refused, anything else means it could not be
+# decided. Set SLOPWRIGHT_GATE to point at a different slopwright (or at a wrapper with
+# its own flags), and SLOPWRIGHT_GATE_ARGS for arguments such as --offline --cache FILE.
+set -u
+
+eco=$1
+shift
+
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 2
+
+# The real package manager: the first one on PATH that is not this directory. Nothing is
+# renamed and nothing outside this directory is touched, so removing the shim is deleting
+# a directory from PATH.
+real=
+oldifs=$IFS
+IFS=:
+for d in $PATH; do
+  [ -n "$d" ] || continue
+  dd=$(CDPATH= cd -- "$d" 2>/dev/null && pwd) || continue
+  [ "$dd" = "$self_dir" ] && continue
+  if [ -x "$d/$eco" ]; then real=$d/$eco; break; fi
+done
+IFS=$oldifs
+
+if [ -z "$real" ]; then
+  echo "slopwright: this shim is first on PATH and no real $eco is behind it; refusing rather than guessing" >&2
+  exit 2
+fi
+
+# The subcommands that add a name. Anything else is not this shim's business and goes
+# straight through: `npm test` is not an install.
+case $eco in
+  npm) adds="install i add" ;;
+  pip) adds="install" ;;
+  cargo) adds="add install" ;;
+  *) echo "slopwright: unknown shim $eco" >&2; exit 2 ;;
+esac
+
+sub=${1:-}
+wanted=0
+for a in $adds; do [ "$sub" = "$a" ] && wanted=1; done
+if [ "$wanted" -eq 0 ]; then
+  exec "$real" "$@"
+fi
+
+# A version is not a name: `lodash@4.17.21` is judged as lodash, `@scope/pkg@1` as
+# @scope/pkg, `requests==2.0` as requests.
+name_of() {
+  a=$1
+  case $a in
+    @*)
+      rest=${a#@}
+      case $rest in
+        *@*) printf '%s' "@${rest%@*}" ;;
+        *) printf '%s' "$a" ;;
+      esac
+      ;;
+    *)
+      n=${a%%@*}
+      n=${n%%==*}; n=${n%%>=*}; n=${n%%<=*}; n=${n%%~=*}; n=${n%%!=*}
+      printf '%s' "$n"
+      ;;
+  esac
+}
+
+# The command is `pip`; the ecosystem the gate knows is `pypi`.
+case $eco in
+  pip) gate_eco=pypi ;;
+  *) gate_eco=$eco ;;
+esac
+
+gate=${SLOPWRIGHT_GATE:-slopwright}
+gate_args=${SLOPWRIGHT_GATE_ARGS:-}
+
+skip_next=0
+for a in "$@"; do
+  [ "$a" = "$sub" ] && continue
+  if [ "$skip_next" -eq 1 ]; then skip_next=0; continue; fi
+  case $a in
+    # `pip install -r requirements.txt` names no package on the command line: the file
+    # does, and reading it is the lock gate's question, not this shim's.
+    -r|--requirement|-e|--editable|-c|--constraint) skip_next=1; continue ;;
+    -*) continue ;;
+    *://*) continue ;;
+    /*|./*|../*|~*) continue ;;
+  esac
+  n=$(name_of "$a")
+  [ -n "$n" ] || continue
+  # shellcheck disable=SC2086
+  $gate add "$gate_eco" "$n" $gate_args
+  rc=$?
+  if [ "$rc" -eq 1 ]; then
+    echo "slopwright: $eco $n was refused, so nothing was installed" >&2
+    exit 1
+  elif [ "$rc" -ne 0 ]; then
+    echo "slopwright: the gate could not decide about $n (exit $rc); refusing rather than installing" >&2
+    exit 2
+  fi
+done
+
+exec "$real" "$@"

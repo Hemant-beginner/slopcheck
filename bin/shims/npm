@@ -1,0 +1,3 @@
+#!/bin/sh
+# the npm shim: judge the names this command would add, then run it.
+exec "$(dirname -- "$0")/shim" npm "$@"
