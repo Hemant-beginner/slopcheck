@@ -381,6 +381,8 @@ const BOOLEAN = {
   '--strict-coverage': (f) => { f.strictCoverage = true; },
   // 21.1.0: add writes the manifest entry only when it is asked to.
   '--write': (f) => { f.write = true; },
+  // 21.8.0: a warm session, one name per line on stdin.
+  '--watch-gate': (f) => { f.watchGate = true; },
   // 21.5.0: a name nobody could check is a refusal, not a note.
   '--require-verified': (f) => { f.requireVerified = true; },
   '--resume': (f) => { f.resume = true; },
@@ -472,6 +474,7 @@ function help() {
     '  slopwright add <eco> <name> --write  ...and put it in the manifest',
     '  slopwright add <eco> <name> --require-verified  ...and refuse a name nobody could check',
     '  slopwright add <eco> <name> --budget <s>  ...with a time cap (default 5)',
+    '  slopwright add --watch-gate      ...a warm session: one name per line on stdin, one document per line',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
     '  slopwright lock-gate [path]      every entry in the lock resolves and carries its integrity',
@@ -5048,9 +5051,12 @@ async function latestVersion(eco, name, flags) {
 }
 
 async function addCommand(args, flags) {
-  const out = await addOne.command(args, { ...flags, schemaVersion: SCHEMA_VERSION, version: VERSION },
-    { scan: check, data: loadData(), root: process.cwd(), latest: (eco, name) => latestVersion(eco, name, flags),
-      allow: allowFile.load(process.cwd()) });
+  const deps = { scan: check, data: loadData(), root: process.cwd(),
+    latest: (eco, name) => latestVersion(eco, name, flags), allow: allowFile.load(process.cwd()) };
+  if (flags.watchGate) {
+    return addOne.watch({ ...flags, schemaVersion: SCHEMA_VERSION, version: VERSION }, deps);
+  }
+  const out = await addOne.command(args, { ...flags, schemaVersion: SCHEMA_VERSION, version: VERSION }, deps);
   if (out.text) {
     if (out.err) process.stderr.write(out.text);
     else process.stdout.write(out.text);

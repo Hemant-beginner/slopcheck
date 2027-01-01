@@ -363,12 +363,46 @@ async function command(args, flags, deps) {
   return { code, text: renderOrJson(doc, manifest, flags) };
 }
 
+// 21.8.0: the warm session. An editor asks about one name per save, and paying for the
+// process, the data files and the cache every time is what makes a gate feel slow. This
+// reads names from stdin, one per line (`name`, or `ecosystem name`), and answers each with
+// the same document `--json` prints - one per line, so a reader can take them as they come.
+async function watch(flags, deps) {
+  const write = (line) => process.stdout.write(line);
+  const quiet = { ...flags, watch: false, json: true, jsonLines: true, quiet: true };
+  let buffer = '';
+  for await (const chunk of process.stdin) {
+    buffer += chunk;
+    let at;
+    while ((at = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, at).trim();
+      buffer = buffer.slice(at + 1);
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      const [eco, name] = parts.length > 1 ? [parts[0], parts[1]] : ['npm', parts[0]];
+      const out = await command([eco, name], quiet, deps);
+      write(out.text || JSON.stringify({ name, ecosystem: eco, error: 'not judged' }) + '\n');
+    }
+  }
+  const last = buffer.trim();
+  if (last) {
+    const parts = last.split(/\s+/);
+    const [eco, name] = parts.length > 1 ? [parts[0], parts[1]] : ['npm', parts[0]];
+    const out = await command([eco, name], quiet, deps);
+    write(out.text || '');
+  }
+  return 0;
+}
+
 function renderOrJson(doc, manifest, flags) {
   if (flags.json) {
-    return JSON.stringify({ schemaVersion: flags.schemaVersion, version: flags.version, ...doc, manifest }, null, 2) + '\n';
+    // 21.8.0: a warm session prints one document per line, so a reader can take them as
+    // they come instead of waiting for the process to end.
+    return JSON.stringify({ schemaVersion: flags.schemaVersion, version: flags.version, ...doc, manifest },
+      null, flags.jsonLines ? 0 : 2) + '\n';
   }
   const colour = flags.color !== null && flags.color !== undefined ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
   return render(doc, manifest, { colour });
 }
 
-module.exports = { command, judgeOne, writeEntry, insertNpm, MANIFESTS, ECOSYSTEMS, render, short };
+module.exports = { command, watch, judgeOne, writeEntry, insertNpm, MANIFESTS, ECOSYSTEMS, render, short };

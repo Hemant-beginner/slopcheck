@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.8.0 - 2027-01-01
+
+The gate in a warm session.
+
+### Added
+
+- **`slopwright add --watch-gate`**: one process that reads names from stdin, one per line
+  (`name`, or `ecosystem name`), and answers each with the same document `--json` prints,
+  one per line. The point is what it does not pay for again: the data files are loaded once
+  and the cache is warm after the first answer, so an editor can ask on every save without
+  a cold start per keystroke.
+- `test/watch-gate.js`: ten edits through one session, each answered inside the budget, with
+  every answer coming from the warm cache rather than a registry.
+
+### Notes
+
+- The diagnostic shape an editor reads is already the one `--format vscode` and
+  `--format lsp` write; the warm session adds the same state without the printed report, so
+  the check can happen before the file is saved instead of after the build.
+
 ## 21.7.0 - 2027-01-01
 
 The lock gate.
