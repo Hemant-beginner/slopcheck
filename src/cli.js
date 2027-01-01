@@ -377,6 +377,8 @@ const BOOLEAN = {
   '--strict-coverage': (f) => { f.strictCoverage = true; },
   // 21.1.0: add writes the manifest entry only when it is asked to.
   '--write': (f) => { f.write = true; },
+  // 21.5.0: a name nobody could check is a refusal, not a note.
+  '--require-verified': (f) => { f.requireVerified = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -464,6 +466,7 @@ function help() {
     '  slopwright explain --all [path]  the evidence for every finding, in one page',
     '  slopwright add <eco> <name>     judge one name before it is added (npm, pypi, cargo)',
     '  slopwright add <eco> <name> --write  ...and put it in the manifest',
+    '  slopwright add <eco> <name> --require-verified  ...and refuse a name nobody could check',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
     '  slopwright audit [path]          packages in the lock that nothing asks for',

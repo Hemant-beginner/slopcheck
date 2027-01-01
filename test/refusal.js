@@ -122,5 +122,26 @@ function run(args, cwd) {
   console.log('  ok   the refusal is part of the verdict document, under its own schema');
 }
 
+// 6. 21.5.0: --require-verified makes a name nobody could check a refusal. The offline run
+// blocks; the same name with an answer behind it passes.
+{
+  const made = tree({ 'package.json': '{\n  "dependencies": {\n    "qqqqzzzz": "^1.0.0"\n  }\n}\n' });
+  const empty = path.join(dir, 'empty-cache.json');
+  const strict = run(['add', 'npm', 'qqqqzzzz', '--require-verified', '--offline', '--cache', empty, '--json'], made);
+  assert.strictEqual(strict.status, 1, 'an unverified name blocks the gate when it is asked to: ' + strict.stdout + strict.stderr);
+  const doc = JSON.parse(strict.stdout);
+  assert.strictEqual(doc.verdict, 'unknown', 'the verdict is still unknown, because that is what it is');
+  assert.deepStrictEqual(validate(REFUSAL_SCHEMA, doc.refusal), [], 'and the refusal matches its schema');
+  assert.strictEqual(doc.refusal.fix.kind, 'none');
+  assert.match(doc.refusal.fix.why, /nothing answered for this name/, 'with the reason it could not be checked: ' + JSON.stringify(doc.refusal.fix));
+  const loose = run(['add', 'npm', 'qqqqzzzz', '--offline', '--cache', empty, '--json'], made);
+  assert.strictEqual(loose.status, 2, 'without the flag it is still a cannot-check, not a refusal');
+  assert.strictEqual(JSON.parse(loose.stdout).refusal, null);
+  const answered = run(['add', 'npm', 'lodash', '--require-verified'].concat(offline, ['--json']), made);
+  assert.strictEqual(answered.status, 0, 'a name with an answer behind it passes even when verification is required: ' + answered.stdout);
+  assert.strictEqual(JSON.parse(answered.stdout).refusal, null);
+  console.log('  ok   --require-verified blocks an unverified name and passes a verified one');
+}
+
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('  refusal suite passed');

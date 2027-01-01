@@ -301,9 +301,12 @@ async function command(args, flags, deps) {
   const accepted = doc.verdict === 'block' && decidedState === 'active';
   // The refusal document, for a consumer that cannot read a sentence: what to do instead,
   // where the wrong name is written, and the command that writes the right one.
+  // 21.5.0: --require-verified turns "nobody could check this" into a refusal. The verdict
+  // is still unknown, because that is what it is; what changes is that the gate refuses.
+  const unverified = Boolean(flags.requireVerified) && doc.verdict === 'unknown';
   doc.refusal = accepted ? null : refusalDoc.build({
     name, ecosystem: eco, verdict: doc.verdict, rule: doc.rule, reason: doc.reason,
-    near: judged.result.near || null, root: deps.root
+    near: judged.result.near || null, root: deps.root, unverified
   });
   let manifest = { requested: Boolean(flags.write), file: MANIFESTS[eco].file, entry: null,
     wrote: false, created: false, unchanged: false };
@@ -314,11 +317,12 @@ async function command(args, flags, deps) {
         : 'a blocked name is not added';
     } else if (doc.verdict === 'unknown') {
       manifest.why = 'nothing was verified, and a gate that writes an unverified name is not a gate';
+      void 0;
     } else {
       manifest = { ...writeEntry(deps.root, eco, name, version), requested: true };
     }
   }
-  const code = doc.verdict === 'unknown' ? 2 : doc.verdict === 'block' ? (accepted ? 0 : 1) : 0;
+  const code = doc.verdict === 'unknown' ? (unverified ? 1 : 2) : doc.verdict === 'block' ? (accepted ? 0 : 1) : 0;
   return { code, text: renderOrJson(doc, manifest, flags) };
 }
 

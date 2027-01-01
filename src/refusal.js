@@ -36,7 +36,15 @@ function occurrences(root, name) {
 // The fix, or the reason there is none. `near` is the name the scan already worked out the
 // person probably meant; it is the only rename this document will ever name, because a
 // suggestion further away than a keystroke is a guess.
-function build({ name, ecosystem, verdict, rule, reason, near, root }) {
+function build({ name, ecosystem, verdict, rule, reason, near, root, unverified }) {
+  // A name nobody could check is not a name that passed: when the caller asked for that to
+  // be a refusal, it is written as one, with no rename to make and the reason said.
+  if (unverified) {
+    return {
+      name, ecosystem, rule, reason,
+      fix: { kind: 'none', why: 'nothing answered for this name, so there is nothing to rename it to: run again when the registry answers' }
+    };
+  }
   if (verdict !== 'block') return null;
   const to = near && near.distance <= 1 ? near.name : null;
   if (!to) {

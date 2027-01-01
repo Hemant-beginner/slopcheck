@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.5.0 - 2027-01-01
+
+Fail closed.
+
+### Added
+
+- **`--require-verified`** on the gate: a name nobody could check is a refusal, whether the
+  run was offline or the registry was not answering. Without it an unverified name is a
+  cannot-check (exit 2); with it the gate refuses (exit 1) and writes the refusal document,
+  with no rename to make and the reason said, so a consumer that only understands a pass
+  and a refusal blocks instead of proceeding. The verdict stays `unknown`, because that is
+  what it is: the flag changes what the gate does about it, not what the tool knows.
+
+### Verified
+
+- An offline run that blocks and a run with the answer behind it that passes.
+
 ## 21.4.0 - 2027-01-01
 
 The refusal document.
