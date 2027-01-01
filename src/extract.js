@@ -1759,10 +1759,13 @@ function dedupe(items) {
 
 // Files people copy commands out of. A workflow only counts under .github,
 // because every other YAML is data rather than instructions.
+// 20.7.0: a snippet is an example, not a dependency. Markdown is read only when the caller
+// asks for it; the other prose files are read because they are commands people run.
+const MARKDOWN_EXT = new Set(['.md', '.mdx', '.mdc']);
 const PROSE_EXT = new Set(['.md', '.mdx', '.mdc', '.sh']);
 const PROSE_NAMES = new Set(['AGENTS.md', 'CLAUDE.md', 'SKILL.md', '.cursorrules', 'Dockerfile', 'Makefile']);
 
-function extract(root, { only = null, manifests = null } = {}) {
+function extract(root, { only = null, manifests = null, includeDocs = false } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
   let files;
@@ -1856,6 +1859,12 @@ function extract(root, { only = null, manifests = null } = {}) {
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
     else if (ext === '.ipynb') found.push(...fromNotebook(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file, prefixes));
+    else if (MARKDOWN_EXT.has(ext)) {
+      // Off by default: a README example is written before the code exists, which makes it a
+      // good early signal and a bad gate. --include-docs turns it on.
+      if (includeDocs) found.push(...fromProse(file));
+      else skippedKinds.add('markdown');
+    }
     else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
     else if (base === 'Dockerfile' || /^Dockerfile\./.test(base)) found.push(...fromDockerfile(file).found);
     else if (base === 'devcontainer.json') found.push(...fromDevcontainer(file));
@@ -1867,6 +1876,7 @@ function extract(root, { only = null, manifests = null } = {}) {
   const found = [];
   const skipped = [];
   const refusedLocks = [];
+  const skippedKinds = new Set();
   for (const file of scanFiles) {
     const base = path.basename(file);
     const ext = path.extname(file).toLowerCase();
@@ -1902,7 +1912,7 @@ function extract(root, { only = null, manifests = null } = {}) {
     if (base !== 'Dockerfile' && !/^Dockerfile\./.test(base)) continue;
     images.push(...fromDockerfile(file).images);
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds] };
 }
 
 module.exports = {

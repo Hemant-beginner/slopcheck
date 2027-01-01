@@ -66,7 +66,8 @@ function copy() {
 // 3. Prose and workflow files are read, and a name found only there is advisory.
 {
   const d = copy();
-  const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
+  // 20.7.0: a README snippet is an example, so reading it is opt-in. This case asks for it.
+  const res = run(['check', d, '--offline', '--cache', CACHE, '--ci', '--include-docs']);
   assert.match(res.stdout, /WARN\s+expresss[\s\S]*documented command/, 'a name in a README warns, with the source named:\n' + res.stdout);
   assert.match(res.stdout, /README\.md:6/, 'and the line is the README line');
   assert.match(res.stdout, /\.github\/workflows\/ci\.yml:7/, 'a workflow run: step is read too');
@@ -82,7 +83,8 @@ function copy() {
 {
   const d = copy();
   fs.writeFileSync(path.join(d, '.slopwrightrc.json'), JSON.stringify({ prose: 'block' }, null, 2));
-  const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
+  // 20.7.0: prose is opt-in now, so the flag is part of asking for it to gate.
+  const res = run(['check', d, '--offline', '--cache', CACHE, '--ci', '--include-docs']);
   assert.match(res.stdout, /BLOCK\s+expresss/, 'with prose: block, a documented name blocks:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   prose: block in the config promotes a documented name to a block');

@@ -364,6 +364,8 @@ const BOOLEAN = {
   // 20.1.0: a scan can be asked not to read imports, for a tree whose imports are not the
   // question.
   '--no-imports': (f) => { f.noImports = true; },
+  // 20.7.0: read markdown snippets too. Off by default, because a snippet is an example.
+  '--include-docs': (f) => { f.includeDocs = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -569,6 +571,7 @@ function help() {
     '  --binary <path>                 with conformance: the binary to test',
     '  --cases <file>                  with conformance: the cases to run (default data/conformance.json)',
     '  --no-imports                    do not report imports the manifest never declares',
+    '  --include-docs                  read fenced snippets in markdown as commands',
     '  --doc <file>                    with contract: read one document against --schema',
     '  --require-schema <n>            with contract: refuse a document older than schema n',
     '  --schema <file>                 with contract --doc: the schema to read it against',
@@ -851,7 +854,7 @@ async function check(rootArg, flags) {
     process.stderr.write('slopwright: ' + manifestRead.error + '; every manifest will be read again\n');
   }
   const manifestSession = manifests.session({ file: manifestPath, entries: manifestRead.entries, narrowed: Boolean(only) });
-  const scan = extract(root, { only, manifests: manifestSession });
+  const scan = extract(root, { only, manifests: manifestSession, includeDocs: Boolean(flags.includeDocs) });
   const manifestReport = manifestSession.finish();
   if (manifestReport.files.length) {
     try { manifests.write(manifestPath, manifestReport.entries); }

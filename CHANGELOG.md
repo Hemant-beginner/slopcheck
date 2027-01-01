@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.7.0 - 2026-12-31
+
+Docs and snippets, opt-in.
+
+### Added
+
+- **Markdown is no longer read by default.** A fenced code block in a README is an example,
+  and an example is written before the code exists - a good early signal and a bad gate.
+- **`--include-docs`** reads fenced snippets and inline code spans as commands, with the
+  README and the line each name is on.
+- Shell scripts, Makefiles, Dockerfiles and devcontainers are still read without a flag:
+  they are commands people run, not examples people read.
+
 ## 20.6.0 - 2026-12-31
 
 Shell, make and devcontainers.

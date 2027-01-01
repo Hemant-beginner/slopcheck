@@ -21,7 +21,7 @@ const DOCUMENTED = ['--json', '--json-file', '--summary', '--sarif', '--html', '
   '--baseline', '--save-baseline', '--github-annotations',
   '--fix', '--fail-on', '--offline', '--refresh', '--cache', '--max-lock', '--registry',
   '--no-config', '--ci', '--color', '--no-color', '--force', '--help', '--version', '--format',
-  '--sign', '--verify-signatures', '--manifest', '--verify', '--keep', '--root', '--on', '--binary', '--cases', '--doc', '--schema', '--require-schema', '--no-imports'];
+  '--sign', '--verify-signatures', '--manifest', '--verify', '--keep', '--root', '--on', '--binary', '--cases', '--doc', '--schema', '--require-schema', '--no-imports', '--include-docs'];
 for (const flag of DOCUMENTED) {
   assert.ok(HELP.includes(flag), flag + ' is accepted but missing from --help');
 }
