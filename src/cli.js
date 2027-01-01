@@ -1490,6 +1490,38 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 20.2.0: an import name is not a distribution name. A name the shipped map holds is
+  // judged as the distribution it installs - `yaml` is PyYAML - and a name the map does not
+  // hold is reported as unknown rather than judged as if the import string were the package.
+  for (const result of results) {
+    if (result.ecosystem !== 'pypi') continue;
+    const occurrences = result.occurrences || [];
+    if (!occurrences.length || !occurrences.every((occurrence) => occurrence.source === 'import')) continue;
+    if (result.mappingUnknown) {
+      const first = occurrences[0];
+      const where = path.relative(root, first.file).split(path.sep).join('/') + ':' + first.line;
+      const caveat = 'imported as ' + (result.importedAs || result.name) + ' at ' + where +
+        ', and no distribution in the shipped map answers to that import name';
+      // The judgement still happens, and it still decides the exit code: an import of a name
+      // nothing publishes is not made safe by a gap in a map. What the gap changes is the
+      // label - an unknown that is unknown because this tool cannot map it is said to be
+      // that, and a block carries the caveat that the import string may be the wrong name
+      // for a distribution that does exist.
+      if (result.verdict === 'unknown') {
+        result.rule = 'unknown-mapping';
+        result.reason = caveat + '; the registry answer could not be used, so this is not judged';
+      } else if (result.verdict === 'block') {
+        result.reason = (result.reason || '') + ' (' + caveat + ', so this may be an import of a differently named distribution)';
+      } else {
+        result.reason = (result.reason || '') + ' (' + caveat + ')';
+      }
+      continue;
+    }
+    if (result.importedAs && result.verdict !== 'block') {
+      result.reason = (result.reason || '') + ' (imported as ' + result.importedAs + ')';
+    }
+  }
+
   // A name from the wrong ecosystem: the install fails for a reason that looks like
   // a typo, so it is named for what it is.
   const otherNames = {

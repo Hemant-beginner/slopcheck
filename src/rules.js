@@ -633,6 +633,7 @@ function applyWrongEcosystem(result, ctx) {
 
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
+  'unknown-mapping': 'The import name is not in the shipped map from import names to distributions, so this tool does not know which package to judge. Checking the import string as a distribution would check the wrong name and call the difference a typo.',
   'undeclared-import': 'The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has.',
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
   'token-order': 'The name is made of the same words as a popular package, in a different order. Nobody mistypes a word into another word: they knew every word and put them in the wrong order, which is a likelier mistake than a misspelling and a likelier one to be made twice.',
@@ -991,6 +992,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // than in a second list that can drift.
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
+  'unknown-mapping': { severity: 'warn', ecosystems: ['pypi'] },
   'undeclared-import': { severity: 'warn', ecosystems: ['npm'] },
   'not-on-registry': { severity: 'block', ecosystems: ALL },
   'token-order': { severity: 'block', ecosystems: ['npm', 'pypi', 'rubygems', 'packagist', 'cargo'] },

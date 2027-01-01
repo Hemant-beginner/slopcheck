@@ -185,6 +185,13 @@
       "retired": false
     },
     {
+      "id": "unknown-mapping",
+      "sentence": "The import name is not in the shipped map from import names to distributions, so this tool does not know which package to judge. Checking the import string as a distribution would check the wrong name and call the difference a typo.",
+      "severity": "warn",
+      "firstVersion": "20.1.0",
+      "retired": false
+    },
+    {
       "id": "unsatisfiable-peer",
       "sentence": "The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.",
       "severity": "block",

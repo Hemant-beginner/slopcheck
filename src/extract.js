@@ -19,8 +19,13 @@ const NODE_BUILTINS = new Set([
 ]);
 
 let PY_STDLIB = new Set();
+// 20.2.0: an import name is not a distribution name. The map is shipped with its source and
+// date, and a name it does not hold is reported as unknown rather than judged as if the
+// import string were the package.
+let PY_DISTRIBUTIONS = new Map();
 try {
   PY_STDLIB = new Set(require('../data/py-stdlib.json').modules);
+  PY_DISTRIBUTIONS = new Map(Object.entries(require('../data/py-distributions.json').map));
 } catch (e) { /* optional */ }
 
 function readFile(file) {
@@ -286,7 +291,19 @@ function fromPython(file, localNames = new Set()) {
     if (root.startsWith('_')) return;
     if (PY_STDLIB.has(root)) return;
     if (localNames.has(root)) return;
-    found.push({ name: root, ecosystem: 'pypi', file, line: i + 1, source: 'import', kind: 'import' });
+    const distribution = PY_DISTRIBUTIONS.get(root);
+    found.push({
+      name: distribution || root,
+      ecosystem: 'pypi',
+      file,
+      line: i + 1,
+      source: 'import',
+      kind: 'import',
+      // Kept so a finding can say which import produced this distribution, and so an
+      // unmapped import is not silently treated as a package called whatever it is called.
+      importedAs: distribution && distribution !== root ? root : (distribution ? null : root),
+      mappingUnknown: !distribution
+    });
   };
   lines.forEach((line, i) => {
     // A code sample inside a docstring is documentation, and installing what it

@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.2.0 - 2026-12-31
+
+Python imports and the distribution map.
+
+### Added
+
+- **`data/py-distributions.json`**: a shipped map from top-level import name to the
+  distribution that ships it, with its source and date. `yaml` is PyYAML, `bs4` is
+  beautifulsoup4, `PIL` is Pillow, and 83 more.
+- A Python import is judged as its distribution, and the finding says which import it came
+  from: "well known package (imported as bs4)". Checking the import string as a package was
+  checking the wrong name.
+- **`unknown-mapping`**, a new rule: an import the map does not hold is reported as unknown
+  rather than judged as a package, because guessing which distribution it means is exactly
+  how a correct import gets called a typo.
+
 ## 20.1.0 - 2026-12-31
 
 Undeclared imports: the name the manifest never got.

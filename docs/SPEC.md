@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 20.1.0. Document schema version: 20.
+Tool version: 20.2.0. Document schema version: 20.
 
 ## Exit codes
 
@@ -286,6 +286,7 @@ is never reused for a different rule.
 | `unattested-release` | warn | The release publishes no attestation, so nothing proves which source and build produced it. Only asked for with --require-provenance. |
 | `undeclared-import` | warn | The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has. |
 | `unknown` | unknown | The registry could not be asked, so nothing is known either way. |
+| `unknown-mapping` | warn | The import name is not in the shipped map from import names to distributions, so this tool does not know which package to judge. Checking the import string as a distribution would check the wrong name and call the difference a typo. |
 | `unsatisfiable-peer` | block | The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there. |
 | `unsatisfiable-range` | block | The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve. |
 | `uuid-mismatch` | block | Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see. |

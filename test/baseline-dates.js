@@ -79,12 +79,12 @@ const past = '2020-01-01';
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-baseline-save-'));
   const file = path.join(dir, 'baseline.json');
-  const res = run(BASE.concat(['--save-baseline', file, '--baseline-until', '2026-12-31',
+  const res = run(BASE.concat(['--save-baseline', file, '--baseline-until', future,
     '--baseline-reason', 'known fixture']));
   assert.strictEqual(res.status, 1, 'the fixture still blocks');
-  assert.match(res.stdout, /lapses on 2026-12-31/);
+  assert.match(res.stdout, new RegExp('lapses on ' + future));
   const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepStrictEqual(doc.names[0], { name: 'npm:lodahs', reason: 'known fixture', until: '2026-12-31' });
+  assert.deepStrictEqual(doc.names[0], { name: 'npm:lodahs', reason: 'known fixture', until: future });
   assert.strictEqual(doc.names.length, 2);
   // The saved file is a valid baseline in turn.
   assert.strictEqual(run(BASE.concat(['--baseline', file])).status, 0);

@@ -297,6 +297,7 @@ Each finding keeps the file, the line and the field it came from.
 | `yanked-release` | `acme-crate` (cargo) - crates.io took this release out of circulation and records when: the pin still resolves, and what it resolves to is a version the registry has withdrawn. | warn |
 | `invalid-signature` | `acme-release` (npm) - The registry served a release whose bytes its own published key does not vouch for. Unsigned is ordinary and reported as unsigned; a signature that does not verify is not. | block |
 | `undeclared-import` | `left-pad` (npm) - src/format.js imports left-pad, and package.json declares no such dependency: the import was written before the manifest entry, and the entry never came. | warn |
+| `unknown-mapping` | `some_internal_thing` (pypi) - app.py imports some_internal_thing, and the shipped map from import names to distributions does not hold it: the tool says it does not know which package to judge rather than checking the import string as if it were one. | warn |
 
 <!-- examples:end -->
 

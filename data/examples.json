@@ -187,6 +187,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "src/format.js imports left-pad, and package.json declares no such dependency: the import was written before the manifest entry, and the entry never came."
+    },
+    "unknown-mapping": {
+      "name": "some_internal_thing",
+      "ecosystem": "pypi",
+      "verdict": "warn",
+      "why": "app.py imports some_internal_thing, and the shipped map from import names to distributions does not hold it: the tool says it does not know which package to judge rather than checking the import string as if it were one."
     }
   }
 }
