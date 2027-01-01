@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 21.0.0. Document schema version: 21.
+Tool version: 21.1.0. Document schema version: 21.
 
 ## Exit codes
 
@@ -18,6 +18,26 @@ Tool version: 21.0.0. Document schema version: 21.
 
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
+
+### slopwright add --json (v21) (`add.schema.json`)
+
+One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.
+
+Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ecosystem` | string |  |
+| `evidence` | array |  |
+| `fix` | object |  |
+| `manifest` | object |  |
+| `name` | string |  |
+| `reason` | string |  |
+| `rule` | string |  |
+| `ruleText` | string |  |
+| `schemaVersion` | integer |  |
+| `verdict` | string |  |
+| `version` | string |  |
 
 ### slopwright audit --json (v21) (`audit.schema.json`)
 
@@ -222,6 +242,7 @@ Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `vers
 Every command reads a project, writes to standard output, and exits with one of the
 codes above. A command that writes a document to a file says which file.
 
+- `add`
 - `attest`
 - `audit`
 - `audit-export`

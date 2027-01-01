@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.1.0 - 2027-01-01
+
+One name, before it is added.
+
+### Added
+
+- **`slopwright add <ecosystem> <name>`**: the verdict for one name, printed with the
+  evidence behind it, for npm, pypi and cargo. The name is judged by scanning a tree that
+  holds only it, so the answer comes from the same engine, the same rules and the same
+  evidence a full scan uses: a name alone gets the verdict and the rule it gets inside a
+  tree, and the test asserts exactly that for a typo, a real name and a name in the wrong
+  ecosystem.
+- **`--write`**: the manifest entry, and only when it is asked for. The line is inserted
+  into the text the file already has, so the diff is one added line and nothing else in the
+  document moves. The version written is the one the registry publishes, asked for even
+  when the scan did not need to ask. A blocked name is never written, and a name nobody
+  could verify is never written: the write follows the verdict, it does not replace it.
+- `schema/add.schema.json`: the verdict as a document, checked against real output by
+  `slopwright contract`.
+
+### Notes
+
+- `add` writes npm, pypi and cargo manifests. For any other ecosystem it says so and names
+  the command that answers the same question, rather than writing a file shape it does not
+  know. A `Cargo.toml` is never invented: a manifest with no `[package]` and no `[workspace]`
+  is not a crate.
+
 ## 21.0.0 - 2026-12-31
 
 The whole-tree scan, and the end of block 11.

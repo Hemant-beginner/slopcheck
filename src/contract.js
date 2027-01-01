@@ -37,6 +37,7 @@ function cases() {
       { name: 'merge', args: made ? ['report', '--merge', report, '--json'] : null, schema: 'merge.schema.json' },
       { name: 'policy lint', args: ['policy', 'lint', 'fixtures/clean'].concat(offline).concat(['--json']), schema: null },
       { name: 'rules', args: ['check', 'fixtures/clean'].concat(offline).concat(['--rules-json']), schema: 'rules.schema.json' },
+      { name: 'add', args: ['add', 'npm', 'lodahs'].concat(offline).concat(['--json']), schema: 'add.schema.json' },
       { name: 'review', args: ['review', 'fixtures/before'].concat(offline).concat(['--json']), schema: null },
       { name: 'policy init', args: ['policy', 'init', path.join(dir, 'repo')].concat(['--json']), schema: 'policy-init.schema.json' }
     ]

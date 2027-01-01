@@ -38,6 +38,7 @@ const pep440 = require('./pep440.js');
 const { printReport, renderMarkdown, renderJobSummary, renderVscode, renderLsp } = require('./report.js');
 const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
+const addOne = require('./add.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -368,6 +369,8 @@ const BOOLEAN = {
   '--include-docs': (f) => { f.includeDocs = true; },
   // 21.0.0: fail when a name-bearing kind of file was there and not read.
   '--strict-coverage': (f) => { f.strictCoverage = true; },
+  // 21.1.0: add writes the manifest entry only when it is asked to.
+  '--write': (f) => { f.write = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -453,6 +456,8 @@ function help() {
     '  slopwright explain <name>        show the evidence for one name',
     '  slopwright explain --family <name>  every fact about a name, its family and its history, on one page',
     '  slopwright explain --all [path]  the evidence for every finding, in one page',
+    '  slopwright add <eco> <name>     judge one name before it is added (npm, pypi, cargo)',
+    '  slopwright add <eco> <name> --write  ...and put it in the manifest',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
@@ -5003,6 +5008,39 @@ async function corpusCommand(flags) {
 
 // 17.1.0: why <name>. The verdict, the rule, the evidence and the command that fixes it,
 // in one screen. Every line is a field of explain --json for the same name.
+// 21.1.0: one name, before it is added. A scan answers a tree; this answers the name
+// somebody is about to type, with the same engine and the same evidence, and writes it
+// into the manifest only when the person asked for the write.
+// The version a manifest entry needs. A scan does not ask about a name its popular list
+// already covers, because the verdict does not depend on the answer; a written entry does.
+async function latestVersion(eco, name, flags) {
+  try {
+    const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
+    const cache = new Cache(cachePath);
+    const registryOptions = buildRegistryOptions(flags);
+    if (registryOptions.error) return null;
+    const registries = new Registries({ cache, offline: Boolean(flags.offline), refresh: flags.refresh,
+      snapshot: Snapshot.load(), endpoints: registryOptions.endpoints, shards: registryOptions.shards,
+      feeds: registryOptions.feeds, tokens: registryOptions.tokens });
+    const info = eco === 'npm' ? await registries.npm(name)
+      : eco === 'pypi' ? await registries.pypi(name)
+      : await registries.crates(name);
+    cache.save();
+    return info && info.status === 200 ? info.body : null;
+  } catch (e) { return null; }
+}
+
+async function addCommand(args, flags) {
+  const out = await addOne.command(args, { ...flags, schemaVersion: SCHEMA_VERSION, version: VERSION },
+    { scan: check, data: loadData(), root: process.cwd(), latest: (eco, name) => latestVersion(eco, name, flags) });
+  if (out.text) {
+    if (out.err) process.stderr.write(out.text);
+    else process.stdout.write(out.text);
+  }
+  if (out.err) recordWhy(out.text);
+  return out.code;
+}
+
 async function whyCommand(nameArg, flags) {
   if (!nameArg) {
     return fail('slopwright why: give a package name\n');
@@ -5145,6 +5183,7 @@ async function main(argv) {
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
   else if (command === 'benchmark') process.exitCode = await benchmarkCommand(flags);
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
+  else if (command === 'add') process.exitCode = await addCommand(rest.slice(1), flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);
