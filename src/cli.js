@@ -41,6 +41,7 @@ const { explain, renderExplain } = require('./explain.js');
 const addOne = require('./add.js');
 const shims = require('./shims.js');
 const allowFile = require('./allow.js');
+const lockGate = require('./lockgate.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -473,6 +474,7 @@ function help() {
     '  slopwright add <eco> <name> --budget <s>  ...with a time cap (default 5)',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
+    '  slopwright lock-gate [path]      every entry in the lock resolves and carries its integrity',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
@@ -5057,6 +5059,45 @@ async function addCommand(args, flags) {
   return out.code;
 }
 
+// 21.7.0: the gate in front of an install from a lock.
+// The lock's own pin, asked of the registry the same way the scan asks about a manifest's.
+async function lockVersion(eco, name, version, flags) {
+  try {
+    const cachePath = flags.cache ? path.resolve(flags.cache) : path.join(process.cwd(), '.slopwright-cache.json');
+    const cache = new Cache(cachePath);
+    const registryOptions = buildRegistryOptions(flags);
+    if (registryOptions.error) return null;
+    const registries = new Registries({ cache, offline: Boolean(flags.offline), refresh: flags.refresh,
+      snapshot: Snapshot.load(), endpoints: registryOptions.endpoints, shards: registryOptions.shards,
+      feeds: registryOptions.feeds, tokens: registryOptions.tokens });
+    const info = eco === 'pypi' ? await registries.pypiVersion(name, version)
+      : eco === 'cargo' ? await registries.cargoVersion(name, version)
+      : await registries.npmVersion(name, version);
+    cache.save();
+    if (!info) return null;
+    if (info.status === 200) return 'published';
+    if (info.status === 404) return 'missing';
+    return null;
+  } catch (e) { return null; }
+}
+
+async function lockGateCommand(root, flags) {
+  const got = await lockGate.run(root, flags, check, { verify: (eco, name, version) => lockVersion(eco, name, version, flags) });
+  if (flags.json) {
+    if (!got.doc) return fail('slopwright: the lock gate could not read this tree\n');
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...got.doc }, null, 2) + '\n');
+    return got.code;
+  }
+  if (!got.doc) return fail('slopwright: the lock gate could not read this tree\n');
+  if (got.why) {
+    process.stderr.write('slopwright: ' + got.why + '\n');
+    recordWhy(got.why);
+  }
+  process.stdout.write(lockGate.render(got.doc));
+  if (got.code === 1) recordWhy('the lock does not resolve: ' + got.doc.refused.length + ' entr(y/ies) refused');
+  return got.code;
+}
+
 // 21.3.0: what this repository has decided to accept, with the reason and whether the
 // decision still stands. The gate reads the same file; this is the reviewer's view of it.
 function allowCommand(flags) {
@@ -5239,6 +5280,7 @@ async function main(argv) {
   else if (command === 'add') process.exitCode = await addCommand(rest.slice(1), flags);
   else if (command === 'shims') process.exitCode = shims.command(rest[1], flags);
   else if (command === 'allow') process.exitCode = allowCommand(flags);
+  else if (command === 'lock-gate') process.exitCode = await lockGateCommand(rest[1], flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);

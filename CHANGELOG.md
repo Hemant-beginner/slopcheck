@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.7.0 - 2027-01-01
+
+The lock gate.
+
+### Added
+
+- **`slopwright lock-gate [path]`**: the lock as an install sees it. Every entry has to
+  resolve to a name that exists and carry the integrity the lock records, or it is refused
+  by name, with the file and the reason. Exit 0 pass, 1 refuse, 2 cannot check.
+- The lock's own pins are checked, not only the manifest's: a lock entry whose version was
+  edited to one that was never published refuses, which is the case a scan cannot see -
+  a scan reads a lock as names, and an install follows its pins.
+- An entry that kept its `resolved` and lost its `integrity` refuses as a hand edit: npm
+  writes the two together, so one without the other was not written by npm.
+- A tree with no lock is a cannot-gate (exit 2), not a pass: a lock gate that passes on
+  nothing is a gate that never runs.
+- `schema/lock-gate.schema.json` for the document, and `test/lock-gate.js` for the two
+  cases the plan asks for - an untouched lock that passes and a hand-edited one that
+  refuses - plus a never-published version, a missing name and a tree with no lock.
+
 ## 21.6.0 - 2027-01-01
 
 A time budget for a gate.

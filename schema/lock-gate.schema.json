@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopwright lock-gate --json (v24)",
+  "description": "The lock as an install sees it: every entry either resolves to a name that exists and carries the integrity the lock records, or it is refused by name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["root", "lock", "locks", "entries", "refused", "unverified", "verdict", "schemaVersion"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 3 },
+    "version": { "type": "string" },
+    "root": { "type": "string" },
+    "lock": { "type": ["string", "null"], "description": "The lock file, when the tree has exactly one." },
+    "locks": { "type": "array", "items": { "type": "string" } },
+    "entries": { "type": "integer", "minimum": 0, "description": "How many packages the lock carries." },
+    "verdict": { "type": "string", "enum": ["pass", "refuse", "unknown", "none"] },
+    "refused": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ecosystem", "kind", "reason"],
+        "properties": {
+          "name": { "type": "string" },
+          "ecosystem": { "type": "string" },
+          "kind": { "type": "string", "enum": ["not-on-registry", "no-integrity"] },
+          "rule": { "type": "string" },
+          "reason": { "type": "string" },
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ecosystem", "kind", "reason"],
+        "properties": {
+          "name": { "type": "string" },
+          "ecosystem": { "type": "string" },
+          "kind": { "type": "string", "enum": ["unverified"] },
+          "rule": { "type": "string" },
+          "reason": { "type": "string" },
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"] }
+        }
+      }
+    }
+  }
+}

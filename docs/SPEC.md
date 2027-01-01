@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 21.6.0. Document schema version: 24.
+Tool version: 21.7.0. Document schema version: 24.
 
 ## Exit codes
 
@@ -141,6 +141,24 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `rows` | array |  |
 | `runs` | integer |  |
 | `schemaVersion` | integer |  |
+| `version` | string |  |
+
+### slopwright lock-gate --json (v24) (`lock-gate.schema.json`)
+
+The lock as an install sees it: every entry either resolves to a name that exists and carries the integrity the lock records, or it is refused by name.
+
+Required: `entries`, `lock`, `locks`, `refused`, `root`, `schemaVersion`, `unverified`, `verdict`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `entries` | integer | How many packages the lock carries. |
+| `lock` | string or null | The lock file, when the tree has exactly one. |
+| `locks` | array |  |
+| `refused` | array |  |
+| `root` | string |  |
+| `schemaVersion` | integer |  |
+| `unverified` | array |  |
+| `verdict` | string |  |
 | `version` | string |  |
 
 ### slopwright report --merge (v24) (`merge.schema.json`)
@@ -283,6 +301,7 @@ codes above. A command that writes a document to a file says which file.
 - `ignore`
 - `init`
 - `limits`
+- `lock-gate`
 - `manifest`
 - `monitor`
 - `policy`
