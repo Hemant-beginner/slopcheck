@@ -2019,7 +2019,7 @@ function extract(root, { only = null, manifests = null, includeDocs = false } = 
     if (base !== 'Dockerfile' && !/^Dockerfile\./.test(base)) continue;
     images.push(...fromDockerfile(file).images);
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds], vendored: vendoredPackages(root), coverage: coverage(scanFiles, { includeDocs }) };
+  return { root, files: scanFiles, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds], vendored: vendoredPackages(root), coverage: coverage(scanFiles, { includeDocs }) };
 }
 
 module.exports = {

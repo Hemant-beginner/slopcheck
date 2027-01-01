@@ -101,6 +101,8 @@ function explainExit(code) {
 }
 
 const VERSION = require('../package.json').version;
+const runtimeFloors = require('./runtime-floors.js');
+const runtimesTable = require('./runtimes.js');
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
@@ -109,7 +111,8 @@ const VERSION = require('../package.json').version;
 // 23 adds the refusal document: the fix a consumer can act on without a scan.
 // 24 adds the gate's time budget and which fallback answered.
 // 25 adds the specs a run did not read, so a skipped spec is not a silence.
-const SCHEMA_VERSION = 25;
+// 26 adds the runtime floors a tree declares, and the date each one went out of support.
+const SCHEMA_VERSION = 26;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -891,6 +894,25 @@ async function check(rootArg, flags) {
   }
   const manifestSession = manifests.session({ file: manifestPath, entries: manifestRead.entries, narrowed: Boolean(only) });
   const scan = extract(root, { only, manifests: manifestSession, includeDocs: Boolean(flags.includeDocs) });
+  // 22.3.0: the runtime floors this tree declares, and what the shipped table says about
+  // them. A floor past its date is a fact about the machine the project asks for, and it
+  // is stated with the page the date came from rather than as an opinion.
+  const runtimeFloorsFound = runtimeFloors.floors(root, scan.files).map((floor) => {
+    const known = runtimesTable.eolOf(floor.runtime, floor.floor);
+    const over = known ? runtimesTable.past(floor.runtime, floor.floor) : false;
+    return {
+      runtime: floor.runtime,
+      floor: floor.floor,
+      spec: floor.spec,
+      file: floor.file,
+      line: floor.line,
+      cycle: known ? known.cycle : null,
+      eol: known ? known.eol : null,
+      source: known ? known.source : null,
+      status: known ? (over ? 'end-of-life' : 'supported') : 'unknown',
+      sentence: over ? runtimesTable.sentence(floor.runtime, floor.floor) : null
+    };
+  });
   const manifestReport = manifestSession.finish();
   if (manifestReport.files.length) {
     try { manifests.write(manifestPath, manifestReport.entries); }
@@ -2441,6 +2463,10 @@ async function check(rootArg, flags) {
         line: entry.line || null,
         why: entry.why || 'not from a public registry'
       })),
+      // 22.3.0: the runtime floors the tree declares, the date each one went out of
+      // support, and the page that date came from. An unknown branch is said to be
+      // unknown rather than left out, so a reader can see the question was asked.
+      runtimes: runtimeFloorsFound,
       summary,
       packages: results.map((r) => packageRecord(r, root))
     };
@@ -2461,6 +2487,13 @@ async function check(rootArg, flags) {
         process.stdout.write('  skipped: ' + skipped.map((row) => row.kind + ' ' + row.skipped).join(', ') +
           ' (markdown is read only with --include-docs)\n');
       }
+      process.stdout.write('\n');
+    }
+    // 22.3.0: a runtime floor past its date, said where a person reading the run can see it.
+    const pastEol = runtimeFloorsFound.filter((row) => row.status === 'end-of-life');
+    if (pastEol.length) {
+      process.stdout.write('  runtime end of life:\n');
+      for (const row of pastEol) process.stdout.write('    ' + row.sentence + ' [' + row.file + ']\n');
       process.stdout.write('\n');
     }
     const images = scan.images || [];

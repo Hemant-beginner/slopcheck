@@ -17,11 +17,14 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 25`. The number, the documents and their fields are written out
+carries `schemaVersion: 26`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
 and every JSON output is validated against them in the test suite.
+
+Schema 26 adds the `runtimes` array: the runtime floors a tree declares, the date each one
+went out of support, and the page that date came from.
 
 Within a major version:
 

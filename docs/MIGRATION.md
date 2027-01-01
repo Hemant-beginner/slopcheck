@@ -369,7 +369,7 @@ The major itself:
 - schema/gate.schema.json and docs/GATE.md: the protocol as a document and as prose, so a package manager, an editor or an agent can call it without knowing how it is made.
 - test/gate.js proves the block the two ways it asked for: three real package managers wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and an agent-shaped consumer that reads the refusal document, applies the edit it names with no person in the loop, and re-runs to a pass.
 
-3 release(s) in this major: 22.0.0, 22.1.0, 22.2.0.
+4 release(s) in this major: 22.0.0, 22.1.0, 22.2.0, 22.3.0.
 
 Changes to behaviour, oldest first:
 
@@ -377,6 +377,8 @@ Changes to behaviour, oldest first:
 - 22.1.0: A range nobody can read now warns rather than passing quietly. A project that would rather fail on it can raise the rule with rules: { "unparsed-range": "block" }.
 - 22.2.0: yanked-release and deprecated-version now name the nearest version that is still installable. The warning used to say only that the pin could not be installed; it now says which version to pin instead, taken from the list the registry publishes, never from the withdrawn release itself and never from a version that does not exist. Where the registry answer carries no version list - a name answered from the shipped popular list - the warning says that instead of guessing, which is the honest reading of what it knows.
 - 22.2.0: The ecosystem travels with the call, so the suggestion is compared in that ecosystem's own ordering: a PyPI suggestion is ranked as PEP 440, a crates.io one as semver.
+- 22.3.0: Schema 26 for runtimes.
+- 22.3.0: The text report prints a runtime end of life: block when a floor is past its date.
 
 ## Checking a version against the specification
 

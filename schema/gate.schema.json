@@ -1,25 +1,67 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright gate --json (v25)",
+  "title": "slopwright gate --json (v26)",
   "description": "The gate's protocol: a tree path in, this document out, and three exit codes. 0 means every name resolves and the lock carries its integrity, 1 means something was refused and the fix is in the document, 2 means the gate could not check.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["root", "verdict", "refusals", "unverified", "schemaVersion"],
+  "required": [
+    "root",
+    "verdict",
+    "refusals",
+    "unverified",
+    "schemaVersion"
+  ],
   "properties": {
-    "schemaVersion": { "type": "integer", "minimum": 3 },
-    "version": { "type": "string" },
-    "exit": { "type": "integer", "enum": [0, 1, 2] },
-    "root": { "type": "string" },
-    "verdict": { "type": "string", "enum": ["pass", "refuse", "unknown"] },
-    "why": { "type": "string" },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 3
+    },
+    "version": {
+      "type": "string"
+    },
+    "exit": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "root": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "refuse",
+        "unknown"
+      ]
+    },
+    "why": {
+      "type": "string"
+    },
     "counts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["names", "refused", "unverified"],
+      "required": [
+        "names",
+        "refused",
+        "unverified"
+      ],
       "properties": {
-        "names": { "type": "integer", "minimum": 0 },
-        "refused": { "type": "integer", "minimum": 0 },
-        "unverified": { "type": "integer", "minimum": 0 }
+        "names": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refused": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "refusals": {
@@ -27,14 +69,35 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "ecosystem", "rule", "reason", "fix"],
+        "required": [
+          "name",
+          "ecosystem",
+          "rule",
+          "reason",
+          "fix"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "ecosystem": { "type": "string" },
-          "rule": { "type": "string" },
-          "reason": { "type": "string" },
-          "files": { "type": "array", "items": { "type": "string" } },
-          "fix": { "type": "object" }
+          "name": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fix": {
+            "type": "object"
+          }
         }
       }
     },
@@ -43,26 +106,70 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "ecosystem", "rule", "reason", "fix"],
+        "required": [
+          "name",
+          "ecosystem",
+          "rule",
+          "reason",
+          "fix"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "ecosystem": { "type": "string" },
-          "rule": { "type": "string" },
-          "reason": { "type": "string" },
-          "files": { "type": "array", "items": { "type": "string" } },
-          "fix": { "type": "object" }
+          "name": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fix": {
+            "type": "object"
+          }
         }
       }
     },
     "lock": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "additionalProperties": false,
       "properties": {
-        "verdict": { "type": "string", "enum": ["pass", "refuse", "unknown", "none"] },
-        "refused": { "type": "array" },
-        "unverified": { "type": "array" },
-        "entries": { "type": "integer", "minimum": 0 },
-        "locks": { "type": "array", "items": { "type": "string" } }
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "refuse",
+            "unknown",
+            "none"
+          ]
+        },
+        "refused": {
+          "type": "array"
+        },
+        "unverified": {
+          "type": "array"
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   }

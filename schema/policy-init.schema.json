@@ -1,44 +1,119 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright policy init --json (v25)",
+  "title": "slopwright policy init --json (v26)",
   "type": "object",
-  "required": ["schemaVersion", "version", "root", "path", "wrote", "detected", "skipped", "warnings", "errors", "summary", "exitCode"],
+  "required": [
+    "schemaVersion",
+    "version",
+    "root",
+    "path",
+    "wrote",
+    "detected",
+    "skipped",
+    "warnings",
+    "errors",
+    "summary",
+    "exitCode"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schemaVersion": { "type": "integer" },
-    "version": { "type": "string" },
-    "root": { "type": "string" },
-    "path": { "type": "string" },
-    "wrote": { "type": "boolean" },
-    "settings": { "type": ["object", "null"] },
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "version": {
+      "type": "string"
+    },
+    "root": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "wrote": {
+      "type": "boolean"
+    },
+    "settings": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "detected": {
       "type": "object",
-      "required": ["ecosystems", "scopes", "filesScanned", "names"],
+      "required": [
+        "ecosystems",
+        "scopes",
+        "filesScanned",
+        "names"
+      ],
       "properties": {
-        "ecosystems": { "type": "array", "items": { "type": "string" } },
+        "ecosystems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "scopes": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["scope", "why"],
-            "properties": { "scope": { "type": "string" }, "why": { "type": "string" } }
+            "required": [
+              "scope",
+              "why"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
           }
         },
-        "filesScanned": { "type": "integer" },
-        "names": { "type": "integer" }
+        "filesScanned": {
+          "type": "integer"
+        },
+        "names": {
+          "type": "integer"
+        }
       }
     },
     "skipped": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["key", "why"],
-        "properties": { "key": { "type": "string" }, "why": { "type": "string" } }
+        "required": [
+          "key",
+          "why"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
       }
     },
-    "warnings": { "type": "array", "items": { "type": "string" } },
-    "errors": { "type": "array", "items": { "type": "string" } },
-    "summary": { "type": "string" },
-    "exitCode": { "type": "integer" }
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "string"
+    },
+    "exitCode": {
+      "type": "integer"
+    }
   }
 }

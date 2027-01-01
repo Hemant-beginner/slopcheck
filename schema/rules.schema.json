@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright rule catalogue (v25)",
+  "title": "slopwright rule catalogue (v26)",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 22.2.0. Document schema version: 25.
+Tool version: 22.3.0. Document schema version: 26.
 
 ## Exit codes
 
@@ -19,7 +19,7 @@ Tool version: 22.2.0. Document schema version: 25.
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
 
-### slopwright add --json (v25) (`add.schema.json`)
+### slopwright add --json (v26) (`add.schema.json`)
 
 One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.
 
@@ -42,7 +42,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright audit --json (v25) (`audit.schema.json`)
+### slopwright audit --json (v26) (`audit.schema.json`)
 
 Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
 
@@ -57,7 +57,7 @@ Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, 
 | `topLevel` | integer |  |
 | `version` | string |  |
 
-### slopwright check --json (v25) (`check.schema.json`)
+### slopwright check --json (v26) (`check.schema.json`)
 
 Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
 
@@ -76,6 +76,7 @@ Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`,
 | `registries` | object |  |
 | `root` | string |  |
 | `run` | object |  |
+| `runtimes` | array | The runtime floors this tree declares, and the date each one went out of support. A branch the shipped table has no published date for is reported as unknown rather than assumed. |
 | `schemaVersion` | integer |  |
 | `skipped` | integer |  |
 | `skippedPackages` | array | The specs the run did not read, with the reason each was skipped: a tarball, a folder, a git ref or a workspace link is not a registry range. |
@@ -98,7 +99,7 @@ Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to
 | `to` | any |  |
 | `version` | string |  |
 
-### slopwright explain --json (v25) (`explain.schema.json`)
+### slopwright explain --json (v26) (`explain.schema.json`)
 
 Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
 
@@ -116,7 +117,7 @@ Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`,
 | `schemaVersion` | integer |  |
 | `verdict` | string |  |
 
-### slopwright check --fix --json (v25) (`fix.schema.json`)
+### slopwright check --fix --json (v26) (`fix.schema.json`)
 
 Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 
@@ -129,7 +130,7 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `summary` | object |  |
 | `version` | string |  |
 
-### slopwright gate --json (v25) (`gate.schema.json`)
+### slopwright gate --json (v26) (`gate.schema.json`)
 
 The gate's protocol: a tree path in, this document out, and three exit codes. 0 means every name resolves and the lock carries its integrity, 1 means something was refused and the fix is in the document, 2 means the gate could not check.
 
@@ -148,7 +149,7 @@ Required: `refusals`, `root`, `schemaVersion`, `unverified`, `verdict`.
 | `version` | string |  |
 | `why` | string |  |
 
-### slopwright history --json (v25) (`history.schema.json`)
+### slopwright history --json (v26) (`history.schema.json`)
 
 Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 
@@ -163,7 +164,7 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright lock-gate --json (v25) (`lock-gate.schema.json`)
+### slopwright lock-gate --json (v26) (`lock-gate.schema.json`)
 
 The lock as an install sees it: every entry either resolves to a name that exists and carries the integrity the lock records, or it is refused by name.
 
@@ -181,7 +182,7 @@ Required: `entries`, `lock`, `locks`, `refused`, `root`, `schemaVersion`, `unver
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright report --merge (v25) (`merge.schema.json`)
+### slopwright report --merge (v26) (`merge.schema.json`)
 
 Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
 
@@ -195,7 +196,7 @@ Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, 
 | `upgraded` | array |  |
 | `version` | string |  |
 
-### slopwright policy init --json (v25) (`policy-init.schema.json`)
+### slopwright policy init --json (v26) (`policy-init.schema.json`)
 
 Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
 
@@ -237,7 +238,7 @@ The settings a policy file may carry. The same shape .slopwrightrc.json accepts,
 | `scopes` | array |  |
 | `waiverBudget` | object | How many waivers this policy tolerates, in total or per ecosystem. Going over it is a refusal. |
 
-### slopwright refusal document (v25) (`refusal.schema.json`)
+### slopwright refusal document (v26) (`refusal.schema.json`)
 
 What the gate writes when it refuses a name: the fix, in the shape a consumer can act on without a scan of its own and without retrying the same name.
 
@@ -265,7 +266,7 @@ Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked
 | `unchecked` | array |  |
 | `version` | string |  |
 
-### slopwright rule catalogue (v25) (`rules.schema.json`)
+### slopwright rule catalogue (v26) (`rules.schema.json`)
 
 Required: `generated`, `note`, `rules`.
 
@@ -277,7 +278,7 @@ Required: `generated`, `note`, `rules`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright scan-diff (v25) (`scan-diff.schema.json`)
+### slopwright scan-diff (v26) (`scan-diff.schema.json`)
 
 Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
 

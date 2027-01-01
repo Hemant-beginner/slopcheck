@@ -1,25 +1,71 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright scan-diff (v25)",
+  "title": "slopwright scan-diff (v26)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "version", "from", "to", "appeared", "wentAway", "changed", "summary"],
+  "required": [
+    "schemaVersion",
+    "version",
+    "from",
+    "to",
+    "appeared",
+    "wentAway",
+    "changed",
+    "summary"
+  ],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 25 },
-    "version": { "type": "string" },
-    "from": { "$ref": "#/definitions/side" },
-    "to": { "$ref": "#/definitions/side" },
-    "appeared": { "type": "array", "items": { "$ref": "#/definitions/finding" } },
-    "wentAway": { "type": "array", "items": { "$ref": "#/definitions/finding" } },
-    "changed": { "type": "array", "items": { "$ref": "#/definitions/move" } },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 26
+    },
+    "version": {
+      "type": "string"
+    },
+    "from": {
+      "$ref": "#/definitions/side"
+    },
+    "to": {
+      "$ref": "#/definitions/side"
+    },
+    "appeared": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "wentAway": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "changed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/move"
+      }
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["appeared", "wentAway", "changed"],
+      "required": [
+        "appeared",
+        "wentAway",
+        "changed"
+      ],
       "properties": {
-        "appeared": { "type": "integer", "minimum": 0 },
-        "wentAway": { "type": "integer", "minimum": 0 },
-        "changed": { "type": "integer", "minimum": 0 }
+        "appeared": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wentAway": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     }
   },
@@ -27,38 +73,94 @@
     "side": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["file", "names"],
-      "properties": { "file": { "type": "string" }, "names": { "type": "integer", "minimum": 0 } }
+      "required": [
+        "file",
+        "names"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "names": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "finding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "ecosystem", "verdict", "reason"],
+      "required": [
+        "name",
+        "ecosystem",
+        "verdict",
+        "reason"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "ecosystem": { "type": "string" },
-        "verdict": { "type": "string", "enum": ["block", "warn", "unknown", "ok"] },
-        "reason": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "unknown",
+            "ok"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "move": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "ecosystem", "from", "to"],
+      "required": [
+        "name",
+        "ecosystem",
+        "from",
+        "to"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "ecosystem": { "type": "string" },
-        "from": { "$ref": "#/definitions/state" },
-        "to": { "$ref": "#/definitions/state" }
+        "name": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/definitions/state"
+        },
+        "to": {
+          "$ref": "#/definitions/state"
+        }
       }
     },
     "state": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["verdict", "reason"],
+      "required": [
+        "verdict",
+        "reason"
+      ],
       "properties": {
-        "verdict": { "type": "string", "enum": ["block", "warn", "unknown", "ok"] },
-        "reason": { "type": "string" }
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "unknown",
+            "ok"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     }
   }
