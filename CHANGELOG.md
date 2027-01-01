@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.3.0 - 2027-01-01
+
+The allow file.
+
+### Added
+
+- **`.slopwright/allow`**: what a repository has decided to accept, one line each -
+  `ecosystem:name <expiry|never> <reason>` - with `#` comments. The gate reads it; the
+  scan does not. That is the point: a reviewer still sees every accepted name in the
+  report, and an install proceeds past the ones already decided instead of being refused
+  for a decision somebody already made.
+- **`slopwright allow`**: the reviewer's view of the same file, with each entry's reason,
+  its expiry and whether the decision still stands.
+- An acceptance carries a reason or it is not a decision: a line with no reason, an expiry
+  that is not a date or `never`, a name with no ecosystem, or an ecosystem this tool does
+  not know is an error the gate refuses on, naming the file and the line. A gate that drops
+  a line quietly is a gate nobody can reason about.
+- An expired acceptance refuses the name again and says the date it lapsed. `never` does
+  not expire. `--write` follows the gate, so an accepted name can be written and a refused
+  one still cannot.
+
+### Changed
+
+- Schema 22: the `add` document carries `allow` - the acceptance that let a blocked name
+  through, its file, its expiry, its reason and whether it still stands. A new field moves
+  the number before a strict consumer meets it.
+
 ## 21.2.0 - 2027-01-01
 
 The gate in front of the install.

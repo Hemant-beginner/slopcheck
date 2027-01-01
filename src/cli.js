@@ -40,6 +40,7 @@ const configFile = require('./config.js');
 const { explain, renderExplain } = require('./explain.js');
 const addOne = require('./add.js');
 const shims = require('./shims.js');
+const allowFile = require('./allow.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -101,7 +102,8 @@ const VERSION = require('../package.json').version;
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
-const SCHEMA_VERSION = 21;
+// 22 adds the acceptance behind a gate that passed a name the verdict blocked.
+const SCHEMA_VERSION = 22;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -462,6 +464,7 @@ function help() {
     '  slopwright add <eco> <name>     judge one name before it is added (npm, pypi, cargo)',
     '  slopwright add <eco> <name> --write  ...and put it in the manifest',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
+    '  slopwright allow                 what this repository has decided to accept, and until when',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
@@ -4747,7 +4750,7 @@ function reportCommand(files, flags) {
         process.stderr.write('slopwright: ' + file + ': not a slopwright report (no schemaVersion)\n');
       } else {
         process.stderr.write('slopwright: ' + file + ': schemaVersion ' + version +
-          ' is not one this reader knows (3 to 10)\n');
+          ' is not one this reader knows (' + runRecord.MIN_SCHEMA + ' to ' + runRecord.CURRENT_SCHEMA + ')\n');
         recordWhy(file + ': schemaVersion ' + version + ' is not one this reader knows');
       }
       return 2;
@@ -5036,13 +5039,51 @@ async function latestVersion(eco, name, flags) {
 
 async function addCommand(args, flags) {
   const out = await addOne.command(args, { ...flags, schemaVersion: SCHEMA_VERSION, version: VERSION },
-    { scan: check, data: loadData(), root: process.cwd(), latest: (eco, name) => latestVersion(eco, name, flags) });
+    { scan: check, data: loadData(), root: process.cwd(), latest: (eco, name) => latestVersion(eco, name, flags),
+      allow: allowFile.load(process.cwd()) });
   if (out.text) {
     if (out.err) process.stderr.write(out.text);
     else process.stdout.write(out.text);
   }
   if (out.err) recordWhy(out.text);
   return out.code;
+}
+
+// 21.3.0: what this repository has decided to accept, with the reason and whether the
+// decision still stands. The gate reads the same file; this is the reviewer's view of it.
+function allowCommand(flags) {
+  const loaded = allowFile.load(process.cwd());
+  if (loaded.error) {
+    return fail('slopwright allow: ' + loaded.error + '\n');
+  }
+  if (flags.json) {
+    const entries = loaded.entries.map((e) => ({ ...e, state: allowFile.state(e) }));
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+      file: loaded.file, entries }, null, 2) + '\n');
+    return 0;
+  }
+  if (!loaded.file) {
+    process.stdout.write('\n  no ' + allowFile.REL + ' in this tree: nothing has been accepted here\n\n');
+    return 0;
+  }
+  if (!loaded.entries.length) {
+    process.stdout.write('\n  ' + loaded.file + ': no acceptances\n\n');
+    return 0;
+  }
+  const lines = ['', '  ' + loaded.file, ''];
+  const width = Math.max(...loaded.entries.map((e) => (e.ecosystem + ':' + e.name).length));
+  for (const entry of loaded.entries) {
+    const state = allowFile.state(entry);
+    lines.push('  ' + (entry.ecosystem + ':' + entry.name).padEnd(width) + '  ' + entry.until.padEnd(10) + '  ' +
+      (state === 'active' ? 'accepted' : 'expired ') + '  ' + entry.reason);
+  }
+  const expired = loaded.entries.filter((e) => allowFile.state(e) === 'expired').length;
+  lines.push('');
+  lines.push('  ' + loaded.entries.length + ' acceptance(s)' + (expired ? ', ' + expired + ' expired: the gate refuses those again' : '') + '.');
+  lines.push('  The scan reports every one of them either way.');
+  lines.push('');
+  process.stdout.write(lines.join('\n') + '\n');
+  return 0;
 }
 
 async function whyCommand(nameArg, flags) {
@@ -5189,6 +5230,7 @@ async function main(argv) {
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);
   else if (command === 'add') process.exitCode = await addCommand(rest.slice(1), flags);
   else if (command === 'shims') process.exitCode = shims.command(rest[1], flags);
+  else if (command === 'allow') process.exitCode = allowCommand(flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);

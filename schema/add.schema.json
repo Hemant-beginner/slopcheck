@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright add --json (v21)",
+  "title": "slopwright add --json (v22)",
   "description": "One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.",
   "type": "object",
   "additionalProperties": false,
@@ -17,37 +17,138 @@
     "schemaVersion"
   ],
   "properties": {
-    "schemaVersion": { "type": "integer", "minimum": 3 },
-    "version": { "type": "string" },
-    "name": { "type": "string" },
-    "ecosystem": { "type": "string", "enum": ["npm", "pypi", "cargo"] },
-    "verdict": { "type": "string", "enum": ["block", "warn", "ok", "unknown"] },
-    "rule": { "type": "string" },
-    "reason": { "type": "string" },
-    "ruleText": { "type": "string" },
-    "evidence": { "type": "array", "items": { "type": "string" } },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 3
+    },
+    "version": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "ecosystem": {
+      "type": "string",
+      "enum": [
+        "npm",
+        "pypi",
+        "cargo"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "block",
+        "warn",
+        "ok",
+        "unknown"
+      ]
+    },
+    "rule": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "ruleText": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "fix": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["command"],
+      "required": [
+        "command"
+      ],
       "properties": {
-        "command": { "type": ["string", "null"] },
-        "writes": { "type": "string" },
-        "why": { "type": "string" }
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "writes": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
       }
     },
     "manifest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["requested", "file", "wrote"],
+      "required": [
+        "requested",
+        "file",
+        "wrote"
+      ],
       "properties": {
-        "requested": { "type": "boolean", "description": "Whether --write was given." },
-        "file": { "type": "string" },
-        "entry": { "type": ["string", "null"], "description": "The manifest line or field this add would write." },
-        "wrote": { "type": "boolean" },
-        "created": { "type": "boolean" },
-        "unchanged": { "type": "boolean", "description": "The manifest already named this package, so nothing was written." },
-        "why": { "type": "string", "description": "Why nothing was written, when nothing was." }
+        "requested": {
+          "type": "boolean",
+          "description": "Whether --write was given."
+        },
+        "file": {
+          "type": "string"
+        },
+        "entry": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manifest line or field this add would write."
+        },
+        "wrote": {
+          "type": "boolean"
+        },
+        "created": {
+          "type": "boolean"
+        },
+        "unchanged": {
+          "type": "boolean",
+          "description": "The manifest already named this package, so nothing was written."
+        },
+        "why": {
+          "type": "string",
+          "description": "Why nothing was written, when nothing was."
+        }
+      }
+    },
+    "allow": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The acceptance in .slopwright/allow that let a blocked name through the gate, and whether it still stands.",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "until",
+        "reason",
+        "state"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "expired"
+          ]
+        }
       }
     }
   }

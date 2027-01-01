@@ -234,7 +234,7 @@
     "root": "<root>/fixtures/clean",
     "version": "<version>"
   },
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "skipped": 0,
   "summary": {
     "accepted": 0,

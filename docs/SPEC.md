@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 21.2.0. Document schema version: 21.
+Tool version: 21.3.0. Document schema version: 22.
 
 ## Exit codes
 
@@ -19,7 +19,7 @@ Tool version: 21.2.0. Document schema version: 21.
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
 
-### slopwright add --json (v21) (`add.schema.json`)
+### slopwright add --json (v22) (`add.schema.json`)
 
 One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.
 
@@ -27,6 +27,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `allow` | object or null | The acceptance in .slopwright/allow that let a blocked name through the gate, and whether it still stands. |
 | `ecosystem` | string |  |
 | `evidence` | array |  |
 | `fix` | object |  |
@@ -39,7 +40,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright audit --json (v21) (`audit.schema.json`)
+### slopwright audit --json (v22) (`audit.schema.json`)
 
 Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
 
@@ -54,7 +55,7 @@ Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, 
 | `topLevel` | integer |  |
 | `version` | string |  |
 
-### slopwright check --json (v21) (`check.schema.json`)
+### slopwright check --json (v22) (`check.schema.json`)
 
 Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
 
@@ -94,7 +95,7 @@ Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to
 | `to` | any |  |
 | `version` | string |  |
 
-### slopwright explain --json (v21) (`explain.schema.json`)
+### slopwright explain --json (v22) (`explain.schema.json`)
 
 Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
 
@@ -112,7 +113,7 @@ Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`,
 | `schemaVersion` | integer |  |
 | `verdict` | string |  |
 
-### slopwright check --fix --json (v21) (`fix.schema.json`)
+### slopwright check --fix --json (v22) (`fix.schema.json`)
 
 Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 
@@ -125,7 +126,7 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `summary` | object |  |
 | `version` | string |  |
 
-### slopwright history --json (v21) (`history.schema.json`)
+### slopwright history --json (v22) (`history.schema.json`)
 
 Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 
@@ -140,7 +141,7 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright report --merge (v21) (`merge.schema.json`)
+### slopwright report --merge (v22) (`merge.schema.json`)
 
 Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
 
@@ -154,7 +155,7 @@ Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, 
 | `upgraded` | array |  |
 | `version` | string |  |
 
-### slopwright policy init --json (v21) (`policy-init.schema.json`)
+### slopwright policy init --json (v22) (`policy-init.schema.json`)
 
 Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
 
@@ -210,7 +211,7 @@ Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked
 | `unchecked` | array |  |
 | `version` | string |  |
 
-### slopwright rule catalogue (v21) (`rules.schema.json`)
+### slopwright rule catalogue (v22) (`rules.schema.json`)
 
 Required: `generated`, `note`, `rules`.
 
@@ -222,7 +223,7 @@ Required: `generated`, `note`, `rules`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright scan-diff (v21) (`scan-diff.schema.json`)
+### slopwright scan-diff (v22) (`scan-diff.schema.json`)
 
 Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
 
@@ -243,6 +244,7 @@ Every command reads a project, writes to standard output, and exits with one of 
 codes above. A command that writes a document to a file says which file.
 
 - `add`
+- `allow`
 - `attest`
 - `audit`
 - `audit-export`

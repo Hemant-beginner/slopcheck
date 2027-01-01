@@ -109,7 +109,7 @@ function json(args) {
   fs.writeFileSync(file, JSON.stringify({ schemaVersion: 2, packages: [] }));
   const res = spawnSync(process.execPath, [CLI, 'report', '--merge', file, '--json'], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 2, 'an unknown schema version is exit 2');
-  assert.match(res.stderr, /is not one this reader knows \(3 to 10\)/);
+  assert.match(res.stderr, new RegExp('is not one this reader knows \\(3 to ' + CURRENT_SCHEMA + '\\)'));
   assert.strictEqual(upgrade({ schemaVersion: 2 }), null);
   console.log('  ok   an unknown schema version is refused with the range it does know');
 }

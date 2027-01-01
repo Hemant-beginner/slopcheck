@@ -80,7 +80,8 @@ function documentShape() {
   const doc = JSON.parse(res.stdout);
   const errors = validate(ADD_SCHEMA, doc);
   assert.deepStrictEqual(errors, [], 'add --json matches schema/add.schema.json: ' + errors.join('; '));
-  assert.strictEqual(doc.schemaVersion, 21, 'the document carries the schema version');
+  assert.strictEqual(doc.schemaVersion, require(path.join(ROOT, 'test', 'schema-version.js')).SCHEMA_VERSION,
+    'the document carries the schema version');
   assert.strictEqual(doc.verdict, 'block');
   assert.ok(doc.evidence.length > 0, 'the verdict carries evidence');
   assert.strictEqual(doc.fix.writes, 'lodash', 'and the fix names the package it meant');

@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const ID_LENGTH = 16;
 // The schema an upgraded document comes out as. Kept here so the reader does not have to
 // know how the CLI is wired; test/run-record.js holds it to the schema the tool ships.
-const CURRENT_SCHEMA = 21;
+const CURRENT_SCHEMA = 22;
 // 19.4.0: the oldest document this reader accepts. Older than this is refused rather than
 // guessed at, because a schema 2 document is missing fields no upgrade can invent.
 const MIN_SCHEMA = 3;

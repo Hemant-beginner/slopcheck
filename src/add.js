@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { RULES, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
+const allow = require('./allow.js');
 
 // The three manifests add can write, and the smallest tree that names one package in
 // each. A probe carries no version on purpose: a version would be judged as a pin, and
@@ -127,6 +128,11 @@ function render(doc, manifest, { colour = false } = {}) {
     lines.push('  ' + 'fix'.padEnd(pad) + '  ' + doc.fix.command + '   (writes ' + doc.fix.writes + ')');
   } else {
     lines.push('  ' + 'fix'.padEnd(pad) + '  none: ' + doc.fix.why);
+  }
+  if (doc.allow) {
+    lines.push('  ' + 'allow'.padEnd(pad) + '  ' + (doc.allow.state === 'expired'
+      ? 'the acceptance for this name expired on ' + doc.allow.until
+      : doc.allow.file + ' until ' + doc.allow.until + ': ' + doc.allow.reason));
   }
   if (manifest.wrote) {
     lines.push('  ' + 'manifest'.padEnd(pad) + '  wrote ' + manifest.entry + ' to ' + manifest.file +
@@ -260,6 +266,11 @@ async function command(args, flags, deps) {
   if (!/^[^\s"'`]+$/.test(name)) {
     return { code: 2, text: 'slopwright add: "' + name + '" is not a package name\n', err: true };
   }
+  // A decision file this cannot read is a refusal, not an empty file: the alternative is a
+  // gate that silently stops honouring what the repository decided.
+  if (deps.allow && deps.allow.error) {
+    return { code: 2, text: 'slopwright add: ' + deps.allow.error + '\n', err: true };
+  }
   const judged = await judgeOne(eco, name, flags, deps.scan);
   if (judged.refused) return { code: judged.code, text: '' };
   if (!judged.result) {
@@ -279,14 +290,28 @@ async function command(args, flags, deps) {
   }
   const doc = short(judged.result, eco, deps.data, asked);
   const version = asked ? MANIFESTS[eco].latest(asked) : null;
+  // The repository's own decision, read here and only here: the scan still reports the
+  // name, which is what a reviewer needs, and the gate lets the install past it.
+  const decided = deps.allow && deps.allow.entries ? allow.find(deps.allow.entries, eco, name) : null;
+  const decidedState = allow.state(decided);
+  doc.allow = decided
+    ? { file: deps.allow.file, until: decided.until, reason: decided.reason, state: decidedState }
+    : null;
+  const accepted = doc.verdict === 'block' && decidedState === 'active';
   let manifest = { requested: Boolean(flags.write), file: MANIFESTS[eco].file, entry: null,
     wrote: false, created: false, unchanged: false };
   if (flags.write) {
-    if (doc.verdict === 'block') manifest.why = 'a blocked name is not added';
-    else if (doc.verdict === 'unknown') manifest.why = 'nothing was verified, and a gate that writes an unverified name is not a gate';
-    else manifest = { ...writeEntry(deps.root, eco, name, version), requested: true };
+    if (doc.verdict === 'block' && !accepted) {
+      manifest.why = decidedState === 'expired'
+        ? 'the acceptance for this name expired on ' + decided.until
+        : 'a blocked name is not added';
+    } else if (doc.verdict === 'unknown') {
+      manifest.why = 'nothing was verified, and a gate that writes an unverified name is not a gate';
+    } else {
+      manifest = { ...writeEntry(deps.root, eco, name, version), requested: true };
+    }
   }
-  const code = doc.verdict === 'block' ? 1 : doc.verdict === 'unknown' ? 2 : 0;
+  const code = doc.verdict === 'unknown' ? 2 : doc.verdict === 'block' ? (accepted ? 0 : 1) : 0;
   return { code, text: renderOrJson(doc, manifest, flags) };
 }
 
