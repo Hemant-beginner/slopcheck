@@ -6,6 +6,19 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.9.0 - 2026-12-31
+
+The coverage ledger.
+
+### Added
+
+- **Every run prints what it read and what it did not**: a count per file kind, and a
+  separate line for a kind that exists in the tree and was skipped. A clean scan over a tree
+  whose notebook was skipped is a false comfort, and the ledger is the sentence that says so.
+- The kinds are a table the readers register in, so a file kind the tool knows and did not
+  read cannot be counted as covered. A file kind nobody reads is not in the ledger at all,
+  rather than appearing as a clean row.
+
 ## 20.8.0 - 2026-12-31
 
 Vendored trees.

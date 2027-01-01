@@ -1803,6 +1803,75 @@ function vendoredPackages(root) {
   return found;
 }
 
+// 20.9.0: the coverage ledger. Every kind of file this tool knows how to read, and how many
+// it read and how many it left alone. A clean verdict over a tree whose notebook was skipped
+// is a false comfort, and the ledger is what turns that into a sentence somebody can read.
+const READABLE_KINDS = {
+  'npm-manifest': /^package\.json$/,
+  'npm-lock': /^(?:package-lock\.json|npm-shrinkwrap\.json)$/,
+  'yarn-lock': /^yarn\.lock$/,
+  'pnpm-lock': /^pnpm-lock\.yaml$/,
+  'pnpm-workspace': /^pnpm-workspace\.ya?ml$/,
+  'python-requirements': /^(?:requirements|constraints).*\.txt$/i,
+  'pyproject': /^pyproject\.toml$/,
+  'pipfile': /^Pipfile$/,
+  'pipfile-lock': /^Pipfile\.lock$/,
+  'cargo': /^Cargo\.(?:toml|lock)$/,
+  'go': /^(?:go\.mod|go\.sum)$/,
+  'rubygems': /^(?:Gemfile|Gemfile\.lock)$/,
+  'gemspec': /\.gemspec$/,
+  'composer': /^(?:composer\.json|composer\.lock)$/,
+  'maven': /^pom\.xml$/,
+  'gradle': /^(?:build\.gradle(?:\.kts)?|libs\.versions\.toml)$/,
+  'nuget': /^(?:packages\.config|packages\.lock\.json|Directory\.Packages\.props)$/,
+  'csproj': /\.(?:cs|fs|vb)proj$/,
+  'pubspec': /^pubspec\.(?:yaml|lock)$/,
+  'dockerfile': /^(?:Dockerfile|Dockerfile\..+)$/,
+  'devcontainer': /^devcontainer\.json$/,
+  'workflow': /\.ya?ml$/,
+  'javascript': /\.(?:[cm]?jsx?|tsx?)$/,
+  'python': /\.py$/,
+  'notebook': /\.ipynb$/,
+  'shell': /\.(?:sh|bash|zsh|fish)$/,
+  'make': /^(?:GNUmakefile|[Mm]akefile)$/,
+  'markdown': /\.(?:md|mdx|mdc)$/,
+  'tsconfig': /^(?:tsconfig|jsconfig)\.json$/
+};
+
+function kindOf(file) {
+  const base = path.basename(file);
+  const ext = path.extname(file).toLowerCase();
+  for (const [kind, pattern] of Object.entries(READABLE_KINDS)) {
+    if (kind === 'workflow') {
+      if (!/[\\/]\.github[\\/]workflows[\\/]/.test(file)) continue;
+      if (!pattern.test(ext)) continue;
+      return kind;
+    }
+    if (kind === 'javascript' || kind === 'python' || kind === 'notebook' || kind === 'shell' ||
+        kind === 'markdown' || kind === 'make' || kind === 'tsconfig') {
+      if (pattern.test(ext) || pattern.test(base)) return kind;
+      continue;
+    }
+    if (pattern.test(base)) return kind;
+  }
+  return null;
+}
+
+// A kind the tool knows and did not read on this run: markdown without --include-docs is the
+// one that happens by default, and the ledger says so rather than counting it as covered.
+function coverage(files, { includeDocs = false } = {}) {
+  const byKind = new Map();
+  for (const file of files) {
+    const kind = kindOf(file);
+    if (!kind) continue;
+    if (!byKind.has(kind)) byKind.set(kind, { kind, read: 0, skipped: 0 });
+    const row = byKind.get(kind);
+    if (kind === 'markdown' && !includeDocs) row.skipped++;
+    else row.read++;
+  }
+  return [...byKind.values()].sort((a, b) => a.kind.localeCompare(b.kind));
+}
+
 function extract(root, { only = null, manifests = null, includeDocs = false } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
@@ -1950,11 +2019,11 @@ function extract(root, { only = null, manifests = null, includeDocs = false } = 
     if (base !== 'Dockerfile' && !/^Dockerfile\./.test(base)) continue;
     images.push(...fromDockerfile(file).images);
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds], vendored: vendoredPackages(root) };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds], vendored: vendoredPackages(root), coverage: coverage(scanFiles, { includeDocs }) };
 }
 
 module.exports = {
-  extract, walk, packageNameFromSpecifier, stripJsComments, tsconfigAliases, isAliasedSpecifier, JS_PATTERNS, SPECIFIER_SHAPE, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
+  extract, walk, packageNameFromSpecifier, coverage, kindOf, READABLE_KINDS, stripJsComments, tsconfigAliases, isAliasedSpecifier, JS_PATTERNS, SPECIFIER_SHAPE, fromPom, mavenCoordinate, fromGradle, fromVersionCatalog, fromComposerJson, fromComposerLock, fromGemfile, fromGemfileLock, fromGemspec,
   fromPackageLock, fromYarnLock, fromPnpmLock, fromPyproject, fromPipfile,
   fromCargoToml, fromGoMod, fromPubspec, fromPubspecLock, fromCsproj, fromPackagesConfig, fromPackagesLock
 };

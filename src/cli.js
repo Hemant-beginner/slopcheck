@@ -2387,6 +2387,19 @@ async function check(rootArg, flags) {
     // 20.4.0: an image reference is not a package, so it is not judged and it is not in the
     // document - it is said out loud, where a person reading the run can see what the build
     // pins that this tool did not check.
+    // 20.9.0: what the run read and what it did not. A clean verdict over a tree whose
+    // notebook was skipped is a false comfort, and the ledger is the sentence that says so.
+    const ledger = scan.coverage || [];
+    if (ledger.length) {
+      const read = ledger.filter((row) => row.read).map((row) => row.kind + ' ' + row.read).join(', ');
+      const skipped = ledger.filter((row) => row.skipped);
+      process.stdout.write('  read: ' + (read || 'nothing') + '\n');
+      if (skipped.length) {
+        process.stdout.write('  skipped: ' + skipped.map((row) => row.kind + ' ' + row.skipped).join(', ') +
+          ' (markdown is read only with --include-docs)\n');
+      }
+      process.stdout.write('\n');
+    }
     const images = scan.images || [];
     if (images.length) {
       const shown = images.slice(0, 5).map((image) => image.name).join(', ');
