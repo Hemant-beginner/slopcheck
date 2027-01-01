@@ -617,6 +617,17 @@ class Registries {
           // The whole list, so a range can be judged against what actually
           // exists. It costs nothing extra: this response already carried it.
           versions: doc.versions ? Object.keys(doc.versions) : [],
+          // 22.5.0: when each of the newest versions went out, so a pin that is too new can
+          // be told which version the range should have asked for. Capped at 40: an old
+          // package can carry a thousand versions and this answer is cached, and the cap is
+          // said out loud when it is what stopped the search.
+          versionTimes: (() => {
+            const time = doc.time || {};
+            return Object.fromEntries(Object.entries(time)
+              .filter(([key, at]) => key !== 'created' && key !== 'modified' && typeof at === 'string')
+              .sort((a, b) => String(b[1]).localeCompare(String(a[1])))
+              .slice(0, 40));
+          })(),
           // The tags npm resolves a bare name like "next" or "beta" through.
           distTags: doc['dist-tags'] || {},
           hasInstallScript: Boolean(scripts.preinstall || scripts.install || scripts.postinstall),
@@ -741,7 +752,16 @@ class Registries {
           hasBuildScript: newest && newest.notable_files ? Boolean(newest.notable_files.build) : null,
           // A yanked version can still be installed when it is pinned, but a new
           // resolve will not choose it, so it is not part of what a range can use.
-          versions: (res.body.versions || []).filter((v) => v && v.num && !v.yanked).map((v) => v.num)
+          versions: (res.body.versions || []).filter((v) => v && v.num && !v.yanked).map((v) => v.num),
+          // 22.5.0: when each of the newest versions went out, so a pin that is too new can
+          // be told which version the range should have asked for. Capped at 40: the answer
+          // is cached, an old crate carries hundreds of versions, and the cap is said out
+          // loud when it is what stopped the search.
+          versionTimes: Object.fromEntries((res.body.versions || [])
+            .filter((v) => v && v.num && v.created_at && !v.yanked)
+            .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+            .slice(0, 40)
+            .map((v) => [v.num, v.created_at]))
         }
       };
     }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
@@ -1263,6 +1283,17 @@ class Registries {
           latestPublished,
           fileCount,
           versions: Object.keys(releases),
+          // 22.5.0: the upload date of each of the newest releases, so a pin that is too new
+          // can name the version the range should have asked for. A release's date is its
+          // first upload, capped at 40 for the same reason as npm's.
+          versionTimes: Object.fromEntries(Object.entries(releases)
+            .map(([v, files]) => [v, (files || [])
+              .map((f) => f && (f.upload_time_iso_8601 || f.upload_time))
+              .filter(Boolean)
+              .sort()[0] || null])
+            .filter(([, at]) => at)
+            .sort((a, b) => String(b[1]).localeCompare(String(a[1])))
+            .slice(0, 40)),
           hasProjectUrls: Boolean(doc.info && doc.info.project_urls && Object.keys(doc.info.project_urls).length),
           authorEmail: (doc.info && doc.info.author_email) || ''
         }

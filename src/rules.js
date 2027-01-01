@@ -474,6 +474,36 @@ function nearestInstallable(version, list, ecosystem) {
   return highest || null;
 }
 
+// 22.5.0: the version the range should have asked for. A pin that is too new has a right
+// answer only sometimes - the newest version that both falls in the range and has been out
+// long enough to have been read - and that is printed as a suggestion, never written. The typo
+// fix has a right answer because the name is unique; a version rarely does, so this stops at
+// naming one.
+function nearestUsable(version, spec, versions, times, minAgeDays, now = new Date()) {
+  if (!Array.isArray(versions) || !versions.length) return { why: 'no published version list to choose from' };
+  if (!times || typeof times !== 'object' || !Object.keys(times).length) {
+    return { why: 'the registry answer carried no per-version dates' };
+  }
+  const days = Number.isInteger(minAgeDays) ? minAgeDays : 0;
+  if (!(days > 0)) return { why: 'no minimum age is set' };
+  const aged = [];
+  for (const text of versions.map(String)) {
+    if (text === String(version)) continue;
+    const at = times[text];
+    if (!at) continue;
+    const age = daysSince(at);
+    if (age === null || age < days) continue;
+    aged.push(text);
+  }
+  if (!aged.length) return { why: 'no other version is both in this range and old enough' };
+  const hit = require('./semver.js').pick(aged, spec);
+  if (!hit || hit.status !== 'satisfied' || !hit.satisfiedBy) {
+    return { why: 'no other version in this range is old enough' };
+  }
+  const age = daysSince(times[hit.satisfiedBy]);
+  return { version: hit.satisfiedBy, age: age === null ? null : Math.max(0, Math.round(age)) };
+}
+
 function applyReleaseState(result, versionInfo, version, registry, options) {
   if (!version || !versionInfo || versionInfo.status !== 200 || !versionInfo.body) return result;
   if (result.verdict !== 'ok') return result; // a blocked or unchecked name is the bigger question
@@ -575,13 +605,24 @@ function applyAge(result, ctx) {
   // A name that is already a finding keeps the bigger finding: a missing package
   // is not made worse by being new, and the reason line stays one line.
   if (result.verdict !== 'ok') return { ...result, age: found };
+  // 22.5.0: the version the range should have asked for. It is printed and never written -
+  // a version suggestion is not a fix, and the range is the project's decision.
+  const spec = result.range && result.range.spec ? result.range.spec : null;
+  const suggestion = spec && body
+    ? nearestUsable(result.version || body.latest, spec, body.versions, body.versionTimes, days)
+    : { why: 'the pin is exact, so there is no range to choose within' };
+  const hint = suggestion.version
+    ? ', and ' + suggestion.version + ' satisfies ' + spec + (suggestion.age != null
+      ? ' and is ' + suggestion.age + ' days old' : ' and is old enough')
+    : ', and no other version in ' + (spec || 'the range') + ' is old enough to suggest';
   return {
     ...result,
     verdict: 'warn',
     rule: 'too-new',
     reason: 'the latest version was published ' + Math.max(0, Math.round(age)) +
-      ' day(s) ago, under the ' + days + '-day minimum' + (label ? ' for ' + label : ''),
-    age: found
+      ' day(s) ago, under the ' + days + '-day minimum' + (label ? ' for ' + label : '') + hint,
+    age: found,
+    suggestion
   };
 }
 
@@ -1098,4 +1139,5 @@ function noted(judge) {
   return function (name, info, ctx) { return withNote(judge(name, info, ctx), name, ctx); };
 }
 
-module.exports = { nearestInstallable, lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };
+module.exports = {
+  nearestUsable, nearestInstallable, lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };

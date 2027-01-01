@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.5.0 - 2027-01-02
+
+The nearest usable version.
+
+### Added
+
+- **A suggestion for a pin that is too new.** When the minimum age policy warns or blocks a
+  dependency, the version the range should have asked for is named: the newest version that both
+  falls in the range and has been out long enough to have been read. It is printed and never
+  written - a version suggestion is not a fix, and the range is the project's decision.
+- **`versionTimes`** in the registry answers: the publish date of each of the newest 40 versions,
+  read from the same response the tool already fetches, so it costs no extra request. npm reads
+  `time`, PyPI the first upload of each release, crates.io `created_at`. The cap is 40 because
+  the answer is cached and an old package can carry a thousand versions.
+- `suggestion` on a package in the check document: `{ version, age }`, or `{ why }` when there is
+  nothing to name - no range, no per-version dates, or every version in the range is too new.
+- `test/nearest-usable.js`: three versions satisfy the range and only one is old enough, the
+  pinned version is never suggested back, an out-of-range old version is ignored, the three
+  sentences for no suggestion, and an end-to-end run that names 1.2.0 and leaves the manifest
+  byte-identical.
+
+### Changed
+
+- Schema 27 for `suggestion`.
+- The `too-new` reason carries the suggestion in the same sentence: "the latest version was
+  published 2 day(s) ago, under the 7-day minimum, and 1.2.0 satisfies ^1.0.0 and is 40 days old".
+
 ## 22.4.0 - 2027-01-02
 
 A minimum age per kind and per scope.

@@ -112,7 +112,8 @@ const runtimesTable = require('./runtimes.js');
 // 24 adds the gate's time budget and which fallback answered.
 // 25 adds the specs a run did not read, so a skipped spec is not a silence.
 // 26 adds the runtime floors a tree declares, and the date each one went out of support.
-const SCHEMA_VERSION = 26;
+// 27 adds the version a too-new range should have asked for, printed and never written.
+const SCHEMA_VERSION = 27;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -1830,6 +1831,8 @@ async function check(rootArg, flags) {
       result.rule = aged.rule;
       result.reason = aged.reason;
       if (aged.age) result.age = aged.age;
+      // 22.5.0: the version the range should have asked for travels with the finding.
+      if (aged.suggestion) result.suggestion = aged.suggestion;
       if (aged.ageUnchecked) result.ageUnchecked = true;
     }
   }
@@ -3049,6 +3052,8 @@ function packageRecord(r, root) {
     policy: r.policy || null,
     parents: r.parents || [],
     age: r.age || undefined,
+    // 22.5.0: the version the range should have asked for, printed and never written.
+    suggestion: r.suggestion || undefined,
     ignoreExpired: r.ignoreExpired || null,
     range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
     evidence: evidenceFor(r),

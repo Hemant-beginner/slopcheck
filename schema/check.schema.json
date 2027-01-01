@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v26)",
+  "title": "slopwright check --json (v27)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -902,6 +902,25 @@
           },
           "note": {
             "type": "string"
+          },
+          "suggestion": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The version the range should have asked for when a pin is too new, or why there is none to name. A suggestion is printed, never written.",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "age": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "why": {
+                "type": "string"
+              }
+            }
           }
         }
       }
