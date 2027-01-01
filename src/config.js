@@ -51,6 +51,23 @@ function fail(message) {
   return err;
 }
 
+// 22.4.0: one window for the whole tree forces the strictest of them on everything. A
+// shipped dependency and a dev tool deserve different windows, so the setting may be a
+// number (as it always was) or an object of them, by kind and by scope.
+const MIN_AGE_KEYS = new Set(['default', 'prod', 'dev', 'scopes']);
+function validMinAge(value) {
+  if (Number.isInteger(value)) return value >= 0;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  for (const [key, inner] of Object.entries(value)) {
+    if (!MIN_AGE_KEYS.has(key)) return false;
+    if (key === 'scopes') {
+      if (!inner || typeof inner !== 'object' || Array.isArray(inner)) return false;
+      for (const days of Object.values(inner)) if (!Number.isInteger(days) || days < 0) return false;
+    } else if (!Number.isInteger(inner) || inner < 0) return false;
+  }
+  return true;
+}
+
 function parse(text, file) {
   const clean = stripComments(text);
   let config;
@@ -212,8 +229,9 @@ function parse(text, file) {
   if ('crossEcosystem' in config && typeof config.crossEcosystem !== 'boolean') {
     throw fail('bad config ' + file + ': "crossEcosystem" must be true or false');
   }
-  if ('minAgeDays' in config && (!Number.isInteger(config.minAgeDays) || config.minAgeDays < 0)) {
-    throw fail('bad config ' + file + ': "minAgeDays" must be a whole number of days, 0 or more');
+  if ('minAgeDays' in config && !validMinAge(config.minAgeDays)) {
+    throw fail('bad config ' + file + ': "minAgeDays" must be a whole number of days, 0 or more, ' +
+      'or an object of them with "default", "prod", "dev" and "scopes"');
   }
   if ('cache' in config && typeof config.cache !== 'string') {
     throw fail('bad config ' + file + ': "cache" must be a path');
@@ -393,6 +411,8 @@ function starter() {
   "keyboard": "qwerty",
 
   // Refuse a version published more recently than this many days. 0 is off.
+  // A number sets one window for the whole tree. An object sets them per kind and per
+  // scope: { "default": 7, "prod": 14, "dev": 0, "scopes": { "@my-org": 0 } }.
   "minAgeDays": 0,
 
   // Skip dev dependencies entirely. They are counted and reported, never hidden.

@@ -132,7 +132,12 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     out.push('  ' + p('dim', summary.sinceSkipped + ' name(s) unchanged since the older lock, not re-checked'));
   }
   if (summary.ageJudged > 0) {
-    out.push('  ' + p('dim', summary.ageJudged + ' name(s) judged against the ' + summary.minAgeDays + '-day minimum age'));
+    // 22.4.0: the window can differ by kind and by scope, so the line names one only when
+    // there is one number to name.
+    const window = summary.minAgeDays > 0
+      ? 'the ' + summary.minAgeDays + '-day minimum age'
+      : 'the minimum age its policy sets';
+    out.push('  ' + p('dim', summary.ageJudged + ' name(s) judged against ' + window));
   }
   if (summary.ageUnchecked > 0) {
     out.push('  ' + p('dim', summary.ageUnchecked + ' name(s) had no publish date, so the age policy could not judge them'));

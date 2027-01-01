@@ -44,6 +44,18 @@ function project(deps, rc, answers) {
   return dir;
 }
 
+// 22.4.0: the same name in both kinds, so one tree can show the two windows at once.
+function project2(deps, devDeps, rc, answers) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-age2-'));
+  fs.writeFileSync(path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', dependencies: deps, devDependencies: devDeps }));
+  if (rc) fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), typeof rc === 'string' ? rc : JSON.stringify(rc));
+  const entries = {};
+  for (const [key, value] of Object.entries(answers)) entries[key] = { t: Date.now(), v: value, pinned: true };
+  fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({ version: 1, entries }));
+  return dir;
+}
+
 function run(dir, extra) {
   return spawnSync(process.execPath, [CLI, 'check', dir, '--cache', path.join(dir, 'cache.json'), '--ci']
     .concat(extra || []), { cwd: ROOT, encoding: 'utf8' });
@@ -135,6 +147,56 @@ const clean = (name, publishedDaysAgo) => ({
   assert.match(neg.stderr, /--min-age/);
   fs.rmSync(ok, { recursive: true, force: true });
   console.log('  ok   a non-integer config value and a negative flag are refused');
+}
+
+// 7. 22.4.0: one window for the whole tree forces the strictest of them on everything. The
+//    same version can be too new for a shipped dependency and old enough for a dev tool.
+{
+  const ctx = {
+    minAgeFor: (r) => (r.dev ? 0 : 7),
+    minAgeLabel: (r) => (r.dev ? 'dev dependencies' : 'shipped dependencies')
+  };
+  const shipped = applyAge(clean('fresh-release', 2), ctx);
+  assert.strictEqual(shipped.rule, 'too-new', 'a shipped dependency takes the shipped window');
+  assert.match(shipped.reason, /under the 7-day minimum for shipped dependencies/, shipped.reason);
+  const dev = applyAge({ ...clean('fresh-release', 2), dev: true }, ctx);
+  assert.strictEqual(dev.rule, 'clean', 'the same release passes as a dev tool');
+  assert.strictEqual(dev.age, undefined, 'a zero window is off, so nothing about it is judged');
+  console.log('  ok   the same version is too new shipped and fine as a dev tool');
+}
+
+// 8. End to end: a config table of windows, and the reason line says which one applied.
+{
+  // The same release, published the same day, in both kinds. The scan folds one name seen in
+  // two kinds into one record, so the fixture uses two names - what is shared is the date.
+  const dir = project2({ 'fresh-release': '^1.0.0' }, { 'fresh-tool': '^1.0.0' },
+    { minAgeDays: { default: 0, prod: 7, dev: 0 } },
+    { 'npm:fresh-release': answer('fresh-release', 2), 'npm:fresh-tool': answer('fresh-tool', 2) });
+  const res = run(dir);
+  assert.strictEqual(res.status, 0, 'a warn alone does not fail: ' + res.stdout + res.stderr);
+  const doc = JSON.parse(run(dir, ['--json']).stdout);
+  const shipped = doc.packages.find((p) => p.name === 'fresh-release');
+  const dev = doc.packages.find((p) => p.name === 'fresh-tool');
+  assert.ok(shipped && dev, 'both names are in the document: ' + JSON.stringify(doc.packages.map((p) => [p.name, p.dev])));
+  assert.strictEqual(shipped.dev, false);
+  assert.strictEqual(dev.dev, true, 'the dev one is marked dev');
+  assert.strictEqual(shipped.rule, 'too-new', 'the shipped one warns: ' + JSON.stringify(shipped));
+  assert.match(shipped.reason, /for shipped dependencies/, shipped.reason);
+  assert.strictEqual(dev.rule, 'clean', 'the dev one passes: ' + JSON.stringify(dev));
+  assert.match(res.stdout, /judged against the minimum age its policy sets/, res.stdout);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a config table of windows is applied per dependency kind');
+}
+
+// 9. A scope can be given its own window, and it wins over the kind.
+{
+  const dir = project({ '@my-org/tool': '^1.0.0' },
+    { minAgeDays: { default: 0, prod: 7, scopes: { '@my-org': 0 } } },
+    { 'npm:@my-org/tool': answer('@my-org/tool', 2) });
+  const doc = JSON.parse(run(dir, ['--json']).stdout);
+  assert.strictEqual(doc.packages[0].rule, 'clean', 'the scope window is 0, so it passes: ' + JSON.stringify(doc.packages[0]));
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a scope window wins over the kind window');
 }
 
 console.log('age-policy suite passed');

@@ -82,6 +82,19 @@ function waiverReport(ignores, opts = {}) {
   return { count: waivers.length, problems, waivers };
 }
 
+// 22.4.0: the age policy can be one number or a table of them. A reviewer reads what the
+// scan would follow, so the table is written out rather than summarised as "[object Object]".
+function minAgeText(value) {
+  if (Number.isInteger(value)) return String(value);
+  if (!value || typeof value !== 'object') return '0';
+  const parts = [];
+  if (Number.isInteger(value.default)) parts.push('default ' + value.default);
+  if (Number.isInteger(value.prod)) parts.push('shipped ' + value.prod);
+  if (Number.isInteger(value.dev)) parts.push('dev ' + value.dev);
+  for (const [scope, days] of Object.entries(value.scopes || {})) parts.push(scope + ' ' + days);
+  return parts.length ? parts.join(', ') : '0';
+}
+
 function check(id, status, detail) { return { id, status, detail }; }
 
 // 13.6.0: a rule may be marked deprecated in the catalogue with a replacement. A
@@ -130,7 +143,7 @@ function lint({ root, flags }, catalogue = null) {
     // would follow, printed so a reviewer reads one line instead of three files.
     const rules = config.rules || {};
     checks.push(check('flattened', 'ok',
-      'minAgeDays ' + (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0) +
+      'minAgeDays ' + minAgeText(config.minAgeDays) +
       ', failOn ' + (config.failOn || 'block') +
       ', ' + ((config.ignore || []).length) + ' ignore(s)' +
       ', ' + ((config.scopes || []).length) + ' scope(s)' +
@@ -146,7 +159,7 @@ function lint({ root, flags }, catalogue = null) {
   }
   checks.push(check('config', 'ok', (loaded.path || 'no config; defaults apply') +
     ' (' + ignores.length + ' ignore(s), ' + ((config.scopes || []).length) + ' scope(s), minAgeDays ' +
-    (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0) + ')'));
+    minAgeText(config.minAgeDays) + ')'));
   if (expiredIgnores.length) {
     const detail = expiredIgnores.length + ' ignore(s) expired and no longer apply: ' +
       expiredIgnores.map((e) => e.name + ' (until ' + e.until + ')').join(', ');

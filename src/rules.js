@@ -561,8 +561,11 @@ function applyRange(result, range) {
 // The policy is asked for explicitly, and when it is on, every name it cannot
 // judge is counted: a policy nobody could apply is not a pass.
 function applyAge(result, ctx) {
-  const days = ctx && ctx.minAgeDays;
+  // 22.4.0: the window can be per scope and per dependency kind, so it is asked for this
+  // result rather than read once for the run. A number still means one window for everything.
+  const days = ctx && typeof ctx.minAgeFor === 'function' ? ctx.minAgeFor(result) : (ctx && ctx.minAgeDays);
   if (!days || !(days > 0)) return result;
+  const label = ctx && typeof ctx.minAgeLabel === 'function' ? ctx.minAgeLabel(result) : null;
   const body = result.info && result.info.status === 200 ? result.info.body : null;
   const iso = body ? body.latestPublished : null;
   const age = daysSince(iso);
@@ -577,7 +580,7 @@ function applyAge(result, ctx) {
     verdict: 'warn',
     rule: 'too-new',
     reason: 'the latest version was published ' + Math.max(0, Math.round(age)) +
-      ' day(s) ago, under the ' + days + '-day minimum',
+      ' day(s) ago, under the ' + days + '-day minimum' + (label ? ' for ' + label : ''),
     age: found
   };
 }

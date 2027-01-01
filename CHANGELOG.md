@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.4.0 - 2027-01-02
+
+A minimum age per kind and per scope.
+
+### Added
+
+- **`minAgeDays` as a table.** A number still sets one window for the whole tree; an object sets
+  them per dependency kind and per scope:
+  `{ "default": 7, "prod": 14, "dev": 0, "scopes": { "@my-org": 0 } }`. A package takes the first
+  that applies - its scope, then its kind, then the default - so a shipped dependency can wait two
+  weeks while a dev tool waits none, and one number no longer forces the strictest window on
+  everything in the tree.
+- The `too-new` reason names the window that applied when the policy is a table: "under the 7-day
+  minimum for shipped dependencies".
+- `test/age-policy.js`: the same release date judged as too new for a shipped dependency and fine
+  as a dev tool, a config table applied end to end, and a scope window winning over the kind
+  window.
+
+### Changed
+
+- `policy lint` and the policy sentence write the table out (`default 7, shipped 14, dev 0,
+  @my-org 0`) rather than printing a number that is not the whole policy.
+- The summary line says "judged against the minimum age its policy sets" when there is more than
+  one window to name.
+- `schema/policy.schema.json` accepts both shapes; the check document is unchanged, so the schema
+  version does not move.
+
 ## 22.3.0 - 2027-01-02
 
 A runtime past its date, said with its source.

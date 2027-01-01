@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 22.3.0. Document schema version: 26.
+Tool version: 22.4.0. Document schema version: 26.
 
 ## Exit codes
 
@@ -230,7 +230,7 @@ The settings a policy file may carry. The same shape .slopwrightrc.json accepts,
 | `ignore` | array |  |
 | `ignoreDev` | boolean |  |
 | `ignorePaths` | array |  |
-| `minAgeDays` | integer |  |
+| `minAgeDays` | any | The minimum age of a release, in days: one number for the whole tree, or a table of them by dependency kind (prod, dev) and by scope. A package takes the first that applies: its scope, its kind, then default. |
 | `offline` | boolean |  |
 | `policyFile` | string |  |
 | `policyVersion` | integer | The shape of this document. A version this tool does not know is refused rather than guessed at. |

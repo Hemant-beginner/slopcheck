@@ -48,8 +48,38 @@
       }
     },
     "minAgeDays": {
-      "type": "integer",
-      "minimum": 0
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prod": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dev": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scopes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ],
+      "description": "The minimum age of a release, in days: one number for the whole tree, or a table of them by dependency kind (prod, dev) and by scope. A package takes the first that applies: its scope, its kind, then default."
     },
     "failOn": {
       "type": "string",

@@ -369,7 +369,7 @@ The major itself:
 - schema/gate.schema.json and docs/GATE.md: the protocol as a document and as prose, so a package manager, an editor or an agent can call it without knowing how it is made.
 - test/gate.js proves the block the two ways it asked for: three real package managers wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and an agent-shaped consumer that reads the refusal document, applies the edit it names with no person in the loop, and re-runs to a pass.
 
-4 release(s) in this major: 22.0.0, 22.1.0, 22.2.0, 22.3.0.
+5 release(s) in this major: 22.0.0, 22.1.0, 22.2.0, 22.3.0, 22.4.0.
 
 Changes to behaviour, oldest first:
 
@@ -379,6 +379,9 @@ Changes to behaviour, oldest first:
 - 22.2.0: The ecosystem travels with the call, so the suggestion is compared in that ecosystem's own ordering: a PyPI suggestion is ranked as PEP 440, a crates.io one as semver.
 - 22.3.0: Schema 26 for runtimes.
 - 22.3.0: The text report prints a runtime end of life: block when a floor is past its date.
+- 22.4.0: policy lint and the policy sentence write the table out (default 7, shipped 14, dev 0, @my-org 0) rather than printing a number that is not the whole policy.
+- 22.4.0: The summary line says "judged against the minimum age its policy sets" when there is more than one window to name.
+- 22.4.0: schema/policy.schema.json accepts both shapes; the check document is unchanged, so the schema version does not move.
 
 ## Checking a version against the specification
 

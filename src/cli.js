@@ -1782,14 +1782,48 @@ async function check(rootArg, flags) {
   // Dependency age as policy: a release published yesterday has had no time to
   // be read by anyone. The policy is off unless it is asked for, and every name
   // it cannot judge is counted rather than passed.
-  const minAgeDays = flags.minAge !== null && flags.minAge !== undefined
+  // 22.4.0: the window is per scope and per dependency kind when the policy asks for that.
+  // The flag still sets one number for the whole run, because a flag is a single answer to a
+  // single question; the config file is where a tree says its shipped dependencies deserve a
+  // longer wait than its dev tools.
+  const minAgeSetting = flags.minAge !== null && flags.minAge !== undefined
     ? flags.minAge
-    : (Number.isInteger(config.minAgeDays) ? config.minAgeDays : 0);
-  if (Number.isNaN(minAgeDays) || minAgeDays < 0) {
+    : (config.minAgeDays === null || config.minAgeDays === undefined ? 0 : config.minAgeDays);
+  const minAgeDays = typeof minAgeSetting === 'number'
+    ? minAgeSetting
+    : (Number.isInteger(minAgeSetting.default) ? minAgeSetting.default : 0);
+  if (typeof minAgeSetting === 'number' && (Number.isNaN(minAgeSetting) || minAgeSetting < 0)) {
     return fail('slopwright: --min-age must be a whole number of days, 0 or more\n');
   }
-  if (minAgeDays > 0) {
-    const ageCtx = { minAgeDays };
+  const isDevResult = (result) => Boolean(result.dev) ||
+    ((result.kinds || []).length > 0 && result.kinds.every((kind) => kind === 'devDependencies'));
+  const scopeOfName = (name) => {
+    const m = String(name || '').match(/^(@[^/]+)\//);
+    return m ? m[1] : null;
+  };
+  const minAgeFor = (result) => {
+    if (typeof minAgeSetting === 'number') return minAgeSetting;
+    const scopes = minAgeSetting.scopes || {};
+    const scope = scopeOfName(result && result.name);
+    if (scope && Number.isInteger(scopes[scope])) return scopes[scope];
+    const kind = isDevResult(result) ? 'dev' : 'prod';
+    if (Number.isInteger(minAgeSetting[kind])) return minAgeSetting[kind];
+    return Number.isInteger(minAgeSetting.default) ? minAgeSetting.default : 0;
+  };
+  const minAgeLabel = (result) => {
+    if (typeof minAgeSetting === 'number') return null;
+    const scopes = minAgeSetting.scopes || {};
+    const scope = scopeOfName(result && result.name);
+    if (scope && Number.isInteger(scopes[scope])) return 'the ' + scope + ' scope';
+    return isDevResult(result) ? 'dev dependencies' : 'shipped dependencies';
+  };
+  const minAgeOn = typeof minAgeSetting === 'number'
+    ? minAgeSetting > 0
+    : Object.entries(minAgeSetting).some(([key, value]) => key === 'scopes'
+      ? Object.values(value || {}).some((days) => days > 0)
+      : value > 0);
+  if (minAgeOn) {
+    const ageCtx = { minAgeDays, minAgeFor, minAgeLabel };
     for (const result of results) {
       const aged = applyAge(result, ageCtx);
       result.verdict = aged.verdict;
