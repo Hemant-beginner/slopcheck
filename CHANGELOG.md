@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.5.0 - 2026-12-31
+
+CI workflows: the action a build trusts.
+
+### Added
+
+- **`uses: owner/repo@ref` is checked against GitHub's own API.** A made-up action fails the
+  build at its first step, which is the same mistake as a made-up package in a place nobody
+  scans; it now blocks with the workflow file and line. A local action and a `docker://`
+  reference are not repositories and are skipped.
+- **`missing-action`** (block) and **`action-unchecked`** (unknown). A rate limit, a failed
+  request or an offline run with no recorded answer is unknown, never clean, and the reason
+  says which it was.
+- Answers are cached with the other registry answers, so a workflow checked once is not
+  asked about again on every run.
+- Install lines inside a `run:` step are read as the ecosystem the command names.
+
 ## 20.4.0 - 2026-12-31
 
 Container files.

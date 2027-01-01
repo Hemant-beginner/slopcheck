@@ -633,6 +633,8 @@ function applyWrongEcosystem(result, ctx) {
 
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
+  'missing-action': 'The workflow uses an action whose repository GitHub does not have. The build fails at the first step that needs it, and a made-up action is the same mistake as a made-up package in a place nobody scans.',
+  'action-unchecked': 'The workflow uses an action this run could not check: GitHub was rate limiting, the network failed, or the run is offline with no recorded answer. Unknown is not clean.',
   'unknown-mapping': 'The import name is not in the shipped map from import names to distributions, so this tool does not know which package to judge. Checking the import string as a distribution would check the wrong name and call the difference a typo.',
   'undeclared-import': 'The code imports a package the manifest never declares. The import is usually written first and the manifest entry never follows, and the build fails on a name that was never installed. It is not a typo: it is a dependency the tree does not know it has.',
   'not-on-registry': 'The registry has no package by this name. Either it is a typo, or it is a name an AI made up.',
@@ -992,6 +994,10 @@ function judgeGo(path_, info, versionInfo, version) {
 // than in a second list that can drift.
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
+  // A workflow action is not a registry name: the ecosystems list stays empty, because a
+  // registry is what every other rule is about.
+  'missing-action': { severity: 'block', ecosystems: [] },
+  'action-unchecked': { severity: 'unknown', ecosystems: [] },
   'unknown-mapping': { severity: 'warn', ecosystems: ['pypi'] },
   'undeclared-import': { severity: 'warn', ecosystems: ['npm'] },
   'not-on-registry': { severity: 'block', ecosystems: ALL },

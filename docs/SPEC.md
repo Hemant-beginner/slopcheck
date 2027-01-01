@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 20.4.0. Document schema version: 21.
+Tool version: 20.5.0. Document schema version: 21.
 
 ## Exit codes
 
@@ -260,6 +260,7 @@ is never reused for a different rule.
 
 | Rule id | Severity | What it means |
 | --- | --- | --- |
+| `action-unchecked` | unknown | The workflow uses an action this run could not check: GitHub was rate limiting, the network failed, or the run is offline with no recorded answer. Unknown is not clean. |
 | `archived-package` | warn | The package was on CRAN and has been archived: it still installs, from the archive rather than the current index. That is a fact about its maintenance, not a reason to think the name is wrong. |
 | `clean` | ok | The name is on the registry, has a real audience, and is not one edit from something else that people mean. |
 | `cross-ecosystem-squat` | warn | A name that is popular in one ecosystem has been claimed in another registry recently, by accounts that are not the accounts publishing it here. That is evidence, not a verdict: nobody can see intent, so the finding names the dates and the accounts and stops. |
@@ -272,6 +273,7 @@ is never reused for a different rule.
 | `low-adoption` | warn | The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it. |
 | `maintainer-changed` | warn | The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now. |
 | `maintainer-set-changed` | warn | Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting. |
+| `missing-action` | block | The workflow uses an action whose repository GitHub does not have. The build fails at the first step that needs it, and a made-up action is the same mistake as a made-up package in a place nobody scans. |
 | `missing-integrity` | warn | The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad. |
 | `near-name` | block | The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat. |
 | `near-name-two-edits` | warn | The name sits two edits from a very popular package. Not proof, but worth a second look. |

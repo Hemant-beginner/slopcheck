@@ -17,11 +17,18 @@ const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'rules.schem
 // 1. Every rule has a sentence and metadata, and the catalogue is those two joined.
 {
   const ids = Object.keys(RULES);
+// The rules whose subject is not a registry ecosystem: a workflow action, checked against
+// GitHub's API, is a repository and not a package.
+const NON_REGISTRY = new Set(['missing-action', 'action-unchecked']);
   assert.deepStrictEqual(catalogue().map((r) => r.id).sort(), ids.sort(), 'the catalogue covers every rule');
   for (const id of ids) {
     assert.ok(RULE_META[id], id + ' has metadata');
     assert.ok(['block', 'warn', 'ok', 'unknown'].includes(RULE_META[id].severity), id + ' has a known severity');
-    assert.ok(RULE_META[id].ecosystems.length > 0, id + ' names at least one ecosystem');
+    // 20.5.0: a rule about a workflow action is not about a registry. It names no
+    // ecosystem on purpose, and the ones that do are listed here so a rule cannot lose its
+    // ecosystems quietly.
+    if (NON_REGISTRY.has(id)) assert.deepStrictEqual(RULE_META[id].ecosystems, [], id + ' is about no registry and names none');
+    else assert.ok(RULE_META[id].ecosystems.length > 0, id + ' names at least one ecosystem');
   }
   const saved = RULE_META['not-on-registry'];
   delete RULE_META['not-on-registry'];

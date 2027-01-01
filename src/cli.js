@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { extract } = require('./extract.js');
+const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
@@ -51,6 +51,7 @@ const conformance = require('./conformance.js');
 const deprecation = require('./deprecation.js');
 const limits = require('../scripts/limits.js');
 const imports = require('./imports.js');
+const actions = require('./actions.js');
 const policy = require('./policy.js');
 const diffLines = require('./diff.js');
 const merge = require('./report-merge.js');
@@ -1519,6 +1520,44 @@ async function check(rootArg, flags) {
     }
     if (result.importedAs && result.verdict !== 'block') {
       result.reason = (result.reason || '') + ' (imported as ' + result.importedAs + ')';
+    }
+  }
+
+  // 20.5.0: the actions a workflow uses. A `uses: owner/repo@ref` names a repository on
+  // GitHub, so the question has an answer - and the answer is GitHub's. What this run will
+  // not do is guess: a rate limit, a failed request or an offline run with no recorded
+  // answer is unknown, and unknown is never reported as clean.
+  if (true) {
+    const workflowFiles = [];
+    try {
+      for (const file of walk(root)) {
+        if (!/[\\/]\.github[\\/]workflows[\\/].+\.ya?ml$/.test(file)) continue;
+        workflowFiles.push(file);
+      }
+    } catch (err) { /* a tree nobody can walk is a tree with no workflows */ }
+    const used = [];
+    for (const file of workflowFiles) used.push(...actions.usesIn(file));
+    if (used.length) {
+      const checked = await actions.check(used, {
+        offline: Boolean(flags.offline),
+        cacheFile: flags.cache ? path.resolve(flags.cache) : null
+      });
+      for (const action of used) {
+        const answer = checked.answers.get(actions.key(action));
+        if (!answer) continue;
+        const name = action.owner + '/' + action.repo + (action.ref ? '@' + action.ref : '');
+        const where = path.relative(root, action.file).split(path.sep).join('/') + ':' + action.line;
+        if (answer.status === 200) continue;
+        if (answer.status === 404) {
+          results.push({ name, ecosystem: 'github', verdict: 'block', rule: 'missing-action',
+            reason: 'GitHub has no repository ' + action.owner + '/' + action.repo + ', used at ' + where,
+            occurrences: [{ file: action.file, line: action.line, source: 'workflow' }], parents: [] });
+          continue;
+        }
+        results.push({ name, ecosystem: 'github', verdict: 'unknown', rule: 'action-unchecked',
+          reason: (answer.why || 'the action could not be checked') + ', used at ' + where,
+          occurrences: [{ file: action.file, line: action.line, source: 'workflow' }], parents: [] });
+      }
     }
   }
 
