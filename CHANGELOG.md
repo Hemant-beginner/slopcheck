@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.0.0 - 2026-12-31
+
+The whole-tree scan, and the end of block 11.
+
+### Added
+
+- **`--strict-coverage`**: exit 2 when a kind of file that holds names was there and was not
+  read. A clean verdict over a tree whose README was skipped is the false comfort this flag
+  exists to refuse; the message names the kinds and says what would read them.
+- **`fixtures/whole-tree`**: one name in each of the eleven places a name can be asked for -
+  a manifest, a requirements file, JavaScript, Python, a notebook, a Dockerfile, a workflow,
+  a Makefile, a shell script, a devcontainer and a README - with every one found, each naming
+  its file, and the ledger naming every kind it read.
+
+### Verified
+
+- The corpus stays clean with every reader switched on: reading more of the tree adds no
+  false findings.
+
+This closes block 11, where the names actually are: undeclared imports, the Python
+distribution map, notebooks, container files, CI workflows, shell and make, docs behind a
+flag, vendored trees, the coverage ledger, and this proof of the whole.
+
 ## 20.9.0 - 2026-12-31
 
 The coverage ledger.

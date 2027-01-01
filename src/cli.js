@@ -366,6 +366,8 @@ const BOOLEAN = {
   '--no-imports': (f) => { f.noImports = true; },
   // 20.7.0: read markdown snippets too. Off by default, because a snippet is an example.
   '--include-docs': (f) => { f.includeDocs = true; },
+  // 21.0.0: fail when a name-bearing kind of file was there and not read.
+  '--strict-coverage': (f) => { f.strictCoverage = true; },
   '--resume': (f) => { f.resume = true; },
   '--from-cache': (f) => { f.fromCache = true; },
   '--rules-json': (f) => { f.rulesJson = true; },
@@ -572,6 +574,7 @@ function help() {
     '  --cases <file>                  with conformance: the cases to run (default data/conformance.json)',
     '  --no-imports                    do not report imports the manifest never declares',
     '  --include-docs                  read fenced snippets in markdown as commands',
+    '  --strict-coverage               exit 2 when a name-bearing kind of file was not read',
     '  --doc <file>                    with contract: read one document against --schema',
     '  --require-schema <n>            with contract: refuse a document older than schema n',
     '  --schema <file>                 with contract --doc: the schema to read it against',
@@ -2526,6 +2529,20 @@ async function check(rootArg, flags) {
     const annotationStream = machineOutput ? process.stderr : process.stdout;
     for (const line of buildAnnotations(results)) annotationStream.write(line + '\n');
   }
+  // 21.0.0: a kind of file that holds names and was not read is a hole in the answer. A
+  // clean verdict over a tree whose README was skipped is the false comfort this flag exists
+  // to refuse: the run says what it did not look at, and exits 2 rather than 0.
+  if (flags.strictCoverage) {
+    const skipped = (scan.coverage || []).filter((row) => row.skipped);
+    if (skipped.length) {
+      const sentence = 'coverage is not complete: ' + skipped.map((row) => row.kind + ' ' + row.skipped).join(', ') +
+        ' not read (markdown needs --include-docs)';
+      process.stderr.write('slopwright: ' + sentence + '\n');
+      recordWhy(sentence);
+      return 2;
+    }
+  }
+
   const counted = results.filter((r) => !r.accepted);
   const blocked = counted.filter((r) => r.verdict === 'block').length;
   const warned = counted.filter((r) => r.verdict === 'warn').length;

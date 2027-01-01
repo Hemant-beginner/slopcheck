@@ -25,6 +25,7 @@ complete -c slopwright -f -n "__fish_use_subcommand" -a completions
 complete -c slopwright -l verify
 complete -c slopwright -l no-imports
 complete -c slopwright -l include-docs
+complete -c slopwright -l strict-coverage
 complete -c slopwright -l resume
 complete -c slopwright -l from-cache
 complete -c slopwright -l rules-json

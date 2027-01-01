@@ -346,6 +346,15 @@ Changes to behaviour, oldest first:
 - 20.0.0: The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
 - 20.3.0: Document schema 21. A finding carries cell, and the contract's own rule is that a new field means a new schema number before a strict consumer meets it. Schema 10 through 21 are still one shape apart from that field; the frozen claim of 20.0.0 was about the fields it had, and this is the first one to move it.
 
+## 21.x (2026-12-31)
+
+The major itself:
+
+- --strict-coverage: exit 2 when a kind of file that holds names was there and was not read. A clean verdict over a tree whose README was skipped is the false comfort this flag exists to refuse; the message names the kinds and says what would read them.
+- fixtures/whole-tree: one name in each of the eleven places a name can be asked for - a manifest, a requirements file, JavaScript, Python, a notebook, a Dockerfile, a workflow, a Makefile, a shell script, a devcontainer and a README - with every one found, each naming its file, and the ledger naming every kind it read.
+
+1 release(s) in this major: 21.0.0.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any
