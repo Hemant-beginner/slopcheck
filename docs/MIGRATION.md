@@ -369,7 +369,12 @@ The major itself:
 - schema/gate.schema.json and docs/GATE.md: the protocol as a document and as prose, so a package manager, an editor or an agent can call it without knowing how it is made.
 - test/gate.js proves the block the two ways it asked for: three real package managers wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and an agent-shaped consumer that reads the refusal document, applies the edit it names with no person in the loop, and re-runs to a pass.
 
-1 release(s) in this major: 22.0.0.
+2 release(s) in this major: 22.0.0, 22.1.0.
+
+Changes to behaviour, oldest first:
+
+- 22.1.0: Schema 25 for skippedPackages.
+- 22.1.0: A range nobody can read now warns rather than passing quietly. A project that would rather fail on it can raise the rule with rules: { "unparsed-range": "block" }.
 
 ## Checking a version against the specification
 

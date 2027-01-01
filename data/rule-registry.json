@@ -206,6 +206,13 @@
       "retired": false
     },
     {
+      "id": "unparsed-range",
+      "sentence": "The name is real, but the range is a shape this tool cannot read, so nothing about the version was checked. Silence would read as clean.",
+      "severity": "warn",
+      "firstVersion": "22.0.0",
+      "retired": false
+    },
+    {
       "id": "unsatisfiable-peer",
       "sentence": "The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there.",
       "severity": "block",

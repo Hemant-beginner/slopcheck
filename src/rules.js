@@ -523,8 +523,20 @@ function applyRange(result, range) {
       : ', ' + range.spec + ' satisfied by ' + range.satisfiedBy;
     return { ...result, reason: result.reason + tail, range };
   }
-  // A shape this tool does not read is reported as not checked, and the name
-  // verdict it already had stands.
+  // 22.1.0: a shape this tool does not read is not silence. The name may be perfectly
+  // real, but nothing about the version was checked, and a clean verdict over a range
+  // nobody read is the kind of clean that gets somebody's build broken later.
+  // Only a settled name gets this rule: a name nobody could check is still unknown, and
+  // turning that into a warning would be answering a question nobody asked.
+  if (range.status === 'unchecked' && (result.verdict === 'ok' || result.verdict === 'warn')) {
+    return {
+      verdict: 'warn',
+      rule: 'unparsed-range',
+      reason: 'the range "' + (range.spec || '') + '" is not one this tool can read, so no version was checked',
+      near: result.near,
+      range
+    };
+  }
   return { ...result, range };
 }
 
@@ -572,7 +584,11 @@ function rubyRangeToSemver(spec) {
   // A comparator chain of numbers and dots only. A prerelease ("1.0.0.beta"), a
   // wildcard or a word is a shape this tool does not read, and saying so is
   // better than feeding it to a semver parser that will guess.
-  if (/^[<>=~ ]*\d/.test(text) && !/[*A-Za-z]/.test(text)) return text.replace(/,/g, ' ');
+  // 22.1.0: the space after the operator is Ruby's, not the parser's: ">= 5.0" is a
+  // comparator chain the range reader can hold once it is written the way semver reads it.
+  if (/^[<>=~ ]*\d/.test(text) && !/[*A-Za-z]/.test(text)) {
+    return text.replace(/,/g, ' ').replace(/([<>=~]+)\s+/g, '$1').trim();
+  }
   return null;
 }
 
@@ -649,6 +665,7 @@ const RULES = {
   'dead-override': 'An override forces a version of a package that nothing in the project depends on. It is not dangerous, it is stale: the dependency it was written for is gone, and the override stayed.',
   'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
+  'unparsed-range': 'The name is real, but the range is a shape this tool cannot read, so nothing about the version was checked. Silence would read as clean.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'related-name': 'The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.',
@@ -1016,6 +1033,7 @@ const RULE_META = {
   'archived-package': { severity: 'warn', ecosystems: ['cran'] },
   'dependency-confusion': { severity: 'block', ecosystems: ['npm'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
+  'unparsed-range': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
   // Fires where the name list and the registry answer are both read: the join and the

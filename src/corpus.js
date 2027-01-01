@@ -15,7 +15,11 @@ function projects(root) {
 
 function summarise(sections) {
   const rows = sections.map((s) => {
-    const findings = (s.results || []).filter((r) => (r.verdict === 'block' || r.verdict === 'warn') && !r.accepted);
+    // 22.1.0: a range the reader cannot parse is a gap in the reader, not a wrong verdict
+    // about a real name, so it is counted apart instead of being called a false positive.
+    const unreadRanges = (s.results || []).filter((r) => r.rule === 'unparsed-range').length;
+    const findings = (s.results || []).filter((r) => (r.verdict === 'block' || r.verdict === 'warn') &&
+      !r.accepted && r.rule !== 'unparsed-range');
     return {
       project: path.basename(s.root),
       names: (s.results || []).length,
@@ -26,6 +30,7 @@ function summarise(sections) {
         acc[id] = (acc[id] || 0) + 1;
         return acc;
       }, {}),
+      unreadRanges,
       unchecked: (s.results || []).filter((r) => r.verdict === 'unknown').length,
       ok: (s.results || []).filter((r) => r.verdict === 'ok').length
     };
@@ -33,7 +38,8 @@ function summarise(sections) {
   const falsePositives = rows.reduce((n, r) => n + r.findings.length, 0);
   const names = rows.reduce((n, r) => n + r.names, 0);
   const unchecked = rows.reduce((n, r) => n + r.unchecked, 0);
-  return { rows, falsePositives, names, unchecked, exitCode: falsePositives > 0 ? 1 : 0 };
+  const unreadRanges = rows.reduce((n, r) => n + (r.unreadRanges || 0), 0);
+  return { rows, falsePositives, names, unchecked, unreadRanges, exitCode: falsePositives > 0 ? 1 : 0 };
 }
 
 // 16.9.0: `corpus --precision`. A rule that fires twice on nine clean projects is a rule
@@ -59,6 +65,10 @@ function renderPrecision(doc) {
   lines.push('');
   lines.push('  ' + doc.findings + ' finding(s) on ' + doc.names + ' real name(s) across ' +
     'the shipped projects; every one of them is this tool being wrong.');
+  if (doc.unreadRanges) {
+    lines.push('  ' + doc.unreadRanges + ' range(s) this reader does not parse, counted apart: a gap in the');
+    lines.push('  reader, not a wrong verdict about a name.');
+  }
   return lines.join('\n') + '\n';
 }
 

@@ -211,6 +211,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "node_modules/left-pad holds a package the lock never mentions: it installs anyway, and nothing in this tool can see inside it."
+    },
+    "unparsed-range": {
+      "name": "react",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The name is real, but `>=16 <17 || 18.x-beta` is a shape this reader does not parse, so no version was checked."
     }
   }
 }

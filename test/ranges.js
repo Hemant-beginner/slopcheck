@@ -87,14 +87,22 @@ function holds(version, spec) {
   assert.strictEqual(good.verdict, 'ok');
   assert.match(good.reason, /\^6\.0\.0 satisfied by 6\.0\.1/);
 
+  // 22.1.0: an unread shape is no longer silence. The name is still real, but nothing about
+  // the version was checked, and that is a warning with its own rule id rather than a clean
+  // verdict over a range nobody read.
   const unchecked = applyRange(ok, { status: 'unchecked', spec: '^2.0.0 || ^3.0.0' });
-  assert.strictEqual(unchecked.verdict, 'ok', 'an unread shape leaves the name verdict alone');
+  assert.strictEqual(unchecked.verdict, 'warn', 'an unread shape is reported, not ignored');
+  assert.strictEqual(unchecked.rule, 'unparsed-range');
+  assert.match(unchecked.reason, /no version was checked/);
   assert.strictEqual(unchecked.range.status, 'unchecked');
+  const blockedName = applyRange({ verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' },
+    { status: 'unchecked', spec: '^2.0.0 || ^3.0.0' });
+  assert.strictEqual(blockedName.rule, 'not-on-registry', 'a missing name is still the finding, not its range');
 
   const already = applyRange({ verdict: 'block', rule: 'not-on-registry', reason: 'not on npm' },
     { status: 'unsatisfied', spec: '^20.0.0', latest: '19.3.1' });
   assert.strictEqual(already.reason, 'not on npm', 'a missing name is the finding, not its range');
-  console.log('  ok   verdicts: an empty set blocks, a fitting range passes, an unread shape is not checked');
+  console.log('  ok   verdicts: an empty set blocks, a fitting range passes, an unread shape is reported');
 }
 
 // 4b. Python: PEP 440, one clause at a time.

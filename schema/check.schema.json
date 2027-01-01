@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v24)",
+  "title": "slopwright check --json (v25)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1218,6 +1218,36 @@
     "timeOrigins": {
       "type": "object",
       "description": "whose clock each time field in this report came from"
+    },
+    "skippedPackages": {
+      "type": "array",
+      "description": "The specs the run did not read, with the reason each was skipped: a tarball, a folder, a git ref or a workspace link is not a registry range.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "file",
+          "why"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

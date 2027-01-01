@@ -152,6 +152,18 @@
       ]
     },
     {
+      "id": "unparsed-range",
+      "sentence": "The name is real, but the range is a shape this tool cannot read, so nothing about the version was checked. Silence would read as clean.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm",
+        "pypi",
+        "cargo",
+        "rubygems",
+        "packagist"
+      ]
+    },
+    {
       "id": "security-holding",
       "sentence": "npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.",
       "severity": "block",

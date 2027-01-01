@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.1.0 - 2027-01-02
+
+Total range parsing.
+
+### Added
+
+- **`unparsed-range`**: a range this reader cannot parse is reported as its own rule instead
+  of leaving the name's verdict alone. Silence used to read as clean, and a clean verdict
+  over a range nobody read is the kind of clean that breaks a build a month later.
+- **`skippedPackages`** in the check document: the specs a run did not read and why - a
+  tarball, a folder, a git ref, a workspace link. They were counted before and never named.
+- `test/range-parsing.js`: one fixture per syntax family on both sides (npm caret, tilde,
+  comparator pairs, x-ranges, stars, tags, unions, unions with a prerelease, bare majors,
+  hyphen ranges, aliases, tarballs, folders, workspace links; PyPI pins, wildcard pins,
+  compatible releases, ranges, exclusions, arbitrary equality, direct references) and the
+  invariant the version is for: every one of them parses, or reports the rule, or says why
+  it is not a registry range at all.
+
+### Changed
+
+- Schema 25 for `skippedPackages`.
+- A range nobody can read now warns rather than passing quietly. A project that would rather
+  fail on it can raise the rule with `rules: { "unparsed-range": "block" }`.
+
 ## 22.0.0 - 2027-01-01
 
 The gate, as one entry point. Block 12 complete.

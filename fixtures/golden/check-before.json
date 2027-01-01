@@ -280,8 +280,9 @@
     "root": "<root>/fixtures/before",
     "version": "<version>"
   },
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "skipped": 0,
+  "skippedPackages": [],
   "summary": {
     "accepted": 0,
     "ageJudged": 0,

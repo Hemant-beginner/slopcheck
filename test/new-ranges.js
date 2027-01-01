@@ -31,7 +31,9 @@ function run(dir, extra) {
   assert.strictEqual(rubyRangeToSemver('~> 7.1.0'), '>=7.1.0 <7.2.0');
   assert.strictEqual(rubyRangeToSemver('~> 7.1'), '>=7.1.0 <8.0.0');
   assert.strictEqual(rubyRangeToSemver('~> 7'), '>=7.0.0 <8.0.0');
-  assert.strictEqual(rubyRangeToSemver('>= 4.0.1, < 5'), '>= 4.0.1  < 5');
+  // 22.1.0: the space after the operator is Ruby's, not the parser's, so the chain is
+  // normalised before it is handed on.
+  assert.strictEqual(rubyRangeToSemver('>= 4.0.1, < 5'), '>=4.0.1  <5');
   assert.strictEqual(rubyRangeToSemver('*'), null, 'a wildcard is not a version');
   assert.strictEqual(rubyRangeToSemver('abc'), null, 'a name is not a version');
   assert.strictEqual(rubyRangeToSemver('>= 4.0.1.beta'), null, 'a prerelease shape is left alone');

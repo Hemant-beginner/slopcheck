@@ -108,7 +108,8 @@ const VERSION = require('../package.json').version;
 // 22 adds the acceptance behind a gate that passed a name the verdict blocked.
 // 23 adds the refusal document: the fix a consumer can act on without a scan.
 // 24 adds the gate's time budget and which fallback answered.
-const SCHEMA_VERSION = 24;
+// 25 adds the specs a run did not read, so a skipped spec is not a silence.
+const SCHEMA_VERSION = 25;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2413,6 +2414,15 @@ async function check(rootArg, flags) {
       },
       ignored,
       skipped,
+      // 22.1.0: the specs this run did not read, and why. A spec that names a tarball, a
+      // folder or a git ref is not a registry range, and dropping it without a trace is the
+      // same silence an unread range used to be.
+      skippedPackages: (scan.notFromRegistry || []).slice(0, 500).map((entry) => ({
+        name: entry.name,
+        file: path.relative(root, entry.file).split(path.sep).join('/') || entry.file,
+        line: entry.line || null,
+        why: entry.why || 'not from a public registry'
+      })),
       summary,
       packages: results.map((r) => packageRecord(r, root))
     };
