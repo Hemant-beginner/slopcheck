@@ -633,6 +633,7 @@ function applyWrongEcosystem(result, ctx) {
 
 // One sentence per rule, used by `explain` and by docs/RULES.md.
 const RULES = {
+  'vendored-package': 'A package sits in a vendored directory that the lock does not mention. It installs anyway and every check this tool makes is blind to it, which is what a hand-copied package looks like.',
   'missing-action': 'The workflow uses an action whose repository GitHub does not have. The build fails at the first step that needs it, and a made-up action is the same mistake as a made-up package in a place nobody scans.',
   'action-unchecked': 'The workflow uses an action this run could not check: GitHub was rate limiting, the network failed, or the run is offline with no recorded answer. Unknown is not clean.',
   'unknown-mapping': 'The import name is not in the shipped map from import names to distributions, so this tool does not know which package to judge. Checking the import string as a distribution would check the wrong name and call the difference a typo.',
@@ -994,6 +995,7 @@ function judgeGo(path_, info, versionInfo, version) {
 // than in a second list that can drift.
 const ALL = ['npm', 'pypi', 'cargo', 'go', 'rubygems', 'packagist', 'maven', 'nuget', 'pub', 'hex', 'swift', 'cocoapods', 'hackage', 'julia', 'conda', 'cran'];
 const RULE_META = {
+  'vendored-package': { severity: 'warn', ecosystems: ['npm', 'packagist'] },
   // A workflow action is not a registry name: the ecosystems list stays empty, because a
   // registry is what every other rule is about.
   'missing-action': { severity: 'block', ecosystems: [] },

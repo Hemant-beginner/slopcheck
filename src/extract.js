@@ -1765,6 +1765,44 @@ const MARKDOWN_EXT = new Set(['.md', '.mdx', '.mdc']);
 const PROSE_EXT = new Set(['.md', '.mdx', '.mdc', '.sh']);
 const PROSE_NAMES = new Set(['AGENTS.md', 'CLAUDE.md', 'SKILL.md', '.cursorrules', 'Dockerfile', 'Makefile']);
 
+// 20.8.0: a vendored tree is a package that installs anyway and that no check can see. The
+// directories are skipped by the walk on purpose - reading every file in node_modules is a
+// different program - but the names inside them are not invisible to a person reading the
+// tree, so they are named, and a name the lock does not mention is evidence that somebody
+// copied it in by hand.
+const VENDORED_DIRS = ['node_modules', 'vendor', 'third_party', 'bower_components', 'jspm_packages'];
+
+function vendoredPackages(root) {
+  const found = [];
+  for (const dirName of VENDORED_DIRS) {
+    const dir = path.join(root, dirName);
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (err) { continue; }
+    const visit = (base, name) => {
+      const manifest = path.join(base, 'package.json');
+      let declared = null;
+      try { declared = JSON.parse(fs.readFileSync(manifest, 'utf8')).name; } catch (err) { declared = null; }
+      if (!declared && !name) return;
+      found.push({ name: declared || name, dir: path.relative(root, base).split(path.sep).join('/'), file: manifest });
+    };
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith('@')) {
+        let scoped;
+        try { scoped = fs.readdirSync(path.join(dir, entry.name), { withFileTypes: true }); } catch (err) { continue; }
+        for (const inner of scoped) {
+          if (!inner.isDirectory()) continue;
+          visit(path.join(dir, entry.name, inner.name), entry.name + '/' + inner.name);
+        }
+        continue;
+      }
+      if (entry.name.startsWith('.')) continue;
+      visit(path.join(dir, entry.name), entry.name);
+    }
+  }
+  return found;
+}
+
 function extract(root, { only = null, manifests = null, includeDocs = false } = {}) {
   // A path may point at one file. Scanning nothing and reporting success would
   // read as "all clear", so a file root is scanned as itself.
@@ -1912,7 +1950,7 @@ function extract(root, { only = null, manifests = null, includeDocs = false } = 
     if (base !== 'Dockerfile' && !/^Dockerfile\./.test(base)) continue;
     images.push(...fromDockerfile(file).images);
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds] };
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images, skippedKinds: [...skippedKinds], vendored: vendoredPackages(root) };
 }
 
 module.exports = {

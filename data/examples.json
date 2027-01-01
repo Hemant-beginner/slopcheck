@@ -205,6 +205,12 @@
       "ecosystem": "github",
       "verdict": "unknown",
       "why": "the run was offline with no recorded answer for the repository, so the action is unknown rather than clean."
+    },
+    "vendored-package": {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "node_modules/left-pad holds a package the lock never mentions: it installs anyway, and nothing in this tool can see inside it."
     }
   }
 }

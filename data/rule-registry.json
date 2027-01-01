@@ -227,6 +227,13 @@
       "retired": false
     },
     {
+      "id": "vendored-package",
+      "sentence": "A package sits in a vendored directory that the lock does not mention. It installs anyway and every check this tool makes is blind to it, which is what a hand-copied package looks like.",
+      "severity": "warn",
+      "firstVersion": "20.8.0",
+      "retired": false
+    },
+    {
       "id": "wrong-ecosystem",
       "sentence": "The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo.",
       "severity": "block",

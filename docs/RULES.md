@@ -300,6 +300,7 @@ Each finding keeps the file, the line and the field it came from.
 | `unknown-mapping` | `some_internal_thing` (pypi) - app.py imports some_internal_thing, and the shipped map from import names to distributions does not hold it: the tool says it does not know which package to judge rather than checking the import string as if it were one. | warn |
 | `missing-action` | `some-org/does-not-exist@v1` (github) - the workflow uses an action whose repository GitHub does not have, so the build fails at that step - the same mistake as a made-up package, in a place nobody scans. | block |
 | `action-unchecked` | `actions/checkout@v4` (github) - the run was offline with no recorded answer for the repository, so the action is unknown rather than clean. | unknown |
+| `vendored-package` | `left-pad` (npm) - node_modules/left-pad holds a package the lock never mentions: it installs anyway, and nothing in this tool can see inside it. | warn |
 
 <!-- examples:end -->
 

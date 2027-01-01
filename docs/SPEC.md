@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 20.7.0. Document schema version: 21.
+Tool version: 20.8.0. Document schema version: 21.
 
 ## Exit codes
 
@@ -292,5 +292,6 @@ is never reused for a different rule.
 | `unsatisfiable-peer` | block | The name is right and the requirement cannot be met: the project asks for a peer that its locked tree does not contain. Reporting that as a typo sends somebody looking for a misspelling that is not there. |
 | `unsatisfiable-range` | block | The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve. |
 | `uuid-mismatch` | block | Julia packages are keyed by UUID, and the manifest pins a different one than the registry holds under that name. The name is right and the package is not the one the registry knows, which a name check cannot see. |
+| `vendored-package` | warn | A package sits in a vendored directory that the lock does not mention. It installs anyway and every check this tool makes is blind to it, which is what a hand-copied package looks like. |
 | `wrong-ecosystem` | block | The name is a package in another ecosystem, not this one. Somebody copied it from the wrong manifest, and the install fails for a reason that looks like a typo. |
 | `yanked-release` | warn | The registry took this release out of circulation: a yanked crate, or a yanked PyPI release. The name is right and the version is not, so a pin to it is the thing to look at. |

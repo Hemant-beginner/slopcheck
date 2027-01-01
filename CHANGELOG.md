@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.8.0 - 2026-12-31
+
+Vendored trees.
+
+### Added
+
+- **`vendored-package`**, a new rule: a package sitting in `node_modules`, `vendor`,
+  `third_party`, `bower_components` or `jspm_packages` that the lock does not mention. It
+  installs anyway and every check this tool makes is blind to it, which is what a
+  hand-copied package looks like.
+- Scoped packages are read under their scope, and a package the lock does mention is not
+  reported: the lock is what makes a name explainable.
+- The vendored directories stay skipped by the walk - reading every file in node_modules is
+  a different program - but the names inside them are named.
+
 ## 20.7.0 - 2026-12-31
 
 Docs and snippets, opt-in.

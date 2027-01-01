@@ -1564,6 +1564,26 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 20.8.0: a vendored tree. The walk skips node_modules and vendor on purpose, but a
+  // package sitting there installs anyway and no check in this tool can see it - so the
+  // names are read, and a name the lock does not mention is reported as evidence of a
+  // hand-copied package rather than left to be discovered by whoever debugs the build.
+  for (const vendored of scan.vendored || []) {
+    const locked = scan.packages.some((pkg) => pkg.name === vendored.name &&
+      (pkg.occurrences || []).some((occurrence) => occurrence.source === 'lock'));
+    if (locked) continue;
+    if (results.some((result) => result.name === vendored.name && result.ecosystem === 'npm')) continue;
+    results.push({
+      name: vendored.name,
+      ecosystem: 'npm',
+      verdict: 'warn',
+      rule: 'vendored-package',
+      reason: 'sits in ' + vendored.dir + ' and the lock does not mention it: a package copied in by hand installs anyway',
+      occurrences: [{ file: vendored.file, line: 1, source: 'vendored' }],
+      parents: []
+    });
+  }
+
   // A name from the wrong ecosystem: the install fails for a reason that looks like
   // a typo, so it is named for what it is.
   const otherNames = {
