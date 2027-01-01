@@ -14,6 +14,7 @@ const { RULES, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const allow = require('./allow.js');
 const refusalDoc = require('./refusal.js');
+const gateLog = require('./gatelog.js');
 
 // The three manifests add can write, and the smallest tree that names one package in
 // each. A probe carries no version on purpose: a version would be judged as a pin, and
@@ -360,6 +361,19 @@ async function command(args, flags, deps) {
     }
   }
   const code = doc.verdict === 'unknown' ? (unverified ? 1 : 2) : doc.verdict === 'block' ? (accepted ? 0 : 1) : 0;
+  // 21.9.0: the decision and the evidence that decided it, written down where it can be
+  // read a week later. A log that cannot be written is a warning, not a failed gate.
+  if (!flags.noGateLog) {
+    const logged = gateLog.append(deps.root, {
+      at: new Date().toISOString(),
+      name, ecosystem: eco, verdict: doc.verdict, rule: doc.rule, reason: doc.reason, code,
+      budget: doc.budget || null,
+      allow: doc.allow || null,
+      refusal: doc.refusal ? { kind: doc.refusal.fix.kind, to: doc.refusal.fix.to || null } : null,
+      evidence: doc.evidence || []
+    });
+    if (!logged.written) process.stderr.write('slopwright: could not write the gate log at ' + logged.file + ' (' + logged.error + ')\n');
+  }
   return { code, text: renderOrJson(doc, manifest, flags) };
 }
 

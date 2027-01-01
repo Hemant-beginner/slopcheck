@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.9.0 - 2027-01-01
+
+The gate's own log.
+
+### Added
+
+- **`.slopwright/gate.log`**: every gate decision, one line each, with what decided it - the
+  verdict, the rule, the reason, the evidence, which fallback answered and how long it took,
+  and whether an acceptance let it through. A week later the question is "why was this
+  allowed in", and the answer is on disk rather than in somebody's memory of the run.
+- **`slopwright gate-log [--limit n]`**: the decisions read back, newest last, with their
+  evidence under them. A line the reader cannot parse is named rather than skipped, and a
+  tree where the gate has not run says so instead of printing an empty list.
+- `--no-gate-log` for a run that must leave no trace of itself.
+- `test/gate-log.js`: refuse one name, allow another, read both back with their evidence.
+
+### Notes
+
+- A log that cannot be written is a warning, not a failed gate: the verdict is the job, and
+  the warning says the record is missing rather than letting the next person believe the
+  decision was never made.
+
 ## 21.8.0 - 2027-01-01
 
 The gate in a warm session.

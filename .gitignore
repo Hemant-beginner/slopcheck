@@ -3,6 +3,7 @@ node_modules/
 # checkout loses it and the test that reads it fails on CI while the working tree is green
 !fixtures/**/node_modules/
 # the scan's own record, beside the cache
+.slopwright/gate.log
 .slopwright-manifests.json
 .slopwright-progress.json
 .slopwright-rate.json

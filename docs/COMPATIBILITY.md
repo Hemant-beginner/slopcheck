@@ -8,7 +8,7 @@ than what somebody remembered when the page was written.
 
 | | |
 | --- | --- |
-| Tool version | 21.8.0 |
+| Tool version | 21.9.0 |
 | Writes document schema | 24 |
 | Reads document schema | 3 to 24 |
 | Schemas shipped | 15 |

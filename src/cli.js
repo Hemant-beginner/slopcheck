@@ -42,6 +42,7 @@ const addOne = require('./add.js');
 const shims = require('./shims.js');
 const allowFile = require('./allow.js');
 const lockGate = require('./lockgate.js');
+const gateLog = require('./gatelog.js');
 const { buildSarif, buildAnnotations } = require('./sarif.js');
 const { buildJunit, buildRuleJunit } = require('./junit.js');
 const { catalogue: ruleCatalogue } = require('./rules.js');
@@ -383,6 +384,8 @@ const BOOLEAN = {
   '--write': (f) => { f.write = true; },
   // 21.8.0: a warm session, one name per line on stdin.
   '--watch-gate': (f) => { f.watchGate = true; },
+  // 21.9.0: the gate's log, for a run that must leave no trace of itself.
+  '--no-gate-log': (f) => { f.noGateLog = true; },
   // 21.5.0: a name nobody could check is a refusal, not a note.
   '--require-verified': (f) => { f.requireVerified = true; },
   '--resume': (f) => { f.resume = true; },
@@ -475,6 +478,8 @@ function help() {
     '  slopwright add <eco> <name> --require-verified  ...and refuse a name nobody could check',
     '  slopwright add <eco> <name> --budget <s>  ...with a time cap (default 5)',
     '  slopwright add --watch-gate      ...a warm session: one name per line on stdin, one document per line',
+    '  slopwright gate-log [--limit n]  what the gate decided here, with the evidence it decided on',
+    '  slopwright add <eco> <name> --no-gate-log  ...and leave nothing in .slopwright/gate.log',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
     '  slopwright lock-gate [path]      every entry in the lock resolves and carries its integrity',
@@ -5065,6 +5070,17 @@ async function addCommand(args, flags) {
   return out.code;
 }
 
+// 21.9.0: what the gate decided here, and why.
+function gateLogCommand(flags) {
+  const read = gateLog.read(process.cwd(), flags.limit);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION, ...read }, null, 2) + '\n');
+    return read.error ? 2 : 0;
+  }
+  process.stdout.write(gateLog.render(read, flags.limit));
+  return read.error ? 2 : 0;
+}
+
 // 21.7.0: the gate in front of an install from a lock.
 // The lock's own pin, asked of the registry the same way the scan asks about a manifest's.
 async function lockVersion(eco, name, version, flags) {
@@ -5287,6 +5303,7 @@ async function main(argv) {
   else if (command === 'shims') process.exitCode = shims.command(rest[1], flags);
   else if (command === 'allow') process.exitCode = allowCommand(flags);
   else if (command === 'lock-gate') process.exitCode = await lockGateCommand(rest[1], flags);
+  else if (command === 'gate-log') process.exitCode = gateLogCommand(flags);
   else if (command === 'explain' && flags.all) process.exitCode = await explainAllCommand(rest[1], flags);
   else if (command === 'explain') process.exitCode = await explainCommand(rest[1], flags);
   else if (command === 'why') process.exitCode = await whyCommand(rest[1], flags);
