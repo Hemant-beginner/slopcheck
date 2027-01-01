@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.1.1 - 2027-01-01
+
+The fixture a clean checkout lost.
+
+### Fixed
+
+- `fixtures/vendored/node_modules/left-pad/package.json` was never committed: `.gitignore`
+  excludes `node_modules/`, and the fixture that proves a vendored tree is read is inside
+  one. The working tree was green and a clean checkout was not, which is the failure mode
+  that makes a green suite worth nothing. `.gitignore` now re-includes a `node_modules`
+  that sits under `fixtures/`, so no fixture of this shape can be eaten again.
+
+### Verified
+
+- The full suite, run from a fresh clone of the tagged tree rather than from the working
+  tree that had the untracked file in it. From this version on, that is how a version is
+  proved before it is tagged.
+
 ## 21.1.0 - 2027-01-01
 
 One name, before it is added.

@@ -353,7 +353,7 @@ The major itself:
 - --strict-coverage: exit 2 when a kind of file that holds names was there and was not read. A clean verdict over a tree whose README was skipped is the false comfort this flag exists to refuse; the message names the kinds and says what would read them.
 - fixtures/whole-tree: one name in each of the eleven places a name can be asked for - a manifest, a requirements file, JavaScript, Python, a notebook, a Dockerfile, a workflow, a Makefile, a shell script, a devcontainer and a README - with every one found, each naming its file, and the ledger naming every kind it read.
 
-2 release(s) in this major: 21.0.0, 21.1.0.
+3 release(s) in this major: 21.0.0, 21.1.0, 21.1.1.
 
 ## Checking a version against the specification
 

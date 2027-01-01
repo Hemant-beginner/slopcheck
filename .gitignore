@@ -1,4 +1,7 @@
 node_modules/
+# a vendored tree that is a fixture is a fixture, not an install: without this a clean
+# checkout loses it and the test that reads it fails on CI while the working tree is green
+!fixtures/**/node_modules/
 # the scan's own record, beside the cache
 .slopwright-manifests.json
 .slopwright-progress.json
