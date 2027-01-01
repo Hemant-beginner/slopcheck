@@ -61,12 +61,14 @@
       "name": "lodahs",
       "occurrences": [
         {
+          "cell": null,
           "file": "package.json",
           "kind": "dependencies",
           "line": 7,
           "source": "dependencies"
         },
         {
+          "cell": null,
           "file": "src/app.js",
           "kind": null,
           "line": 2,
@@ -119,12 +121,14 @@
       "name": "reqeusts",
       "occurrences": [
         {
+          "cell": null,
           "file": "requirements.txt",
           "kind": "requirements",
           "line": 3,
           "source": "requirements"
         },
         {
+          "cell": null,
           "file": "src/report.py",
           "kind": "import",
           "line": 3,
@@ -175,12 +179,14 @@
       "name": "express",
       "occurrences": [
         {
+          "cell": null,
           "file": "package.json",
           "kind": "dependencies",
           "line": 6,
           "source": "dependencies"
         },
         {
+          "cell": null,
           "file": "src/app.js",
           "kind": null,
           "line": 1,
@@ -232,6 +238,7 @@
       "name": "requests",
       "occurrences": [
         {
+          "cell": null,
           "file": "requirements.txt",
           "kind": "requirements",
           "line": 2,
@@ -273,7 +280,7 @@
     "root": "<root>/fixtures/before",
     "version": "<version>"
   },
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "skipped": 0,
   "summary": {
     "accepted": 0,

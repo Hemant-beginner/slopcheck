@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.3.0 - 2026-12-31
+
+Notebooks: Python that arrives in a .ipynb.
+
+### Added
+
+- **Code cells in `.ipynb` files are read as Python.** A large share of AI-written Python
+  arrives in a notebook, where no manifest will ever mention the name.
+- A finding carries the **cell** as well as the line, and reads `file:cell:line`, because a
+  line number alone points at nothing a person can find in a notebook.
+- Outputs and markdown cells are not read: a word printed by an earlier run is not a
+  dependency of this one, and prose that mentions a name is not an import.
+- A notebook that is not JSON is skipped rather than stopping the scan.
+
+### Changed
+
+- **Document schema 21.** A finding carries `cell`, and the contract's own rule is that a
+  new field means a new schema number before a strict consumer meets it. Schema 10 through
+  21 are still one shape apart from that field; the frozen claim of 20.0.0 was about the
+  fields it had, and this is the first one to move it.
+
 ## 20.2.0 - 2026-12-31
 
 Python imports and the distribution map.

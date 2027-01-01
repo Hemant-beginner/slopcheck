@@ -323,6 +323,46 @@ function fromPython(file, localNames = new Set()) {
   return found;
 }
 
+// 20.3.0: a notebook is Python in a JSON envelope. Only code cells are read, and each
+// finding carries the cell it came from as well as the line, because a line number in a
+// notebook on its own points at nothing a person can find. Outputs are not read at all: a
+// word printed by a previous run is not a dependency of this one.
+function fromNotebook(file, localNames = new Set()) {
+  let doc;
+  try { doc = JSON.parse(readFile(file)); } catch (err) { return []; }
+  const cells = Array.isArray(doc && doc.cells) ? doc.cells : [];
+  const found = [];
+  const keep = (raw, index, line) => {
+    const root = String(raw).split('.')[0];
+    if (!root || root.startsWith('_')) return;
+    if (PY_STDLIB.has(root) || localNames.has(root)) return;
+    const distribution = PY_DISTRIBUTIONS.get(root);
+    found.push({
+      name: distribution || root, ecosystem: 'pypi', file, line, cell: index + 1,
+      source: 'import', kind: 'import',
+      importedAs: distribution && distribution !== root ? root : (distribution ? null : root),
+      mappingUnknown: !distribution
+    });
+  };
+  cells.forEach((cell, index) => {
+    if (!cell || cell.cell_type !== 'code') return;
+    const source = Array.isArray(cell.source) ? cell.source.join('') : String(cell.source || '');
+    let inDocstring = false;
+    source.split('\n').forEach((line, i) => {
+      const triples = (line.match(/"""|'''/g) || []).length;
+      if (inDocstring) { if (triples % 2 === 1) inDocstring = false; return; }
+      if (triples % 2 === 1) { inDocstring = true; return; }
+      if (/^\s*#/.test(line)) return;
+      const from = line.match(PY_FROM);
+      if (from) { keep(from[1], index, i + 1); return; }
+      const single = line.match(PY_IMPORT);
+      if (!single) return;
+      for (const part of single[1].split(',')) keep(part.trim().split(/\s+as\s+/)[0], index, i + 1);
+    });
+  });
+  return found;
+}
+
 // A JSDoc type import is documentation, not a dependency, so comments are
 // removed before anything is matched. Strings are respected while doing it.
 function stripJsComments(text) {
@@ -1573,11 +1613,11 @@ function dedupe(items) {
   for (const item of items) {
     const key = item.ecosystem + ':' + item.name;
     if (!seen.has(key)) {
-      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, source: item.source, kind: item.kind || null }] });
+      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null }] });
       continue;
     }
     const prev = seen.get(key);
-    prev.occurrences.push({ file: item.file, line: item.line, source: item.source, kind: item.kind || null });
+    prev.occurrences.push({ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null });
     // A manifest pin is the version to check; a lock entry only says what was
     // installed, and an installed version came from the registry by definition.
     if (!prev.version && item.version) {
@@ -1688,6 +1728,7 @@ function extract(root, { only = null, manifests = null } = {}) {
     else if (base === 'go.mod') found.push(...fromGoMod(file));
     else if (/^requirements.*\.txt$/i.test(base) || /^constraints.*\.txt$/i.test(base)) found.push(...fromRequirements(file, skipped));
     else if (PY_EXT.has(ext)) found.push(...fromPython(file, localNames));
+    else if (ext === '.ipynb') found.push(...fromNotebook(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file, prefixes));
     else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
     else if (PROSE_NAMES.has(base) || /^Dockerfile\./.test(base)) found.push(...fromProse(file));

@@ -98,7 +98,7 @@ const VERSION = require('../package.json').version;
 // 7 added provenance, the maintainer record and the shared policy.
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
-const SCHEMA_VERSION = 20;
+const SCHEMA_VERSION = 21;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2389,7 +2389,7 @@ async function check(rootArg, flags) {
         parents: r.parents || [], range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
         evidence: evidenceFor(r),
         occurrences: (r.occurrences || []).map((o) => ({ file: path.relative(root, o.file) || path.basename(o.file),
-          line: o.line, source: o.source })) })) }, null, 2) + '\n');
+          line: o.line, cell: o.cell || undefined, source: o.source })) })) }, null, 2) + '\n');
   }
 
   // 18.3.0: what this run wrote, with a hash each, so a report can be checked against
@@ -2827,6 +2827,7 @@ function packageRecord(r, root) {
     kinds: r.kinds || [],
     occurrences: (r.occurrences || []).map((o) => ({
       kind: o.kind || null,
+      cell: o.cell || null,
       file: path.relative(root, o.file) || path.basename(o.file),
       line: o.line,
       source: o.source || 'source'

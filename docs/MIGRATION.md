@@ -337,13 +337,14 @@ The major itself:
 - check --json's sbom is gone, as 19.3.0 said it would be: the run manifest records every file a run wrote with its hash, which is what the field was trying to say.
 - The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
 
-3 release(s) in this major: 20.0.0, 20.1.0, 20.2.0.
+4 release(s) in this major: 20.0.0, 20.1.0, 20.2.0, 20.3.0.
 
 Changes to behaviour, oldest first:
 
 - 20.0.0: Document schema 20. Schema 10 through 20 are one shape: the number moved to mark that the documents are not going to change again, not because the fields did. A document in that window reads as it is and says which number it came in as.
 - 20.0.0: check --json's sbom is gone, as 19.3.0 said it would be: the run manifest records every file a run wrote with its hash, which is what the field was trying to say.
 - 20.0.0: The compatibility matrix covers 3 through 20, generated from the fixtures and the reader, and says plainly which versions have a real document behind them and which are the declared window.
+- 20.3.0: Document schema 21. A finding carries cell, and the contract's own rule is that a new field means a new schema number before a strict consumer meets it. Schema 10 through 21 are still one shape apart from that field; the frozen claim of 20.0.0 was about the fields it had, and this is the first one to move it.
 
 ## Checking a version against the specification
 

@@ -40,7 +40,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
       // 16.5.0: a note rides beside the reason and never changes the verdict.
       (r.note ? p('dim', ' [' + r.note + ']') : ''));
     const where = (r.occurrences || []).slice(0, 3)
-      .map((o) => rel(process.cwd(), o.file) + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
+      .map((o) => rel(process.cwd(), o.file) + (o.cell ? ':' + o.cell : '') + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');
     if (where) out.push('         ' + p('dim', where));
     if (r.parents && r.parents.length) out.push('         ' + p('dim', 'via ' + r.parents.join(', ')));
