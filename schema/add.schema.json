@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright add --json (v23)",
+  "title": "slopwright add --json (v24)",
   "description": "One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.",
   "type": "object",
   "additionalProperties": false,
@@ -153,7 +153,7 @@
     },
     "refusal": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "slopwright refusal document (v23)",
+      "title": "slopwright refusal document (v24)",
       "description": "The refusal, when the gate refused: the fix, in the shape a consumer can act on. Null when the gate passed.",
       "type": [
         "object",
@@ -238,6 +238,41 @@
               }
             }
           }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "description": "The time cap the gate worked inside, and which fallback answered.",
+      "additionalProperties": false,
+      "required": [
+        "seconds",
+        "used",
+        "elapsedMs",
+        "timedOut"
+      ],
+      "properties": {
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "used": {
+          "type": "string",
+          "enum": [
+            "cache",
+            "snapshot",
+            "network",
+            "none"
+          ],
+          "description": "Which fallback answered: the cache, the snapshot, the registry, or none of them."
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timedOut": {
+          "type": "boolean",
+          "description": "The cap was reached before anything answered."
         }
       }
     }

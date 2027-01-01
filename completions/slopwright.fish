@@ -130,6 +130,7 @@ complete -c slopwright -l changed -r
 complete -c slopwright -l diff -r
 complete -c slopwright -l reason -r
 complete -c slopwright -l install -r
+complete -c slopwright -l budget -r
 complete -c slopwright -l runs -r
 complete -c slopwright -l github-summary -r
 complete -c slopwright -l until -r

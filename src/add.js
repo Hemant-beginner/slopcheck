@@ -47,13 +47,16 @@ const ECOSYSTEMS = Object.keys(MANIFESTS);
 
 // One name, judged. The tree is a temporary directory holding a manifest that names the
 // package and nothing else, so the verdict cannot come from anywhere but the rules.
-async function judgeOne(eco, name, flags, scan) {
+async function judgeOne(eco, name, flags, scan, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-add-'));
   try {
     fs.writeFileSync(path.join(dir, MANIFESTS[eco].file), MANIFESTS[eco].probe(name));
     const got = await scan(dir, {
       collect: true, quiet: true, json: false, jsonFile: null, summary: false,
-      offline: flags.offline, refresh: flags.refresh, cache: flags.cache,
+      // 21.6.0: the first stage asks the cache and the snapshot only, so the gate's first
+      // answer costs nothing and cannot hang on a registry.
+      offline: extra.offline === undefined ? flags.offline : extra.offline,
+      refresh: extra.offline ? false : flags.refresh, cache: flags.cache,
       config: flags.config, noConfig: flags.noConfig, failOn: flags.failOn
     });
     // check() returns the exit code, not a report, when it refuses before it scans.
@@ -61,7 +64,7 @@ async function judgeOne(eco, name, flags, scan) {
     const wanted = got.results.find((r) => r.ecosystem === eco && String(r.name).toLowerCase() === name.toLowerCase())
       || got.results.find((r) => r.ecosystem === eco)
       || null;
-    return { result: wanted };
+    return { result: wanted, summary: got.summary || null };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -129,6 +132,12 @@ function render(doc, manifest, { colour = false } = {}) {
     lines.push('  ' + 'fix'.padEnd(pad) + '  ' + doc.fix.command + '   (writes ' + doc.fix.writes + ')');
   } else {
     lines.push('  ' + 'fix'.padEnd(pad) + '  none: ' + doc.fix.why);
+  }
+  if (doc.budget) {
+    lines.push('  ' + 'budget'.padEnd(pad) + '  ' + doc.budget.seconds + 's, ' + (doc.budget.timedOut
+      ? 'spent before the registry answered'
+      : doc.budget.used === 'none' ? 'nothing answered' : 'answered from the ' + doc.budget.used) +
+      ' (' + doc.budget.elapsedMs + ' ms)');
   }
   if (doc.allow) {
     lines.push('  ' + 'allow'.padEnd(pad) + '  ' + (doc.allow.state === 'expired'
@@ -272,7 +281,27 @@ async function command(args, flags, deps) {
   if (deps.allow && deps.allow.error) {
     return { code: 2, text: 'slopwright add: ' + deps.allow.error + '\n', err: true };
   }
-  const judged = await judgeOne(eco, name, flags, deps.scan);
+  // 21.6.0: a gate that takes forty seconds is a gate people alias around. The order of
+  // fallbacks is documented and fixed: the cache, then the snapshot, then the registry
+  // while there is budget left, then a refusal that says which of them it used.
+  const seconds = Number.isFinite(flags.budget) && flags.budget > 0 ? flags.budget : 5;
+  const started = Date.now();
+  let judged = await judgeOne(eco, name, flags, deps.scan, { offline: true });
+  let used = judged.summary && judged.summary.snapshotHits > 0 ? 'snapshot' : 'cache';
+  let spent = false;
+  if (!judged.result || judged.result.verdict === 'unknown') {
+    const left = seconds * 1000 - (Date.now() - started);
+    if (!flags.offline && left > 50) {
+      const raced = await Promise.race([
+        judgeOne(eco, name, flags, deps.scan, { offline: false }),
+        new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), left))
+      ]);
+      if (raced && !raced.timedOut) { judged = raced; used = 'network'; }
+      else { spent = true; used = 'none'; }
+    } else if (!flags.offline) {
+      spent = true; used = 'none';
+    }
+  }
   if (judged.refused) return { code: judged.code, text: '' };
   if (!judged.result) {
     const doc = { name, ecosystem: eco, verdict: 'unknown', rule: 'unknown',
@@ -290,6 +319,14 @@ async function command(args, flags, deps) {
     try { asked = (await deps.latest(eco, name)) || null; } catch (e) { asked = null; }
   }
   const doc = short(judged.result, eco, deps.data, asked);
+  const elapsedMs = Date.now() - started;
+  // Nothing answered is a different thing from the cache answering, and the document says
+  // which: a fallback that ran and found nothing is not a fallback that succeeded.
+  if (doc.verdict === 'unknown' && used !== 'network') used = 'none';
+  doc.budget = { seconds, used, elapsedMs, timedOut: spent };
+  if (spent && doc.verdict === 'unknown') {
+    doc.reason = doc.reason + ' (the budget of ' + seconds + 's was spent before the registry answered)';
+  }
   const version = asked ? MANIFESTS[eco].latest(asked) : null;
   // The repository's own decision, read here and only here: the scan still reports the
   // name, which is what a reviewer needs, and the gate lets the install past it.

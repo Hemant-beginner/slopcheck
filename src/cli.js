@@ -104,7 +104,8 @@ const VERSION = require('../package.json').version;
 // itself), the inventory that was written, and what --fix covers.
 // 22 adds the acceptance behind a gate that passed a name the verdict blocked.
 // 23 adds the refusal document: the fix a consumer can act on without a scan.
-const SCHEMA_VERSION = 23;
+// 24 adds the gate's time budget and which fallback answered.
+const SCHEMA_VERSION = 24;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -356,6 +357,8 @@ const VALUED = {
   '--reason': (f, v) => { f.reason = v; },
   // 21.2.0: where to write the PATH shims.
   '--install': (f, v) => { f.install = v; },
+  // 21.6.0: how long the gate may take before it refuses.
+  '--budget': (f, v) => { f.budget = Number(v); },
   '--runs': (f, v) => { f.runs = Number(v); },
   '--github-summary': (f, v) => { f.githubSummary = v; },
   '--until': (f, v) => { f.until = v; },
@@ -467,6 +470,7 @@ function help() {
     '  slopwright add <eco> <name>     judge one name before it is added (npm, pypi, cargo)',
     '  slopwright add <eco> <name> --write  ...and put it in the manifest',
     '  slopwright add <eco> <name> --require-verified  ...and refuse a name nobody could check',
+    '  slopwright add <eco> <name> --budget <s>  ...with a time cap (default 5)',
     '  slopwright shims --install <dir>  the PATH shims that put the gate in front of an install',
     '  slopwright allow                 what this repository has decided to accept, and until when',
     '  slopwright audit [path]          packages in the lock that nothing asks for',

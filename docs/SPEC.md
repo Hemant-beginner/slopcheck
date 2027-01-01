@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 21.5.0. Document schema version: 23.
+Tool version: 21.6.0. Document schema version: 24.
 
 ## Exit codes
 
@@ -19,7 +19,7 @@ Tool version: 21.5.0. Document schema version: 23.
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
 
-### slopwright add --json (v23) (`add.schema.json`)
+### slopwright add --json (v24) (`add.schema.json`)
 
 One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.
 
@@ -28,6 +28,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `allow` | object or null | The acceptance in .slopwright/allow that let a blocked name through the gate, and whether it still stands. |
+| `budget` | object | The time cap the gate worked inside, and which fallback answered. |
 | `ecosystem` | string |  |
 | `evidence` | array |  |
 | `fix` | object |  |
@@ -41,7 +42,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright audit --json (v23) (`audit.schema.json`)
+### slopwright audit --json (v24) (`audit.schema.json`)
 
 Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
 
@@ -56,7 +57,7 @@ Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, 
 | `topLevel` | integer |  |
 | `version` | string |  |
 
-### slopwright check --json (v23) (`check.schema.json`)
+### slopwright check --json (v24) (`check.schema.json`)
 
 Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
 
@@ -96,7 +97,7 @@ Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to
 | `to` | any |  |
 | `version` | string |  |
 
-### slopwright explain --json (v23) (`explain.schema.json`)
+### slopwright explain --json (v24) (`explain.schema.json`)
 
 Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
 
@@ -114,7 +115,7 @@ Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`,
 | `schemaVersion` | integer |  |
 | `verdict` | string |  |
 
-### slopwright check --fix --json (v23) (`fix.schema.json`)
+### slopwright check --fix --json (v24) (`fix.schema.json`)
 
 Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 
@@ -127,7 +128,7 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `summary` | object |  |
 | `version` | string |  |
 
-### slopwright history --json (v23) (`history.schema.json`)
+### slopwright history --json (v24) (`history.schema.json`)
 
 Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 
@@ -142,7 +143,7 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright report --merge (v23) (`merge.schema.json`)
+### slopwright report --merge (v24) (`merge.schema.json`)
 
 Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
 
@@ -156,7 +157,7 @@ Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, 
 | `upgraded` | array |  |
 | `version` | string |  |
 
-### slopwright policy init --json (v23) (`policy-init.schema.json`)
+### slopwright policy init --json (v24) (`policy-init.schema.json`)
 
 Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
 
@@ -198,7 +199,7 @@ The settings a policy file may carry. The same shape .slopwrightrc.json accepts,
 | `scopes` | array |  |
 | `waiverBudget` | object | How many waivers this policy tolerates, in total or per ecosystem. Going over it is a refusal. |
 
-### slopwright refusal document (v23) (`refusal.schema.json`)
+### slopwright refusal document (v24) (`refusal.schema.json`)
 
 What the gate writes when it refuses a name: the fix, in the shape a consumer can act on without a scan of its own and without retrying the same name.
 
@@ -226,7 +227,7 @@ Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked
 | `unchecked` | array |  |
 | `version` | string |  |
 
-### slopwright rule catalogue (v23) (`rules.schema.json`)
+### slopwright rule catalogue (v24) (`rules.schema.json`)
 
 Required: `generated`, `note`, `rules`.
 
@@ -238,7 +239,7 @@ Required: `generated`, `note`, `rules`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright scan-diff (v23) (`scan-diff.schema.json`)
+### slopwright scan-diff (v24) (`scan-diff.schema.json`)
 
 Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
 
