@@ -515,6 +515,63 @@ function fromProse(file) {
   return found;
 }
 
+// 20.4.0: a Dockerfile is where a build pins a name no manifest mentions. An install line in
+// a RUN is a location for the same names the rest of the scan judges; a FROM is an image
+// reference, which is its own kind and not a package to look up on npm or PyPI; and an apt,
+// apk or yum name is left alone, because it belongs to a namespace this tool does not check
+// and calling it a typo would be checking the wrong registry.
+const DOCKER_SYSTEM_MANAGERS = /\b(?:apt-get|apt|apk|yum|dnf|zypper|pacman|brew|choco|scoop)\s+(?:-\S+\s+)*(?:install|add)\b/;
+
+function fromDockerfile(file) {
+  const found = [];
+  const images = [];
+  const text = readFile(file);
+  if (!text) return { found, images };
+  const lines = text.split('\n');
+  let continued = '';
+  let startedAt = 0;
+  lines.forEach((raw, i) => {
+    const line = continued ? continued + ' ' + raw.trim() : raw;
+    if (/\\\s*$/.test(line)) {
+      if (!continued) startedAt = i + 1;
+      continued = line.replace(/\\\s*$/, '');
+      return;
+    }
+    continued = '';
+    const number = startedAt || i + 1;
+    startedAt = 0;
+    if (/^\s*#/.test(line)) return;
+    const from = /^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)/i.exec(line);
+    if (from) {
+      images.push({ name: from[1], file, line: number });
+      return;
+    }
+    if (!/^\s*RUN\b/i.test(line)) return;
+    // A system package manager's arguments are not names this tool can judge.
+    const runBody = line.replace(/^\s*RUN\b/i, ' ');
+    for (const { re, ecosystem } of PROSE_MANAGERS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(runBody)) !== null) {
+        const tokens = m[1].split(/\s+/).filter(Boolean);
+        for (let t = 0; t < tokens.length; t++) {
+          if (tokens[t].startsWith('-')) continue;
+          if (t > 0 && tokens[t - 1].startsWith('-')) continue;
+          const name = proseName(tokens[t], ecosystem);
+          if (!name || NODE_BUILTINS.has(name)) continue;
+          found.push({ name, ecosystem, file, line: number, source: 'dockerfile' });
+        }
+      }
+    }
+    if (DOCKER_SYSTEM_MANAGERS.test(runBody)) {
+      // Nothing to add: the line was read, and its names are not this tool's to judge. The
+      // count is kept so a report can say how many lines were left alone.
+      found.systemLines = (found.systemLines || 0) + 1;
+    }
+  });
+  return { found, images };
+}
+
 function tsconfigAliases(files) {
   const prefixes = new Set();
   for (const file of files) {
@@ -1731,7 +1788,8 @@ function extract(root, { only = null, manifests = null } = {}) {
     else if (ext === '.ipynb') found.push(...fromNotebook(file, localNames));
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file, prefixes));
     else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
-    else if (PROSE_NAMES.has(base) || /^Dockerfile\./.test(base)) found.push(...fromProse(file));
+    else if (base === 'Dockerfile' || /^Dockerfile\./.test(base)) found.push(...fromDockerfile(file).found);
+    else if (PROSE_NAMES.has(base)) found.push(...fromProse(file));
     else if ((ext === '.yml' || ext === '.yaml') && /[\\/]\.github[\\/]workflows[\\/]/.test(file)) found.push(...fromProse(file));
     return { found, skipped, refusedLocks };
   };
@@ -1765,7 +1823,16 @@ function extract(root, { only = null, manifests = null } = {}) {
       manifests.store(file, plan, parsed);
     }
   }
-  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks };
+  // 20.4.0: the image references are read on every run, not through the manifest cache. A
+  // Dockerfile that was skipped as unchanged still pins the images the report names, and a
+  // report that names them only on a cold cache would be a report nobody can trust.
+  const images = [];
+  for (const file of scanFiles) {
+    const base = path.basename(file);
+    if (base !== 'Dockerfile' && !/^Dockerfile\./.test(base)) continue;
+    images.push(...fromDockerfile(file).images);
+  }
+  return { root, filesScanned: scanFiles.length, packages: dedupe(found), notFromRegistry: skipped, refusedLocks, images };
 }
 
 module.exports = {

@@ -2322,6 +2322,15 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+    // 20.4.0: an image reference is not a package, so it is not judged and it is not in the
+    // document - it is said out loud, where a person reading the run can see what the build
+    // pins that this tool did not check.
+    const images = scan.images || [];
+    if (images.length) {
+      const shown = images.slice(0, 5).map((image) => image.name).join(', ');
+      process.stdout.write('  ' + images.length + ' image reference(s), not checked as packages: ' + shown +
+        (images.length > 5 ? ', and ' + (images.length - 5) + ' more' : '') + '\n\n');
+    }
     printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests });
   }
 

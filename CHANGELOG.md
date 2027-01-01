@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.4.0 - 2026-12-31
+
+Container files.
+
+### Added
+
+- **Install lines in a Dockerfile `RUN`** are read as locations for the same names the rest
+  of the scan judges: `pip install`, `npm install` and the other managers, with the line the
+  command starts on - a line continued with a backslash is one command.
+- **A `FROM` image reference is its own kind.** It is named in the run's output and never
+  looked up as a package: an image is not an npm name and calling it one would be checking
+  the wrong registry. Image references are read on every run, not through the manifest
+  cache, because a Dockerfile skipped as unchanged still pins what it pins.
+- **apt, apk and yum names are left alone.** They belong to a namespace this tool does not
+  check.
+
 ## 20.3.0 - 2026-12-31
 
 Notebooks: Python that arrives in a .ipynb.
