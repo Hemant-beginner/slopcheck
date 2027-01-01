@@ -44,7 +44,9 @@ function walk(root, maxFiles = 5000) {
     let entries;
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { continue; }
     for (const entry of entries) {
-      if (entry.name.startsWith('.') && entry.name !== '.github') {
+      // 20.6.0: .devcontainer holds the commands a codespace runs before anybody types
+      // anything, so it is read the way .github is.
+      if (entry.name.startsWith('.') && entry.name !== '.github' && entry.name !== '.devcontainer') {
         if (entry.isDirectory()) continue;
       }
       const full = path.join(dir, entry.name);
@@ -485,8 +487,75 @@ function commandLines(file, text) {
     });
     return out;
   }
+  // 20.6.0: a shell script and a Makefile are where a build installs something no manifest
+  // declares, and a commented-out install is not one of them. The comment is removed before
+  // anything is matched, so a line somebody turned off stays off.
+  if (ext === '.sh' || ext === '.bash' || ext === '.zsh' || ext === '.fish') {
+    lines.forEach((line, i) => {
+      if (/^\s*#/.test(line)) return;
+      out.push({ text: line, line: i + 1 });
+    });
+    return out;
+  }
+  if (/^(?:GNUmakefile|makefile|Makefile)$/.test(base) || ext === '.mk') {
+    lines.forEach((line, i) => {
+      if (/^\s*#/.test(line)) return;
+      // A recipe line starts with a tab; a variable assignment or a rule header is not a
+      // command, and neither is a line that only sets a variable.
+      if (/^\t/.test(line)) { out.push({ text: line.replace(/^\t+/, ''), line: i + 1 }); return; }
+      if (/^\s*[A-Za-z_][A-Za-z0-9_]*\s*[:?+]?=/.test(line)) return;
+      out.push({ text: line, line: i + 1 });
+    });
+    return out;
+  }
   lines.forEach((line, i) => out.push({ text: line, line: i + 1 }));
   return out;
+}
+
+// 20.6.0: a devcontainer file is JSON, and the install happens in a command string inside
+// it. The commands are read as commands, at the line the string is written on, because a
+// finding that points at the top of a JSON file points at nothing.
+function fromDevcontainer(file) {
+  const found = [];
+  let text;
+  try { text = readFile(file); } catch (err) { return found; }
+  let doc;
+  try { doc = JSON.parse(text); } catch (err) { return found; }
+  const lines = text.split(/\r?\n/);
+  const lineOf = (needle) => {
+    for (let i = 0; i < lines.length; i++) if (lines[i].includes(needle)) return i + 1;
+    return 1;
+  };
+  const commands = [];
+  const collect = (value) => {
+    if (typeof value === 'string') { commands.push(value); return; }
+    if (Array.isArray(value)) { value.forEach(collect); return; }
+    if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) {
+        // Only the command fields: an image name or a feature id is not a command.
+        if (/command$/i.test(key) || key === 'postCreateCommand' || key === 'postStartCommand') collect(inner);
+      }
+    }
+  };
+  collect(doc);
+  for (const command of commands) {
+    const line = lineOf(command.split('\n')[0]);
+    for (const { re, ecosystem } of PROSE_MANAGERS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(command)) !== null) {
+        const tokens = m[1].split(/\s+/).filter(Boolean);
+        for (let t = 0; t < tokens.length; t++) {
+          if (tokens[t].startsWith('-')) continue;
+          if (t > 0 && tokens[t - 1].startsWith('-')) continue;
+          const name = proseName(tokens[t], ecosystem);
+          if (!name || NODE_BUILTINS.has(name)) continue;
+          found.push({ name, ecosystem, file, line, source: 'devcontainer' });
+        }
+      }
+    }
+  }
+  return found;
 }
 
 function fromProse(file) {
@@ -1789,6 +1858,7 @@ function extract(root, { only = null, manifests = null } = {}) {
     else if (JS_EXT.has(ext)) found.push(...fromJavaScript(file, prefixes));
     else if (PROSE_EXT.has(ext)) found.push(...fromProse(file));
     else if (base === 'Dockerfile' || /^Dockerfile\./.test(base)) found.push(...fromDockerfile(file).found);
+    else if (base === 'devcontainer.json') found.push(...fromDevcontainer(file));
     else if (PROSE_NAMES.has(base)) found.push(...fromProse(file));
     else if ((ext === '.yml' || ext === '.yaml') && /[\\/]\.github[\\/]workflows[\\/]/.test(file)) found.push(...fromProse(file));
     return { found, skipped, refusedLocks };

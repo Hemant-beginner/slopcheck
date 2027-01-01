@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 20.6.0 - 2026-12-31
+
+Shell, make and devcontainers.
+
+### Added
+
+- **Install lines in a Makefile recipe, a shell script and a devcontainer command** are read
+  as locations for the same names the rest of the scan judges, each with its own file and
+  line. These are the places a build installs something no manifest declares.
+- **A commented-out install is not read**, in a Makefile or a shell script: the comment is
+  removed before anything is matched, so a line somebody turned off stays off.
+- A Makefile variable assignment is not a command, and a devcontainer's `image` is not
+  either: only the command fields are read, at the line the string is written on.
+- `.devcontainer` is walked the way `.github` is, because it holds commands a codespace runs
+  before anybody types anything.
+
 ## 20.5.0 - 2026-12-31
 
 CI workflows: the action a build trusts.

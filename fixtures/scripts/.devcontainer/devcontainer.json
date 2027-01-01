@@ -1,0 +1,5 @@
+{
+  "name": "dev",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": "pip install requests reqeusts && npm install express"
+}
