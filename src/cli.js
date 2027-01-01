@@ -103,7 +103,8 @@ const VERSION = require('../package.json').version;
 // 8 adds the registries in force, where a credential came from (never the secret
 // itself), the inventory that was written, and what --fix covers.
 // 22 adds the acceptance behind a gate that passed a name the verdict blocked.
-const SCHEMA_VERSION = 22;
+// 23 adds the refusal document: the fix a consumer can act on without a scan.
+const SCHEMA_VERSION = 23;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed

@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 21.4.0 - 2027-01-01
+
+The refusal document.
+
+### Added
+
+- **`refusal` in the gate's document**: when the gate refuses a name, the verdict carries
+  a document with the exact fix - the kind of fix, the name it should have been, the
+  command that writes it, and the lines in the manifests at the root that name the wrong
+  one. An agent handed only an exit code guesses and retries; an agent handed this fixes
+  the tree on the first try.
+- `schema/refusal.schema.json`: the refusal as a schema, and the verdict document's own
+  schema now describes the field.
+- `test/refusal.js` is the consumer: it reads the document, applies the edit it names
+  without a person in the loop, re-runs the gate and the scan, and gets a pass.
+
+### Changed
+
+- Schema 23 for the new field.
+
+### Notes
+
+- A name with no neighbour one keystroke away gets `fix.kind: "none"` and the reason,
+  rather than a guess: a suggestion further away than a keystroke is not a fix.
+- A name the repository accepted carries no refusal: the gate passed, and there is nothing
+  to fix.
+
 ## 21.3.0 - 2027-01-01
 
 The allow file.

@@ -13,6 +13,7 @@ const path = require('path');
 const { RULES, fmtCount } = require('./rules.js');
 const { nearestN } = require('./distance.js');
 const allow = require('./allow.js');
+const refusalDoc = require('./refusal.js');
 
 // The three manifests add can write, and the smallest tree that names one package in
 // each. A probe carries no version on purpose: a version would be judged as a pin, and
@@ -298,6 +299,12 @@ async function command(args, flags, deps) {
     ? { file: deps.allow.file, until: decided.until, reason: decided.reason, state: decidedState }
     : null;
   const accepted = doc.verdict === 'block' && decidedState === 'active';
+  // The refusal document, for a consumer that cannot read a sentence: what to do instead,
+  // where the wrong name is written, and the command that writes the right one.
+  doc.refusal = accepted ? null : refusalDoc.build({
+    name, ecosystem: eco, verdict: doc.verdict, rule: doc.rule, reason: doc.reason,
+    near: judged.result.near || null, root: deps.root
+  });
   let manifest = { requested: Boolean(flags.write), file: MANIFESTS[eco].file, entry: null,
     wrote: false, created: false, unchanged: false };
   if (flags.write) {

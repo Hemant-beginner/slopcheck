@@ -1,11 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright scan-diff (v22)",
+  "title": "slopwright scan-diff (v23)",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "version", "from", "to", "appeared", "wentAway", "changed", "summary"],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 22 },
+    "schemaVersion": { "type": "integer", "const": 23 },
     "version": { "type": "string" },
     "from": { "$ref": "#/definitions/side" },
     "to": { "$ref": "#/definitions/side" },
