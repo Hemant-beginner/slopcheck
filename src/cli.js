@@ -1089,6 +1089,24 @@ async function check(rootArg, flags) {
   // the ecosystem has no recorded version list: then the version is the question, and
   // it is asked. npm carries its latest versions offline, so it stays a no-request case.
   const PIN_CHECKED = new Set(['maven', 'nuget', 'pub', 'hex']);
+  // 22.2.0: the versions a withdrawn release can be replaced with. The registry answer
+  // carries the published list; a name the popular list already covers is never asked
+  // about, and that list carries its latest, so there is still one version to name.
+  const latestOf = (ecosystem, name) => {
+    const lists = { npm: data.npmPopular, pypi: data.pypiPopular, cargo: data.cratesPopular };
+    const list = lists[ecosystem] || [];
+    const want = String(name).toLowerCase();
+    const hit = list.find((p) => String(p.name).toLowerCase() === want);
+    return hit && hit.latest ? [hit.latest] : null;
+  };
+  // The published versions a withdrawn release can be replaced with, from wherever the
+  // answer came: the registry, the shipped snapshot, or the popular list's latest.
+  const versionsOf = (ecosystem, name, info) => {
+    if (info && info.body && info.body.versions) return info.body.versions;
+    const peeked = typeof snapshot.peek === 'function' ? snapshot.peek(ecosystem + ':' + name) : null;
+    if (peeked && peeked.body && peeked.body.versions) return peeked.body.versions;
+    return latestOf(ecosystem, name);
+  };
   const known = (pkg) => {
     if (pkg.ecosystem === 'npm') return data.npmTop.has(pkg.name);
     if (pkg.ecosystem === 'pypi') return data.pypiTop.has(pkg.name.toLowerCase().replace(/[._-]+/g, '-'));
@@ -1282,7 +1300,7 @@ async function check(rootArg, flags) {
           ...pkg,
           ...applyReleaseState(applyRange(applyPin(judgeNpm(pkg.name, info, ctxFor('npm', data.npmPopular, data.npmTop)),
             pins.get('npm:' + pkg.name), pkg.version, 'npm'), ranges.get('npm:' + pkg.name)),
-          pins.get('npm:' + pkg.name), pkg.version, 'npm')
+          pins.get('npm:' + pkg.name), pkg.version, 'npm', { ecosystem: 'npm', installable: versionsOf('npm', pkg.name, info) })
         });
       }
       if (pkg.ecosystem === 'pypi') {
@@ -1290,7 +1308,7 @@ async function check(rootArg, flags) {
           ...pkg,
           ...applyReleaseState(applyRange(applyPin(judgePypi(pkg.name, info, ctxFor('pypi', data.pypiPopular, data.pypiTop)),
             pins.get('pypi:' + pkg.name), pkg.version, 'PyPI'), ranges.get('pypi:' + pkg.name)),
-          pins.get('pypi:' + pkg.name), pkg.version, 'PyPI')
+          pins.get('pypi:' + pkg.name), pkg.version, 'PyPI', { ecosystem: 'pypi', installable: versionsOf('pypi', pkg.name, info) })
         });
       }
       if (pkg.ecosystem === 'cargo') {
@@ -1298,7 +1316,7 @@ async function check(rootArg, flags) {
           ...pkg,
           ...applyReleaseState(applyRange(applyPin(judgeCargo(pkg.name, info, ctxFor('cargo', data.cratesPopular, data.cratesTop)),
             pins.get('cargo:' + pkg.name), pkg.version, 'crates.io'), ranges.get('cargo:' + pkg.name)),
-          pins.get('cargo:' + pkg.name), pkg.version, 'crates.io')
+          pins.get('cargo:' + pkg.name), pkg.version, 'crates.io', { ecosystem: 'cargo', installable: versionsOf('cargo', pkg.name, info) })
         });
       }
       if (pkg.ecosystem === 'rubygems') {

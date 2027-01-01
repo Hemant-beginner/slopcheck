@@ -463,17 +463,33 @@ function applyPin(result, versionInfo, version, registry) {
 // back. It is a warning about the version, never an error about the name, and it
 // carries the date the registry publishes - naming which date it is, because npm
 // publishes no deprecation date and PyPI no yank date.
-function applyReleaseState(result, versionInfo, version, registry) {
+// 22.2.0: the version that is still installable. A withdrawn release is only half the
+// answer - the person needs to know what to pin instead, and it has to be a version the
+// registry would actually serve today.
+function nearestInstallable(version, list, ecosystem) {
+  if (!Array.isArray(list)) return null;
+  const others = list.map(String).filter((v) => v !== String(version));
+  if (!others.length) return null;
+  const highest = ecosystem === 'pypi' ? require('./pep440.js').highest(others) : require('./semver.js').highest(others);
+  return highest || null;
+}
+
+function applyReleaseState(result, versionInfo, version, registry, options) {
   if (!version || !versionInfo || versionInfo.status !== 200 || !versionInfo.body) return result;
   if (result.verdict !== 'ok') return result; // a blocked or unchecked name is the bigger question
   const body = versionInfo.body;
+  const ecosystem = (options && options.ecosystem) || null;
+  const installable = nearestInstallable(version, options && options.installable, ecosystem);
+  const instead = installable
+    ? ', and the nearest version still installable is ' + installable
+    : ', and no other published version is known to be installable';
   const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
   if (body.deprecated) {
     return {
       verdict: 'warn',
       rule: 'deprecated-version',
       reason: 'version ' + version + ' is deprecated on npm: "' + String(body.deprecated).replace(/\s+/g, ' ').trim() +
-        '" - npm publishes no date for a deprecation, so none is claimed'
+        '" - npm publishes no date for a deprecation, so none is claimed' + instead
     };
   }
   if (body.yanked) {
@@ -485,7 +501,7 @@ function applyReleaseState(result, versionInfo, version, registry) {
         rule: 'yanked-release',
         reason: 'version ' + version + ' is yanked on crates.io' + reason +
           (when ? ', yanked ' + when : ', and the answer carried no yank date') +
-          (day(body.publishedAt) ? ' (published ' + day(body.publishedAt) + ')' : '')
+          (day(body.publishedAt) ? ' (published ' + day(body.publishedAt) + ')' : '') + instead
       };
     }
     const uploaded = day(body.publishedAt);
@@ -493,7 +509,7 @@ function applyReleaseState(result, versionInfo, version, registry) {
       verdict: 'warn',
       rule: 'yanked-release',
       reason: 'version ' + version + ' is yanked on PyPI' + reason +
-        (uploaded ? ', uploaded ' + uploaded : '') + ' - PyPI publishes no yank date, so none is claimed'
+        (uploaded ? ', uploaded ' + uploaded : '') + ' - PyPI publishes no yank date, so none is claimed' + instead
     };
   }
   return result;
@@ -1079,4 +1095,4 @@ function noted(judge) {
   return function (name, info, ctx) { return withNote(judge(name, info, ctx), name, ctx); };
 }
 
-module.exports = { lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };
+module.exports = { nearestInstallable, lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };

@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.2.0 - 2027-01-02
+
+A withdrawn release names the version to use instead.
+
+### Changed
+
+- **`yanked-release` and `deprecated-version` now name the nearest version that is still
+  installable.** The warning used to say only that the pin could not be installed; it now
+  says which version to pin instead, taken from the list the registry publishes, never from
+  the withdrawn release itself and never from a version that does not exist. Where the
+  registry answer carries no version list - a name answered from the shipped popular list -
+  the warning says that instead of guessing, which is the honest reading of what it knows.
+- The ecosystem travels with the call, so the suggestion is compared in that ecosystem's own
+  ordering: a PyPI suggestion is ranked as PEP 440, a crates.io one as semver.
+
+### Added
+
+- `test/yanked.js`: a deprecated npm pin, a yanked PyPI release and a yanked crates.io
+  release, each checked for the version it names instead, plus the suggestion rule itself
+  (never the withdrawn version, nothing when there is nothing else, nothing from a list that
+  does not exist).
+
 ## 22.1.0 - 2027-01-02
 
 Total range parsing.
