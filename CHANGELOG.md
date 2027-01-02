@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.7.0 - 2027-01-02
+
+Auth without leaking. A 401 names the feed and never the token, and the suite now proves
+that for every format the tool writes.
+
+### Added
+
+- **`test/token-leak.js`**: a private feed that refuses every request with 401, with a token
+  in `SLOPWRIGHT_NPM_TOKEN`. The suite runs the check command in every output format it has -
+  the human report, `--json`, `--sarif`, `--format gitlab`, `--junit`, `--html` - plus the
+  cache file, and fails if the token appears in any of them. It also proves the token did
+  reach the wire, as a header, which is the only place it belongs.
+
+### Changed
+
+- The 401 sentence names the feed's endpoint and says nothing about the credential's value:
+  `npm refused the credentials this run offered (HTTP 401) at <endpoint>, so nothing was
+  checked`. That wording arrived in 24.1.0; this version is the test that keeps it true for
+  every format rather than only the one that was looked at.
+
 ## 24.6.0 - 2027-01-02
 
 Rate limits as a state. Throttling already backed off; what it did not do was tell a person
