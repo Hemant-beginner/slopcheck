@@ -306,6 +306,7 @@ Each finding keeps the file, the line and the field it came from.
 | `end-of-life-runtime` | `left-pad` (npm) - The tree asks for Node.js 18, which passed its end-of-life date on 2025-04-30 - an unsupported runtime receives no fixes. | warn |
 | `drift` | `left-pad` (npm) - This tree asks for two versions of left-pad: 1.3.0 (packages/a/package.json), 1.4.0 (packages/b/package.json). | warn |
 | `downgrade` | `left-pad` (npm) - The lock resolves left-pad to 1.9.0, below the 2.1.0 the manifest asks for. | warn |
+| `mirror-divergence` | `left-pad` (npm) - The mirror this run's hash chose has 1.3.0 and the next live mirror has 1.2.0, so the same manifest resolves to two different versions depending on which mirror answers. | warn |
 
 <!-- examples:end -->
 

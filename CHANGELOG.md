@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.4.0 - 2027-01-02
+
+Mirror divergence. Two mirrors for one ecosystem are two sources of truth, and the run
+now asks both instead of trusting the one its hash chose.
+
+### Added
+
+- **`mirror-divergence`** (warn, npm): when the next live mirror answers differently for
+  the same name, the finding names both endpoints and both answers, so a team behind a
+  proxy can see that their two registries disagree instead of finding out from a build.
+- **`test/mirror-divergence.js`**: two stand-in mirrors, one current and one stale. The
+  stale pair produces the warning with both endpoints and both versions in the sentence;
+  an agreeing pair produces no finding at all.
+
+### Changed
+
+- `Registry.compareMirrors` asks the first live alternate for the same name after the
+  primary answer and keeps both answers when they differ. A mirror that already failed this
+  run is not asked again, and an agreeing pair costs the comparison and nothing else.
+- The comparison rides on the answer through `normalise`, which used to rebuild the answer
+  from status and body and would have dropped it.
+
 ## 24.3.0 - 2027-01-02
 
 Scoped and namespaced names. A name is not a string: it is a name in a scheme, and a

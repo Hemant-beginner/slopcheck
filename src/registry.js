@@ -404,6 +404,35 @@ class Registries {
     return this.mirrorPlan(endpointName, ecosystem, name).base;
   }
 
+  // 24.4.0: two mirrors for one ecosystem are two sources of truth, and a run that reads
+  // only the one its hash chose cannot tell that they disagree. The same name is asked of
+  // the next live mirror, and when the two answers differ both are kept, so the finding can
+  // say what each mirror said instead of picking one and calling it the answer.
+  async compareMirrors(value, { alternates = [], base = null, path = '', latestOf = null } = {}) {
+    const other = (alternates || []).find((url) => !this.mirrorDown.has(url));
+    if (!other) return value;
+    // The comparison carries a header of its own, so a mirror's log - and a test - can tell
+    // the question the shard was chosen to answer from the question asked to check it.
+    const headers = Object.assign({ 'x-slopwright-check': 'mirror-divergence' },
+      this.authFor(this.nameOf(other), other) || {});
+    const res = await fetchJson(other + path, { headers });
+    this.networkCalls++;
+    // A mirror that is down or throttling is not a mirror that disagrees: it has no answer
+    // to compare, and 15.5.0's retargeting is the machinery for that. Only two real answers
+    // can be compared.
+    if (res.status !== 200 && res.status !== 404) {
+      if (res.status === 0 || res.status >= 500) this.mirrorDown.add(other);
+      return value;
+    }
+    const latest = latestOf ? latestOf(res.body) : ((res.body && res.body['dist-tags'] && res.body['dist-tags'].latest) || null);
+    const mine = latestOf ? latestOf(value.body) : ((value.body && value.body.latest) || null);
+    if (res.status === value.status && latest === mine) return value;
+    return Object.assign({}, value, { divergent: {
+      primary: { endpoint: base, status: value.status, latest: mine },
+      alternate: { endpoint: other, status: res.status, latest }
+    } });
+  }
+
   // A cache key carries the endpoint it came from, so a mirror's answer is never read
   // back as the public registry's answer, or the other way round, and two feeds never
   // answer for each other.
@@ -603,7 +632,7 @@ class Registries {
       const latest = doc['dist-tags'] && doc['dist-tags'].latest;
       const version = latest && doc.versions ? doc.versions[latest] : null;
       const scripts = (version && version.scripts) || {};
-      return {
+      const value = {
         status: 200,
         body: {
           name: doc.name,
@@ -642,6 +671,9 @@ class Registries {
           repository: version && version.repository ? true : Boolean(doc.repository)
         }
       };
+      return this.compareMirrors(value, {
+        alternates, base, path: encodeURIComponent(name).replace('%40', '@')
+      });
     }, () => { const next = alternates.shift(); if (!next) return null; base = next; return next; });
   }
 
@@ -1316,8 +1348,11 @@ class Registries {
 }
 
 function normalise(res, key) {
-  if (res.status === 404) return { status: 404, body: null };
-  return { status: 200, body: res.body };
+  // 24.4.0: a mirror comparison rides on the answer it was made for, and it survives the
+  // normalisation because the finding needs it as much as the body.
+  const carry = res && res.divergent ? { divergent: res.divergent } : null;
+  if (res.status === 404) return carry ? Object.assign({ status: 404, body: null }, carry) : { status: 404, body: null };
+  return carry ? Object.assign({ status: 200, body: res.body }, carry) : { status: 200, body: res.body };
 }
 
 // Runs at most `limit` promises at a time. The registry work is network bound,

@@ -115,6 +115,13 @@
       "retired": false
     },
     {
+      "id": "mirror-divergence",
+      "sentence": "Two mirrors for one ecosystem answered differently for the same name. A team behind a proxy has two sources of truth, and the run cannot say which answer an install will see.",
+      "severity": "warn",
+      "firstVersion": "24.3.0",
+      "retired": false
+    },
+    {
       "id": "missing-action",
       "sentence": "The workflow uses an action whose repository GitHub does not have. The build fails at the first step that needs it, and a made-up action is the same mistake as a made-up package in a place nobody scans.",
       "severity": "block",

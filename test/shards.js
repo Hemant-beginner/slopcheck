@@ -31,7 +31,11 @@ function mirror({ refuse = false } = {}) {
     // The download-count endpoint is a different question about the same name, and
     // it is not sharded: only the registry path counts here.
     // The download-count endpoint asks about many names at once, on one line.
-    if (parts[0] !== 'downloads' && !parts[0].includes(',')) asked.push(parts[0]);
+    if (parts[0] !== 'downloads' && !parts[0].includes(',')) {
+      // 24.4.0: a mirror is also asked the other mirror's question, to see whether the two
+      // agree. The header says which kind of ask it is, so sharding is counted on primaries.
+      asked.push({ url: parts[0], check: Boolean(req.headers['x-slopwright-check']) });
+    }
     if (refuse) { res.writeHead(500, { 'content-type': 'application/json' }); res.end('{"error":"down"}'); return; }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify(parts.length === 2 ? { version: parts[1], dist: {} } : packument(parts[0])));
@@ -75,23 +79,31 @@ async function main() {
       '--cache', path.join(dir, 'cache.json'), '--jobs', '4', '--ci']);
     assert.strictEqual(res.status, 0, 'the sharded scan is clean:\n' + res.stdout + res.stderr);
 
-    const seen = a.asked.concat(b.asked);
+    // 24.4.0: the shard that answers is the one the hash chose, and the other mirror is
+    // asked the same question afterwards to see whether the two agree. The sharding claim
+    // is about the primary ask, so the comparison asks are counted separately.
+    const primary = (list) => list.filter((q) => !q.check).map((q) => q.url);
+    const checks = (list) => list.filter((q) => q.check).map((q) => q.url);
+    const seen = primary(a.asked).concat(primary(b.asked));
     assert.strictEqual(seen.length, NAMES.length, 'every name was asked once: ' + seen.join(', '));
     assert.strictEqual(new Set(seen).size, NAMES.length, 'and no name was asked twice: ' + seen.join(', '));
-    assert.ok(a.asked.length > 0 && b.asked.length > 0,
-      'both mirrors were used: ' + a.asked.length + ' and ' + b.asked.length);
+    assert.ok(primary(a.asked).length > 0 && primary(b.asked).length > 0,
+      'both mirrors were used: ' + primary(a.asked).length + ' and ' + primary(b.asked).length);
     for (const name of NAMES) {
-      const onA = a.asked.includes(name);
-      const onB = b.asked.includes(name);
+      const onA = primary(a.asked).includes(name);
+      const onB = primary(b.asked).includes(name);
       assert.ok(onA !== onB, 'a name belongs to exactly one mirror: ' + name);
     }
+    // And each name was also checked against the other mirror, once.
+    assert.strictEqual(checks(a.asked).length + checks(b.asked).length, NAMES.length,
+      'every name is checked against the other mirror once');
     // The same name picks the same mirror on the next run too.
-    const firstShare = a.asked.slice().sort();
+    const firstShare = a.asked.map((q) => q.url).sort();
     const again = await run(['check', where, '--registry', 'npm=' + a.url + ',' + b.url,
       '--cache', path.join(dir, 'cache2.json'), '--jobs', '4', '--ci']);
     assert.strictEqual(again.status, 0, 'and the second run is clean too');
-    assert.deepStrictEqual(a.asked.slice(firstShare.length).sort(), firstShare,
-      'a name is sharded the same way every run: ' + a.asked.join(', '));
+    assert.deepStrictEqual(a.asked.map((q) => q.url).slice(firstShare.length).sort(), firstShare,
+      'a name is sharded the same way every run: ' + a.asked.map((q) => q.url).join(', '));
 
     // 2. The report says how many mirrors are in force.
     assert.match(res.stdout, /mirrors: npm 2 mirrors/, 'the report names the mirrors:\n' + res.stdout);

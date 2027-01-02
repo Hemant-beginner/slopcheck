@@ -271,6 +271,19 @@ function applyLookAlike(result, ctx) {
 }
 
 function judgeNpm(name, info, ctx) {
+  // 24.4.0: two mirrors answered and disagreed. That is not a verdict about the name and it
+  // is not nothing: the run cannot say which of the two answers an install will see.
+  if (info && info.divergent) {
+    const a = info.divergent.primary || {};
+    const b = info.divergent.alternate || {};
+    const say = (side) => (side.status === 200
+      ? (side.latest ? 'has ' + side.latest : 'has the name')
+      : 'answered ' + (side.status || 'nothing'));
+    return { verdict: 'warn', rule: 'mirror-divergence',
+      reason: 'the mirrors disagree: ' + (a.endpoint || 'the first') + ' ' + say(a) + ', ' +
+        (b.endpoint || 'the second') + ' ' + say(b),
+      divergent: info.divergent };
+  }
   if (info && info.timedOut) return { verdict: 'unknown', rule: 'unknown', reason: timedOutReason(info, ctx) };
   // A name on the popular list is real whether or not the network was asked.
   if (ctx.topNames.has(name)) return { verdict: 'ok', rule: 'clean', reason: 'well known package' };
@@ -765,6 +778,7 @@ const RULES = {
   'drift': 'The same package is asked for at more than one version in this tree. A bug that only happens in one directory is usually two versions of one dependency.',
   'downgrade': 'The version a lock resolves is lower than the version the manifest asks for. That is how a rollback looks, and also how a mistake looks.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
+  'mirror-divergence': 'Two mirrors for one ecosystem answered differently for the same name. A team behind a proxy has two sources of truth, and the run cannot say which answer an install will see.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'related-name': 'The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.',
   'segmented-name': 'The name is built out of words: two popular names joined, or one popular name with a word beside it. Nobody mistyped a word into another word, so this is a name somebody composed, not a misspelling of the name it resembles.',
@@ -1137,6 +1151,7 @@ const RULE_META = {
   'drift': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist', 'maven', 'nuget', 'go', 'pub', 'hex'] },
   'downgrade': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist', 'maven', 'nuget', 'go', 'pub', 'hex'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
+  'mirror-divergence': { severity: 'warn', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
   // Fires where the name list and the registry answer are both read: the join and the
   // affix are facts about the popular list, and both ecosystems ship one.

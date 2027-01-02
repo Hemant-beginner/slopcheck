@@ -241,6 +241,12 @@
       "ecosystem": "npm",
       "verdict": "warn",
       "why": "The lock resolves left-pad to 1.9.0, below the 2.1.0 the manifest asks for."
+    },
+    "mirror-divergence": {
+      "name": "left-pad",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "why": "The mirror this run's hash chose has 1.3.0 and the next live mirror has 1.2.0, so the same manifest resolves to two different versions depending on which mirror answers."
     }
   }
 }

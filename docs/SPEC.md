@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 24.3.0. Document schema version: 32.
+Tool version: 24.4.0. Document schema version: 32.
 
 ## Exit codes
 
@@ -372,6 +372,7 @@ is never reused for a different rule.
 | `low-adoption` | warn | The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it. |
 | `maintainer-changed` | warn | The set of people who can publish this package is not the set recorded in the snapshot this tool shipped, so the package that was safe when it was recorded is published by somebody else now. |
 | `maintainer-set-changed` | warn | Somebody was added to the list of accounts that can publish this package, and nobody was removed. A takeover is usually an account added rather than the only account removed, so the set is the fact worth reporting. |
+| `mirror-divergence` | warn | Two mirrors for one ecosystem answered differently for the same name. A team behind a proxy has two sources of truth, and the run cannot say which answer an install will see. |
 | `missing-action` | block | The workflow uses an action whose repository GitHub does not have. The build fails at the first step that needs it, and a made-up action is the same mistake as a made-up package in a place nobody scans. |
 | `missing-integrity` | warn | The lock entry has no integrity hash and no resolved URL, so nothing records what was downloaded or from where. That is evidence the lock was written by hand or by a tool that is not the package manager; it is not evidence that the package is bad. |
 | `near-name` | block | The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat. |

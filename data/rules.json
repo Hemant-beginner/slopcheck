@@ -231,6 +231,14 @@
       ]
     },
     {
+      "id": "mirror-divergence",
+      "sentence": "Two mirrors for one ecosystem answered differently for the same name. A team behind a proxy has two sources of truth, and the run cannot say which answer an install will see.",
+      "severity": "warn",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
       "id": "near-name",
       "sentence": "The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.",
       "severity": "block",
