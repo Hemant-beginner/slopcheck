@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 28`. The number, the documents and their fields are written out
+carries `schemaVersion: 29`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -29,6 +29,8 @@ Schema 27 adds `suggestion` on a package: when a pin is too new for the minimum 
 version the range should have asked for. It is printed, never written.
 Schema 28 adds `direction` and `downgrade` to a changed package in `diff-lock`, and a
 `downgrades` count: a lock bump that lowers a version is its own fact, named and not judged.
+Schema 29 adds the `prerelease-only` range status: a range nothing stable satisfies, but a
+prerelease would, says so instead of reading as a bare refusal.
 
 Within a major version:
 

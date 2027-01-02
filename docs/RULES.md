@@ -302,6 +302,7 @@ Each finding keeps the file, the line and the field it came from.
 | `action-unchecked` | `actions/checkout@v4` (github) - the run was offline with no recorded answer for the repository, so the action is unknown rather than clean. | unknown |
 | `vendored-package` | `left-pad` (npm) - node_modules/left-pad holds a package the lock never mentions: it installs anyway, and nothing in this tool can see inside it. | warn |
 | `unparsed-range` | `react` (npm) - The name is real, but `>=16 <17 \|\| 18.x-beta` is a shape this reader does not parse, so no version was checked. | warn |
+| `prerelease-only` | `left-pad` (npm) - Nothing published satisfies `^1.0.0` except `2.0.0-beta.2`, which is a prerelease - the install cannot succeed as written, and the version that would satisfy it is one nobody chose on purpose. | warn |
 
 <!-- examples:end -->
 

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v28)",
+  "title": "slopwright check --json (v29)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -494,7 +494,8 @@
                 "enum": [
                   "satisfied",
                   "unsatisfied",
-                  "unchecked"
+                  "unchecked",
+                  "prerelease-only"
                 ]
               },
               "satisfiedBy": {

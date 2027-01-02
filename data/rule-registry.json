@@ -136,6 +136,13 @@
       "retired": false
     },
     {
+      "id": "prerelease-only",
+      "sentence": "Nothing published satisfies the range except a prerelease. The install cannot succeed as written, and the version that would satisfy it is one nobody chose on purpose.",
+      "severity": "warn",
+      "firstVersion": "22.6.0",
+      "retired": false
+    },
+    {
       "id": "related-name",
       "sentence": "The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.",
       "severity": "ok",

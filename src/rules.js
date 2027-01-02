@@ -551,6 +551,20 @@ function applyReleaseState(result, versionInfo, version, registry, options) {
 function applyRange(result, range) {
   if (!range) return result;
   if (result.alias) return result;
+  // 22.7.0: a range only a prerelease satisfies says so, rather than resolving to one
+  // silently or reading as a plain "nothing satisfies this". A prerelease installed by
+  // accident is a support case that takes a day to find.
+  if (range.status === 'prerelease-only' && result.verdict !== 'block') {
+    return {
+      verdict: 'warn',
+      rule: 'prerelease-only',
+      reason: 'no published version of ' + result.name + ' satisfies ' + range.spec +
+        '; only ' + range.prerelease + ' does, and that is a prerelease' +
+        (range.latest ? ' (latest is ' + range.latest + ')' : ''),
+      near: result.near,
+      range
+    };
+  }
   // A name that is already wrong is the finding; its range does not matter.
   if (range.status === 'unsatisfied' && result.verdict !== 'block') {
     // A dist-tag is a different question: the tag either exists on the package
@@ -726,6 +740,7 @@ const RULES = {
   'low-adoption': 'The package exists, is under a year old and has almost no downloads. That is not a crime, but it is the shape of a name registered to prove a point, and it is what a hallucinated name looks like once somebody claims it.',
   'unsatisfiable-range': 'The name is real, but no version the registry publishes is inside the range the project asks for, so the install cannot resolve.',
   'unparsed-range': 'The name is real, but the range is a shape this tool cannot read, so nothing about the version was checked. Silence would read as clean.',
+  'prerelease-only': 'Nothing published satisfies the range except a prerelease. The install cannot succeed as written, and the version that would satisfy it is one nobody chose on purpose.',
   'security-holding': 'npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.',
   'near-name': 'The name sits one edit from a popular package, and the name itself has no audience of its own. That is the shape of a typosquat.',
   'related-name': 'The name is a popular name with a variant marker on it, or the name a variant was made from: the same name, not a different word. It is a note and never a finding, because the marker says which spelling the project chose and nothing about whether the name is wrong.',
@@ -1094,6 +1109,7 @@ const RULE_META = {
   'dependency-confusion': { severity: 'block', ecosystems: ['npm'] },
   'unsatisfiable-range': { severity: 'block', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'unparsed-range': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
+  'prerelease-only': { severity: 'warn', ecosystems: ['npm', 'pypi', 'cargo', 'rubygems', 'packagist'] },
   'security-holding': { severity: 'block', ecosystems: ['npm'] },
   'near-name': { severity: 'block', ecosystems: ALL },
   // Fires where the name list and the registry answer are both read: the join and the

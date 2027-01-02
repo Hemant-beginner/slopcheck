@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.7.0 - 2027-01-02
+
+Prereleases.
+
+### Added
+
+- **`prerelease-only`**: a range that nothing stable satisfies but a prerelease would now says
+  so, instead of reading as a bare "no published version satisfies this". The finding names the
+  prerelease and warns: the install cannot succeed as written, and the version that would satisfy
+  it is one nobody chose on purpose.
+- The rule is new (`prerelease-only`, warn by default), so it can be raised to a block with
+  `rules: { "prerelease-only": "block" }` like any other.
+- `test/prerelease.js`: a range only a beta satisfies, a prerelease of the exact version asked for
+  (still unsatisfied - npm's rule, and the reason a beta cannot sneak in), a range that names the
+  prerelease, a stable hit winning over a prerelease, and a blocked name keeping the bigger
+  finding.
+
+### Changed
+
+- Schema 29 for the `prerelease-only` status.
+- `semver.satisfiesPrerelease` asks the comparators without npm's anchoring rule, which is how the
+  tool can say "a prerelease would satisfy this" without ever resolving to one.
+
 ## 22.6.0 - 2027-01-02
 
 Downgrades.

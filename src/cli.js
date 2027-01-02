@@ -114,7 +114,8 @@ const runtimesTable = require('./runtimes.js');
 // 26 adds the runtime floors a tree declares, and the date each one went out of support.
 // 27 adds the version a too-new range should have asked for, printed and never written.
 // 28 adds the direction of a lock change, and the downgrades among them.
-const SCHEMA_VERSION = 28;
+// 29 adds the prerelease-only range status.
+const SCHEMA_VERSION = 29;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed

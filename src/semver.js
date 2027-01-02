@@ -183,6 +183,14 @@ function satisfies(versionText, sets) {
   return false;
 }
 
+// 22.7.0: the same comparators without npm's anchoring rule, so a range that names no
+// prerelease can still be asked "would a prerelease satisfy this if you let it?".
+function satisfiesPrerelease(versionText, sets) {
+  const version = parse(versionText);
+  if (!version || !sets) return false;
+  return sets.some((set) => set.every((comparator) => testOne(version, comparator)));
+}
+
 function highest(versions) {
   let best = null;
   for (const text of versions) {
@@ -201,8 +209,20 @@ function pick(versions, spec, options) {
   const published = (versions || []).filter((text) => parse(text));
   if (!published.length) return { status: 'unchecked', spec };
   const hits = published.filter((text) => satisfies(text, sets));
-  if (!hits.length) return { status: 'unsatisfied', spec, latest: highest(published) };
+  if (!hits.length) {
+    // 22.7.0: nothing stable satisfies it. If a prerelease would, that is the fact worth
+    // reporting - the install cannot succeed as written, but the reason is more useful than
+    // a bare "no published version satisfies this".
+    const pre = published.filter((text) => {
+      const parsed = parse(text);
+      return parsed && parsed.pre && parsed.pre.length && satisfiesPrerelease(text, sets);
+    });
+    if (pre.length) {
+      return { status: 'prerelease-only', spec, prerelease: highest(pre), latest: highest(published) };
+    }
+    return { status: 'unsatisfied', spec, latest: highest(published) };
+  }
   return { status: 'satisfied', spec, satisfiedBy: highest(hits) };
 }
 
-module.exports = { parse, compare, parseRange, satisfies, pick, highest };
+module.exports = { parse, compare, parseRange, satisfies, satisfiesPrerelease, pick, highest };
