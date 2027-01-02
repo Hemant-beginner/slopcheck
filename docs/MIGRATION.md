@@ -407,6 +407,15 @@ Changes to behaviour, oldest first:
 
 - 23.0.0: Three facts became findings, and that changes verdicts. A tree that was clean yesterday can warn today, which is what a major version is for: end-of-life-runtime (a runtime floor past the date its maintainers gave), drift (one package at more than one version in one tree) and downgrade (a lock resolving below what the manifest asks for) are rule ids now, each with its own sentence and each raisable to a block like any other rule. They only fire on a name that is otherwise clean: a bigger finding keeps its own rule.
 
+## 24.x (2027-01-02)
+
+The major itself:
+
+- test/fleet-proof.js: block 14's proof, on the corpus arranged as five roots rather than on a hand-made fixture. Three checks, the three the block names: the merged verdict equals the worst root (computed from the same document, not assumed); removing the root that carries the merged verdict changes the verdict; and the index matches the run root for root, verdicts and counts.
+- The five roots are chosen from the corpus at run time - the worst root plus four strictly better ones - so the proof keeps working when the corpus grows or a project's verdict changes.
+
+1 release(s) in this major: 24.0.0.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

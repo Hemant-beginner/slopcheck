@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.0.0 - 2027-01-02
+
+Fleets: many repositories, one answer. Block 14 complete.
+
+### Added
+
+- **`test/fleet-proof.js`**: block 14's proof, on the corpus arranged as five roots rather than on a
+  hand-made fixture. Three checks, the three the block names: the merged verdict equals the worst
+  root (computed from the same document, not assumed); removing the root that carries the merged
+  verdict changes the verdict; and the index matches the run root for root, verdicts and counts.
+- The five roots are chosen from the corpus at run time - the worst root plus four strictly better
+  ones - so the proof keeps working when the corpus grows or a project's verdict changes.
+
+### Fixed
+
+- **The golden documents no longer go stale at midnight.** `src/rules.js` has a `now()` that
+  returns the instant named by `SLOPWRIGHT_NOW` when it is set, and `daysSince()` reads it;
+  `scripts/golden-documents.js` and `test/golden-documents.js` both pin `2027-01-02T00:00:00Z`. The
+  relative day count stays in the document - a reader still sees "2,594 days ago" - but it is now a
+  function of a pinned instant rather than of what day the suite happens to run. This is why the
+  suite could go red with no code change.
+
 ## 23.9.0 - 2027-01-02
 
 The fleet index.

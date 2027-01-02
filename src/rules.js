@@ -142,11 +142,24 @@ function scopeTypo(name) {
 }
 const SMALL_WEEKLY = 100000;
 
+// 24.0.0: the clock, in one place. A golden document that counts days from the wall clock goes
+// stale at midnight - "2,594 days ago" becomes "2,595" and the suite turns red for no code reason.
+// SLOPWRIGHT_NOW pins the instant, and the generator and the test both pin it, so the relative
+// count stays useful to a reader and stable to a diff.
+function now() {
+  const pinned = process.env.SLOPWRIGHT_NOW;
+  if (pinned) {
+    const t = Date.parse(pinned);
+    if (!Number.isNaN(t)) return t;
+  }
+  return Date.now();
+}
+
 function daysSince(iso) {
   if (!iso) return null;
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return null;
-  return (Date.now() - t) / 86400000;
+  return (now() - t) / 86400000;
 }
 
 function fmtCount(n) {
@@ -1162,4 +1175,5 @@ function noted(judge) {
 }
 
 module.exports = {
-  nearestUsable, nearestInstallable, lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };
+  nearestUsable,
+  now, nearestInstallable, lookAlike, asciiSkeleton, applyLookAlike, timedOutReason, rubyRangeToSemver, applyWrongEcosystem, judgeNpm: noted(judgeNpm), judgePypi: noted(judgePypi), judgeCargo: noted(judgeCargo), judgeGo: noted(judgeGo), judgeRubygems: noted(judgeRubygems), judgePackagist: noted(judgePackagist), judgeMaven: noted(judgeMaven), judgeNuget: noted(judgeNuget), judgePub: noted(judgePub), judgeHex: noted(judgeHex), judgeSwift: noted(judgeSwift), judgeCocoapods: noted(judgeCocoapods), judgeHackage: noted(judgeHackage), judgeJulia: noted(judgeJulia), judgeConda: noted(judgeConda), judgeCran: noted(judgeCran), applyPin, applyReleaseState, applyRange, applyAge, fmtCount, daysSince, RULES, RULE_META, catalogue, relatedOf, withNote };
