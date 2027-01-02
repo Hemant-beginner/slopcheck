@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-31",
+  "generated": "2027-01-02",
   "note": "One worked example per rule. Kept next to the rules so a reader can see what each one looks like, and checked against the rule list by test/rules-examples.js.",
   "examples": {
     "not-on-registry": {

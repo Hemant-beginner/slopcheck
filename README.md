@@ -233,7 +233,7 @@ slopwright  explain  lodahs
   registry facts
     on npm           yes, latest 0.0.1-security
     description      security holding package
-    first published  2019-11-25, 2,591 days ago
+    first published  2019-11-25, 2,595 days ago
     maintainers      adam_baldwin
     downloads        9.1k/week (week ending 2026-12-28)
 
