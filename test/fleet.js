@@ -260,4 +260,38 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.5.0: the shared verdict is the worst of the three roots');
 }
 
+// 9. 23.6.0: a budget per root, and what was not reached said per root rather than for the
+//    fleet. A shared budget lets one huge root starve the rest, and the report then blames the
+//    wrong repository.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetbudget-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('small/package.json', JSON.stringify({ name: 'small', dependencies: { 'ghost-one': '1.0.0', 'ghost-two': '1.0.0' } }));
+  write('big/package.json', JSON.stringify({ name: 'big', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:quiet-helper': { t: Date.now(), pinned: true, v: { status: 200, body: {
+      name: 'quiet-helper', description: '', created: '2020-01-01T00:00:00Z', modified: '2026-12-01T00:00:00Z',
+      latest: '1.4.0', latestPublished: '2026-12-01T00:00:00Z', maintainers: ['one'], versionCount: 1,
+      versions: ['1.4.0'], distTags: { latest: '1.4.0' }, hasInstallScript: false, repository: true } } },
+    'npmv:quiet-helper@1.4.0': { t: Date.now(), pinned: true, v: { status: 200, body: { version: '1.4.0' } } }
+  } }));
+  // The small root caps itself at one name; the big one has no cap of its own.
+  write('.slopwright-fleet.json', JSON.stringify({ roots: [{ path: 'small', maxNames: 1 }, 'big'] }));
+  const res = spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'), '--scan',
+    '--cache', path.join(dir, 'cache.json'), '--offline'], { cwd: ROOT, encoding: 'utf8' });
+  const doc = JSON.parse(spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'),
+    '--scan', '--cache', path.join(dir, 'cache.json'), '--offline', '--json'], { cwd: ROOT, encoding: 'utf8' }).stdout);
+  const small = doc.roots.find((r) => r.path === 'small');
+  const big = doc.roots.find((r) => r.path === 'big');
+  assert.strictEqual(small.verdict, 'unknown', 'a root that refused its own scan is not clean: ' + JSON.stringify(small));
+  assert.strictEqual(big.counts.ok, 1, 'the other root still finished: ' + JSON.stringify(big));
+  assert.match(res.stdout, /the scan did not run: its own budget or name cap refused it/, res.stdout);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.6.0: a per-root cap stops that root only, and says so for that root');
+}
+
 console.log('fleet suite passed');

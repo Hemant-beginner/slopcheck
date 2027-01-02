@@ -47,6 +47,14 @@ function read(file) {
     if (raw.policy !== undefined && (typeof raw.policy !== 'string' || !raw.policy.trim())) {
       return { ok: false, reason: resolved + ': root ' + raw.path + ' has a "policy" that is not a path' };
     }
+    // 23.6.0: a budget per root. A shared budget lets one huge root starve the rest, and the
+    // report then blames the wrong repository.
+    if (raw.budget !== undefined && (!Number.isInteger(raw.budget) || raw.budget < 1)) {
+      return { ok: false, reason: resolved + ': root ' + raw.path + ' has a "budget" that is not a whole number of seconds' };
+    }
+    if (raw.maxNames !== undefined && (!Number.isInteger(raw.maxNames) || raw.maxNames < 1)) {
+      return { ok: false, reason: resolved + ': root ' + raw.path + ' has a "maxNames" that is not a whole number' };
+    }
     roots.push({
       path: where,
       label: raw.path,
@@ -54,6 +62,8 @@ function read(file) {
       // one; a root that names one gets it.
       policy: raw.policy ? path.resolve(base, raw.policy) : (doc.policy ? path.resolve(base, doc.policy) : null),
       ownPolicy: Boolean(raw.policy),
+      budget: Number.isInteger(raw.budget) ? raw.budget : null,
+      maxNames: Number.isInteger(raw.maxNames) ? raw.maxNames : null,
       exists: fs.existsSync(where)
     });
   }
@@ -73,6 +83,8 @@ function render(fleet) {
   for (const root of fleet.roots) {
     const bits = [root.label.padEnd(28), root.exists ? '' : 'missing'];
     if (root.ownPolicy) bits.push('policy ' + path.relative(path.dirname(fleet.file), root.policy));
+    if (root.budget) bits.push(root.budget + 's budget');
+    if (root.maxNames) bits.push(root.maxNames + ' names');
     else if (root.policy) bits.push('policy from the fleet');
     lines.push('  ' + bits.filter(Boolean).join('  '));
   }

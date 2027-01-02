@@ -2851,18 +2851,31 @@ async function fleetCommand(args, flags) {
           fs.writeFileSync(baselineFile, JSON.stringify({ names: mine }, null, 2));
         } else baselineFile = null;
       }
+      // 23.6.0: this root's own budget and name cap, if it names them. A shared one would let
+      // one huge root starve the rest.
       const got = await check(root.path, { ...flags, scan: false, collect: true, quiet: true, json: false,
         baseline: baselineFile, saveBaseline: null,
+        timeout: root.budget || flags.timeout, maxNames: root.maxNames || flags.maxNames,
         policyFile: root.ownPolicy ? root.policy : (flags.policyFile || null) });
       if (fleetBaseline && baselineFile && baselineFile !== flags.baseline) {
         try { fs.unlinkSync(baselineFile); } catch (e) { /* a leftover temp file is not a failure */ }
+      }
+      // 23.6.0: a root whose own budget or name cap refused the scan is reported as not
+      // reached, not as clean. Silence from a root that never ran is the worst reading.
+      if (!got || !got.results) {
+        perRoot.push({ path: root.label, verdict: 'unknown',
+          counts: { block: 0, warn: 0, ok: 0, unknown: 0 }, results: [],
+          budget: root.budget || null, maxNames: root.maxNames || null,
+          note: 'the scan did not run: its own budget or name cap refused it' });
+        continue;
       }
       const results = (got && got.results) || [];
       const counts = { block: 0, warn: 0, ok: 0, unknown: 0 };
       for (const r of results) counts[r.verdict === 'block' ? 'block' : r.verdict === 'warn' ? 'warn'
         : r.verdict === 'ok' ? 'ok' : 'unknown']++;
       perRoot.push({ path: root.label, verdict: counts.block ? 'block' : counts.warn ? 'warn'
-        : counts.unknown ? 'unknown' : 'ok', counts, results });
+        : counts.unknown ? 'unknown' : 'ok', counts, results,
+        budget: root.budget || null, maxNames: root.maxNames || null });
     }
     // The merged verdict is the worst root's, and "unknown" outranks "ok": a root nobody could
     // check is not a clean root.
@@ -2930,9 +2943,11 @@ async function fleetCommand(args, flags) {
       const lines = ['slopwright  fleet  ' + worst.toUpperCase(), ''];
       for (const r of perRoot) {
         const counts = r.counts
-          ? r.counts.block + ' blocked  ·  ' + r.counts.warn + ' warned  ·  ' + r.counts.ok + ' ok  ·  ' + r.counts.unknown + ' unchecked'
+          ? r.counts.block + ' blocked  ·  ' + r.counts.warn + ' warned  ·  ' + r.counts.ok + ' ok  ·  ' + r.counts.unknown + ' unchecked' +
+            (r.counts.unknown ? ' (not reached in this root)' : '')
           : 'the root is not there';
         lines.push('  ' + r.path.padEnd(28) + r.verdict.padEnd(8) + counts);
+        if (r.note) lines.push('      ' + r.note);
         const blocked = r.results.filter((x) => x.verdict !== 'ok').slice(0, 5);
         for (const b of blocked) lines.push('      ' + b.verdict.padEnd(8) + b.name + '  ' + (b.rule || ''));
       }

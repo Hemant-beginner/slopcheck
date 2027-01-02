@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.6.0 - 2027-01-02
+
+Per-root budgets.
+
+### Added
+
+- **A budget and a name cap per root** in the fleet file: `{ "path": "apps/web", "budget": 30,
+  "maxNames": 500 }`. A shared budget lets one huge root starve the rest, and the report then
+  blames the wrong repository.
+- What a root did not reach is said **for that root**: the row carries its unchecked count and the
+  words "not reached in this root", and a root whose own cap refused the scan outright is reported
+  as `unknown` with the reason rather than as clean. Silence from a root that never ran is the
+  worst reading of a fleet.
+- The fleet listing shows each root's budget and cap beside its policy.
+- `test/fleet.js`: a root capped at one name that refuses its own scan while the other root
+  finishes, and the reason printed for that root only.
+
 ## 23.5.0 - 2027-01-02
 
 Cross-root reuse.
