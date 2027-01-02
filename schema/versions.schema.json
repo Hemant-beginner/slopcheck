@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "slopwright versions --json (v31)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "root",
+    "rows",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 31
+    },
+    "version": {
+      "type": "string"
+    },
+    "root": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "ecosystem",
+          "asked",
+          "resolved",
+          "published",
+          "flags"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "asked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "drifted",
+        "endOfLife",
+        "downgrades"
+      ],
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "drifted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endOfLife": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "downgrades": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

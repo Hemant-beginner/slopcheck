@@ -393,6 +393,20 @@ Changes to behaviour, oldest first:
 - 22.9.0: --ledger with --json is refused with a sentence rather than one silently winning: the table is for a person, and the document already carries every column it prints.
 - 22.9.0: The ledger is a view over the check document, not a second document. slopwright versions, the ledger as a schema-pinned document, is 23.0.0's job.
 
+## 23.x (2027-01-02)
+
+The major itself:
+
+- slopwright versions [path]: the ledger for a tree as a schema-pinned document - one row per name with the asked range, the resolved version, the published date, the flags that apply and the rule, plus a summary of rows, drifted names, end-of-life runtimes and downgrades. Text mode prints the table --ledger prints; --json prints the document.
+- The lock readers now record what a lock resolves a name to (lockedVersion), kept apart from the manifest's pin: the manifest is still the version that gets checked, and the lock is what a downgrade is measured against.
+- test/versions.js: the document against its schema, the four columns on every row, and a fixture per hazard - drift, downgrade, end-of-life - each asserting its own rule id and sentence.
+
+1 release(s) in this major: 23.0.0.
+
+Changes to behaviour, oldest first:
+
+- 23.0.0: Three facts became findings, and that changes verdicts. A tree that was clean yesterday can warn today, which is what a major version is for: end-of-life-runtime (a runtime floor past the date its maintainers gave), drift (one package at more than one version in one tree) and downgrade (a lock resolving below what the manifest asks for) are rule ids now, each with its own sentence and each raisable to a block like any other rule. They only fire on a name that is otherwise clean: a bigger finding keeps its own rule.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

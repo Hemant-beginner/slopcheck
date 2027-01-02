@@ -52,6 +52,27 @@
       "retired": false
     },
     {
+      "id": "downgrade",
+      "sentence": "The version a lock resolves is lower than the version the manifest asks for. That is how a rollback looks, and also how a mistake looks.",
+      "severity": "warn",
+      "firstVersion": "23.0.0",
+      "retired": false
+    },
+    {
+      "id": "drift",
+      "sentence": "The same package is asked for at more than one version in this tree. A bug that only happens in one directory is usually two versions of one dependency.",
+      "severity": "warn",
+      "firstVersion": "23.0.0",
+      "retired": false
+    },
+    {
+      "id": "end-of-life-runtime",
+      "sentence": "The tree asks for a runtime branch that has passed the date its maintainers gave for support. An unsupported runtime receives no fixes, so a vulnerability in it stays a vulnerability.",
+      "severity": "warn",
+      "firstVersion": "23.0.0",
+      "retired": false
+    },
+    {
       "id": "import-alias",
       "sentence": "The name is the module you import, not the package you install. The right name is in the table beside it, so the fix is a rename and not a guess.",
       "severity": "block",

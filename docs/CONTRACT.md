@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 30`. The number, the documents and their fields are written out
+carries `schemaVersion: 31`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -33,6 +33,8 @@ Schema 29 adds the `prerelease-only` range status: a range nothing stable satisf
 prerelease would, says so instead of reading as a bare refusal.
 Schema 30 adds `drift` on a package: the same name at more than one version in one tree,
 with the file that asked for each.
+Schema 31 adds the `versions` document: the ledger for a tree - name, asked range, resolved
+version, published date and flags - as a shape a consumer can read.
 
 Within a major version:
 

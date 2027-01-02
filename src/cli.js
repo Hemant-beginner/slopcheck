@@ -116,7 +116,8 @@ const runtimesTable = require('./runtimes.js');
 // 28 adds the direction of a lock change, and the downgrades among them.
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
-const SCHEMA_VERSION = 30;
+// 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
+const SCHEMA_VERSION = 31;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -497,6 +498,7 @@ function help() {
     '  slopwright lock-gate [path]      every entry in the lock resolves and carries its integrity',
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
+    '  slopwright versions [path]          the ledger for a tree: name, asked, resolved, published, flags',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -917,6 +919,10 @@ async function check(rootArg, flags) {
       eol: known ? known.eol : null,
       source: known ? known.source : null,
       status: known ? (over ? 'end-of-life' : 'supported') : 'unknown',
+      // 23.0.0: the hazard gets its rule id, so a consumer can act on it the way it acts on
+      // any other finding. It stays in runtimes[] because a runtime floor belongs to the
+      // tree, not to one package.
+      rule: over ? 'end-of-life-runtime' : null,
       sentence: over ? runtimesTable.sentence(floor.runtime, floor.floor) : null
     };
   });
@@ -1794,6 +1800,29 @@ async function check(rootArg, flags) {
   // Dependency age as policy: a release published yesterday has had no time to
   // be read by anyone. The policy is off unless it is asked for, and every name
   // it cannot judge is counted rather than passed.
+  // 23.0.0: the two hazards that were facts in 22.6.0 and 22.8.0 are findings now. A drift is
+  // two versions of one dependency in one tree; a downgrade is a lock that resolves below what
+  // the manifest asks for. Both only fire on a name that is otherwise clean: a bigger finding
+  // keeps its own rule, the same way the age policy does.
+  for (const result of results) {
+    if (result.verdict !== 'ok') continue;
+    const drift = driftOf(result, root);
+    if (drift) {
+      result.verdict = 'warn';
+      result.rule = 'drift';
+      result.reason = 'this tree asks for ' + drift.count + ' versions of ' + result.name + ': ' +
+        drift.versions.map((row) => row.version + ' (' + row.file + ')').join(', ');
+      continue;
+    }
+    const down = downgradeOf(result);
+    if (down) {
+      result.verdict = 'warn';
+      result.rule = 'downgrade';
+      result.reason = 'the lock resolves ' + result.name + ' to ' + down.to + ', below the ' +
+        down.from + ' the manifest asks for';
+    }
+  }
+
   // 22.4.0: the window is per scope and per dependency kind when the policy asks for that.
   // The flag still sets one number for the whole run, because a flag is a single answer to a
   // single question; the config file is where a tree says its shipped dependencies deserve a
@@ -2727,6 +2756,53 @@ async function check(rootArg, flags) {
 // --dry-run prints this list and stops there.
 // Every verdict says what it was built from, so a reader can tell "checked and
 // clean" from "nothing was asked".
+// 23.0.0: the ledger as a document. Every column is a fact the check already has; this gives
+// them a shape a consumer can read, so an upgrade review can be generated rather than read off
+// a terminal. The rows are the same rows `--ledger` prints, from the same facts.
+function versionsRow(r, root) {
+  const body = r.info && r.info.status === 200 ? r.info.body : null;
+  const published = (r.age && r.age.published) || (body && body.latestPublished) || null;
+  const versions = [...new Set((r.occurrences || []).map((o) => o.version).filter(Boolean))];
+  const flags = [];
+  if (r.dev) flags.push('dev');
+  if (versions.length > 1) flags.push('drift(' + versions.length + ')');
+  if (r.verdict !== 'ok' && r.rule) flags.push(r.rule);
+  if (r.suggestion && r.suggestion.version) flags.push('try ' + r.suggestion.version);
+  return {
+    name: r.name,
+    ecosystem: r.ecosystem,
+    asked: (r.range && r.range.spec) || r.version || null,
+    resolved: r.version || (body && body.latest) || null,
+    published: published ? String(published).slice(0, 10) : null,
+    flags,
+    rule: r.rule || null,
+    verdict: r.verdict || null
+  };
+}
+
+async function versionsCommand(args, flags) {
+  const target = (args || []).find((a) => a && !a.startsWith('-')) || '.';
+  const dir = path.resolve(target);
+  const got = await check(dir, { ...flags, collect: true, quiet: true, json: false });
+  const results = (got && got.results) || [];
+  const rows = results.map((r) => versionsRow(r, dir));
+  const doc = {
+    schemaVersion: SCHEMA_VERSION,
+    version: VERSION,
+    root: dir,
+    rows,
+    summary: {
+      rows: rows.length,
+      drifted: rows.filter((row) => row.flags.some((f) => f.startsWith('drift('))).length,
+      endOfLife: rows.filter((row) => row.rule === 'end-of-life-runtime').length,
+      downgrades: rows.filter((row) => row.rule === 'downgrade').length
+    }
+  };
+  if (flags.json) process.stdout.write(JSON.stringify(doc, null, 2) + '\n');
+  else process.stdout.write(ledgerTable(results, dir));
+  return results.some((r) => r.verdict === 'block') ? 1 : 0;
+}
+
 // `slopwright diff-lock a.lock b.lock`: two locks, side by side, as a review.
 function diffLockCommand(args, flags) {
   const files = (args || []).filter((a) => a && !a.startsWith('-'));
@@ -3068,6 +3144,22 @@ function scanDiffCommand(args, flags) {
 
 // 15.1.0: one package, as every machine output writes it. Defined once so the streamed
 // document and the assembled one cannot describe the same finding two ways.
+// 23.0.0: a lock that resolves below the manifest. The occurrence kinds say which file is
+// which: a manifest pin and a lock entry that disagree, with the lock lower, is a downgrade.
+function downgradeOf(r) {
+  const pins = (r.occurrences || []).filter((o) => o.version && !o.lockedVersion);
+  const locks = (r.occurrences || []).filter((o) => o.lockedVersion);
+  if (!pins.length || !locks.length) return null;
+  const semver = require('./semver.js');
+  const from = semver.highest(pins.map((o) => String(o.version)));
+  const to = semver.highest(locks.map((o) => String(o.lockedVersion)));
+  if (!from || !to) return null;
+  const a = semver.parse(from);
+  const b = semver.parse(to);
+  if (!a || !b || semver.compare(a, b) <= 0) return null;
+  return { from, to };
+}
+
 // 22.8.0: which versions of this name the tree asks for, and where. Null versions are not
 // drift - a range-only record names no version at all - and one version in five files is not
 // drift either. Two or more is.
@@ -5528,6 +5620,7 @@ async function main(argv) {
   else if (command === 'hook') process.exitCode = hookCommand(rest[1], flags);
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
+  else if (command === 'versions') process.exitCode = await versionsCommand(rest.slice(1), flags);
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);

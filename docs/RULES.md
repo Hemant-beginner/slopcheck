@@ -303,6 +303,9 @@ Each finding keeps the file, the line and the field it came from.
 | `vendored-package` | `left-pad` (npm) - node_modules/left-pad holds a package the lock never mentions: it installs anyway, and nothing in this tool can see inside it. | warn |
 | `unparsed-range` | `react` (npm) - The name is real, but `>=16 <17 \|\| 18.x-beta` is a shape this reader does not parse, so no version was checked. | warn |
 | `prerelease-only` | `left-pad` (npm) - Nothing published satisfies `^1.0.0` except `2.0.0-beta.2`, which is a prerelease - the install cannot succeed as written, and the version that would satisfy it is one nobody chose on purpose. | warn |
+| `end-of-life-runtime` | `left-pad` (npm) - The tree asks for Node.js 18, which passed its end-of-life date on 2025-04-30 - an unsupported runtime receives no fixes. | warn |
+| `drift` | `left-pad` (npm) - This tree asks for two versions of left-pad: 1.3.0 (packages/a/package.json), 1.4.0 (packages/b/package.json). | warn |
+| `downgrade` | `left-pad` (npm) - The lock resolves left-pad to 1.9.0, below the 2.1.0 the manifest asks for. | warn |
 
 <!-- examples:end -->
 

@@ -714,7 +714,11 @@ function fromPackageLock(file) {
     // package manager. It is evidence about the lock file, not proof of anything
     // worse, and the finding says exactly that.
     const bare = entry && typeof entry === 'object' && !entry.link && !entry.integrity && !entry.resolved;
+    // 23.0.0: what the lock resolves this name to, kept apart from the manifest's pin. A lock
+    // entry is not the version to check - the manifest is - but it is the version that would
+    // be installed, and a lock below the manifest is a downgrade worth naming.
     found.push({ name, ecosystem: 'npm', file, line: lockLineIndex(lines, name), source: 'lock',
+      lockedVersion: entry && typeof entry === 'object' && entry.version ? String(entry.version) : null,
       noIntegrity: Boolean(bare) });
   };
   // v2 and v3: a flat map of install paths.
@@ -1739,14 +1743,14 @@ function dedupe(items) {
   for (const item of items) {
     const key = item.ecosystem + ':' + item.name;
     if (!seen.has(key)) {
-      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null }] });
+      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null, lockedVersion: item.lockedVersion || null }] });
       continue;
     }
     const prev = seen.get(key);
     // 22.8.0: the occurrence keeps the version this file asked for, not just the one the
     // merged record settled on. Two versions of one name in one tree is the most common cause
     // of a bug that only happens in one directory, and it was being thrown away here.
-    prev.occurrences.push({ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null });
+    prev.occurrences.push({ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null, lockedVersion: item.lockedVersion || null });
     // A manifest pin is the version to check; a lock entry only says what was
     // installed, and an installed version came from the registry by definition.
     if (!prev.version && item.version) {
