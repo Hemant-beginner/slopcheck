@@ -369,7 +369,7 @@ The major itself:
 - schema/gate.schema.json and docs/GATE.md: the protocol as a document and as prose, so a package manager, an editor or an agent can call it without knowing how it is made.
 - test/gate.js proves the block the two ways it asked for: three real package managers wrapped (npm, pip and cargo each refuse a typo and never reach the package manager), and an agent-shaped consumer that reads the refusal document, applies the edit it names with no person in the loop, and re-runs to a pass.
 
-8 release(s) in this major: 22.0.0, 22.1.0, 22.2.0, 22.3.0, 22.4.0, 22.5.0, 22.6.0, 22.7.0.
+9 release(s) in this major: 22.0.0, 22.1.0, 22.2.0, 22.3.0, 22.4.0, 22.5.0, 22.6.0, 22.7.0, 22.8.0.
 
 Changes to behaviour, oldest first:
 
@@ -388,6 +388,8 @@ Changes to behaviour, oldest first:
 - 22.6.0: diff-lock still exits 0 on a downgrade: it is a review tool, and this version adds a fact and a sentence, not a gate. A gate over a lock bump is a different decision and is not taken here.
 - 22.7.0: Schema 29 for the prerelease-only status.
 - 22.7.0: semver.satisfiesPrerelease asks the comparators without npm's anchoring rule, which is how the tool can say "a prerelease would satisfy this" without ever resolving to one.
+- 22.8.0: Schema 30 for drift and the occurrence version.
+- 22.8.0: Drift is a fact, not a verdict: no rule id and no exit-code change. Block 13 puts rule ids on the hazards at 23.0.0, and drift is one of them.
 
 ## Checking a version against the specification
 

@@ -65,14 +65,16 @@
           "file": "package.json",
           "kind": "dependencies",
           "line": 7,
-          "source": "dependencies"
+          "source": "dependencies",
+          "version": null
         },
         {
           "cell": null,
           "file": "src/app.js",
           "kind": null,
           "line": 2,
-          "source": "import"
+          "source": "import",
+          "version": null
         }
       ],
       "parents": [],
@@ -125,14 +127,16 @@
           "file": "requirements.txt",
           "kind": "requirements",
           "line": 3,
-          "source": "requirements"
+          "source": "requirements",
+          "version": "2.31.0"
         },
         {
           "cell": null,
           "file": "src/report.py",
           "kind": "import",
           "line": 3,
-          "source": "import"
+          "source": "import",
+          "version": null
         }
       ],
       "parents": [],
@@ -183,14 +187,16 @@
           "file": "package.json",
           "kind": "dependencies",
           "line": 6,
-          "source": "dependencies"
+          "source": "dependencies",
+          "version": null
         },
         {
           "cell": null,
           "file": "src/app.js",
           "kind": null,
           "line": 1,
-          "source": "import"
+          "source": "import",
+          "version": null
         }
       ],
       "parents": [],
@@ -242,7 +248,8 @@
           "file": "requirements.txt",
           "kind": "requirements",
           "line": 2,
-          "source": "requirements"
+          "source": "requirements",
+          "version": "2.31.0"
         }
       ],
       "parents": [],
@@ -281,7 +288,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {

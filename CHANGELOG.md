@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.8.0 - 2027-01-02
+
+Drift across the tree.
+
+### Added
+
+- **`drift` on a package**: the same name at more than one version in one tree, with the version,
+  file and line that asked for each. Two versions of one package in one tree is the most common
+  cause of a bug that only happens in one directory, and until now the second version was thrown
+  away by the dedupe before the check ever saw it.
+- Each occurrence in the document now carries the `version` that file asked for, which is what
+  makes the drift visible at all: the merged record still takes the first pin, as before.
+- The text report prints a `drift:` block naming every version and its file.
+- `test/drift.js`: a monorepo with three versions of one name in three packages, the same name
+  twice at the same version (no drift), and a range-only record (no drift).
+
+### Changed
+
+- Schema 30 for `drift` and the occurrence `version`.
+- Drift is a fact, not a verdict: no rule id and no exit-code change. Block 13 puts rule ids on
+  the hazards at 23.0.0, and drift is one of them.
+
 ## 22.7.0 - 2027-01-02
 
 Prereleases.

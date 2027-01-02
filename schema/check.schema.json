@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v29)",
+  "title": "slopwright check --json (v30)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -471,6 +471,12 @@
                     "null"
                   ],
                   "description": "the notebook cell a finding came from, when the file is a notebook"
+                },
+                "version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
@@ -920,6 +926,52 @@
               },
               "why": {
                 "type": "string"
+              }
+            }
+          },
+          "drift": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "versions"
+            ],
+            "description": "The same package at more than one version in this tree, with the file that asked for each. A fact, not a verdict.",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "file"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
               }
             }
           }

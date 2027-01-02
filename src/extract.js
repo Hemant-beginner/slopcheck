@@ -1739,11 +1739,14 @@ function dedupe(items) {
   for (const item of items) {
     const key = item.ecosystem + ':' + item.name;
     if (!seen.has(key)) {
-      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null }] });
+      seen.set(key, { ...item, occurrences: [{ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null }] });
       continue;
     }
     const prev = seen.get(key);
-    prev.occurrences.push({ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null });
+    // 22.8.0: the occurrence keeps the version this file asked for, not just the one the
+    // merged record settled on. Two versions of one name in one tree is the most common cause
+    // of a bug that only happens in one directory, and it was being thrown away here.
+    prev.occurrences.push({ file: item.file, line: item.line, cell: item.cell || null, source: item.source, kind: item.kind || null, version: item.version || null, spec: item.spec || null });
     // A manifest pin is the version to check; a lock entry only says what was
     // installed, and an installed version came from the registry by definition.
     if (!prev.version && item.version) {

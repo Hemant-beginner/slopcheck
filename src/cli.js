@@ -115,7 +115,8 @@ const runtimesTable = require('./runtimes.js');
 // 27 adds the version a too-new range should have asked for, printed and never written.
 // 28 adds the direction of a lock change, and the downgrades among them.
 // 29 adds the prerelease-only range status.
-const SCHEMA_VERSION = 29;
+// 30 adds drift: one package at several versions in one tree, with the file for each.
+const SCHEMA_VERSION = 30;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2535,6 +2536,18 @@ async function check(rootArg, flags) {
       for (const row of pastEol) process.stdout.write('    ' + row.sentence + ' [' + row.file + ']\n');
       process.stdout.write('\n');
     }
+    // 22.8.0: the same package at several versions in one tree, and which file asked for each.
+    // A fact, not a verdict - the sentence names all of them and judges none.
+    const drifted = results.map((r) => packageRecord(r, root)).filter((p) => p.drift);
+    if (drifted.length) {
+      process.stdout.write('  drift:\n');
+      for (const p of drifted.slice(0, 10)) {
+        process.stdout.write('    ' + p.name + ': ' + p.drift.count + ' versions - ' +
+          p.drift.versions.map((v) => v.version + ' (' + v.file + ')').join(', ') + '\n');
+      }
+      if (drifted.length > 10) process.stdout.write('    and ' + (drifted.length - 10) + ' more\n');
+      process.stdout.write('\n');
+    }
     const images = scan.images || [];
     if (images.length) {
       const shown = images.slice(0, 5).map((image) => image.name).join(', ');
@@ -3040,6 +3053,24 @@ function scanDiffCommand(args, flags) {
 
 // 15.1.0: one package, as every machine output writes it. Defined once so the streamed
 // document and the assembled one cannot describe the same finding two ways.
+// 22.8.0: which versions of this name the tree asks for, and where. Null versions are not
+// drift - a range-only record names no version at all - and one version in five files is not
+// drift either. Two or more is.
+function driftOf(r, root) {
+  const seen = new Map();
+  for (const o of r.occurrences || []) {
+    const version = o.version ? String(o.version) : null;
+    if (!version) continue;
+    const file = path.relative(root, o.file) || path.basename(o.file);
+    const key = version + '\u0000' + file;
+    if (!seen.has(key)) seen.set(key, { version, file, line: o.line || null, kind: o.kind || null });
+  }
+  const versions = [...new Set([...seen.values()].map((row) => row.version))];
+  if (versions.length < 2) return undefined;
+  const rows = [...seen.values()].sort((a, b) => a.version.localeCompare(b.version) || a.file.localeCompare(b.file));
+  return { count: versions.length, versions: rows };
+}
+
 function packageRecord(r, root) {
   return {
     name: r.name,
@@ -3060,12 +3091,16 @@ function packageRecord(r, root) {
     range: r.range ? { spec: r.range.spec, status: r.range.status, satisfiedBy: r.range.satisfiedBy || null } : undefined,
     evidence: evidenceFor(r),
     kinds: r.kinds || [],
+    // 22.8.0: the same package at several versions in one tree, with the file that asked for
+    // each. A fact, not a verdict: block 13 puts rule ids on the hazards at 23.0.0.
+    drift: driftOf(r, root),
     occurrences: (r.occurrences || []).map((o) => ({
       kind: o.kind || null,
       cell: o.cell || null,
       file: path.relative(root, o.file) || path.basename(o.file),
       line: o.line,
-      source: o.source || 'source'
+      source: o.source || 'source',
+      version: o.version || null
     }))
   };
 }
