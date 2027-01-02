@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.6.0 - 2027-01-02
+
+Rate limits as a state. Throttling already backed off; what it did not do was tell a person
+how much of the answer it cost.
+
+### Added
+
+- **`throttle`** in `check --json` (schema 34): the window the limiter settled on per host
+  (spacing, requests, throttled answers), the retries it declined to send because the budget
+  was spent, and the names left unchecked. Null when nothing was throttled, so a quiet run
+  carries no line about a thing that did not happen.
+- **One report line**: `throttled  <host> spaced requests 800ms apart - 4 retries not sent,
+  3 name(s) not checked`.
+- **`test/throttle-state.js`**: a stand-in registry that answers ten requests and then 429s
+  forever. The window widens, the throttled answers and the unchecked names are counted, the
+  report carries one line with all three facts, and the exit is 2.
+
+### Changed
+
+- `Limiter.decline()` counts the retries a spent budget never sent. Those requests are a cost
+  of the throttle, and they were invisible: only the refusals that came back were counted.
+
 ## 24.5.0 - 2027-01-02
 
 Outages. A registry that refuses everything is a fact about the run, and the run now says

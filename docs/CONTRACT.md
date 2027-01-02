@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 33`. The number, the documents and their fields are written out
+carries `schemaVersion: 34`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -41,6 +41,9 @@ same. npm folds case and reads underscores as hyphens, PyPI folds case and runs 
 and crates.io folds nothing because it is case-sensitive.
 Schema 33 adds `outages`: the registries that refused enough names in this run to be down, with
 the endpoint, the status, the date and how many names were not checked because of it.
+Schema 34 adds `throttle`: what a rate limit cost the run - the window the limiter settled on
+per host, the retries it declined to send, and the names left unchecked. Null when nothing was
+throttled.
 
 Within a major version:
 

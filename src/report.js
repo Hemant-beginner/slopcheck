@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null, throttle = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -34,6 +34,16 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
         (outage.httpStatus ? ' answered HTTP ' + outage.httpStatus : ' did not answer') +
         ' on ' + outage.date + ' - ' + outage.names + ' name(s) were not checked');
     }
+  }
+  // 24.6.0: what the throttle cost, as one fact, right after any outage line. A person
+  // reading a run full of unchecked names needs to know whether the registry said no or the
+  // limiter stopped asking.
+  if (throttle) {
+    const window = (throttle.windows || [])[0] || null;
+    const where = window ? window.host + ' spaced requests ' + window.gapMs + 'ms apart' : 'the limiter slowed the run';
+    const cost = throttle.declined + ' retr' + (throttle.declined === 1 ? 'y' : 'ies') + ' not sent, ' +
+      throttle.unchecked + ' name(s) not checked';
+    out.push('  ' + p('warn', 'throttled') + '  ' + where + ' - ' + cost);
   }
   out.push('');
   if (!results.length) out.push('  no package names found');

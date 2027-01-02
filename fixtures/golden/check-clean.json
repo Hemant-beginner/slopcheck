@@ -245,7 +245,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 33,
+  "schemaVersion": 34,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {
@@ -322,6 +322,7 @@
     "warned": 0,
     "windows": 1
   },
+  "throttle": null,
   "timeOrigins": {
     "at": {
       "means": "when this machine ran, from its own clock",

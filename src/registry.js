@@ -126,6 +126,10 @@ class Limiter {
     this.baseGapMs = gapMs;
     this.maxGapMs = 2000;
     this.hosts = new Map();
+    // 24.6.0: the retries a spent budget did not send. A throttle costs an answer in two
+    // ways - the requests that were refused and the ones never made - and only the first
+    // was being counted.
+    this.declined = 0;
   }
 
   slot(host) {
@@ -152,6 +156,12 @@ class Limiter {
     });
     slot.chain = next.catch(() => {});
     return next;
+  }
+
+  // A retry the budget would not pay for: the request was never sent, and the name it was
+  // for is a name the run did not check.
+  decline(n = 1) {
+    this.declined += n;
   }
 
   // The registry asked us to slow down: double this host's spacing, up to a cap.
@@ -456,6 +466,22 @@ class Registries {
     this.outages.set(id, entry);
   }
 
+  // 24.6.0: the throttle as one fact - the window the limiter settled on, the retries it
+  // declined to send, and the names left unchecked because of it. Silence when nothing was
+  // throttled, so a quiet run does not carry a line about a thing that did not happen.
+  throttleReport() {
+    const windows = this.limiter.describe().filter((w) => w.throttled > 0 || w.gapMs > this.limiter.baseGapMs);
+    const unchecked = [...this.used.values()].filter((v) => v && v.throttled).length;
+    const declined = this.limiter.declined || 0;
+    if (!windows.length && !declined && !unchecked) return null;
+    return {
+      windows: windows.map((w) => ({ host: w.host, gapMs: w.gapMs, requests: w.requests,
+        throttled: w.throttled, slow: w.slow })),
+      declined,
+      unchecked
+    };
+  }
+
   // The outages worth printing: one refused name is a refusal, several on one endpoint is
   // the registry being down, and the difference is the whole point of this block.
   outagesReport() {
@@ -633,6 +659,11 @@ class Registries {
           return value;
         }
         if (attempt.status !== 429 && attempt.status !== 503) break;
+      }
+      // The budget, not the registry, is what stopped the retries here: those requests were
+      // never sent, and they are counted as declined rather than as a refusal.
+      if (this.refusals > this.retryBudget && (attempt.status === 429 || attempt.status === 503)) {
+        this.limiter.decline(Math.max(0, this.maxRetries - tries));
       }
       const throttled = {
         status: 0, body: null, refused: true, throttled: true, retries: tries,

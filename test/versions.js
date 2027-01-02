@@ -42,7 +42,7 @@ function run(dir, extra) {
   const res = run(dir, ['--json']);
   const doc = JSON.parse(res.stdout);
   assert.deepStrictEqual(validate(SCHEMA, doc), [], 'versions --json does not match its schema');
-  assert.strictEqual(doc.schemaVersion, 33);
+  assert.strictEqual(doc.schemaVersion, 34);
   assert.strictEqual(doc.root, dir);
   assert.strictEqual(doc.rows.length, 2, JSON.stringify(doc.rows));
   assert.strictEqual(doc.summary.rows, 2);

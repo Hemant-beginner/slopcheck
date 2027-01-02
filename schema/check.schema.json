@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v33)",
+  "title": "slopwright check --json (v34)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1344,6 +1344,59 @@
           "why": {
             "type": "string"
           }
+        }
+      }
+    },
+    "throttle": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "What a rate limit cost this run: the window the limiter settled on per host, the retries it declined to send, and the names left unchecked. Null when nothing was throttled.",
+      "additionalProperties": false,
+      "required": [
+        "windows",
+        "declined",
+        "unchecked"
+      ],
+      "properties": {
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "gapMs",
+              "requests",
+              "throttled"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "gapMs": {
+                "type": "integer"
+              },
+              "requests": {
+                "type": "integer"
+              },
+              "throttled": {
+                "type": "integer"
+              },
+              "slow": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "declined": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchecked": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

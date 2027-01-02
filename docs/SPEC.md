@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 24.5.0. Document schema version: 33.
+Tool version: 24.6.0. Document schema version: 34.
 
 ## Exit codes
 
@@ -19,7 +19,7 @@ Tool version: 24.5.0. Document schema version: 33.
 Every document carries `schemaVersion`, and a reader must refuse a document whose
 version it does not know rather than guess at it.
 
-### slopwright add --json (v33) (`add.schema.json`)
+### slopwright add --json (v34) (`add.schema.json`)
 
 One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.
 
@@ -42,7 +42,7 @@ Required: `ecosystem`, `evidence`, `fix`, `manifest`, `name`, `reason`, `rule`, 
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright audit --json (v33) (`audit.schema.json`)
+### slopwright audit --json (v34) (`audit.schema.json`)
 
 Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, `topLevel`, `version`.
 
@@ -57,7 +57,7 @@ Required: `entries`, `lockfile`, `orphans`, `root`, `schemaVersion`, `summary`, 
 | `topLevel` | integer |  |
 | `version` | string |  |
 
-### slopwright check --json (v33) (`check.schema.json`)
+### slopwright check --json (v34) (`check.schema.json`)
 
 Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`, `skipped`, `summary`, `version`.
 
@@ -82,6 +82,7 @@ Required: `filesScanned`, `ignored`, `packages`, `root`, `run`, `schemaVersion`,
 | `skipped` | integer |  |
 | `skippedPackages` | array | The specs the run did not read, with the reason each was skipped: a tarball, a folder, a git ref or a workspace link is not a registry range. |
 | `summary` | object |  |
+| `throttle` | object or null | What a rate limit cost this run: the window the limiter settled on per host, the retries it declined to send, and the names left unchecked. Null when nothing was throttled. |
 | `timeOrigins` | object | whose clock each time field in this report came from |
 | `version` | string |  |
 
@@ -100,7 +101,7 @@ Required: `added`, `changed`, `from`, `removed`, `schemaVersion`, `summary`, `to
 | `to` | any |  |
 | `version` | string |  |
 
-### slopwright explain --json (v33) (`explain.schema.json`)
+### slopwright explain --json (v34) (`explain.schema.json`)
 
 Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`, `schemaVersion`, `verdict`.
 
@@ -118,7 +119,7 @@ Required: `ecosystem`, `facts`, `name`, `nearest`, `reason`, `rule`, `ruleText`,
 | `schemaVersion` | integer |  |
 | `verdict` | string |  |
 
-### slopwright check --fix --json (v33) (`fix.schema.json`)
+### slopwright check --fix --json (v34) (`fix.schema.json`)
 
 Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 
@@ -131,7 +132,7 @@ Required: `dryRun`, `plan`, `root`, `schemaVersion`, `summary`, `version`.
 | `summary` | object |  |
 | `version` | string |  |
 
-### slopwright gate --json (v33) (`gate.schema.json`)
+### slopwright gate --json (v34) (`gate.schema.json`)
 
 The gate's protocol: a tree path in, this document out, and three exit codes. 0 means every name resolves and the lock carries its integrity, 1 means something was refused and the fix is in the document, 2 means the gate could not check.
 
@@ -150,7 +151,7 @@ Required: `refusals`, `root`, `schemaVersion`, `unverified`, `verdict`.
 | `version` | string |  |
 | `why` | string |  |
 
-### slopwright history --json (v33) (`history.schema.json`)
+### slopwright history --json (v34) (`history.schema.json`)
 
 Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 
@@ -165,7 +166,7 @@ Required: `changes`, `file`, `rows`, `runs`, `schemaVersion`, `version`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright lock-gate --json (v33) (`lock-gate.schema.json`)
+### slopwright lock-gate --json (v34) (`lock-gate.schema.json`)
 
 The lock as an install sees it: every entry either resolves to a name that exists and carries the integrity the lock records, or it is refused by name.
 
@@ -183,7 +184,7 @@ Required: `entries`, `lock`, `locks`, `refused`, `root`, `schemaVersion`, `unver
 | `verdict` | string |  |
 | `version` | string |  |
 
-### slopwright report --merge (v33) (`merge.schema.json`)
+### slopwright report --merge (v34) (`merge.schema.json`)
 
 Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, `version`.
 
@@ -197,7 +198,7 @@ Required: `packages`, `run`, `schemaVersion`, `sources`, `summary`, `upgraded`, 
 | `upgraded` | array |  |
 | `version` | string |  |
 
-### slopwright policy init --json (v33) (`policy-init.schema.json`)
+### slopwright policy init --json (v34) (`policy-init.schema.json`)
 
 Required: `detected`, `errors`, `exitCode`, `path`, `root`, `schemaVersion`, `skipped`, `summary`, `version`, `warnings`, `wrote`.
 
@@ -239,7 +240,7 @@ The settings a policy file may carry. The same shape .slopwrightrc.json accepts,
 | `scopes` | array |  |
 | `waiverBudget` | object | How many waivers this policy tolerates, in total or per ecosystem. Going over it is a refusal. |
 
-### slopwright refusal document (v33) (`refusal.schema.json`)
+### slopwright refusal document (v34) (`refusal.schema.json`)
 
 What the gate writes when it refuses a name: the fix, in the shape a consumer can act on without a scan of its own and without retrying the same name.
 
@@ -267,7 +268,7 @@ Required: `failures`, `resolved`, `root`, `schemaVersion`, `summary`, `unchecked
 | `unchecked` | array |  |
 | `version` | string |  |
 
-### slopwright rule catalogue (v33) (`rules.schema.json`)
+### slopwright rule catalogue (v34) (`rules.schema.json`)
 
 Required: `generated`, `note`, `rules`.
 
@@ -279,7 +280,7 @@ Required: `generated`, `note`, `rules`.
 | `schemaVersion` | integer |  |
 | `version` | string |  |
 
-### slopwright scan-diff (v33) (`scan-diff.schema.json`)
+### slopwright scan-diff (v34) (`scan-diff.schema.json`)
 
 Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `version`, `wentAway`.
 
@@ -294,7 +295,7 @@ Required: `appeared`, `changed`, `from`, `schemaVersion`, `summary`, `to`, `vers
 | `version` | string |  |
 | `wentAway` | array |  |
 
-### slopwright versions --json (v33) (`versions.schema.json`)
+### slopwright versions --json (v34) (`versions.schema.json`)
 
 Required: `root`, `rows`, `schemaVersion`, `summary`, `version`.
 
