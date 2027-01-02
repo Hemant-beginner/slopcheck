@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 35`. The number, the documents and their fields are written out
+carries `schemaVersion: 36`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -47,6 +47,8 @@ throttled.
 Schema 35 adds `registryChanges`: what the registry did between the first and last answer the
 archive holds for a name - a version published, versions yanked, a maintainer added or removed, a
 package deprecated.
+Schema 36 adds `revocations`: the names the archive says were revoked since their first recorded
+answer - gone from the registry, or held by it.
 
 Within a major version:
 

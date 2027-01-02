@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.3.0 - 2027-01-02
+
+Revocation. A name that was clean and is now held or gone is the one change where yesterday's
+clean answer is the thing that hurts, and the archive is the only place that knows it.
+
+### Added
+
+- **`revocations`** in `check --json` (schema 36) and a section at the top of the report,
+  above the findings: each name the archive says left the registry (`gone`) or was taken over
+  by it (`held`), with the date of the answer that showed it.
+- **`test/revocations.js`**: three names clean a week ago, one still fine, one gone, one held
+  today. The revoked two are named first and the fine one is not named at all.
+
+### Changed
+
+- The diff reads the status before the facts: a name that left the registry has no body left
+  to compare, and the case where the facts are missing is exactly the case where the answer
+  stopped existing. Without that, a 404 diffed against a packument produced nothing.
+
 ## 25.2.0 - 2027-01-02
 
 Answer diffs. What changed at the registry between two scans, derived from the archive rather

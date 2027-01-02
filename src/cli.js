@@ -124,7 +124,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 35;
+const SCHEMA_VERSION = 36;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2576,6 +2576,8 @@ async function check(rootArg, flags) {
       // 25.2.0: what changed at the registry between the first and last answer the archive
       // holds for each name. Derived from the archive, never from a fresh fetch.
       registryChanges: registryChanges(),
+      // 25.3.0: the revoked names, on their own, so a consumer does not have to filter.
+      revocations: revocations(),
       // 24.5.0: a registry that refused enough names to be down, said once, with the
       // endpoint, the date and how many names were not checked.
       outages: registries.outagesReport(),
@@ -2638,6 +2640,16 @@ async function check(rootArg, flags) {
     // 25.2.0: what the registry changed since this archive's first answer, said before the
     // findings because it is the thing a maintainer cannot see anywhere else.
     if (flags.registryChanges) {
+      // 25.3.0: a revocation comes first, above everything: it is the one change where a name
+      // that was clean yesterday is the reason to stop.
+      const revoked = revocations();
+      if (revoked.length) {
+        process.stdout.write('  revoked since the first recorded answer:\n');
+        for (const row of revoked.slice(0, 20)) {
+          process.stdout.write('    ' + row.name + '  ' + (row.kind === 'gone' ? 'no longer on the registry' : 'held by the registry') + '\n');
+        }
+        process.stdout.write('\n');
+      }
       const moved = registryChanges();
       process.stdout.write('  registry changes: ' + (moved.length ? moved.length + ' name(s)' : 'nothing since the first recorded answer') + '\n');
       for (const row of moved.slice(0, 20)) {
@@ -6025,6 +6037,19 @@ async function registryCommand(args, flags) {
 
 // 25.2.0: the archive diff for this run. Grouped by ecosystem and name, first answer against
 // last, and only the names where something moved.
+// 25.3.0: the names the archive says were revoked - gone from the registry, or held by it -
+// so the next scan can say so without fetching the whole tree again.
+function revocations() {
+  return registryChanges()
+    .filter((row) => row.changes.some((c) => c.kind === 'gone' || c.kind === 'held'))
+    .map((row) => ({
+      name: row.name,
+      ecosystem: row.ecosystem,
+      kind: row.changes.find((c) => c.kind === 'gone' || c.kind === 'held').kind,
+      since: row.to
+    }));
+}
+
 function registryChanges() {
   if (!archiveRows) return [];
   const groups = new Map();

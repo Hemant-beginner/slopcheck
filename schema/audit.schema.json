@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright audit --json (v35)",
+  "title": "slopwright audit --json (v36)",
   "type": "object",
   "additionalProperties": false,
   "required": [

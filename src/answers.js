@@ -35,6 +35,11 @@ function factsOf(ecosystem, body) {
   // A yanked release is a fact about the release, and the ecosystems say it differently: a
   // crates version carries `yanked`, PyPI drops the files from a release.
   if (typeof body.yanked === 'boolean') out.yanked = body.yanked;
+  // 25.3.0: a name the registry has taken over. npm says it in the description, and the
+  // release it holds the name with ends in -security.
+  if (/security holding/i.test(String(body.description || '')) || /-security$/.test(String(body.latest || ''))) {
+    out.holding = true;
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -43,10 +48,17 @@ function factsOf(ecosystem, body) {
 // nothing changed, it is evidence that the tool was not looking.
 function diffRows(rows) {
   if (!rows || rows.length < 2) return null;
-  const first = rows[0].facts || null;
-  const last = rows[rows.length - 1].facts || null;
-  if (!first || !last) return null;
+  const firstRow = rows[0];
+  const lastRow = rows[rows.length - 1];
+  const first = firstRow.facts || null;
+  const last = lastRow.facts || null;
   const changes = [];
+  // 25.3.0: a name that left the registry has no body to compare, so the status is the fact.
+  // This is checked before the facts guard: the case where facts are missing is exactly the
+  // case where the answer stopped existing.
+  if (firstRow.status === 200 && lastRow.status === 404) changes.push({ kind: 'gone' });
+  if (last && last.holding === true && (!first || first.holding !== true)) changes.push({ kind: 'held' });
+  if (!first || !last) return changes.length ? changes : null;
   if (first.latest !== undefined && last.latest !== undefined && first.latest !== last.latest) {
     changes.push({ kind: 'published', from: first.latest, to: last.latest });
   }
@@ -61,6 +73,8 @@ function diffRows(rows) {
   if (removed.length) changes.push({ kind: 'maintainer-removed', names: removed });
   if (first.deprecated !== true && last.deprecated === true) changes.push({ kind: 'deprecated' });
   if (first.yanked !== true && last.yanked === true) changes.push({ kind: 'yanked-release' });
+  // 25.3.0: revocation. A name that was there and is not, or that the registry has taken over,
+  // is the one change where yesterday's clean answer is the thing that hurts.
   return changes.length ? changes : null;
 }
 

@@ -286,6 +286,7 @@
     }
   },
   "registryChanges": [],
+  "revocations": [],
   "root": "<root>/fixtures/before",
   "run": {
     "at": "<time>",
@@ -294,7 +295,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 35,
+  "schemaVersion": 36,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {

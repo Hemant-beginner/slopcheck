@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v35)",
+  "title": "slopwright check --json (v36)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1344,6 +1344,21 @@
           "why": {
             "type": "string"
           }
+        }
+      }
+    },
+    "revocations": {
+      "type": "array",
+      "description": "Names the archive says were revoked since their first recorded answer: gone from the registry, or held by it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ecosystem", "kind"],
+        "properties": {
+          "name": { "type": "string" },
+          "ecosystem": { "type": "string" },
+          "kind": { "type": "string" },
+          "since": { "type": ["string", "null"] }
         }
       }
     },
