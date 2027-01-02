@@ -1,0 +1,22 @@
+{
+  "recorded": "2027-01-02",
+  "note": "The real answers from a live run of `slopwright registry`, kept so a later run can be compared with them.",
+  "rows": [
+    "npm        https://registry.npmjs.org/  HTTP 200  understood: found",
+    "pypi       https://pypi.org/pypi/  HTTP 200  understood: found",
+    "cargo      https://crates.io/api/v1/crates/  HTTP 200  understood: found",
+    "rubygems   https://rubygems.org/api/v1/gems/  HTTP 200  understood: found",
+    "packagist  https://repo.packagist.org/p2/  HTTP 200  understood: found",
+    "maven      https://repo1.maven.org/maven2/  HTTP 200  understood: found",
+    "nuget      https://api.nuget.org/v3-flatcontainer/  HTTP 200  understood: found",
+    "go         https://proxy.golang.org/  HTTP 200  understood: found",
+    "pub        https://pub.dev/api/  HTTP 200  understood: found",
+    "hex        https://hex.pm/api/  HTTP 200  understood: found",
+    "swift      https://api.github.com/  HTTP 200  understood: found",
+    "cocoapods  https://trunk.cocoapods.org/api/v1/pods/  HTTP 200  understood: found",
+    "hackage    https://hackage.haskell.org/  no answer  understood: nothing: the registry did not answer about the name",
+    "conda      https://api.anaconda.org/package/conda-forge/  HTTP 200  understood: found",
+    "cran       https://cran.r-project.org/src/contrib/  HTTP 200  understood: found",
+    "julia      https://raw.githubusercontent.com/JuliaRegistries/General/master/  no answer  understood: nothing: the registry did not answer about the name"
+  ]
+}
