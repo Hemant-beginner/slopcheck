@@ -509,3 +509,9 @@ the entry and the spelling it wants - `npm:expresss`, which is what `--save-base
 Before 26.9.1 the entry loaded and the two commands disagreed: `check` reported the name blocked
 and accepted nothing, while `decisions` listed the entry as a decision. A baseline the tool cannot
 honour must not load, and the two commands must never describe one file differently.
+
+The validation itself lives in one place, `src/baseline.js`, and every command that reads a
+baseline uses it: the shape of the file, an entry that names no ecosystem, and an entry naming an
+ecosystem the tool does not read are all refused, by `check` and by `slopwright decisions`, with
+the same sentence. One file, one reading - two commands may never describe one baseline
+differently.

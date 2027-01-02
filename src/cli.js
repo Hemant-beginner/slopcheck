@@ -2222,34 +2222,14 @@ async function check(rootArg, flags) {
       process.stderr.write('slopwright: bad baseline ' + file + ': names[' + i + '] ' + why + '\n');
       return false;
     };
-    const list = Array.isArray(doc.names) ? doc.names : null;
-    if (!list) {
-      return fail('slopwright: bad baseline ' + file + ': "names" must be a list\n');
-    }
-    // 26.9.1: an entry with no ecosystem in it can never match anything, because a name is
-    // matched as "ecosystem:name". Accepting it quietly made one command say the name was
-    // accepted and another say it was blocked, so it is refused instead: a baseline the tool
-    // cannot honour must not load.
-    const unqualified = (i, name) => {
-      const wanted = 'npm:' + name;
-      process.stderr.write('slopwright: bad baseline ' + file + ': names[' + i + '] "' + name +
-        '" names no ecosystem, so nothing can match it; write "' + wanted +
-        '" instead (the spelling --save-baseline writes)\n');
-      recordWhy('a --baseline entry names no ecosystem: ' + name);
-      return 2;
-    };
+    // 26.9.2: one validator for every command that reads a baseline, so the shape, the missing
+    // ecosystem and an ecosystem this tool does not read are refused the same way everywhere.
+    const checked = require('./baseline.js').validate(doc, file);
+    if (!checked.ok) { recordWhy(checked.why); return fail(checked.error + '\n'); }
+    const list = checked.list;
     for (let i = 0; i < list.length; i++) {
       const entry = list[i];
-      if (typeof entry === 'string') {
-        if (!entry.includes(':')) return unqualified(i, entry);
-        entries.set(entry, { reason: null, until: null });
-        continue;
-      }
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { bad(i, 'must be a name or an object'); recordWhy('a --baseline entry is not a name or an object'); return 2; }
-      if (typeof entry.name !== 'string' || !entry.name) { bad(i, 'needs a "name"'); recordWhy('a --baseline entry has no name'); return 2; }
-      if (!entry.name.includes(':')) return unqualified(i, entry.name);
-      if ('reason' in entry && typeof entry.reason !== 'string') { bad(i, '"reason" must be text'); recordWhy('a --baseline entry has a reason that is not text'); return 2; }
-      if ('until' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) { bad(i, '"until" must be a date, YYYY-MM-DD'); recordWhy('a --baseline entry has an until that is not a date'); return 2; }
+      if (typeof entry === 'string') { entries.set(entry, { reason: null, until: null }); continue; }
       entries.set(entry.name, { reason: entry.reason || null, until: entry.until || null });
     }
     for (const result of results) {
@@ -5890,17 +5870,8 @@ function decisionsCommand(rootArg, flags) {
     let doc = null;
     try { doc = JSON.parse(fs.readFileSync(baselineFile, 'utf8')); }
     catch (err) { return fail('slopwright: cannot read the baseline at ' + baselineFile + ': ' + err.message + '\n'); }
-    const list = Array.isArray(doc && doc.names) ? doc.names : [];
-    for (let i = 0; i < list.length; i++) {
-      const entry = list[i];
-      const name = typeof entry === 'string' ? entry : entry && entry.name;
-      if (typeof name !== 'string') continue;
-      if (!name.includes(':')) {
-        return fail('slopwright: bad baseline ' + baselineFile + ': names[' + i + '] "' + name +
-          '" names no ecosystem, so nothing can match it; write "npm:' + name +
-          '" instead (the spelling --save-baseline writes)\n');
-      }
-    }
+    const checkedBaseline = require('./baseline.js').validate(doc, baselineFile);
+    if (!checkedBaseline.ok) return fail(checkedBaseline.error + '\n');
   }
   const audited = decisions.audit({ root, flags, baselinePath: flags.baseline || null });
   if (flags.json) {

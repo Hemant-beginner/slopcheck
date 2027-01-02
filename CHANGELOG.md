@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.9.2 - 2027-01-03
+
+One file, one reading. The baseline validator moves into `src/baseline.js` and every command that
+reads a baseline uses it, so `check` and `decisions` cannot describe one file differently again.
+
+### Fixed
+
+- **`decisions` validates the baseline's shape.** `{"names": "expresss"}`, `{"foo": 1}` and `[]`
+  were refused by `check` and loaded quietly by `decisions`, which then reported on a file it
+  could not interpret. Both now stop with the same sentence: `"names" must be a list`.
+- **An ecosystem the tool does not read is refused.** `php:expresss` accepted nothing and said
+  nothing, while `decisions` listed it as a decision. Both now name the ecosystem and list the
+  ones the tool does read.
+- **`test/baseline-qualified.js`** covers the shape and the unknown ecosystem the same way it
+  covers the missing one: the two commands' stderr compared with `strictEqual`, so the agreement
+  is pinned rather than promised.
+
 ## 26.9.1 - 2027-01-03
 
 A baseline the tool cannot honour does not load quietly.

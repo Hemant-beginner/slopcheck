@@ -77,4 +77,38 @@ const SENTENCE = /names\[0\] "expresss" names no ecosystem, so nothing can match
   console.log('  ok   the qualified spelling loads, and both commands then describe the same decision');
 }
 
+// 5. 26.9.2: the shape of the file is validated by both commands, not only by check. A file that
+//    is valid JSON but not a baseline is refused by both, with the same sentence.
+{
+  for (const doc of [{ names: 'expresss' }, { foo: 1 }, []]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-qualified-'));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'q', version: '1.0.0', dependencies: { expresss: '^4.0.0' } }));
+    fs.writeFileSync(path.join(dir, 'base.json'), JSON.stringify(doc));
+    const file = path.join(dir, 'base.json');
+    const checked = run(['check', dir, '--offline', '--cache', CACHE, '--baseline', file]);
+    const decisions = run(['decisions', dir, '--baseline', file]);
+    assert.strictEqual(checked.status, 2, 'check refuses ' + JSON.stringify(doc) + ': ' + checked.stdout + checked.stderr);
+    assert.strictEqual(decisions.status, 2, 'decisions refuses it too: ' + decisions.stdout + decisions.stderr);
+    assert.match(checked.stderr, /"names" must be a list/);
+    assert.strictEqual(decisions.stderr.trim(), checked.stderr.trim(), 'with the same sentence');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  console.log('  ok   a file that is not a baseline is refused by both commands, in one sentence');
+}
+
+// 6. 26.9.2: an ecosystem this tool does not read is refused the same way, naming the ecosystem
+//    and what the tool does read - not honoured by one command and ignored by the other.
+{
+  const dir = tree({ names: ['php:expresss'] });
+  const file = path.join(dir, 'base.json');
+  const checked = run(['check', dir, '--offline', '--cache', CACHE, '--baseline', file]);
+  const decisions = run(['decisions', dir, '--baseline', file]);
+  assert.strictEqual(checked.status, 2, checked.stdout + checked.stderr);
+  assert.match(checked.stderr, /names ecosystem "php", which this tool does not read; it reads npm, pypi, cargo/);
+  assert.strictEqual(decisions.status, 2, 'decisions refuses it too: ' + decisions.stdout + decisions.stderr);
+  assert.strictEqual(decisions.stderr.trim(), checked.stderr.trim(), 'with the same sentence');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   an ecosystem the tool does not read is refused by both, naming what it does read');
+}
+
 console.log('baseline-qualified suite passed');
