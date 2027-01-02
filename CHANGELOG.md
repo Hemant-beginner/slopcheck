@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.7.0 - 2027-01-02
+
+Snapshot governance. The snapshot is what every offline user relies on, and it now says who
+built it, from which endpoints, on which date, and carries a checksum over its own rows.
+
+### Added
+
+- **`data/snapshot.json`** carries `builder`, `endpoints`, `fetchedAt` and `checksum`: a sha256
+  over the rows in a canonical order, so the same rows in another order hash the same.
+- **`scripts/snapshot-checksum.js`**: rebuilds the provenance and the checksum from the rows
+  that are there. Run it after any change to the snapshot.
+- **`test/snapshot-governance.js`**: the provenance is present and every row names its endpoint;
+  the checksum is the checksum of the shipped rows; a rebuild in another key order reproduces
+  it; a changed row, a removed row, or an added one breaks it.
+
 ## 25.6.0 - 2027-01-02
 
 Replay from the archive. Today's scan runs against the answers as they stood on a date, for an

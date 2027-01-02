@@ -437,7 +437,7 @@ The major itself:
 - test/registry-command.js: a stand-in answering 200, 404, 401, 429 and 500 in npm's shape, plus 200 in PyPI's and crates.io's, asserting the status, what was understood, the sentence, and the exit for each.
 - test/registry-live.js: the same command against the real endpoints, gated behind SLOPWRIGHT_LIVE=1, recording the answers beside what was expected when SLOPWRIGHT_RECORD=1.
 
-7 release(s) in this major: 25.0.0, 25.1.0, 25.2.0, 25.3.0, 25.4.0, 25.5.0, 25.6.0.
+8 release(s) in this major: 25.0.0, 25.1.0, 25.2.0, 25.3.0, 25.4.0, 25.5.0, 25.6.0, 25.7.0.
 
 Changes to behaviour, oldest first:
 

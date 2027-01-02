@@ -14689,5 +14689,14 @@
     }
   },
   "fetchedAt": "2026-12-30",
-  "note": "Every row names the endpoint it came from and the day it was fetched; a row older than 30 days is reported as stale rather than used silently."
+  "note": "Every row names the endpoint it came from and the day it was fetched; a row older than 30 days is reported as stale rather than used silently.",
+  "builder": "slopwright update-db",
+  "endpoints": [
+    "https://api.npmjs.org/downloads/point/last-week/",
+    "https://crates.io/api/v1/crates/",
+    "https://proxy.golang.org/",
+    "https://pypi.org/pypi/",
+    "https://registry.npmjs.org/"
+  ],
+  "checksum": "89a5c617635c58b95189f14d56c2b64b445eee2d61c674ce9109cb6995e3437f"
 }
