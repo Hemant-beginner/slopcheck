@@ -428,6 +428,8 @@ const BOOLEAN = {
   '--fix': (f) => { f.fix = true; },
   '--dry-run': (f) => { f.dryRun = true; },
   '--summary': (f) => { f.summary = true; },
+  // 22.9.0: the ledger - one table per run, the page a person reads before an upgrade.
+  '--ledger': (f) => { f.ledger = true; },
   '--github-annotations': (f) => { f.annotations = true; },
   '--no-annotations': (f) => { f.annotations = false; },
   '--no-color': (f) => { f.color = false; },
@@ -575,6 +577,7 @@ function help() {
     '  --replay <file>                 run again from a recorded file, no network',
     '  --since-lock <file>             only names this lock gained since that one',
     '  --min-age <days>                warn on a version published more recently',
+    '  --ledger                        the whole tree as one table: name, asked range, resolved version, published date, flags',
     '  --provenance                    report whether the release publishes an attestation',
     '  --require-provenance            ...and warn when it does not (npm only)',
     '  --cross-ecosystem               ask the other registries whether a popular name is newly claimed there',
@@ -1783,6 +1786,11 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 22.9.0: the ledger is a table for a person. --json already carries every column it
+  // prints, so asking for both is refused rather than one silently winning.
+  if (flags.ledger && flags.json) {
+    return fail('slopwright: --ledger is a table for a person; --json already carries every column\n');
+  }
   // Dependency age as policy: a release published yesterday has had no time to
   // be read by anyone. The policy is off unless it is asked for, and every name
   // it cannot judge is counted rather than passed.
@@ -2513,6 +2521,13 @@ async function check(rootArg, flags) {
     process.stdout.write(JSON.stringify(out, null, 2) + '\n');
   } else {
     const colour = flags.color !== null ? flags.color : (!flags.ci && process.stdout.isTTY && !process.env.NO_COLOR);
+    // 22.9.0: --ledger prints the table instead of the findings. It is a view, not a second
+    // document: --json already carries every column, and asking for both is refused below.
+    if (flags.ledger) {
+      if (flags.json) return fail('slopwright: --ledger is a table for a person; --json already carries every column\n');
+      process.stdout.write(ledgerTable(results, root));
+      return results.some((r) => r.verdict === 'block') ? 1 : 0;
+    }
     // 20.4.0: an image reference is not a package, so it is not judged and it is not in the
     // document - it is said out loud, where a person reading the run can see what the build
     // pins that this tool did not check.
@@ -3069,6 +3084,43 @@ function driftOf(r, root) {
   if (versions.length < 2) return undefined;
   const rows = [...seen.values()].sort((a, b) => a.version.localeCompare(b.version) || a.file.localeCompare(b.file));
   return { count: versions.length, versions: rows };
+}
+
+// 22.9.0: the ledger. One row per name: what the tree asked for, what the registry would
+// resolve, when that went out, and the flags that apply. Every column is a fact the run
+// already has - this adds no request and no judgement, it puts them side by side because
+// that is the page a person reads before an upgrade.
+function ledgerTable(results, root) {
+  const rows = results.map((r) => {
+    const body = r.info && r.info.status === 200 ? r.info.body : null;
+    const published = (r.age && r.age.published) || (body && body.latestPublished) || null;
+    const versions = [...new Set((r.occurrences || []).map((o) => o.version).filter(Boolean))];
+    const flags = [];
+    if (r.dev) flags.push('dev');
+    if (versions.length > 1) flags.push('drift(' + versions.length + ')');
+    if (r.verdict !== 'ok' && r.rule) flags.push(r.rule);
+    if (r.suggestion && r.suggestion.version) flags.push('try ' + r.suggestion.version);
+    return {
+      name: r.name,
+      asked: (r.range && r.range.spec) || r.version || '-',
+      resolved: r.version || (body && body.latest) || '-',
+      published: published ? String(published).slice(0, 10) : '-',
+      flags: flags.join(', ') || '-'
+    };
+  });
+  const width = (key) => Math.max(key.length, ...rows.map((row) => String(row[key]).length));
+  const w = { name: width('name'), asked: width('asked'), resolved: width('resolved'), published: 10, flags: width('flags') };
+  const line = (row) => '  ' + String(row.name).padEnd(w.name) + '  ' + String(row.asked).padEnd(w.asked) +
+    '  ' + String(row.resolved).padEnd(w.resolved) + '  ' + String(row.published).padEnd(w.published) +
+    '  ' + row.flags;
+  const out = [];
+  out.push('slopwright  ledger');
+  out.push('');
+  out.push(line({ name: 'name', asked: 'asked', resolved: 'resolved', published: 'published', flags: 'flags' }));
+  for (const row of rows) out.push(line(row));
+  out.push('');
+  out.push('  ' + rows.length + ' name(s): what the tree asks for, what the registry resolves, when it went out');
+  return out.join('\n') + '\n';
 }
 
 function packageRecord(r, root) {

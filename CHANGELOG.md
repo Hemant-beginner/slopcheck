@@ -6,6 +6,26 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.9.0 - 2027-01-02
+
+The version ledger.
+
+### Added
+
+- **`--ledger`** on `check`: the whole tree as one table - name, asked range, resolved version,
+  published date, and the flags that apply (dev, drift with its count, the finding's rule, and the
+  version to try when there is one). It is the page a person reads before an upgrade, and every
+  column is a fact the run already has: no extra request and no judgement.
+- `test/ledger.js`: the table's columns against a recorded answer, the flags column carrying drift
+  and dev, and the refusal below.
+
+### Changed
+
+- `--ledger` with `--json` is refused with a sentence rather than one silently winning: the table
+  is for a person, and the document already carries every column it prints.
+- The ledger is a view over the check document, not a second document. `slopwright versions`, the
+  ledger as a schema-pinned document, is 23.0.0's job.
+
 ## 22.8.0 - 2027-01-02
 
 Drift across the tree.
