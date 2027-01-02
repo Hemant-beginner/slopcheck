@@ -437,12 +437,13 @@ The major itself:
 - test/registry-command.js: a stand-in answering 200, 404, 401, 429 and 500 in npm's shape, plus 200 in PyPI's and crates.io's, asserting the status, what was understood, the sentence, and the exit for each.
 - test/registry-live.js: the same command against the real endpoints, gated behind SLOPWRIGHT_LIVE=1, recording the answers beside what was expected when SLOPWRIGHT_RECORD=1.
 
-9 release(s) in this major: 25.0.0, 25.1.0, 25.2.0, 25.3.0, 25.4.0, 25.5.0, 25.6.0, 25.7.0, 25.8.0.
+10 release(s) in this major: 25.0.0, 25.1.0, 25.2.0, 25.3.0, 25.4.0, 25.5.0, 25.6.0, 25.7.0, 25.8.0, 25.9.0.
 
 Changes to behaviour, oldest first:
 
 - 25.0.0: The command reads data/endpoints.json for what to ask and honours --registry for where to ask it, so a mirror or a stand-in is pointed at the same way here as for a scan.
 - 25.3.0: The diff reads the status before the facts: a name that left the registry has no body left to compare, and the case where the facts are missing is exactly the case where the answer stopped existing. Without that, a 404 diffed against a packument produced nothing.
+- 25.9.0: The archive's warm start uses the ecosystem's cap instead of a flat thirty days, so an answer that is fresh for crates.io is not treated as stale because it would be stale for npm.
 
 ## Checking a version against the specification
 

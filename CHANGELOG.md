@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.9.0 - 2027-01-02
+
+The evidence budget for time. Each ecosystem states how old an answer may be before the tool
+would rather ask again, and why its cap differs from the next one.
+
+### Added
+
+- **`data/freshness.json`**: a cap in hours per ecosystem with the reason - a day for the
+  registries that publish continuously, three days for crates.io because it asks callers to be
+  gentle, a week for Maven Central and CRAN because a coordinate that exists never stops
+  existing, six hours for the GitHub API because it rate limits hard.
+- **`src/freshness.js`**: `capFor(ecosystem)` and `ageOf(ecosystem, at)`, with an unstated cap
+  saying so rather than passing as a default.
+- **`test/freshness.js`**: every ecosystem the endpoint table knows has a cap and a reason; the
+  caps differ where the registries differ; on either side of npm's cap and crates.io's; an
+  undated answer is unknown rather than fresh.
+
+### Changed
+
+- The archive's warm start uses the ecosystem's cap instead of a flat thirty days, so an answer
+  that is fresh for crates.io is not treated as stale because it would be stale for npm.
+
 ## 25.8.0 - 2027-01-02
 
 Warm-start honesty. A run that answered from the archive says how old each answer is, per

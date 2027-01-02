@@ -4,6 +4,7 @@ const path = require('path');
 
 const { KEY_ENDPOINT } = require('./evidence.js');
 const { foldName } = require('./namefold.js');
+const { ageOf } = require('./freshness.js');
 const UA = 'slopwright (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 // 10.1.0: "does not exist" is the one answer that goes stale in the direction
@@ -514,9 +515,10 @@ class Registries {
       if (!best || String(row.ts) >= String(best.ts)) best = row;
     }
     if (!best) return null;
-    const days = Number.isFinite(Date.parse(best.ts))
-      ? Math.floor((Date.now() - Date.parse(best.ts)) / 86400000) : null;
-    return { row: best, age: { ts: best.ts || null, days, stale: days === null ? true : days > 30 } };
+    // 25.9.0: the cap is the ecosystem's own, not one rule for every registry.
+    const aged = ageOf(ecosystem, best.ts);
+    const days = aged.hours === null ? null : Math.floor(aged.hours / 24);
+    return { row: best, age: { ts: best.ts || null, days, hours: aged.hours, cap: aged.cap, stale: aged.stale } };
   }
 
   // 25.1.0: one line of evidence per live answer. A cache hit and an offline snapshot are not

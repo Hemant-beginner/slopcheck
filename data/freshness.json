@@ -1,0 +1,21 @@
+{
+  "note": "How old an answer may be before this tool would rather ask again, per ecosystem, and why each cap differs. The cap is a statement about the registry, not about the network: a registry that publishes continuously goes stale in hours, and one behind a rate limit costs more to re-ask than an hour of staleness is worth.",
+  "caps": {
+    "npm": { "hours": 24, "why": "npm publishes continuously and answers in milliseconds, so a day-old answer is cheap to replace and expensive to trust." },
+    "pypi": { "hours": 24, "why": "PyPI publishes continuously; the JSON API is unmetered for ordinary use." },
+    "cargo": { "hours": 72, "why": "crates.io asks callers to be gentle and rate limits them; a release there is rare enough that three days of staleness costs little." },
+    "rubygems": { "hours": 24, "why": "rubygems.org publishes continuously and its API is unmetered." },
+    "packagist": { "hours": 24, "why": "Packagist's metadata is rebuilt from git, so a day is the granularity it publishes at." },
+    "maven": { "hours": 168, "why": "Maven Central is immutable: a coordinate that exists never stops existing, so a week-old answer is still true." },
+    "nuget": { "hours": 24, "why": "NuGet publishes continuously through the flat container." },
+    "go": { "hours": 24, "why": "The Go module proxy caches upstream tags and answers quickly." },
+    "pub": { "hours": 24, "why": "pub.dev publishes continuously." },
+    "hex": { "hours": 24, "why": "hex.pm publishes continuously." },
+    "swift": { "hours": 6, "why": "Swift pins resolve through the GitHub API, which rate limits hard and changes minute to minute." },
+    "cocoapods": { "hours": 168, "why": "CocoaPods trunk changes slowly and pods are rarely deleted." },
+    "hackage": { "hours": 168, "why": "Hackage's index is rebuilt on upload and its contents are effectively immutable." },
+    "julia": { "hours": 168, "why": "The General registry is a git repository whose entries are append-only." },
+    "conda": { "hours": 24, "why": "anaconda.org publishes continuously." },
+    "cran": { "hours": 168, "why": "CRAN publishes on a schedule and archives rather than deletes." }
+  }
+}
