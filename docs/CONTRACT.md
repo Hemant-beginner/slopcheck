@@ -394,3 +394,16 @@ is a must fix, because the manifest is what is wrong.
 `--from <file>` builds the page from a `check --json` document instead of a scan, so a review
 can be read without the tree, a registry or a network. A document that is not a check
 document is refused with exit 2 and a sentence; an empty page would read as good news.
+
+## Decisions are taken by command
+
+A waiver is a decision, so it is taken by `slopwright ignore add`, which writes the entry with
+the reason, the owner and the day it was taken (`decided`), and with `until` and `ticket` when
+they are given. The owner is the one named with `--owner`, or the identity git already knows;
+when there is neither, the command refuses rather than writing an unsigned decision. The edit
+is textual, so comments and every other key in the policy file survive it.
+
+`slopwright decisions [path]` lists every decision a run stands on - waivers, baselines, and
+the switches that weaken a run - with the owner and the day. A waiver or baseline carrying no
+owner or no date is marked `UNRECORDED`: it was typed into a file rather than taken with the
+command, so nothing records who made it. The command says how many there are and exits 1.

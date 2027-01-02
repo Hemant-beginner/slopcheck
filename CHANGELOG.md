@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.4.0 - 2027-01-02
+
+Decisions by command. A decision typed into a file by hand is a decision with no record of
+who made it.
+
+### Added
+
+- **`slopwright ignore add` now records the owner and the day.** The entry it writes carries
+  `reason`, `owner`, `decided` and, when given, `until` and `ticket`. With no `--owner` it
+  takes the identity git already knows; with no owner anywhere it refuses, because a waiver
+  nobody signed is not a decision.
+- **`slopwright decisions [path]`**: every decision a run stands on - waivers, baselines and
+  the switches that weaken a run - with the person and the day behind each one. A decision
+  that carries neither is marked `UNRECORDED`, the run says how many there are, and it exits 1,
+  so a hand-edited policy file is caught rather than counted as normal. `--json` for the record.
+- **`test/decision-command.js`**: accepts a finding by command and diffs the policy file the
+  command wrote, checks the next run stands on the decision, that comments survive the edit,
+  that a duplicate is refused, and that an unsigned decision is refused or reported.
+
+### Notes
+
+- Config entries accept and validate `decided` as a date, alongside `owner`, `ticket` and `run`.
+- No schema move; `check --json` is unchanged at schema 38.
+
 ## 26.3.0 - 2027-01-02
 
 The review queue. The reviewer's real question is not what fired but what to do.

@@ -75,6 +75,7 @@ function addEntry(rawText, entry) {
     (entry.reason ? ', "reason": ' + JSON.stringify(entry.reason) : '') +
     (entry.until ? ', "until": ' + JSON.stringify(entry.until) : '') +
     (entry.owner ? ', "owner": ' + JSON.stringify(entry.owner) : '') +
+    (entry.decided ? ', "decided": ' + JSON.stringify(entry.decided) : '') +
     (entry.ticket ? ', "ticket": ' + JSON.stringify(entry.ticket) : '') + '}';
   const start = findKey(rawText, 'ignore');
   if (start < 0) {
@@ -93,7 +94,7 @@ function addEntry(rawText, entry) {
   return { text: rawText.slice(0, span.start + 1) + body + rawText.slice(span.end - 1) };
 }
 
-function add({ root, configPath, name, reason, until, owner, ticket }) {
+function add({ root, configPath, name, reason, until, owner, decided, ticket }) {
   const file = configPath ? require('path').resolve(configPath) : (configFile.find(root) || require('path').join(root, configFile.NAME));
   let raw = '';
   if (fs.existsSync(file)) {
@@ -102,7 +103,7 @@ function add({ root, configPath, name, reason, until, owner, ticket }) {
   } else {
     raw = configFile.starter();
   }
-  const result = addEntry(raw, { name, reason, until, owner, ticket });
+  const result = addEntry(raw, { name, reason, until, owner, decided, ticket });
   if (result.error) return { ...result, file };
   // The edit is only written once the result parses as a config, so a broken
   // insertion can never land on disk.

@@ -575,6 +575,7 @@ function help() {
     '  slopwright policy bundle <file> --out <dir>   a policy with its files, and a checksum each',
     '  slopwright report --merge a.json b.json   several scans, one verdict',
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
+    '  slopwright decisions [path]     every decision a run stands on, who took it and when',
     '  slopwright demo                  check the bundled app, so a first run shows a real finding',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
     '  slopwright --version | --help',
@@ -5619,13 +5620,22 @@ function ignoreCommand(args, flags) {
   if (flags.until && !/^\d{4}-\d{2}-\d{2}$/.test(String(flags.until))) {
     return fail('slopwright ignore add: --until must be a date, YYYY-MM-DD\n');
   }
+  // 26.4.0: a decision has a person and a day behind it, and the command writes both. An
+  // owner is not guessed from a filename: it is the one given, or the one git already knows,
+  // or there is no decision to record.
+  const owner = flags.owner || gitWho();
+  if (!owner) {
+    return fail('slopwright ignore add: give --owner, because a decision with no owner is a decision nobody made\n');
+  }
+  const decided = new Date().toISOString().slice(0, 10);
   const result = ignoreWriter.add({
     root: process.cwd(),
     configPath: flags.config || null,
     name,
     reason: flags.reason,
     until: flags.until || null,
-    owner: flags.owner || null,
+    owner,
+    decided,
     ticket: flags.ticket || null
   });
   if (result.error) {
@@ -5633,8 +5643,67 @@ function ignoreCommand(args, flags) {
   }
   process.stdout.write('  ignored ' + name + ' in ' + result.file +
     (flags.until ? ', until ' + flags.until : '') +
-    (flags.owner ? ', owner ' + flags.owner : '') +
+    ', owner ' + owner + ', decided ' + decided +
     (flags.ticket ? ', ticket ' + flags.ticket : '') + '\n');
+  return 0;
+}
+
+// Who is taking the decision. Git already knows the answer in a repository, and asking the
+// same person to type their own name on every waiver is how a waiver ends up with no name.
+function gitWho() {
+  for (const key of ['user.email', 'user.name']) {
+    const res = require('child_process').spawnSync('git', ['config', '--get', key], { encoding: 'utf8' });
+    const value = (res.stdout || '').trim();
+    if (res.status === 0 && value) return value;
+  }
+  return null;
+}
+
+// `slopwright decisions`: every decision a run is standing on, with the person and the day
+// that made it, and the ones that carry neither called out rather than counted as normal.
+function decisionsCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  if (!fs.existsSync(root)) {
+    return fail('slopwright: no such path: ' + root + '\n');
+  }
+  const audited = decisions.audit({ root, flags, baselinePath: flags.baseline || null });
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      version: VERSION,
+      root,
+      decisions: audited.decisions.map((d) => ({
+        kind: d.kind, subject: d.subject, owner: d.owner || null, decided: d.decided || null,
+        until: d.until || null, ticket: d.ticket || null, reason: d.reason || null,
+        where: d.place ? d.place.file + (d.place.line ? ':' + d.place.line : '') : null,
+        recorded: Boolean(d.owner && d.decided)
+      })),
+      unrecorded: audited.unrecorded.length
+    }, null, 2) + '\n');
+    return audited.unrecorded.length ? 1 : 0;
+  }
+  const lines = ['', 'slopwright  decisions  ' + root, ''];
+  if (!audited.decisions.length) {
+    lines.push('  no decisions: nothing is accepted and nothing is switched off');
+  }
+  for (const decision of audited.decisions) {
+    const recorded = decision.owner && decision.decided;
+    const mark = decision.kind === 'waiver' || decision.kind === 'expired waiver' || decision.kind === 'baseline'
+      ? (recorded ? 'ok  ' : 'UNRECORDED') : '    ';
+    lines.push('  ' + mark.padEnd(11) + decisions.describe(decision));
+  }
+  lines.push('');
+  if (audited.unrecorded.length) {
+    lines.push('  ' + audited.unrecorded.length + ' decision(s) carry no owner or no date: ' +
+      'somebody typed them into a file instead of taking them with `slopwright ignore add`');
+  } else if (audited.recordable.length) {
+    lines.push('  every decision names who took it and when');
+  }
+  process.stdout.write(lines.join('\n') + '\n');
+  if (audited.unrecorded.length) {
+    recordWhy(audited.unrecorded.length + ' decision(s) carry no owner or no date');
+    return 1;
+  }
   return 0;
 }
 
@@ -6391,6 +6460,7 @@ async function main(argv) {
   else if (command === 'limits') process.exitCode = limitsCommand(flags);
   else if (command === 'report') process.exitCode = reportCommand(rest.slice(1), flags);
   else if (command === 'ignore') process.exitCode = ignoreCommand(rest.slice(1), flags);
+  else if (command === 'decisions') process.exitCode = decisionsCommand(rest[1], flags);
   else if (command === 'cache') process.exitCode = cacheCommand(rest.slice(1), flags);
   else if (command === 'benchmark') process.exitCode = await benchmarkCommand(flags);
   else if (command === 'corpus') process.exitCode = await corpusCommand(flags);

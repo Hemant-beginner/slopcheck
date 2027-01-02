@@ -48,6 +48,7 @@ function describe(decision) {
   if (decision.reason) parts.push('because ' + decision.reason);
   if (decision.until) parts.push('until ' + decision.until);
   if (decision.owner) parts.push('owner ' + decision.owner);
+  if (decision.decided) parts.push('decided ' + decision.decided);
   if (decision.ticket) parts.push('ticket ' + decision.ticket);
   return parts.join('  ');
 }
@@ -71,7 +72,8 @@ function collect({ root, flags = {}, baselinePath = null }) {
       sources.map((file) => where(root, file, entry.name)).find(Boolean) || null;
     const expired = entry.until && entry.until < new Date().toISOString().slice(0, 10);
     decisions.push({ kind: expired ? 'expired waiver' : 'waiver', subject: entry.name, place,
-      reason: entry.reason || null, until: entry.until || null, owner: entry.owner || null, ticket: entry.ticket || null });
+      reason: entry.reason || null, until: entry.until || null, owner: entry.owner || null,
+      decided: entry.decided || null, ticket: entry.ticket || null });
   }
 
   // A baseline is the same kind of decision as a waiver, taken in a different file: the
@@ -84,7 +86,8 @@ function collect({ root, flags = {}, baselinePath = null }) {
       if (!entry || !entry.name) continue;
       decisions.push({ kind: 'baseline', subject: entry.name,
         place: where(root, path.resolve(baselinePath), entry.name),
-        reason: entry.reason || null, until: entry.until || null, owner: entry.owner || null, ticket: entry.ticket || null });
+        reason: entry.reason || null, until: entry.until || null, owner: entry.owner || null,
+        decided: entry.decided || null, ticket: entry.ticket || null });
     }
   }
 
@@ -123,4 +126,15 @@ function report({ root, flags = {}, baselinePath = null }) {
   return { decisions, lines: decisions.map(describe) };
 }
 
-module.exports = { collect, report, describe, label, lineOf, where };
+// 26.4.0: the decisions that carry no record of who made them. A waiver typed into a file by
+// hand is a decision with no owner and no date, and a reviewer reading it later cannot tell
+// whether somebody took it or merely left it behind. The command that writes one records
+// both; this finds the ones that did not go through the command.
+function audit(options) {
+  const all = collect(options);
+  const recordable = all.filter((d) => d.kind === 'waiver' || d.kind === 'expired waiver' || d.kind === 'baseline');
+  const unrecorded = recordable.filter((d) => !d.owner || !d.decided);
+  return { decisions: all, recordable, unrecorded };
+}
+
+module.exports = { collect, report, describe, label, lineOf, where, audit };

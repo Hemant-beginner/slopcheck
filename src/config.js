@@ -122,6 +122,10 @@ function parse(text, file) {
       // rather than nobody's.
       // 18.7.0: the run this waiver was taken against. Retention reads it: an entry a
       // live waiver cites is a decision's evidence and is not deleted.
+      // 26.4.0: the day the decision was taken, written by the command that took it.
+      if ('decided' in entry && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.decided))) {
+        throw fail('bad config ' + file + ': ignore[' + i + '] "decided" must be a date, YYYY-MM-DD');
+      }
       for (const key of ['owner', 'ticket', 'run']) {
         if (key in entry && (typeof entry[key] !== 'string' || !entry[key].trim())) {
           throw fail('bad config ' + file + ': ignore[' + i + '] "' + key + '" must be a name or a reference, as text');
