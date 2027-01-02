@@ -342,6 +342,8 @@ const VALUED = {
   '--min-age': (f, v) => { f.minAge = Number(v); },
   // 23.7.0: the fleet file whose roots are linted against the policy each one runs with.
   '--fleet': (f, v) => { f.fleet = v; },
+  // 23.9.0: the fleet index - the estate as a file in a repository, not a dashboard.
+  '--index': (f, v) => { f.index = v; },
   '--owner': (f, v) => { f.owner = v; },
   '--from-baseline': (f, v) => { f.fromBaseline = v; },
   '--against-baseline': (f, v) => { f.againstBaseline = v; },
@@ -511,6 +513,7 @@ function help() {
     '  slopwright fleet --scan [file]      scan every root and answer once: the fleet is as clean as its dirtiest root',
     '  slopwright policy lint --fleet <f>  the settings each root actually runs with, and the layers they came from',
     '  slopwright fleet --scan --monitor    one state per root, one digest, quiet when nothing is new',
+    '  slopwright fleet --scan --index <f>  write the estate as a file: every root, its verdict and the day',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -2974,6 +2977,28 @@ async function fleetCommand(args, flags) {
     const worst = perRoot.some((r) => r.verdict === 'block' || r.verdict === 'missing') ? 'block'
       : perRoot.some((r) => r.verdict === 'warn') ? 'warn'
         : perRoot.some((r) => r.verdict === 'unknown') ? 'unknown' : 'ok';
+    // 23.9.0: the index. Every root, its verdict and the day it was checked, in a file that can
+    // be committed - the estate read without a server or a dashboard. Regenerating it from the
+    // same run produces the same file, which is what makes it reviewable in a diff.
+    if (flags.index) {
+      const file = path.resolve(typeof flags.index === 'string' ? flags.index : 'slopwright-fleet-index.json');
+      const generated = new Date().toISOString();
+      const doc = {
+        version: VERSION,
+        generated,
+        fleet: found.file,
+        verdict: worst,
+        roots: perRoot.map((r) => ({
+          path: r.path,
+          verdict: r.verdict,
+          checkedAt: generated,
+          counts: r.counts || null,
+          ...(r.note ? { note: r.note } : {})
+        }))
+      };
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+      process.stdout.write('  fleet index written: ' + file + ' (' + doc.roots.length + ' root(s))\n');
+    }
     if (flags.html) {
       // 23.3.0: one page, two levels - the fleet's answer at the top, a section per root below.
       const out = path.resolve(typeof flags.html === 'string' && flags.html !== true ? flags.html : 'slopwright-fleet.html');

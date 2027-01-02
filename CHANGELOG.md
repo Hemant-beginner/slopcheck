@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.9.0 - 2027-01-02
+
+The fleet index.
+
+### Added
+
+- **`fleet --scan --index <file>`**: the estate as a file - every root, its verdict, the day it was
+  checked, its counts, and the reason when a root could not be scanned. This is the artifact a lead
+  opens, and it is a file in a repository like everything else here: no server, no dashboard.
+- Regenerating it from the same inputs produces the same file apart from the timestamp, which is
+  what makes it reviewable in a diff. `test/fleet.js` asserts exactly that.
+- The index is written after the verdict is known, so the file's `verdict` is the fleet's, not a
+  root's.
+
 ## 23.8.0 - 2027-01-02
 
 The scheduled fleet run.

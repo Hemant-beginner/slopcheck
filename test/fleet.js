@@ -368,4 +368,40 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.8.0: one state per root, one digest, and quiet when nothing is new');
 }
 
+// 12. 23.9.0: the fleet index - every root, its verdict and the day it was checked, in a file
+//     that can be committed. Regenerating it from the same inputs produces the same file, which
+//     is what makes it reviewable in a diff.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetindex-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a', dependencies: { 'ghost-package': '1.0.0' } }));
+  write('b/package.json', JSON.stringify({ name: 'b' }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:ghost-package': { t: Date.now(), pinned: true, v: { status: 404, body: null } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['a', 'b'] }));
+  const fleetFile = path.join(dir, '.slopwright-fleet.json');
+  const index = path.join(dir, 'index.json');
+  const writeIndex = () => spawnSync(process.execPath, [CLI, 'fleet', fleetFile, '--scan', '--index', index,
+    '--cache', path.join(dir, 'cache.json'), '--offline'], { cwd: ROOT, encoding: 'utf8' });
+  writeIndex();
+  const first = JSON.parse(fs.readFileSync(index, 'utf8'));
+  assert.strictEqual(first.roots.length, 2, JSON.stringify(first));
+  assert.strictEqual(first.verdict, 'block');
+  assert.ok(first.roots.every((r) => r.verdict && r.checkedAt && /^\d{4}-\d{2}-\d{2}T/.test(r.checkedAt)),
+    'every root carries a verdict and the day it was checked: ' + JSON.stringify(first.roots));
+  assert.strictEqual(first.roots.find((r) => r.path === 'a').counts.block, 1);
+  // Regenerating from the same inputs gives the same estate, apart from when it was generated.
+  writeIndex();
+  const second = JSON.parse(fs.readFileSync(index, 'utf8'));
+  const strip = (doc) => ({ ...doc, generated: null, roots: doc.roots.map((r) => ({ ...r, checkedAt: null })) });
+  assert.deepStrictEqual(strip(second), strip(first), 'the index is reproducible from the same run');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.9.0: the index carries every root and regenerates identically');
+}
+
 console.log('fleet suite passed');

@@ -109,6 +109,7 @@ complete -c slopwright -l replay -r
 complete -c slopwright -l since-lock -r
 complete -c slopwright -l min-age -r
 complete -c slopwright -l fleet -r
+complete -c slopwright -l index -r
 complete -c slopwright -l owner -r
 complete -c slopwright -l from-baseline -r
 complete -c slopwright -l against-baseline -r
