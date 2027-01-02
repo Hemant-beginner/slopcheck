@@ -578,6 +578,8 @@ function help() {
     '  slopwright decisions [path]     every decision a run stands on, who took it and when',
     '  slopwright comment [path]       one pull-request comment, updated in place behind a marker',
     '  slopwright digest [path]        one paragraph a lead can read: what changed, what needs a person, what was accepted',
+    '  slopwright ledger [path]        every accepted finding, with who accepted it, when, why and the evidence then',
+    '  slopwright ledger record [path]  record the acceptances this tree stands on',
     '  --fleet <file>                  with digest: one paragraph covering every root in the fleet file',
     '  --out <file>                    with comment: where to write it (default slopwright-comment.md)',
     '  --state <file>                  with comment: the memory of what was reported last time',
@@ -3445,6 +3447,51 @@ function writeQueue(root, flags, results, codeowners = null, label = null, accep
   process.stdout.write('  ' + counts + '\n');
   process.stdout.write('  ' + built.total + ' finding(s) to decide, written to ' + target + '\n');
   if (built.already) process.stdout.write('  ' + built.already + ' already accepted, not in the queue\n');
+  return 0;
+}
+
+// `slopwright ledger`: the accepted findings, each with who accepted it, when, why and what the
+// tool knew at the time. This is the file an auditor asks for, and the one that makes an
+// acceptance reviewable rather than folk memory.
+async function ledgerCommand(args, flags) {
+  const ledger = require('./ledger.js');
+  const sub = args[0] === 'record' ? 'record' : null;
+  const rootArg = sub ? args[1] : args[0];
+  const root = path.resolve(rootArg || process.cwd());
+  if (!fs.existsSync(root)) {
+    return fail('slopwright: no such path: ' + root + '\n');
+  }
+  const file = flags.out ? path.resolve(flags.out) : path.join(root, ledger.NAME);
+  if (sub === 'record') {
+    const checked = await check(root, { ...flags, collect: true, quiet: true, json: false, jsonFile: null, ledger: null });
+    if (!checked || !checked.results) {
+      return fail('slopwright: the scan could not run, so nothing could be recorded\n');
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    // The internal result carries the answer, not the evidence block the document exposes, so
+    // the ledger records what the JSON would have said at the time.
+    const withEvidence = checked.results.map((r) => ({ ...r, evidence: (packageRecord(r, root) || {}).evidence || {} }));
+    const written = ledger.record({ results: withEvidence, decisions: decisions.audit({ root, flags, baselinePath: flags.baseline || null }).decisions, today, file });
+    process.stdout.write('slopwright  ledger\n\n');
+    process.stdout.write('  ' + written.added.length + ' acceptance(s) recorded, ' + written.total + ' in the ledger\n');
+    process.stdout.write('  ' + file + '\n');
+    return 0;
+  }
+  const book = ledger.read(file);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({
+      schemaVersion: SCHEMA_VERSION, version: VERSION, root, file, entries: book.entries
+    }, null, 2) + '\n');
+    return 0;
+  }
+  const lines = ['', 'slopwright  ledger  ' + root, ''];
+  if (!book.entries.length) lines.push('  no acceptances recorded yet: run `slopwright ledger record`');
+  for (const entry of book.entries) lines.push('  ' + ledger.line(entry));
+  if (book.entries.length) {
+    lines.push('');
+    lines.push('  ' + book.entries.length + ' acceptance(s), each with the evidence at the time it was taken');
+  }
+  process.stdout.write(lines.join('\n') + '\n');
   return 0;
 }
 
@@ -6644,6 +6691,7 @@ async function main(argv) {
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
   else if (command === 'comment') process.exitCode = await commentCommand(rest[1], flags);
   else if (command === 'digest') process.exitCode = await digestCommand(rest[1], flags);
+  else if (command === 'ledger') process.exitCode = await ledgerCommand(rest.slice(1), flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
     recordWhy('unknown command "' + command + '"');

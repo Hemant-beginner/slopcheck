@@ -1,7 +1,7 @@
 'use strict';
-// 22.9.0: the ledger. One table per run: name, asked range, resolved version, published date
-// and the flags that apply. Every column is a fact the run already has; the point is that a
-// person reads them side by side before an upgrade.
+// 26.9.0: the accepted ledger. An acceptance is a decision, and a decision that lives only in
+// somebody's memory is not reviewable. Each one is recorded with who accepted it, when, why and
+// what the tool knew at the time, so a later policy change cannot rewrite the original.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -10,64 +10,93 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'slopwright.js');
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
+const CACHE = path.join(ROOT, 'test', 'fixtures', 'cache.json');
+
+function run(args, cwd = ROOT) {
+  return spawnSync(process.execPath, [CLI].concat(args), { cwd, encoding: 'utf8' });
+}
 
 function tree() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-ledger-'));
-  fs.mkdirSync(path.join(dir, 'packages/a'), { recursive: true });
-  fs.mkdirSync(path.join(dir, 'packages/b'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'packages/a/package.json'),
-    JSON.stringify({ name: 'a', dependencies: { 'quiet-helper': '1.3.0' } }));
-  fs.writeFileSync(path.join(dir, 'packages/b/package.json'),
-    JSON.stringify({ name: 'b', dependencies: { 'quiet-helper': '1.4.0' }, devDependencies: { 'dev-tool': '2.0.0' } }));
-  const answer = (name, version, published) => ({ t: Date.now(), pinned: true, v: { status: 200, body: {
-    name, description: '', created: daysAgo(900), modified: published, latest: version, latestPublished: daysAgo(published),
-    maintainers: ['one'], versionCount: 2, versions: [version], distTags: { latest: version }, hasInstallScript: false, repository: true } } });
-  fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({ version: 1, entries: {
-    'npm:quiet-helper': answer('quiet-helper', '1.4.0', 40),
-    'npm:dev-tool': answer('dev-tool', '2.0.0', 300)
-  } }));
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
+    name: 'l', version: '1.0.0', dependencies: { expresss: '^4.0.0', lodahs: '^4.0.0' },
+  }, null, 2));
+  fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({
+    ignore: [{ name: 'lodahs', reason: 'audited by hand', owner: '@hemant', decided: '2026-12-20' }],
+  }, null, 2));
+  fs.writeFileSync(path.join(dir, 'baseline.json'), JSON.stringify({
+    names: [{ name: 'npm:expresss', reason: 'scheduled for removal', owner: '@priya', decided: '2026-12-28' }],
+  }, null, 2));
   return dir;
 }
-function run(dir, extra) {
-  return spawnSync(process.execPath, [CLI, 'check', dir, '--cache', path.join(dir, 'cache.json')].concat(extra || []),
-    { cwd: ROOT, encoding: 'utf8' });
-}
 
-// 1. The table names every package, with the asked range, the resolved version and the date.
+const ledgerFile = (dir) => path.join(dir, '.slopwright-ledger.json');
+
+// 1. An acceptance is recorded with who, when, why and the evidence at the time.
 {
   const dir = tree();
-  const res = run(dir, ['--ledger']);
-  // The exit code is the check's, not the table's: a blocked name still gets its row.
-  assert.match(res.stdout, /slopwright {2}ledger/, res.stdout);
-  assert.match(res.stdout, /name\s+asked\s+resolved\s+published\s+flags/, res.stdout);
-  // Which of the two pins wins is the scan's order; the row is what matters.
-  assert.match(res.stdout, /quiet-helper\s+1\.[34]\.0\s+1\.[34]\.0\s+\d{4}-\d{2}-\d{2}/, res.stdout);
-  assert.match(res.stdout, /dev-tool\s+2\.0\.0\s+2\.0\.0\s+\d{4}-\d{2}-\d{2}\s+dev/, res.stdout);
-  assert.match(res.stdout, /2 name\(s\)/, res.stdout);
+  const res = run(['ledger', 'record', dir, '--offline', '--cache', CACHE, '--baseline', path.join(dir, 'baseline.json')]);
+  assert.strictEqual(res.status, 0, res.stdout + res.stderr);
+  const book = JSON.parse(fs.readFileSync(ledgerFile(dir), 'utf8'));
+  const names = book.entries.map((e) => e.name).sort();
+  assert.deepStrictEqual(names, ['expresss', 'lodahs'], 'both acceptances are in the ledger');
+  const waived = book.entries.find((e) => e.name === 'lodahs');
+  assert.strictEqual(waived.owner, '@hemant');
+  assert.strictEqual(waived.decided, '2026-12-20');
+  assert.strictEqual(waived.reason, 'audited by hand');
+  const accepted = book.entries.find((e) => e.name === 'expresss');
+  assert.strictEqual(accepted.owner, '@priya');
+  assert.strictEqual(accepted.decided, '2026-12-28');
+  assert.ok(accepted.evidence.endpoint, 'the evidence at the time is recorded: ' + JSON.stringify(accepted.evidence));
+  assert.ok(accepted.evidence.fetchedAt, 'including when the answer was asked for');
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   the ledger names each package with its range, version and date');
+  console.log('  ok   an acceptance is recorded with who, when, why and the evidence at the time');
 }
 
-// 2. The flags column carries what the run already knows: drift, dev, and the finding.
+// 2. The ledger is a record, not a mirror: running again does not duplicate, and a later policy
+//    change does not rewrite what was recorded.
 {
   const dir = tree();
-  const res = run(dir, ['--ledger']);
-  assert.match(res.stdout, /drift\(2\)/, 'the two versions in two packages are named: ' + res.stdout);
-  assert.match(res.stdout, /dev/, 'and the dev dependency is marked');
+  run(['ledger', 'record', dir, '--offline', '--cache', CACHE, '--baseline', path.join(dir, 'baseline.json')]);
+  const first = fs.readFileSync(ledgerFile(dir), 'utf8');
+  run(['ledger', 'record', dir, '--offline', '--cache', CACHE, '--baseline', path.join(dir, 'baseline.json')]);
+  assert.strictEqual(fs.readFileSync(ledgerFile(dir), 'utf8'), first, 'a second record changes nothing');
+  // A policy change: the baseline is gone, so expresss is a finding again.
+  fs.rmSync(path.join(dir, 'baseline.json'));
+  const after = run(['check', dir, '--offline', '--cache', CACHE, '--ci']);
+  assert.match(after.stdout, /BLOCK/, 'the name is blocked again after the policy change');
+  const book = JSON.parse(fs.readFileSync(ledgerFile(dir), 'utf8'));
+  const accepted = book.entries.find((e) => e.name === 'expresss');
+  assert.strictEqual(accepted.owner, '@priya', 'and the ledger still says who accepted it');
+  assert.ok(accepted.evidence.fetchedAt, 'with the evidence it had when the decision was taken');
+  assert.strictEqual(fs.readFileSync(ledgerFile(dir), 'utf8'), first, 'the policy change rewrote nothing in the ledger');
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   the flags column carries drift, dev and the finding');
+  console.log('  ok   the ledger still explains the original decision after the policy changes');
 }
 
-// 3. --ledger is a table for a person: --json already carries every column, and asking for
-//    both is refused rather than silently ignoring one.
+// 3. Reading the ledger says who, when and why in one line each, and says so when there is none.
 {
   const dir = tree();
-  const res = run(dir, ['--ledger', '--json']);
-  assert.strictEqual(res.status, 2, res.stdout + res.stderr);
-  assert.match(res.stderr, /--ledger is a table for a person/, res.stderr);
+  const empty = run(['ledger', dir]);
+  assert.match(empty.stdout, /no acceptances recorded yet: run `slopwright ledger record`/);
+  run(['ledger', 'record', dir, '--offline', '--cache', CACHE, '--baseline', path.join(dir, 'baseline.json')]);
+  const text = run(['ledger', dir]).stdout;
+  assert.match(text, /npm:lodahs\s+because audited by hand\s+by @hemant on 2026-12-20/, text);
+  assert.match(text, /npm:expresss\s+.*by @priya on 2026-12-28/, text);
+  const json = JSON.parse(run(['ledger', dir, '--json']).stdout);
+  assert.strictEqual(json.entries.length, 2, 'and the same two entries in JSON');
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('  ok   --ledger with --json is refused with a sentence');
+  console.log('  ok   the ledger reads back as who, when and why, in text and in JSON');
+}
+
+// 4. A name the tool never asked about is recorded honestly: no evidence, said plainly.
+{
+  const dir = tree();
+  run(['ledger', 'record', dir, '--offline', '--cache', CACHE]);
+  const text = run(['ledger', dir]).stdout;
+  assert.match(text, /no evidence recorded \(the name was accepted before this run asked\)/, text);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a name accepted before the run asked carries no invented evidence');
 }
 
 console.log('ledger suite passed');

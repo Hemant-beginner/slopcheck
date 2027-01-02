@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.9.0 - 2027-01-03
+
+The accepted ledger. This is the file an auditor asks for, and the file that makes an
+acceptance reviewable rather than folk memory.
+
+### Added
+
+- **`slopwright ledger [path]`**: every accepted finding, each with who accepted it, when, why,
+  and the evidence at the time - the registry it was asked, when it answered, what the latest
+  version was then. `--json` for the file an auditor reads.
+- **`slopwright ledger record [path]`**: records the acceptances this tree stands on, one entry
+  per acceptance, keyed by name and the day it was taken, so the same name accepted twice on
+  two days is two decisions. Recording twice adds nothing.
+- **`test/ledger.js`**: an acceptance recorded with its evidence, a policy change that makes the
+  name a finding again while the ledger still explains the original decision byte for byte, and
+  a name the tool never asked about recorded with no invented evidence.
+
+### Fixed
+
+- A baseline file lists its names under `names`, and the decisions report read only `accepted`,
+  so every baseline was invisible to it. Both spellings are read now.
+
 ## 26.8.0 - 2027-01-03
 
 The decision deadline. A waiver whose date has passed escalates in the digest instead of

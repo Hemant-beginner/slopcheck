@@ -81,7 +81,10 @@ function collect({ root, flags = {}, baselinePath = null }) {
   if (baselinePath) {
     let doc = null;
     try { doc = JSON.parse(fs.readFileSync(path.resolve(baselinePath), 'utf8')); } catch (err) { doc = null; }
-    const names = (doc && Array.isArray(doc.accepted) ? doc.accepted : []).map((entry) => (typeof entry === 'string' ? { name: entry } : entry));
+    // 26.9.0: a baseline file lists its names under "names". Reading only "accepted" made every
+    // baseline invisible to the decisions report, and the ledger needs it as much as a waiver.
+    const listed = doc && (Array.isArray(doc.names) ? doc.names : Array.isArray(doc.accepted) ? doc.accepted : null);
+    const names = (listed || []).map((entry) => (typeof entry === 'string' ? { name: entry } : entry));
     for (const entry of names) {
       if (!entry || !entry.name) continue;
       decisions.push({ kind: 'baseline', subject: entry.name,

@@ -484,3 +484,17 @@ The first run of `comment` or `digest` in a repository with a committed `.gitign
 block to that tracked file, so `git status` shows it as modified. That is the intended
 behaviour: the change is the user's to review and commit. If the file cannot be written, the
 command says so on stderr instead of skipping the block in silence.
+
+## The accepted ledger
+
+An acceptance is a decision, and a decision that lives only in somebody's memory is not
+reviewable. `slopwright ledger record [path]` writes each acceptance this tree stands on into
+`.slopwright-ledger.json`: the name, who accepted it, the day they did, why, where the decision
+is written, and the evidence at the time - the registry that was asked, when it answered and
+what the latest version was then.
+
+The ledger is a record, not a mirror. Recording twice adds nothing, and a later policy change
+does not rewrite an entry: if a baseline is removed and the name is a finding again, the ledger
+still says who accepted it and what was known when they did. A name the tool never asked about
+carries no invented evidence; it says so in as many words. `slopwright ledger [path]` reads the
+file back as one line per acceptance, or as JSON with `--json`.
