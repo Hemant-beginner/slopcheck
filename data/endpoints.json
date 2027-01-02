@@ -1,0 +1,113 @@
+{
+  "note": "Every endpoint this tool calls, in one place: the base URL, the ecosystem whose --registry mirror moves it, what it serves, and where that is documented. A reader that appends a path appends to the base. The suite fails when an endpoint is missing, undocumented, or when a name used in src/ is not in this table.",
+  "endpoints": {
+    "npm": {
+      "url": "https://registry.npmjs.org/",
+      "ecosystem": "npm",
+      "serves": "the npm packument: versions, tags, maintainers, scripts and signatures",
+      "documented": "https://github.com/npm/registry/blob/master/docs/REGISTRY-API.md"
+    },
+    "npmDownloads": {
+      "url": "https://api.npmjs.org/downloads/point/last-week/",
+      "ecosystem": "npm",
+      "serves": "the weekly download count npm publishes for a name",
+      "documented": "https://github.com/npm/registry/blob/master/docs/download-counts.md"
+    },
+    "pypi": {
+      "url": "https://pypi.org/pypi/",
+      "ecosystem": "pypi",
+      "serves": "the PyPI JSON API: releases, upload times and provenance",
+      "documented": "https://docs.pypi.org/api/json/"
+    },
+    "cargo": {
+      "url": "https://crates.io/api/v1/crates/",
+      "ecosystem": "cargo",
+      "serves": "the crates.io API: versions, owners and download counts",
+      "documented": "https://crates.io/data-access"
+    },
+    "rubygems": {
+      "url": "https://rubygems.org/api/v1/gems/",
+      "ecosystem": "rubygems",
+      "serves": "the rubygems.org gem API: versions, owners and dates",
+      "documented": "https://guides.rubygems.org/rubygems-org-api/"
+    },
+    "rubygemsVersions": {
+      "url": "https://rubygems.org/api/v1/versions/",
+      "ecosystem": "rubygems",
+      "serves": "the rubygems.org version list for one gem",
+      "documented": "https://guides.rubygems.org/rubygems-org-api/"
+    },
+    "packagist": {
+      "url": "https://repo.packagist.org/p2/",
+      "ecosystem": "packagist",
+      "serves": "the Packagist v2 metadata for a Composer package",
+      "documented": "https://packagist.org/apidoc"
+    },
+    "maven": {
+      "url": "https://repo1.maven.org/maven2/",
+      "ecosystem": "maven",
+      "serves": "the Maven Central repository index",
+      "documented": "https://maven.apache.org/repositories/"
+    },
+    "nuget": {
+      "url": "https://api.nuget.org/v3-flatcontainer/",
+      "ecosystem": "nuget",
+      "serves": "the NuGet flat container: package ids and their version indexes",
+      "documented": "https://learn.microsoft.com/en-us/nuget/api/package-base-address-resource"
+    },
+    "go": {
+      "url": "https://proxy.golang.org/",
+      "ecosystem": "go",
+      "serves": "the Go module proxy: versions and the module index",
+      "documented": "https://go.dev/ref/mod#goproxy-protocol"
+    },
+    "pub": {
+      "url": "https://pub.dev/api/",
+      "ecosystem": "pub",
+      "serves": "the pub.dev API: package metadata and versions",
+      "documented": "https://pub.dev/help/api"
+    },
+    "hex": {
+      "url": "https://hex.pm/api/",
+      "ecosystem": "hex",
+      "serves": "the hex.pm API: package metadata, releases and owners",
+      "documented": "https://hex.pm/docs/api"
+    },
+    "swift": {
+      "url": "https://api.github.com/",
+      "ecosystem": "swift",
+      "serves": "the GitHub REST API, which Swift packages pin as repositories",
+      "documented": "https://docs.github.com/en/rest"
+    },
+    "cocoapods": {
+      "url": "https://trunk.cocoapods.org/api/v1/pods/",
+      "ecosystem": "cocoapods",
+      "serves": "the CocoaPods trunk API for a pod",
+      "documented": "https://trunk.cocoapods.org/api/v1/pods"
+    },
+    "hackage": {
+      "url": "https://hackage.haskell.org/",
+      "ecosystem": "hackage",
+      "serves": "Hackage: the package index and per-package metadata",
+      "documented": "https://hackage.haskell.org/api"
+    },
+    "julia": {
+      "url": "https://raw.githubusercontent.com/JuliaRegistries/General/master/",
+      "ecosystem": "julia",
+      "serves": "the General registry, read as raw files from GitHub",
+      "documented": "https://github.com/JuliaRegistries/General"
+    },
+    "conda": {
+      "url": "https://api.anaconda.org/package/conda-forge/",
+      "ecosystem": "conda",
+      "serves": "the anaconda.org API for conda-forge packages",
+      "documented": "https://api.anaconda.org/docs"
+    },
+    "cran": {
+      "url": "https://cran.r-project.org/src/contrib/",
+      "ecosystem": "cran",
+      "serves": "the CRAN source index for published packages",
+      "documented": "https://cran.r-project.org/"
+    }
+  }
+}

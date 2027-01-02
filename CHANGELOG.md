@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.8.0 - 2027-01-02
+
+The endpoint table. Every endpoint the tool calls lives in one data file, with what it
+serves and where that is documented, so a stale one is visible in a diff.
+
+### Added
+
+- **`data/endpoints.json`**: 18 endpoints, each with its base URL, the ecosystem whose
+  `--registry` mirror moves it, what it serves, and the page that documents it.
+- **`test/endpoints.js`** (offline): every entry is documented and says what it serves; every
+  endpoint name `src/` reaches for appears in the table; and removing an entry, or an entry's
+  documentation, fails the check - the block's own verification, run as a test rather than
+  described in a note.
+- **`test/endpoints-live.js`**: every endpoint answers, gated behind `SLOPWRIGHT_LIVE=1`
+  because the suite is offline by default. A 401 or a 404 is an answer; a 5xx or no answer is
+  an endpoint that has gone stale.
+
+### Changed
+
+- `src/registry.js` derives `DEFAULT_ENDPOINTS` and `ECOSYSTEM_ENDPOINTS` from the data file
+  instead of carrying its own copy. A reader that appends a path - a version, `/owners`,
+  `-/npm/v1/keys` - still appends to the base, so the suffix stays where the request is built.
+
 ## 24.7.0 - 2027-01-02
 
 Auth without leaking. A 401 names the feed and never the token, and the suite now proves

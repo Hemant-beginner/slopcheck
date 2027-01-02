@@ -226,48 +226,31 @@ async function fetchText(url, { timeoutMs = 10000, headers = null } = {}) {
 // a second code path. A run with a mirror configured asks the mirror for everything
 // that ecosystem needs, and the answers are cached under the mirror, never mixed
 // with the public registry's answers.
-const DEFAULT_ENDPOINTS = {
-  npm: 'https://registry.npmjs.org/',
-  npmDownloads: 'https://api.npmjs.org/downloads/point/last-week/',
-  pypi: 'https://pypi.org/pypi/',
-  cargo: 'https://crates.io/api/v1/crates/',
-  rubygems: 'https://rubygems.org/api/v1/gems/',
-  rubygemsVersions: 'https://rubygems.org/api/v1/versions/',
-  packagist: 'https://repo.packagist.org/p2/',
-  maven: 'https://repo1.maven.org/maven2/',
-  nuget: 'https://api.nuget.org/v3-flatcontainer/',
-  go: 'https://proxy.golang.org/',
-  pub: 'https://pub.dev/api/',
-  hex: 'https://hex.pm/api/',
-  swift: 'https://api.github.com/',
-  cocoapods: 'https://trunk.cocoapods.org/api/v1/pods/',
-  hackage: 'https://hackage.haskell.org/',
-  julia: 'https://raw.githubusercontent.com/JuliaRegistries/General/master/',
-  conda: 'https://api.anaconda.org/package/conda-forge/',
-  cran: 'https://cran.r-project.org/src/contrib/'
-};
+// 24.8.0: every endpoint lives in data/endpoints.json, with what it serves and where that is
+// documented. The table is data so a stale one is visible in a diff, and the suite fails when
+// an endpoint is missing, undocumented, or used in src/ without an entry.
+const ENDPOINT_TABLE = (() => {
+  try { return require('../data/endpoints.json').endpoints; } catch (e) { return {}; }
+})();
+const DEFAULT_ENDPOINTS = Object.fromEntries(
+  Object.entries(ENDPOINT_TABLE).map(([name, entry]) => [name, entry.url]));
+// Which ecosystems a --registry setting may name, and which endpoints each one moves with
+// it: a mirror serves the registry document, so the download count (a different service) is
+// not asked of it.
+const ECOSYSTEM_ENDPOINTS = (() => {
+  const out = {};
+  for (const [name, entry] of Object.entries(ENDPOINT_TABLE)) {
+    const eco = entry.ecosystem || name;
+    if (!out[eco]) out[eco] = [];
+    out[eco].push(name);
+  }
+  return out;
+})();
 
 // Which ecosystems a --registry setting may name, and which endpoints each one moves
 // with it: a mirror serves the registry document, so the download count (a different
 // service) is not asked of it.
-const ECOSYSTEM_ENDPOINTS = {
-  npm: ['npm', 'npmDownloads'],
-  pypi: ['pypi'],
-  cargo: ['cargo'],
-  rubygems: ['rubygems', 'rubygemsVersions'],
-  packagist: ['packagist'],
-  maven: ['maven'],
-  nuget: ['nuget'],
-  go: ['go'],
-  pub: ['pub'],
-  hex: ['hex'],
-  swift: ['swift'],
-  cocoapods: ['cocoapods'],
-  hackage: ['hackage'],
-  julia: ['julia'],
-  conda: ['conda'],
-  cran: ['cran']
-};
+
 
 // The owner/repo pair a Swift package identity points at. A package is named by
 // its repository, so the URL is the identity and the identity is the URL.
