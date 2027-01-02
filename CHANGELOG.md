@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 27.0.0 - 2027-01-03
+
+Triage. One command that turns a scan into a queue with owners, decisions and a ledger, as a
+single schema-pinned document. Block 17 is complete.
+
+### Added
+
+- **`slopwright triage [path] [--out <file>] [--json]`**: the scan as one document - the queue in
+  its three columns with an owner on every finding, the decisions the run stands on, and the
+  ledger behind them. `triage.md` beside the tree by default, or the JSON document with `--json`.
+- **Schema 40** with `schema/triage.schema.json`: the new document type is pinned like every
+  other, so a reader can validate it and a change to it is a version.
+- **`test/triage.js`**, which is block 17's proof: a fixture of forty findings across six files
+  and two owners, compared byte for byte against the checked-in `test/fixtures/triage-expected.json`,
+  then a second run after five fixes that shrinks the queue by exactly five with the decisions
+  unchanged, the rendered page, and the schema validation.
+
+### Notes
+
+- The queue in the document and `review --queue` come from the same builder, so the page and the
+  document cannot disagree; the ledger is read, not copied into a second format.
+- The queue is a file, and the file is the integration: no ticket creation, no chat integration,
+  no assignment outside the repository.
+
 ## 26.9.2 - 2027-01-03
 
 One file, one reading. The baseline validator moves into `src/baseline.js` and every command that

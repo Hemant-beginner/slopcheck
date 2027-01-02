@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 39`. The number, the documents and their fields are written out
+carries `schemaVersion: 40`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -515,3 +515,19 @@ baseline uses it: the shape of the file, an entry that names no ecosystem, and a
 ecosystem the tool does not read are all refused, by `check` and by `slopwright decisions`, with
 the same sentence. One file, one reading - two commands may never describe one baseline
 differently.
+
+## Schema 40: the triage document
+
+`slopwright triage [path]` writes one document - `triage.md` beside the tree, or the JSON with
+`--json` - holding the queue in its three columns with an owner on every finding, the decisions
+the run stands on, and the ledger behind them. Schema 40 pins it in `schema/triage.schema.json`
+like every other document this tool writes, so a reader can validate it and a change to it is a
+version rather than a surprise.
+
+The queue in the document is built by the same code as `review --queue`, so the page and the
+document cannot disagree, and the ledger is read from `.slopwright-ledger.json` rather than copied
+into a second shape. The document carries the tree's path and the day it was made; everything else
+in it is the record, which is what lets a test compare it against a checked-in expected document.
+
+The queue is a file, and the file is the integration: no ticket creation, no chat integration and
+no assignment outside the repository.

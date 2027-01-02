@@ -125,7 +125,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 39;
+const SCHEMA_VERSION = 40;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -580,6 +580,7 @@ function help() {
     '  slopwright digest [path]        one paragraph a lead can read: what changed, what needs a person, what was accepted',
     '  slopwright ledger [path]        every accepted finding, with who accepted it, when, why and the evidence then',
     '  slopwright ledger record [path]  record the acceptances this tree stands on',
+    '  slopwright triage [path]        the scan as one document: queue with owners, decisions and ledger',
     '  --fleet <file>                  with digest: one paragraph covering every root in the fleet file',
     '  --out <file>                    with comment: where to write it (default slopwright-comment.md)',
     '  --state <file>                  with comment: the memory of what was reported last time',
@@ -2540,19 +2541,7 @@ async function check(rootArg, flags) {
     for (const r of results) {
       r.owners = require('./grouping.js').ownersOf(r, routingRules, root) || ['unowned'];
     }
-    const rolled = new Map();
-    for (const r of results) {
-      if (r.accepted) continue;
-      for (const owner of r.owners) {
-        const row = rolled.get(owner) || { owner, findings: 0, blocked: 0, warned: 0 };
-        row.findings += 1;
-        if (r.verdict === 'block') row.blocked += 1;
-        if (r.verdict === 'warn') row.warned += 1;
-        rolled.set(owner, row);
-      }
-    }
-    summary.owners = [...rolled.values()].sort((a, b) => b.blocked - a.blocked || b.findings - a.findings ||
-      (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0));
+    summary.owners = ownerRollup(results);
   }
 
   if (flags.format === 'vscode') {
@@ -3398,6 +3387,23 @@ function noteGitignore(result) {
     ' (' + result.why + '), so they will show as untracked\n');
 }
 
+// 27.0.0: the per-owner count, in one place so the report and the triage document agree.
+function ownerRollup(results) {
+  const rolled = new Map();
+  for (const r of results) {
+    if (r.accepted) continue;
+    for (const owner of r.owners || []) {
+      const row = rolled.get(owner) || { owner, findings: 0, blocked: 0, warned: 0 };
+      row.findings += 1;
+      if (r.verdict === 'block') row.blocked += 1;
+      if (r.verdict === 'warn') row.warned += 1;
+      rolled.set(owner, row);
+    }
+  }
+  return [...rolled.values()].sort((a, b) => b.blocked - a.blocked || b.findings - a.findings ||
+    (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0));
+}
+
 function routeOwners(root, results) {
   const codeowners = require('./grouping.js').readCodeowners(root);
   if (!codeowners) return;
@@ -3444,6 +3450,42 @@ function writeQueue(root, flags, results, codeowners = null, label = null, accep
   process.stdout.write('  ' + counts + '\n');
   process.stdout.write('  ' + built.total + ' finding(s) to decide, written to ' + target + '\n');
   if (built.already) process.stdout.write('  ' + built.already + ' already accepted, not in the queue\n');
+  return 0;
+}
+
+// `slopwright triage`: the scan turned into one document - a queue with owners, the decisions the
+// run stands on, and the ledger behind them. The queue is a file, and the file is the integration.
+async function triageCommand(rootArg, flags) {
+  const triage = require('./triage.js');
+  const queue = require('./queue.js');
+  const root = path.resolve(rootArg || process.cwd());
+  if (!fs.existsSync(root)) {
+    return fail('slopwright: no such path: ' + root + '\n');
+  }
+  const checked = await check(root, { ...flags, collect: true, quiet: true, json: false, jsonFile: null, triage: null });
+  if (!checked || !checked.results) {
+    return fail('slopwright: the scan could not run, so there is no triage document\n');
+  }
+  routeOwners(root, checked.results);
+  const today = new Date().toISOString().slice(0, 10);
+  const built = queue.buildQueue(checked.results, { root, today, codeowners: require('./grouping.js').readCodeowners(root) });
+  const audited = decisions.audit({ root, flags, baselinePath: flags.baseline || null });
+  const book = require('./ledger.js').read(flags.out ? path.resolve(flags.out).replace(/\.md$/, '') + '-ledger.json' : path.join(root, require('./ledger.js').NAME));
+  const doc = triage.finish(triage.build({
+    root, results: checked.results, queue: built, decisions: audited.decisions, ledger: book,
+    today, owners: ownerRollup(checked.results)
+  }), { schemaVersion: SCHEMA_VERSION, version: VERSION });
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(doc, null, 2) + '\n');
+    return 0;
+  }
+  const page = triage.render(doc);
+  const target = flags.out ? path.resolve(flags.out) : path.join(root, 'triage.md');
+  fs.writeFileSync(target, page);
+  process.stdout.write('slopwright  triage\n\n');
+  process.stdout.write('  ' + doc.counts.mustFix + ' must fix, ' + doc.counts.accept + ' accept, ' +
+    doc.counts.ask + ' ask, ' + doc.counts.decisions + ' decision(s), ' + doc.counts.ledger + ' in the ledger\n');
+  process.stdout.write('  written to ' + target + '\n');
   return 0;
 }
 
@@ -6699,6 +6741,7 @@ async function main(argv) {
   else if (command === 'comment') process.exitCode = await commentCommand(rest[1], flags);
   else if (command === 'digest') process.exitCode = await digestCommand(rest[1], flags);
   else if (command === 'ledger') process.exitCode = await ledgerCommand(rest.slice(1), flags);
+  else if (command === 'triage') process.exitCode = await triageCommand(rest[1], flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
     recordWhy('unknown command "' + command + '"');

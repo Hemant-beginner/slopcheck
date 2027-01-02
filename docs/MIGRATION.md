@@ -455,6 +455,16 @@ The major itself:
 
 13 release(s) in this major: 26.0.0, 26.1.0, 26.2.0, 26.3.0, 26.4.0, 26.5.0, 26.6.0, 26.7.0, 26.7.1, 26.8.0, 26.9.0, 26.9.1, 26.9.2.
 
+## 27.x (2027-01-03)
+
+The major itself:
+
+- slopwright triage [path] [--out <file>] [--json]: the scan as one document - the queue in its three columns with an owner on every finding, the decisions the run stands on, and the ledger behind them. triage.md beside the tree by default, or the JSON document with --json.
+- Schema 40 with schema/triage.schema.json: the new document type is pinned like every other, so a reader can validate it and a change to it is a version.
+- test/triage.js, which is block 17's proof: a fixture of forty findings across six files and two owners, compared byte for byte against the checked-in test/fixtures/triage-expected.json, then a second run after five fixes that shrinks the queue by exactly five with the decisions unchanged, the rendered page, and the schema validation.
+
+1 release(s) in this major: 27.0.0.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright policy init --json (v39)",
+  "title": "slopwright policy init --json (v40)",
   "type": "object",
   "required": [
     "schemaVersion",

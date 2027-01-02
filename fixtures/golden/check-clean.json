@@ -251,7 +251,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 39,
+  "schemaVersion": 40,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {
