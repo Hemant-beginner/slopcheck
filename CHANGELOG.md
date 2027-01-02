@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.0.0 - 2027-01-02
+
+Block 15 complete: the registry edge, proved.
+
+`slopwright registry` shows, for every ecosystem, what the endpoint answered, what the tool
+understood, and what it would do with that answer - the three things this block has been
+about since 24.1.0, on one screen.
+
+### Added
+
+- **`slopwright registry [ecosystem] [--name <name>]`**: asks each ecosystem's endpoint for a
+  known name and prints the endpoint, the status, what was understood (`found`, `not on this
+  registry`, or nothing when the registry did not answer about the name) and the sentence the
+  tool would use. Exits 2 when any endpoint failed to answer about the name, 0 when every
+  answer was an answer.
+- **`test/registry-command.js`**: a stand-in answering 200, 404, 401, 429 and 500 in npm's
+  shape, plus 200 in PyPI's and crates.io's, asserting the status, what was understood, the
+  sentence, and the exit for each.
+- **`test/registry-live.js`**: the same command against the real endpoints, gated behind
+  `SLOPWRIGHT_LIVE=1`, recording the answers beside what was expected when
+  `SLOPWRIGHT_RECORD=1`.
+
+### Changed
+
+- The command reads `data/endpoints.json` for what to ask and honours `--registry` for where
+  to ask it, so a mirror or a stand-in is pointed at the same way here as for a scan.
+
 ## 24.9.0 - 2027-01-02
 
 Snapshot provenance. An offline answer is only as good as its date, and the shipped snapshot

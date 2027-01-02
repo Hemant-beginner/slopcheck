@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { foldName } = require('./namefold.js');
+const { statusFact } = require('./status.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
@@ -524,6 +525,7 @@ function help() {
     '  slopwright hook install|remove   add or remove a git pre-commit check',
     '  slopwright hook install --pre-push   the same for pushing',
     '  slopwright init                  write a starter .slopwrightrc.json',
+    '  slopwright registry [ecosystem]  what each registry answered, and what the tool would do',
     '  slopwright update-db [names]     refresh the offline snapshot',
     '  slopwright update-db --from-cache   build a snapshot from a warm cache, no registry',
     '  slopwright doctor                is this install current? data, cache, config, registries',
@@ -5897,6 +5899,98 @@ async function demoCommand(flags) {
   return code;
 }
 
+// 25.0.0: for every ecosystem, what the endpoint answered, what the tool understood, and what
+// it would do with that answer. The point is to make the two halves visible side by side: an
+// endpoint that answers 500 has not told us the name is missing, and this command says so in
+// the same sentence a verdict would use.
+const REGISTRY_PROBES = {
+  npm: { name: 'left-pad', call: (r, n) => r.npm(n) },
+  pypi: { name: 'requests', call: (r, n) => r.pypi(n) },
+  cargo: { name: 'serde', call: (r, n) => r.crates(n) },
+  rubygems: { name: 'rails', call: (r, n) => r.rubygems(n) },
+  packagist: { name: 'monolog/monolog', call: (r, n) => r.packagist(n) },
+  maven: { name: 'org.slf4j:slf4j-api', call: (r, n) => r.maven(String(n).split(':')[0], String(n).split(':')[1]) },
+  nuget: { name: 'Newtonsoft.Json', call: (r, n) => r.nuget(n) },
+  go: { name: 'github.com/stretchr/testify', call: (r, n) => r.goModule(n) },
+  pub: { name: 'http', call: (r, n) => r.pub(n) },
+  hex: { name: 'jason', call: (r, n) => r.hex(n) },
+  swift: { name: 'apple/swift-argument-parser', call: (r, n) => r.swift(n, 'https://github.com/' + n + '.git') },
+  cocoapods: { name: 'AFNetworking', call: (r, n) => r.cocoapods(n) },
+  hackage: { name: 'aeson', call: (r, n) => r.hackage(n) },
+  conda: { name: 'numpy', call: (r, n) => r.conda(n) },
+  cran: { name: 'ggplot2', call: (r, n) => r.cran(n) },
+  julia: { name: 'Example', call: (r, n) => r.julia(n, null) }
+};
+
+// The registry names a person reads, in the same words the findings use.
+const ECOSYSTEM_LABELS = { npm: 'npm', pypi: 'PyPI', cargo: 'crates.io', rubygems: 'rubygems.org',
+  packagist: 'packagist', maven: 'Maven Central', nuget: 'NuGet', go: 'the Go module proxy',
+  pub: 'pub.dev', hex: 'hex.pm', swift: 'github.com', cocoapods: 'CocoaPods trunk',
+  hackage: 'Hackage', julia: 'the General registry', conda: 'conda-forge', cran: 'CRAN' };
+
+async function registryCommand(args, flags) {
+  const table = (() => {
+    try { return require('../data/endpoints.json').endpoints; } catch (e) { return {}; }
+  })();
+  const wanted = (args || []).filter((a) => !String(a).startsWith('-'));
+  const ecosystems = wanted.length ? wanted : Object.keys(REGISTRY_PROBES);
+  const unknown = ecosystems.filter((eco) => !REGISTRY_PROBES[eco]);
+  if (unknown.length) {
+    return fail('slopwright registry: no probe for ' + unknown.join(', ') + '\n');
+  }
+  const cache = flags.cache ? path.resolve(flags.cache) : path.join(os.tmpdir(), 'slopwright-registry-' + process.pid + '.json');
+  // The same registry settings every other command reads, so a stand-in or a mirror is
+  // pointed at the same way here as it is for a scan.
+  const options = buildRegistryOptions(flags);
+  if (options.error) return fail('slopwright registry: ' + options.error + '\n');
+  const registries = new Registries({
+    cache: new Cache(cache, 24 * 60 * 60 * 1000, 5 * 60 * 1000),
+    offline: Boolean(flags.offline),
+    snapshot: Snapshot.load(),
+    endpoints: options.endpoints,
+    shards: options.shards,
+    feeds: options.feeds,
+    tokens: options.tokens
+  });
+  const rows = [];
+  for (const ecosystem of ecosystems) {
+    const probe = REGISTRY_PROBES[ecosystem];
+    const name = flags.name && ecosystems.length === 1 ? String(flags.name) : probe.name;
+    let answer = null;
+    try { answer = await probe.call(registries, name); } catch (err) { answer = { status: 0, error: err.message }; }
+    const httpStatus = answer && (answer.httpStatus || answer.status) || 0;
+    const understood = !answer ? 'nothing: no answer'
+      : answer.status === 200 ? 'found'
+      : answer.status === 404 ? 'not on this registry'
+      : 'nothing: the registry did not answer about the name';
+    const label = ECOSYSTEM_LABELS[ecosystem] || ecosystem;
+    // A 200 is not a fact about a status going wrong; it is the answer being usable.
+    const wouldDo = httpStatus === 200
+      ? 'use the answer: the name is on ' + label
+      : statusFact(httpStatus).sentence(label);
+    rows.push({
+      ecosystem,
+      // The endpoint actually asked, which is the documented one unless a mirror or a
+      // stand-in moved it.
+      endpoint: (REGISTRY_PROBES[ecosystem] && registries.endpoints[(table[ecosystem] && table[ecosystem].ecosystem) || ecosystem]) ||
+        (table[ecosystem] && table[ecosystem].url) || null,
+      httpStatus,
+      understood,
+      wouldDo
+    });
+  }
+  const width = rows.reduce((w, r) => Math.max(w, r.ecosystem.length), 0);
+  for (const row of rows) {
+    process.stdout.write('  ' + row.ecosystem.padEnd(width) + '  ' + (row.endpoint || '-') +
+      '  ' + (row.httpStatus ? 'HTTP ' + row.httpStatus : 'no answer') +
+      '  understood: ' + row.understood + '\n');
+    process.stdout.write('  ' + ' '.repeat(width) + '  would do: ' + row.wouldDo + '\n');
+  }
+  const bad = rows.filter((r) => r.httpStatus !== 200 && r.httpStatus !== 404);
+  process.stdout.write('\n  ' + rows.length + ' endpoint(s), ' + bad.length + ' that did not answer about the name\n');
+  return bad.length ? 2 : 0;
+}
+
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
   if (flags.explainRule) { process.exitCode = explainRule(flags.explainRule); return; }
@@ -5909,6 +6003,7 @@ async function main(argv) {
   if (command === 'init') process.exitCode = init();
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1), flags);
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
+  else if (command === 'registry') process.exitCode = await registryCommand(rest.slice(1), flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);

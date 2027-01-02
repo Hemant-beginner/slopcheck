@@ -429,6 +429,20 @@ Changes to behaviour, oldest first:
 - 24.8.0: src/registry.js derives DEFAULT_ENDPOINTS and ECOSYSTEM_ENDPOINTS from the data file instead of carrying its own copy. A reader that appends a path - a version, /owners, -/npm/v1/keys - still appends to the base, so the suffix stays where the request is built.
 - 24.9.0: The offline path carries the row's age with the answer, and the judge adds the sentence. A shipped record is no longer presented as today's fact.
 
+## 25.x (2027-01-02)
+
+The major itself:
+
+- slopwright registry [ecosystem] [--name <name>]: asks each ecosystem's endpoint for a known name and prints the endpoint, the status, what was understood (found, not on this registry, or nothing when the registry did not answer about the name) and the sentence the tool would use. Exits 2 when any endpoint failed to answer about the name, 0 when every answer was an answer.
+- test/registry-command.js: a stand-in answering 200, 404, 401, 429 and 500 in npm's shape, plus 200 in PyPI's and crates.io's, asserting the status, what was understood, the sentence, and the exit for each.
+- test/registry-live.js: the same command against the real endpoints, gated behind SLOPWRIGHT_LIVE=1, recording the answers beside what was expected when SLOPWRIGHT_RECORD=1.
+
+1 release(s) in this major: 25.0.0.
+
+Changes to behaviour, oldest first:
+
+- 25.0.0: The command reads data/endpoints.json for what to ask and honours --registry for where to ask it, so a mirror or a stand-in is pointed at the same way here as for a scan.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any
