@@ -375,3 +375,22 @@ move. A mode the tool does not have is refused with exit 2 and a sentence, not i
 
 Group headings are ordered by how bad the group is, then by how many findings it holds, then
 by name, so two runs of the same tree print the same page.
+
+## The review queue
+
+`review --queue [file]` writes a page of decisions rather than a report of findings: three
+columns, **must fix**, **accept** and **ask**, and every entry carries the evidence for the
+column it sits in - the finding id, the rule, why it fired, where it fired, and the one thing
+to do about it. A finding appears in exactly one column, and the page is byte-identical for
+the same input, so it can be reviewed in a diff.
+
+The column follows from what the verdict means. A block is ours to fix. A warning is a
+judgement, so somebody accepts it with a reason and an end date, and the entry carries the
+exact `slopwright ignore add ... --until` command that would do it. A name nobody could check
+is a question, so it asks, and names the CODEOWNERS owner of the file it fires in when there
+is one. A warning about how this tree asks for a name - an unreadable or unsatisfiable range -
+is a must fix, because the manifest is what is wrong.
+
+`--from <file>` builds the page from a `check --json` document instead of a scan, so a review
+can be read without the tree, a registry or a network. A document that is not a check
+document is refused with exit 2 and a sentence; an empty page would read as good news.

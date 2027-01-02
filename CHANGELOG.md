@@ -6,6 +6,31 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.3.0 - 2027-01-02
+
+The review queue. The reviewer's real question is not what fired but what to do.
+
+### Added
+
+- **`review --queue [file]`**: the findings as a page of decisions - three columns, must fix,
+  accept and ask - each entry carrying the id a reviewer pastes, its rule, why it fired, where
+  it is, and the one thing to do about it. Must fix says what to change, accept carries the
+  exact waiver command with a reason and an end date, ask says who to ask (the CODEOWNERS owner
+  of the file it fires in).
+- **`--from <file>`** with `review --queue`: build the page from a `check --json` document, so a
+  review can be read without the tree it came from, a registry or a network. A file that is not
+  a check document is refused with exit 2 rather than written as an empty page.
+- **`src/queue.js`** and **`test/queue.js`**: a fixture of twenty findings, checked to land one
+  per column, with the evidence for its column, and to produce the same page byte for byte.
+
+### Notes
+
+- The column follows from what the verdict means, not from a list of rule ids: a block is ours
+  to fix, a warning is a judgement somebody accepts with a reason, an unchecked name is a
+  question nobody answered. A warning about how this tree asks for a name (an unreadable or
+  unsatisfiable range) is a must fix, not an accept, because the manifest is what is wrong.
+- No schema move; `check --json` is unchanged at schema 38.
+
 ## 26.2.0 - 2027-01-02
 
 Grouping. A flat list of forty findings is read once and abandoned; the same forty grouped

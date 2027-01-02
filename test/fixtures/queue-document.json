@@ -1,0 +1,1580 @@
+{
+  "schemaVersion": 38,
+  "version": "26.3.0",
+  "root": "fixtures/queue-app",
+  "filesScanned": 3,
+  "packages": [
+    {
+      "id": "dd6503f",
+      "name": "array-flatten",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "unsatisfiable-range",
+      "reason": "no tag \"x.y\" on this package (tags: latest)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "x.y",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:56.449Z",
+        "name": "found",
+        "latest": "3.0.0",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "x.y",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 27,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "e943639",
+      "name": "chalkk",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "security-holding",
+      "reason": "name is held by npm security - one keystroke from chalk",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^5.0.0",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:30:34.416Z",
+        "name": "found",
+        "latest": "0.0.1-security",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^5.0.0",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 6,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "47bd7e9",
+      "name": "debug",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "unsatisfiable-range",
+      "reason": "no tag \"x.y\" on this package (tags: beta, latest)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "x.y",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:56.750Z",
+        "name": "found",
+        "latest": "4.4.3",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "x.y",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 11,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "be2c6aa",
+      "name": "etag",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "unsatisfiable-range",
+      "reason": "no tag \"not-a-range\" on this package (tags: latest)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "not-a-range",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:56.948Z",
+        "name": "found",
+        "latest": "2.0.0",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "not-a-range",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 13,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "7158c1c",
+      "name": "expresss",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "not-on-registry",
+      "reason": "not on npm - did you mean express? (1 edit on the qwerty layout)",
+      "note": "expresss is express with 's' on the end: the same name, spelled for a variant",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2025-06-27T04:53:20.000Z",
+        "name": "missing",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": null,
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not on the registry",
+          "detail": null
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 5,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "abf458e",
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "security-holding",
+      "reason": "name is held by npm security - one keystroke from lodash",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^4.0.0",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:42:10.518Z",
+        "name": "found",
+        "latest": "0.0.1-security",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^4.0.0",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 7,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "da2447e",
+      "name": "prettierr",
+      "ecosystem": "npm",
+      "verdict": "block",
+      "rule": "near-name",
+      "reason": "one keystroke from prettier (185.6M downloads/week); 1 edit on the qwerty layout",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^3.0.0",
+        "status": "unsatisfied",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:30:34.856Z",
+        "name": "found",
+        "latest": "1.15.3-dev",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^3.0.0",
+          "status": "unsatisfied",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 8,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "a030557",
+      "name": "after",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "rule": "unparsed-range",
+      "reason": "the range \">=\" is not one this tool can read, so no version was checked",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": ">=",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:57.954Z",
+        "name": "found",
+        "latest": "0.8.2",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": ">=",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 26,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "7e5fb3c",
+      "name": "chalk",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "rule": "unparsed-range",
+      "reason": "the range \">=\" is not one this tool can read, so no version was checked",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": ">=",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": ">=",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 10,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "17e8086",
+      "name": "cookie",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "rule": "unparsed-range",
+      "reason": "the range \"^1 || \" is not one this tool can read, so no version was checked",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^1 || ",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^1 || ",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 12,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "c0bb603",
+      "name": "qs",
+      "ecosystem": "npm",
+      "verdict": "warn",
+      "rule": "unparsed-range",
+      "reason": "the range \"~> 6\" is not one this tool can read, so no version was checked",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "~> 6",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "~> 6",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 14,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "0577893",
+      "name": "alsonotrealqqq",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^2.0.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^2.0.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 16,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "fa46a67",
+      "name": "anotherghostpkg",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^1.0.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^1.0.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 28,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "008dda6",
+      "name": "ghostnameabc",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^3.0.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^3.0.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 17,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "a073bf2",
+      "name": "missingthingzz",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^1.2.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^1.2.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 18,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "12e0199",
+      "name": "notarealpkgxyz",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^1.0.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^1.0.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 15,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "cd83c1e",
+      "name": "nowherepkg",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^0.1.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^0.1.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 20,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "7606a89",
+      "name": "phantomlibqq",
+      "ecosystem": "npm",
+      "verdict": "unknown",
+      "rule": "unknown",
+      "reason": "registry not checked (offline, no cache entry)",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^4.0.0",
+        "status": "unchecked",
+        "satisfiedBy": null
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "manifest",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "not-checked",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^4.0.0",
+          "status": "unchecked",
+          "satisfiedBy": null
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 19,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "a1e53ae",
+      "name": "accepts",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, tag latest is 1.3.9",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "latest",
+        "status": "satisfied",
+        "satisfiedBy": "1.3.9"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "latest",
+          "status": "satisfied",
+          "satisfiedBy": "1.3.9"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 25,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "4b91284",
+      "name": "express",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, tag latest is 5.3.0",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "latest",
+        "status": "satisfied",
+        "satisfiedBy": "5.3.0"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "latest",
+          "status": "satisfied",
+          "satisfiedBy": "5.3.0"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 9,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "d432773",
+      "name": "on-finished",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, ^2.4.0 satisfied by 2.4.2",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^2.4.0",
+        "status": "satisfied",
+        "satisfiedBy": "2.4.2"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "bundled",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:38.518Z",
+        "name": "bundled",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^2.4.0",
+          "status": "satisfied",
+          "satisfiedBy": "2.4.2"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "not checked",
+          "detail": "offline or no cache entry"
+        },
+        "signature": {
+          "status": "unknown",
+          "why": "the registry did not answer"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 24,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "a22a29f",
+      "name": "send",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, ^0.18.0 satisfied by 0.18.0",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^0.18.0",
+        "status": "satisfied",
+        "satisfiedBy": "0.18.0"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:57.603Z",
+        "name": "found",
+        "latest": "1.2.1",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^0.18.0",
+          "status": "satisfied",
+          "satisfiedBy": "0.18.0"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 21,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "884b71c",
+      "name": "uuid",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, ^9.0.0 satisfied by 9.0.1",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^9.0.0",
+        "status": "satisfied",
+        "satisfiedBy": "9.0.1"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:42:19.481Z",
+        "name": "found",
+        "latest": "14.0.3",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^9.0.0",
+          "status": "satisfied",
+          "satisfiedBy": "9.0.1"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 23,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "0a2668c",
+      "name": "vary",
+      "ecosystem": "npm",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "well known package, ^1.1.0 satisfied by 1.1.2",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "range": {
+        "spec": "^1.1.0",
+        "status": "satisfied",
+        "satisfiedBy": "1.1.2"
+      },
+      "evidence": {
+        "registry": "npm",
+        "source": "cache",
+        "endpoint": "https://registry.npmjs.org/",
+        "fetchedAt": "2026-12-30T04:41:57.902Z",
+        "name": "found",
+        "latest": "2.0.0",
+        "downloadsWeekly": null,
+        "range": {
+          "spec": "^1.1.0",
+          "status": "satisfied",
+          "satisfiedBy": "1.1.2"
+        },
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "none",
+          "where": "no preinstall, install or postinstall script"
+        },
+        "signature": {
+          "status": "unsigned",
+          "why": "the release carries no signature"
+        }
+      },
+      "kinds": [
+        "dependencies"
+      ],
+      "occurrences": [
+        {
+          "kind": "dependencies",
+          "cell": null,
+          "file": "package.json",
+          "line": 22,
+          "source": "dependencies",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "f680f5f",
+      "name": "notacranpkgxyz",
+      "ecosystem": "cran",
+      "verdict": "block",
+      "rule": "not-on-registry",
+      "reason": "not on CRAN, and not in its archive either",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "evidence": {
+        "registry": "cran",
+        "source": "registry",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:29.359Z",
+        "name": "missing",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": null,
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "CRAN publishes no install-script flag"
+        },
+        "signature": {
+          "status": "not-supported",
+          "why": "this registry publishes no release signatures"
+        }
+      },
+      "kinds": [
+        "lock"
+      ],
+      "occurrences": [
+        {
+          "kind": "lock",
+          "cell": null,
+          "file": "renv.lock",
+          "line": 6,
+          "source": "lock",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    {
+      "id": "be760cd",
+      "name": "RHive",
+      "ecosystem": "cran",
+      "verdict": "warn",
+      "rule": "archived-package",
+      "reason": "archived on CRAN: it installs from the archive, not from the current index",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "evidence": {
+        "registry": "cran",
+        "source": "registry",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:29.359Z",
+        "name": "found",
+        "latest": null,
+        "downloadsWeekly": null,
+        "range": null,
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "CRAN publishes no install-script flag"
+        },
+        "signature": {
+          "status": "not-supported",
+          "why": "this registry publishes no release signatures"
+        }
+      },
+      "kinds": [
+        "lock"
+      ],
+      "occurrences": [
+        {
+          "kind": "lock",
+          "cell": null,
+          "file": "renv.lock",
+          "line": 5,
+          "source": "lock",
+          "version": "0.2-2"
+        }
+      ]
+    },
+    {
+      "id": "cd182ad",
+      "name": "ggplot2",
+      "ecosystem": "cran",
+      "verdict": "ok",
+      "rule": "clean",
+      "reason": "real package, current version 4.0.5",
+      "accepted": false,
+      "dev": false,
+      "baselineExpired": null,
+      "policy": null,
+      "parents": [],
+      "ignoreExpired": null,
+      "evidence": {
+        "registry": "cran",
+        "source": "registry",
+        "endpoint": null,
+        "fetchedAt": "2027-01-02T14:53:29.359Z",
+        "name": "found",
+        "latest": "4.0.5",
+        "downloadsWeekly": null,
+        "range": null,
+        "policy": null,
+        "provenance": null,
+        "maintainers": null,
+        "normalisation": null,
+        "crossEcosystem": null,
+        "installScript": {
+          "status": "unknown",
+          "why": "CRAN publishes no install-script flag"
+        },
+        "signature": {
+          "status": "not-supported",
+          "why": "this registry publishes no release signatures"
+        }
+      },
+      "kinds": [
+        "lock"
+      ],
+      "occurrences": [
+        {
+          "kind": "lock",
+          "cell": null,
+          "file": "renv.lock",
+          "line": 4,
+          "source": "lock",
+          "version": "3.4.4"
+        }
+      ]
+    }
+  ]
+}

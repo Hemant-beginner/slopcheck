@@ -299,6 +299,9 @@ const VALUED = {
   '--fail-on': (f, v) => { f.failOn = v; },
   // 26.2.0: the same findings, grouped by what owns them.
   '--group-by': (f, v) => { f.groupBy = v; },
+  // 26.3.0: the queue - what to do, in three columns - written as a page.
+  '--queue': (f, v) => { f.queue = v === undefined ? '' : v; },
+  '--from': (f, v) => { f.from = v; },
   // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
   // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
   // `--feed @scope=url` or `--feed ecosystem:name=url`: a registry for some of the
@@ -626,6 +629,8 @@ function help() {
     '  --baseline-reason <text>        with --save-baseline: why it was accepted',
     '  --fail-on block|warn            what counts as a failure (default block)',
     '  --group-by rule|file|owner      list the findings under what owns them (CODEOWNERS read as data)',
+    '  --queue [file]                  with review: the findings as a page of decisions - must fix, accept, ask',
+    '  --from <file>                   with review --queue: build the page from a check --json document',
     '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --explain-exit                  say why the run ended with the code it did',
@@ -3351,10 +3356,45 @@ function contractCommand(flags) {
 // the same repository, and a person opening a pull request wants one answer, not three
 // commands and a mental merge. The exit code is the worst of the three: a blocked name, an
 // orphaned lock entry and a policy that will not load are all reasons not to merge.
+// 26.3.0: the queue is a page of decisions, so it is written and read, not scrolled past in
+// a terminal. It is a different document from the review: the review says what fired, this
+// says what to do about it, in three columns, each entry holding the evidence for its column.
+function writeQueue(root, flags, results, codeowners = null, label = null, acceptedCount = 0) {
+  const queue = require('./queue.js');
+  const today = new Date().toISOString().slice(0, 10);
+  const built = queue.buildQueue(results, { root, today, codeowners });
+  // A name the policy or the baseline already accepted is not in the results the scan hands
+  // back, so the count has to come from the scan's own summary or the page would claim none.
+  if (acceptedCount > built.already) built.already = acceptedCount;
+  const page = queue.renderQueue(built, { root: label || root, today });
+  const target = path.resolve(flags.queue || 'review-queue.md');
+  fs.writeFileSync(target, page);
+  const counts = built.columns.map((c) => c.entries.length + ' ' + c.heading.toLowerCase()).join(', ');
+  process.stdout.write('slopwright  review --queue\n\n');
+  process.stdout.write('  ' + counts + '\n');
+  process.stdout.write('  ' + built.total + ' finding(s) to decide, written to ' + target + '\n');
+  if (built.already) process.stdout.write('  ' + built.already + ' already accepted, not in the queue\n');
+  return 0;
+}
+
 async function reviewCommand(rootArg, flags) {
   const root = path.resolve(rootArg || process.cwd());
   if (!fs.existsSync(root)) {
     return fail('slopwright: no such path: ' + root + '\n');
+  }
+  // 26.3.0: a queue from a document somebody sent, so a review can be read without a
+  // registry, a network or the tree it came from.
+  if (flags.queue !== undefined && flags.from) {
+    let doc;
+    try {
+      doc = JSON.parse(fs.readFileSync(path.resolve(flags.from), 'utf8'));
+    } catch (err) {
+      return fail('slopwright: cannot read ' + flags.from + ': ' + (err && err.message) + '\n');
+    }
+    if (!doc || !Array.isArray(doc.packages)) {
+      return fail('slopwright: ' + flags.from + ' is not a check document: it has no packages\n');
+    }
+    return writeQueue(root, flags, doc.packages, require('./grouping.js').readCodeowners(root), doc.root || null);
   }
   const sections = [];
 
@@ -3370,6 +3410,10 @@ async function reviewCommand(rootArg, flags) {
       detail: checked.results.filter((r) => r.verdict === 'block').slice(0, 20)
         .map((r) => 'BLOCK ' + r.ecosystem + ':' + r.name + ' - ' + r.reason)
     });
+  }
+
+  if (flags.queue !== undefined && checked && checked.results) {
+    return writeQueue(root, flags, checked.results, require('./grouping.js').readCodeowners(root), null, checked.summary.accepted || 0);
   }
 
   // The audit is about the lock rather than the names, so it runs on the same tree but

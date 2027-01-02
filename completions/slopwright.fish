@@ -84,6 +84,8 @@ complete -c slopwright -l hackage-index -r
 complete -c slopwright -l julia-index -r
 complete -c slopwright -l fail-on -r
 complete -c slopwright -l group-by -r
+complete -c slopwright -l queue -r
+complete -c slopwright -l from -r
 complete -c slopwright -l feed -r
 complete -c slopwright -l registry-token-file -r
 complete -c slopwright -l sbom -r
