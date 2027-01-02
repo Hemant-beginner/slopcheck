@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright scan-diff (v31)",
+  "title": "slopwright scan-diff (v32)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 31
+      "const": 32
     },
     "version": {
       "type": "string"

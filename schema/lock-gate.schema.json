@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright lock-gate --json (v31)",
+  "title": "slopwright lock-gate --json (v32)",
   "description": "The lock as an install sees it: every entry either resolves to a name that exists and carries the integrity the lock records, or it is refused by name.",
   "type": "object",
   "additionalProperties": false,

@@ -6,6 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
+const { foldName } = require('./namefold.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
 const lockdiff = require('./lockdiff.js');
@@ -119,7 +120,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 31;
+const SCHEMA_VERSION = 32;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -3547,6 +3548,12 @@ function evidenceFor(result) {
       ? { recorded: result.maintainers.recorded, current: result.maintainers.current,
           added: result.maintainers.added, removed: result.maintainers.removed }
       : null,
+    // 24.2.0: the name as the registry spells it, and what folding got there. Null when
+    // the manifest's spelling is already the registry's.
+    normalisation: (() => {
+      const fold = foldName(result.ecosystem, result.name);
+      return fold.applied.length ? { from: result.name, to: fold.name, applied: fold.applied } : null;
+    })(),
     // 12.5.0: what the other registries said about the same name, when the run asked.
     crossEcosystem: result.crossEcosystem || null,
     installScript: result.installScript || null,

@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { KEY_ENDPOINT } = require('./evidence.js');
+const { foldName } = require('./namefold.js');
 const UA = 'slopwright (package name checker; https://github.com/)';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 // 10.1.0: "does not exist" is the one answer that goes stale in the direction
@@ -589,6 +590,8 @@ class Registries {
   }
 
   async npm(name) {
+    // 24.2.0: the name is asked for in the spelling npm itself uses.
+    name = foldName('npm', name).name;
     const plan = this.mirrorPlan('npm', 'npm', name);
     let base = plan.base;
     const alternates = plan.alternates.slice();
@@ -662,6 +665,7 @@ class Registries {
   }
 
   async npmDownloads(name) {
+    name = foldName('npm', name).name;
     return this.cached('dl:' + name, async () => {
       const res = await fetchJson(this.endpoints.npmDownloads + encodeURIComponent(name).replace('%40', '@'));
       if (res.status !== 200) return res;
@@ -703,7 +707,10 @@ class Registries {
 
     for (let i = 0; i < wanted.length; i += 100) {
       const chunk = wanted.slice(i, i + 100);
-      const url = this.endpoints.npmDownloads + chunk.map(encodeURIComponent).join(',');
+      // 24.2.0: the download count is asked for the name npm knows, and the answer is
+      // filed under the name the manifest used.
+      const folded = new Map(chunk.map((name) => [name, foldName('npm', name).name]));
+      const url = this.endpoints.npmDownloads + chunk.map((name) => encodeURIComponent(folded.get(name))).join(',');
       const res = await this.limiter.run(() => fetchJson(url));
       this.networkCalls++;
       if (res.status !== 200 || !res.body) continue;
@@ -715,7 +722,7 @@ class Registries {
         continue;
       }
       for (const name of chunk) {
-        const entry = body[name];
+        const entry = body[folded.get(name)] || body[name];
         if (!entry || typeof entry.downloads !== 'number') continue;
         out.set(name, entry.downloads);
         this.cache.set('dl:' + name, { status: 200, body: { weekly: entry.downloads, start: entry.start, end: entry.end } });
@@ -771,6 +778,7 @@ class Registries {
   // asked for only when a comparison actually needs it: a name that has been on
   // crates.io for years needs no owner list to be explained.
   async cratesOwners(name) {
+    name = foldName('cargo', name).name;
     const plan = this.mirrorPlan('cargo', 'cargo', name);
     let base = plan.base;
     const alternates = plan.alternates.slice();
@@ -813,6 +821,7 @@ class Registries {
   }
 
   async pypiVersion(name, version) {
+    name = foldName('pypi', name).name;
     // A mirror serves one version too, so the endpoint is read here rather than
     // written into the URL: a project that points PyPI at a mirror expects every
     // question to go there, not just the name.
@@ -887,6 +896,7 @@ class Registries {
   // a time. A 404 there means the release carries none, which is a fact about the
   // release and not an error.
   async pypiAttestation(name, version) {
+    name = foldName('pypi', name).name;
     const base = 'https://pypi.org/integrity/';
     // A plain key: this endpoint is not pypi's default, and a key carrying the
     // endpoint would make the recorded answer unreachable by the tests and by a
@@ -904,6 +914,7 @@ class Registries {
   // release carries an attestation, and which predicate it proves: npm serves that
   // from its own registry, so it is evidence and not a claim the package makes.
   async npmVersion(name, version) {
+    name = foldName('npm', name).name;
     const plan = this.mirrorPlan('npm', 'npm', name);
     let base = plan.base;
     const alternates = plan.alternates.slice();
@@ -937,6 +948,7 @@ class Registries {
   // somebody else's package. This asks the public endpoint directly, whatever the
   // feed settings say, and it is the only question a private scope needs.
   async npmPublic(name) {
+    name = foldName('npm', name).name;
     const base = this.endpoints.npm;
     return this.cached(this.key('npm-public:' + name, base), async () => {
       const res = await fetchJson(base + encodeURIComponent(name).replace('%40', '@'), { headers: this.authFor('npm', base) });
@@ -1248,6 +1260,7 @@ class Registries {
   }
 
   async pypi(name) {
+    name = foldName('pypi', name).name;
     const plan = this.mirrorPlan('pypi', 'pypi', name);
     let base = plan.base;
     const alternates = plan.alternates.slice();

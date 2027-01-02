@@ -40,6 +40,7 @@
         "latest": "0.0.1-security",
         "maintainers": null,
         "name": "found",
+        "normalisation": null,
         "policy": null,
         "provenance": null,
         "range": {
@@ -105,6 +106,7 @@
         "latest": null,
         "maintainers": null,
         "name": "missing",
+        "normalisation": null,
         "policy": null,
         "provenance": null,
         "range": null,
@@ -162,6 +164,7 @@
         "latest": "5.3.0",
         "maintainers": null,
         "name": "found",
+        "normalisation": null,
         "policy": null,
         "provenance": null,
         "range": {
@@ -227,6 +230,7 @@
         "latest": null,
         "maintainers": null,
         "name": "bundled",
+        "normalisation": null,
         "policy": null,
         "provenance": null,
         "range": null,
@@ -288,7 +292,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {

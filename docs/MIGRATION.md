@@ -414,11 +414,12 @@ The major itself:
 - test/fleet-proof.js: block 14's proof, on the corpus arranged as five roots rather than on a hand-made fixture. Three checks, the three the block names: the merged verdict equals the worst root (computed from the same document, not assumed); removing the root that carries the merged verdict changes the verdict; and the index matches the run root for root, verdicts and counts.
 - The five roots are chosen from the corpus at run time - the worst root plus four strictly better ones - so the proof keeps working when the corpus grows or a project's verdict changes.
 
-2 release(s) in this major: 24.0.0, 24.1.0.
+3 release(s) in this major: 24.0.0, 24.1.0, 24.2.0.
 
 Changes to behaviour, oldest first:
 
 - 24.1.0: The refusal sentence is the status's own: npm refused the credentials this run offered (HTTP 401) at <endpoint>, so nothing was checked - the registry asked for credentials and did not accept the ones it was given. The two suite fixtures that pinned the old wording (test/refused-feed.js, test/swift.js) pin the new one.
+- 24.2.0: Every npm and PyPI lookup folds before it builds its URL and its cache key, including version, attestation, public-registry and download-count lookups, so two spellings of one name share one answer and one cache entry.
 
 ## Checking a version against the specification
 

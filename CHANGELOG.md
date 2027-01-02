@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.2.0 - 2027-01-02
+
+Name normalisation. Each registry has its own rules for what counts as the same name,
+and the tool now asks in the registry's spelling instead of the manifest's.
+
+### Added
+
+- **`src/namefold.js`**: `foldName(ecosystem, name)` returns the name a registry would
+  look up and what folding happened to get there. npm folds case and reads underscores as
+  hyphens; PyPI folds case and runs of `-_.` to one hyphen (PEP 503); crates.io folds
+  nothing, because it is case-sensitive and `Foo` and `foo` are two crates.
+- **`evidence.normalisation`** on every package in `check --json`: `{ from, to, applied }`
+  when the manifest's spelling is not the registry's, and null when they agree. Schema 32.
+- **`test/name-fold.js`**: a stand-in registry records what it was asked, so the fold is
+  proved on the wire. npm's `Left_Pad` is asked as `left-pad` and the evidence says so;
+  PyPI's `Foo..Bar__Baz` is asked as `foo-bar-baz`; the two crates `Foo` and `foo` are
+  asked separately and neither claims a fold.
+
+### Changed
+
+- Every npm and PyPI lookup folds before it builds its URL and its cache key, including
+  version, attestation, public-registry and download-count lookups, so two spellings of
+  one name share one answer and one cache entry.
+
 ## 24.1.0 - 2027-01-02
 
 Status codes as facts. A registry that says no and a registry that says nothing are

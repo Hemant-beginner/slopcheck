@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright versions --json (v31)",
+  "title": "slopwright versions --json (v32)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,7 +12,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 31
+      "const": 32
     },
     "version": {
       "type": "string"
