@@ -453,3 +453,21 @@ second run and after. On the first run the paragraph says so instead of inventin
 Both this and the comment write a file beside the tree, so `.gitignore` lists
 `.slopwright-comment.json`, `slopwright-comment.md` and `.slopwright-digest.json`: a state file
 that appears in `git status` is a state file somebody commits by accident.
+
+## The run artefacts in .gitignore
+
+`comment` and `digest` write a state file beside the tree, and a state file is not something a
+person commits. In a git tree the command appends a marked block to the tree's `.gitignore`:
+
+```
+# slopwright run artefacts (appended by slopwright; edit freely)
+.slopwright-comment.json
+slopwright-comment.md
+.slopwright-digest.json
+```
+
+The block is appended and never rewritten. An existing `.gitignore` keeps every byte it had, a
+line that is already listed is not added twice, the block is written once and a rerun changes
+nothing, and a directory that is not a git repository is left alone. The lines are the tool's
+default, not a policy: the marker says they can be edited freely, and editing them is not
+undone unless a line is missing entirely.

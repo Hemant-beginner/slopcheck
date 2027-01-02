@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.7.1 - 2027-01-02
+
+The run artefacts belong in the user's `.gitignore`, not only in ours.
+
+### Fixed
+
+- **`comment` and `digest` now append a marked block** to the tree's `.gitignore` when they
+  write a state file into a git tree: `.slopwright-comment.json`, `slopwright-comment.md` and
+  `.slopwright-digest.json`. Appended, never rewritten, and written once - an existing file
+  keeps every byte it had, a line that is already there is not added twice, and a tree that is
+  not a git repository is left alone. 26.7.0 added the lines to this repository's own
+  `.gitignore`, which fixed it for us and for nobody else.
+- **`test/gitignore-block.js`**: an existing file keeps its lines, the block appears once, a
+  rerun changes nothing, a missing file is created, a non-git tree is untouched, and an entry
+  already listed is not duplicated.
+
 ## 26.7.0 - 2027-01-02
 
 The digest. One paragraph a lead can read, because it is the only part of the output a manager

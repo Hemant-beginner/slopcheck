@@ -3453,6 +3453,7 @@ async function digestCommand(rootArg, flags) {
     stateFile = flags.state ? path.resolve(flags.state) : path.join(root, digest.STATE_NAME);
   }
   const today = new Date().toISOString().slice(0, 10);
+  require('./gitignore.js').ensure(path.dirname(stateFile));
   const previous = digest.readState(stateFile);
   const rendered = digest.render({ runs, previous, today });
   fs.writeFileSync(stateFile, JSON.stringify(rendered.state, null, 2) + '\n');
@@ -3476,6 +3477,9 @@ async function commentCommand(rootArg, flags) {
     return fail('slopwright: the scan could not run, so there is no comment to write\n');
   }
   const today = new Date().toISOString().slice(0, 10);
+  // 26.7.1: the state file the next run needs is not something to commit, so the tree's own
+  // .gitignore gets the block - appended, once, and only in a git tree.
+  require('./gitignore.js').ensure(root);
   const rendered = comment.write({ root, results: checked.results, stateFile: flags.state || null, today });
   // The comment belongs to the tree it describes, not to the directory the shell was in.
   const target = path.resolve(flags.out || path.join(root, 'slopwright-comment.md'));
