@@ -6,6 +6,34 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.1.0 - 2027-01-02
+
+An append-only store of what the registries answered. The cache saves a request; this file is
+evidence, and the two never share rules.
+
+### Added
+
+- **`src/answers.js`**: one line per answer - name, ecosystem, endpoint, status, a hash of the
+  body and the time - appended to `<cache>.answers.jsonl`, or `.slopwright/answers.jsonl` when
+  a run has no cache file. Nothing is rewritten, nothing is deleted, and nothing expires by
+  the cache's rules.
+- **`test/answers-store.js`**: two runs of one tree produce one line per answer (the packument
+  and the download count are two answers), the first run's lines are byte-identical after the
+  second, the same body hashes the same whatever order its keys arrived in, a changed answer
+  is a new line with a new hash, and a cache hit adds nothing because a cached answer is not
+  something a registry said.
+
+### Decided
+
+- **Hackage and Julia indexes are not fetched.** `slopwright registry` proved 14 of 16
+  ecosystems live; those two have no per-name JSON API and the tool reads a local index
+  (`.slopwright/hackage-index.txt`, `.slopwright/julia-registry.json`). Fetching them is not a
+  request but a download and an unpack - Hackage ships a tar.gz index and the Julia General
+  registry is a tree of files - so a name check would turn into a silent multi-megabyte
+  transfer with no tar reader and no size policy behind it. Refusing, with a message naming the
+  missing index and the flag that supplies it, is the honest behaviour; provisioning is its own
+  version with its own proof, not a line added to a scan.
+
 ## 25.0.0 - 2027-01-02
 
 Block 15 complete: the registry edge, proved.

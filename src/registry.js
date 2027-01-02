@@ -263,7 +263,7 @@ function githubRepo(value) {
 }
 
 class Registries {
-  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, shards = null, feeds = null, tokens = null } = {}) {
+  constructor({ cache, offline = false, refresh = false, limiter, snapshot, retryBudget = 3, maxRetries = 2, maxRetryWaitMs = 10000, endpoints = {}, shards = null, feeds = null, tokens = null, answers = null } = {}) {
     this.cache = cache;
     this.offline = offline;
     this.refresh = refresh;
@@ -286,6 +286,8 @@ class Registries {
     // be recorded and replayed later from its own output.
     this.used = new Map();
     this.refusals = 0;
+    // 25.1.0: the append-only archive of what the registries answered, when the run has one.
+    this.answers = answers || null;
     // 24.5.0: an outage is a fact about the run, not one more unchecked name. Three names
     // refused by one endpoint is the point where the run says the registry is down.
     this.outages = new Map();
@@ -463,6 +465,24 @@ class Registries {
       declined,
       unchecked
     };
+  }
+
+  // 25.1.0: one line of evidence per live answer. A cache hit and an offline snapshot are not
+  // answers from a registry, so they are not recorded: the archive is what the registry said,
+  // not what the tool remembered.
+  recordAnswer(key, value) {
+    if (!this.answers || !value) return;
+    const raw = String(key).split('#')[0];
+    const at = raw.indexOf(':');
+    const prefix = at === -1 ? raw : raw.slice(0, at);
+    // The cache key's prefix is the endpoint family; the archive records the ecosystem, so a
+    // version lookup and a package lookup of the same name sit under one ecosystem.
+    const ALIAS = { npmv: 'npm', pypiv: 'pypi', cargov: 'cargo', dl: 'npm' };
+    const ecosystem = ALIAS[prefix] || prefix;
+    const name = at === -1 ? null : raw.slice(at + 1);
+    const hash = String(key).indexOf('#');
+    const endpoint = hash === -1 ? (this.endpoints[prefix] || this.endpoints[ecosystem] || null) : String(key).slice(hash + 1);
+    this.answers.record({ name, ecosystem, endpoint, status: value.status, body: value.body });
   }
 
   // The outages worth printing: one refused name is a refusal, several on one endpoint is
@@ -643,6 +663,7 @@ class Registries {
           const value = normalise(attempt, key);
           this.cache.set(key, value);
           this.used.set(key, value);
+          this.recordAnswer(key, value);
           return value;
         }
         if (attempt.status !== 429 && attempt.status !== 503) break;
@@ -673,6 +694,7 @@ class Registries {
     const value = normalise(result, key);
     this.cache.set(key, value);
     this.used.set(key, value);
+    this.recordAnswer(key, value);
     return this.stamp(value, key, Date.now());
   }
 

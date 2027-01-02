@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { foldName } = require('./namefold.js');
+const { Answers } = require('./answers.js');
 const { statusFact } = require('./status.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
@@ -981,7 +982,10 @@ async function check(rootArg, flags) {
   applyFileFeeds(registryOptions, cfg.config && cfg.config.feeds);
   const registries = new Registries({ cache, offline, refresh: flags.refresh, snapshot,
     endpoints: registryOptions.endpoints, shards: registryOptions.shards,
-    feeds: registryOptions.feeds, tokens: registryOptions.tokens });
+    feeds: registryOptions.feeds, tokens: registryOptions.tokens,
+    // 25.1.0: the archive of what the registries answered, beside the cache and under its own
+    // rules: the cache expires, the archive does not.
+    answers: Answers.forCache(cachePath ? path.resolve(cachePath) : null, root) });
   // 11.5.0: the Hackage index lives with the project it describes, unless the
   // environment or the flag says where it is.
   registries.juliaIndexFile = flags.juliaIndex
