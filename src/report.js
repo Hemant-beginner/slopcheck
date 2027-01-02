@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null, throttle = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null, throttle = null, answerAges = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -38,6 +38,15 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   // 24.6.0: what the throttle cost, as one fact, right after any outage line. A person
   // reading a run full of unchecked names needs to know whether the registry said no or the
   // limiter stopped asking.
+  // 25.8.0: answers that came from the archive say how old they are, per ecosystem.
+  if (answerAges && answerAges.length) {
+    for (const age of answerAges) {
+      const newest = age.newestDays === null ? 'undated' : age.newestDays + ' day(s)';
+      const oldest = age.oldestDays === null ? 'undated' : age.oldestDays + ' day(s)';
+      out.push('  ' + p('dim', 'answers') + '  ' + age.ecosystem + ': ' + age.count + ' from the archive, newest ' +
+        newest + ', oldest ' + oldest);
+    }
+  }
   if (throttle) {
     const window = (throttle.windows || [])[0] || null;
     const where = window ? window.host + ' spaced requests ' + window.gapMs + 'ms apart' : 'the limiter slowed the run';

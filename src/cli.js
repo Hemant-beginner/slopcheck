@@ -2702,7 +2702,7 @@ async function check(rootArg, flags) {
       if (moved.length > 20) process.stdout.write('    and ' + (moved.length - 20) + ' more\n');
       process.stdout.write('\n');
     }
-    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport() });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport(), answerAges: registries.answerAges() });
   }
 
   // 25.4.0: the archive is compacted only when asked, and it says what it kept and dropped.

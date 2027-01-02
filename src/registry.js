@@ -467,6 +467,58 @@ class Registries {
     };
   }
 
+  // 25.8.0: how old the archive answers this run used are, per ecosystem. One line a reader can
+  // check the evidence with: a run whose answers are six weeks old is not the same run as one
+  // whose answers are six minutes old.
+  answerAges() {
+    const byEco = new Map();
+    for (const [key, value] of this.used) {
+      if (!value || !value.fromArchive || !value.archiveAge) continue;
+      const raw = String(key).split('#')[0];
+      const at = raw.indexOf(':');
+      const prefix = at === -1 ? raw : raw.slice(0, at);
+      const ALIAS = { npmv: 'npm', pypiv: 'pypi', cargov: 'cargo', dl: 'npm' };
+      const ecosystem = ALIAS[prefix] || prefix;
+      const entry = byEco.get(ecosystem) || { ecosystem, count: 0, newestDays: null, oldestDays: null };
+      entry.count++;
+      const days = value.archiveAge.days;
+      if (days !== null && days !== undefined) {
+        entry.newestDays = entry.newestDays === null ? days : Math.min(entry.newestDays, days);
+        entry.oldestDays = entry.oldestDays === null ? days : Math.max(entry.oldestDays, days);
+      }
+      byEco.set(ecosystem, entry);
+    }
+    return [...byEco.values()].sort((a, b) => a.ecosystem.localeCompare(b.ecosystem));
+  }
+
+  // 25.8.0: the newest answer the archive holds for a name, used only when the cache and the
+  // shipped snapshot both miss. An old answer is better than no answer, as long as the run says
+  // how old it is.
+  archiveLookup(key) {
+    if (!this.answers) return null;
+    const raw = String(key).split('#')[0];
+    const at = raw.indexOf(':');
+    const prefix = at === -1 ? raw : raw.slice(0, at);
+    const ALIAS = { npmv: 'npm', pypiv: 'pypi', cargov: 'cargo', dl: 'npm' };
+    const ecosystem = ALIAS[prefix] || prefix;
+    const name = at === -1 ? null : raw.slice(at + 1);
+    // 25.8.0: an answer recorded from one endpoint does not answer for another. A mirror's row
+    // is not the public registry's answer, and the archive must not blur the two.
+    const hash = String(key).indexOf('#');
+    const wantEndpoint = hash === -1 ? (this.endpoints[prefix] || this.endpoints[ecosystem] || null) : String(key).slice(hash + 1);
+    let best = null;
+    for (const row of this.answers.read()) {
+      if (row.ecosystem !== ecosystem) continue;
+      if (row.endpoint && wantEndpoint && String(row.endpoint) !== String(wantEndpoint)) continue;
+      if (String(row.name) !== String(name) && String(row.name).split('@')[0] !== String(name).split('@')[0]) continue;
+      if (!best || String(row.ts) >= String(best.ts)) best = row;
+    }
+    if (!best) return null;
+    const days = Number.isFinite(Date.parse(best.ts))
+      ? Math.floor((Date.now() - Date.parse(best.ts)) / 86400000) : null;
+    return { row: best, age: { ts: best.ts || null, days, stale: days === null ? true : days > 30 } };
+  }
+
   // 25.1.0: one line of evidence per live answer. A cache hit and an offline snapshot are not
   // answers from a registry, so they are not recorded: the archive is what the registry said,
   // not what the tool remembered.
@@ -615,6 +667,23 @@ class Registries {
         const snapshotAge = this.snapshot && typeof this.snapshot.provenance === 'function'
           ? this.snapshot.provenance(key) : null;
         return this.stamp({ ...snap, fromSnapshot: true, snapshotAge }, key, null);
+      }
+      // 25.8.0: no cache and no snapshot, but the archive may hold an answer. It is used, and
+      // the age rides with it: an answer from six weeks ago is not the same evidence as one
+      // from six minutes ago, and the report says which it is.
+      const archived = this.archiveLookup(key);
+      if (archived) {
+        this.archiveHits = (this.archiveHits || 0) + 1;
+        // The body the judge sees is the facts the row kept: enough to answer "is it there, what
+        // is its latest, who maintains it", and nothing it would have to invent.
+        const facts = archived.row.facts || {};
+        const body = archived.row.status === 200
+          ? { latest: facts.latest || null, maintainers: facts.maintainers || [], deprecated: facts.deprecated === true,
+              versions: facts.latest ? [facts.latest] : [], fromArchive: true }
+          : null;
+        const value = { status: archived.row.status, body, fromArchive: true, archiveAge: archived.age };
+        this.used.set(key, value);
+        return this.stamp(value, key, archived.age.ts ? Date.parse(archived.age.ts) : null);
       }
       return null;
     }

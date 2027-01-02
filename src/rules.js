@@ -1197,6 +1197,13 @@ function noted(judge) {
     const out = withNote(judge(name, info, ctx), name, ctx);
     // 24.9.0: an answer out of a stale snapshot says so. The verdict is the record's, and the
     // sentence is what changes, because an offline answer is only as good as its date.
+    // 25.8.0: an answer out of the archive says how old it is, in the same words a stale
+    // snapshot uses, because the reader's question is the same one.
+    const archived = info && info.fromArchive ? info.archiveAge : null;
+    if (archived) {
+      const how = archived.days === null ? 'an undated archive answer' : 'the archive, ' + archived.days + ' days old';
+      return Object.assign({}, out, { reason: out.reason + ', from ' + how, archiveAge: archived });
+    }
     const age = info && info.snapshotAge;
     if (!age || !age.stale) return out;
     const how = age.days === null ? 'an undated snapshot' : 'a snapshot ' + age.days + ' days old';

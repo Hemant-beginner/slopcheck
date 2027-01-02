@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.8.0 - 2027-01-02
+
+Warm-start honesty. A run that answered from the archive says how old each answer is, per
+ecosystem, in the report itself.
+
+### Added
+
+- **The archive as a last-resort answer**: when the cache and the shipped snapshot both miss, the
+  newest row the archive holds for a name is used, with its age. The body the judge sees is the
+  facts the row kept, so nothing is invented.
+- **The age in the sentence**: `real package, from the archive, 41 days old`.
+- **One report line per ecosystem**: `answers  npm: 4 from the archive, newest 2 day(s), oldest
+  41 day(s)`.
+- **`test/warm-start.js`**: two names answered two days and forty-one days ago, offline with an
+  empty cache, asserting the sentences, the per-ecosystem line, and that a run with nothing from
+  the archive says nothing about ages.
+
 ## 25.7.0 - 2027-01-02
 
 Snapshot governance. The snapshot is what every offline user relies on, and it now says who
