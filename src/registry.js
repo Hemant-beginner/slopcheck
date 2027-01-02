@@ -590,7 +590,11 @@ class Registries {
       if (snap) {
         this.snapshotHits++;
         this.used.set(key, snap);
-        return this.stamp({ ...snap, fromSnapshot: true }, key, null);
+        // 24.9.0: the row's own provenance rides with it, so the verdict can say how old the
+        // answer is instead of presenting a shipped record as today's fact.
+        const snapshotAge = this.snapshot && typeof this.snapshot.provenance === 'function'
+          ? this.snapshot.provenance(key) : null;
+        return this.stamp({ ...snap, fromSnapshot: true, snapshotAge }, key, null);
       }
       return null;
     }

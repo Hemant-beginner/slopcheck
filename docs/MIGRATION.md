@@ -414,7 +414,7 @@ The major itself:
 - test/fleet-proof.js: block 14's proof, on the corpus arranged as five roots rather than on a hand-made fixture. Three checks, the three the block names: the merged verdict equals the worst root (computed from the same document, not assumed); removing the root that carries the merged verdict changes the verdict; and the index matches the run root for root, verdicts and counts.
 - The five roots are chosen from the corpus at run time - the worst root plus four strictly better ones - so the proof keeps working when the corpus grows or a project's verdict changes.
 
-9 release(s) in this major: 24.0.0, 24.1.0, 24.2.0, 24.3.0, 24.4.0, 24.5.0, 24.6.0, 24.7.0, 24.8.0.
+10 release(s) in this major: 24.0.0, 24.1.0, 24.2.0, 24.3.0, 24.4.0, 24.5.0, 24.6.0, 24.7.0, 24.8.0, 24.9.0.
 
 Changes to behaviour, oldest first:
 
@@ -427,6 +427,7 @@ Changes to behaviour, oldest first:
 - 24.6.0: Limiter.decline() counts the retries a spent budget never sent. Those requests are a cost of the throttle, and they were invisible: only the refusals that came back were counted.
 - 24.7.0: The 401 sentence names the feed's endpoint and says nothing about the credential's value: npm refused the credentials this run offered (HTTP 401) at <endpoint>, so nothing was checked. That wording arrived in 24.1.0; this version is the test that keeps it true for every format rather than only the one that was looked at.
 - 24.8.0: src/registry.js derives DEFAULT_ENDPOINTS and ECOSYSTEM_ENDPOINTS from the data file instead of carrying its own copy. A reader that appends a path - a version, /owners, -/npm/v1/keys - still appends to the base, so the suffix stays where the request is built.
+- 24.9.0: The offline path carries the row's age with the answer, and the judge adds the sentence. A shipped record is no longer presented as today's fact.
 
 ## Checking a version against the specification
 

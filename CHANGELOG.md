@@ -6,6 +6,27 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.9.0 - 2027-01-02
+
+Snapshot provenance. An offline answer is only as good as its date, and the shipped snapshot
+now says where each answer came from and when.
+
+### Added
+
+- **Per-row provenance** in `data/snapshot.json`: every row names the endpoint it came from
+  and the day it was fetched, and the file carries its own `fetchedAt`. A row written before
+  this version falls back to the file's date; a row with no date at all is unknown, not fresh.
+- **`Snapshot.provenance(key)`** and one stated threshold, `STALE_DAYS = 30`.
+- **`test/snapshot-provenance.js`**: the shipped snapshot is checked row by row; a fresh
+  snapshot answers plainly; a snapshot 60 days old says `, from a snapshot 60 days old - the
+  registry may have moved since` in the verdict's own sentence; the verdict itself does not
+  change, because the record still says what it says.
+
+### Changed
+
+- The offline path carries the row's age with the answer, and the judge adds the sentence. A
+  shipped record is no longer presented as today's fact.
+
 ## 24.8.0 - 2027-01-02
 
 The endpoint table. Every endpoint the tool calls lives in one data file, with what it

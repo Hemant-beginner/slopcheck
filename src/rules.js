@@ -1193,7 +1193,18 @@ function catalogue() {
 // 16.5.0: every judge returns through here, so a variant of a popular name carries its
 // note whichever rule answered. The wrapper adds a field and changes no verdict.
 function noted(judge) {
-  return function (name, info, ctx) { return withNote(judge(name, info, ctx), name, ctx); };
+  return function (name, info, ctx) {
+    const out = withNote(judge(name, info, ctx), name, ctx);
+    // 24.9.0: an answer out of a stale snapshot says so. The verdict is the record's, and the
+    // sentence is what changes, because an offline answer is only as good as its date.
+    const age = info && info.snapshotAge;
+    if (!age || !age.stale) return out;
+    const how = age.days === null ? 'an undated snapshot' : 'a snapshot ' + age.days + ' days old';
+    return Object.assign({}, out, {
+      reason: out.reason + ', from ' + how + ' - the registry may have moved since',
+      snapshotAge: age
+    });
+  };
 }
 
 module.exports = {
