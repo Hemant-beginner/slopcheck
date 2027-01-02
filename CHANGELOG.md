@@ -6,6 +6,32 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.1.0 - 2027-01-02
+
+Status codes as facts. A registry that says no and a registry that says nothing are
+different answers, and now they are different findings.
+
+### Added
+
+- **`src/status.js`**: one table of what an HTTP status may mean. 404 is the registry
+  saying it does not have the name, and it is the only status that may become
+  not-on-registry. 401 is about the credentials this run offered, 403 is a refusal to
+  answer, 429 is throttling, 5xx is the registry failing, and no answer at all is a
+  registry that did not answer. Each carries its own outcome, its own meaning and its
+  own sentence.
+- **`test/status-facts.js`**: a stand-in registry answers 404, 401, 403, 500 and 429 for
+  the same name. The suite asserts that 404 alone becomes not-on-registry, that the other
+  four are unchecked rather than blocked, that each has a sentence no other status uses,
+  and that none of them claims the name is missing or suggests a spelling. A run that
+  nobody answered for still exits 2.
+
+### Changed
+
+- The refusal sentence is the status's own: `npm refused the credentials this run offered
+  (HTTP 401) at <endpoint>, so nothing was checked - the registry asked for credentials
+  and did not accept the ones it was given`. The two suite fixtures that pinned the old
+  wording (`test/refused-feed.js`, `test/swift.js`) pin the new one.
+
 ## 24.0.0 - 2027-01-02
 
 Fleets: many repositories, one answer. Block 14 complete.

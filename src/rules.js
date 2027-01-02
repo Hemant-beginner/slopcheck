@@ -1,4 +1,5 @@
 'use strict';
+const { statusFact } = require('./status.js');
 const { nearest, distance, tokenOrder, currentLayout } = require('./distance.js');
 const { segment, segmentationSentence } = require('./segment.js');
 const { related, relatedSentence } = require('./related.js');
@@ -685,6 +686,12 @@ function rubyRangeToSemver(spec) {
 function refusedReason(info, registryName) {
   const status = info && info.httpStatus ? ' (HTTP ' + info.httpStatus + ')' : ' (no answer)';
   const where = info && info.endpoint ? ' at ' + info.endpoint : '';
+  // 24.1.0: the sentence is the status's own sentence. A 401 and a 403 are different
+  // facts about the registry, and neither of them is a name that does not exist.
+  const fact = statusFact(info && info.httpStatus);
+  if (fact.outcome !== 'not-on-registry' && !(info && info.throttled)) {
+    return fact.sentence(registryName) + status + where + ', so nothing was checked - ' + fact.meaning;
+  }
   // A throttled registry is a different fact from a refusing one: it asked us to slow
   // down, we did, and it still said no. A person reading the finding needs to know which.
   if (info && info.throttled) {

@@ -28,7 +28,8 @@ function run(args, cwd = ROOT) {
 // 2. A 403 is unchecked, and the status is in the reason.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'swift-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /\?\s+rate-limited-package\s+swift\s+github\.com refused \(HTTP 403\)/, res.stdout);
+  // 24.1.0: a 403 is the registry refusing to answer, in the words the status owns.
+  assert.match(res.stdout, /\?\s+rate-limited-package\s+swift\s+github\.com refused to answer for this name \(HTTP 403\)/, res.stdout);
   assert.ok(!/ok\s+rate-limited-package/.test(res.stdout), 'a refused host is never reported as clean');
   assert.strictEqual(res.status, 1, 'the block sets the exit code');
   console.log('  ok   a 403 from the host is unchecked, with the status in the evidence');

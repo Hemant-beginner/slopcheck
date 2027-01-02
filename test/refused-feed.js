@@ -55,9 +55,10 @@ function project() {
 async function main() {
   // Each way a feed can say no, one after the other.
   const cases = [
-    { mode: 401, expect: /npm refused \(HTTP 401\)/ },
-    { mode: 403, expect: /npm refused \(HTTP 403\)/ },
-    { mode: 'hangup', expect: /npm refused \(no answer\)/ }
+    // 24.1.0: each status has its own sentence; a 401 is about the credentials.
+    { mode: 401, expect: /npm refused the credentials this run offered \(HTTP 401\)/ },
+    { mode: 403, expect: /npm refused to answer for this name \(HTTP 403\)/ },
+    { mode: 'hangup', expect: /npm did not answer \(no answer\)/ }
   ];
   for (const { mode, expect } of cases) {
     const reg = await registry(mode);
