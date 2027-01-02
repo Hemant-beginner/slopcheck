@@ -294,4 +294,37 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.6.0: a per-root cap stops that root only, and says so for that root');
 }
 
+// 10. 23.7.0: inheritance from the fleet policy down to a root, printed so a person can see the
+//     settings each root actually runs with. Inheritance that cannot be printed is inheritance
+//     nobody trusts.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetlint-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a' }));
+  write('b/package.json', JSON.stringify({ name: 'b' }));
+  write('policy.json', JSON.stringify({ failOn: 'warn', minAgeDays: 7 }));
+  write('b/.slopwrightrc.json', JSON.stringify({ minAgeDays: 0, rules: { 'too-new': 'off' } }));
+  write('.slopwright-fleet.json', JSON.stringify({ policy: 'policy.json',
+    roots: ['a', { path: 'b', policy: 'b/.slopwrightrc.json' }] }));
+  const res = spawnSync(process.execPath, [CLI, 'policy', 'lint', '--fleet',
+    path.join(dir, '.slopwright-fleet.json')], { cwd: ROOT, encoding: 'utf8' });
+  assert.strictEqual(res.status, 0, res.stdout + res.stderr);
+  // Both layers, for both roots: what the fleet policy sets, and what the root override sets.
+  assert.match(res.stdout, /minAgeDays 7, failOn warn/, 'the inherited settings are printed: ' + res.stdout);
+  assert.match(res.stdout, /minAgeDays 0, failOn block.*rules too-new=off/, 'and the override wins in its root: ' + res.stdout);
+  assert.match(res.stdout, /policy\.json \(no extends: one file\)/, res.stdout);
+  assert.match(res.stdout, /b\/\.slopwrightrc\.json/, res.stdout);
+  assert.match(res.stdout, /2 root\(s\), the fleet is consistent/, res.stdout);
+  const doc = JSON.parse(spawnSync(process.execPath, [CLI, 'policy', 'lint', '--fleet',
+    path.join(dir, '.slopwright-fleet.json'), '--json'], { cwd: ROOT, encoding: 'utf8' }).stdout);
+  assert.strictEqual(doc.roots.length, 2);
+  assert.ok(doc.roots.every((r) => r.checks.length), 'each root carries its checks');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.7.0: the fleet policy and the root override are both printed, per root');
+}
+
 console.log('fleet suite passed');

@@ -340,6 +340,8 @@ const VALUED = {
   '--replay': (f, v) => { f.replay = v; },
   '--since-lock': (f, v) => { f.sinceLock = v; },
   '--min-age': (f, v) => { f.minAge = Number(v); },
+  // 23.7.0: the fleet file whose roots are linted against the policy each one runs with.
+  '--fleet': (f, v) => { f.fleet = v; },
   '--owner': (f, v) => { f.owner = v; },
   '--from-baseline': (f, v) => { f.fromBaseline = v; },
   '--against-baseline': (f, v) => { f.againstBaseline = v; },
@@ -505,6 +507,7 @@ function help() {
     '  slopwright versions [path]          the ledger for a tree: name, asked, resolved, published, flags',
     '  slopwright fleet [file]             the roots a fleet names, and the policy each one runs under',
     '  slopwright fleet --scan [file]      scan every root and answer once: the fleet is as clean as its dirtiest root',
+    '  slopwright policy lint --fleet <f>  the settings each root actually runs with, and the layers they came from',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -5192,6 +5195,49 @@ function policyCommand(rootArg, flags) {
       process.stdout.write(sigLine + '\n');
     }
     return exitCode;
+  }
+  // 23.7.0: inheritance that cannot be printed is inheritance nobody trusts. `--fleet` lints
+  // every root against the policy it actually runs with, and prints the layers it was built
+  // from, so a person can see the fleet policy and the root override side by side.
+  if (flags.fleet) {
+    const file = typeof flags.fleet === 'string' && flags.fleet !== true ? flags.fleet : fleet.NAME;
+    const found = fleet.read(file);
+    if (!found.ok) return fail('slopwright: ' + found.reason + '\n');
+    const perRoot = [];
+    for (const entry of found.roots) {
+      if (!entry.exists) {
+        perRoot.push({ path: entry.label, checks: [{ name: 'root', status: 'fail', detail: 'the root is not there' }], exitCode: 2 });
+        continue;
+      }
+      // A root that names no policy of its own runs under the fleet's, so that is the policy
+      // the lint reads - otherwise the block would claim a root runs with defaults.
+      const linted = policy.lint({ root: entry.path, flags: { ...flags, fleet: null,
+        policyFile: entry.ownPolicy ? entry.policy : (flags.policyFile || found.policy) } });
+      perRoot.push({ path: entry.label, policy: entry.policy, ownPolicy: entry.ownPolicy,
+        checks: linted.checks, warnings: linted.warnings, errors: linted.errors, exitCode: linted.exitCode });
+    }
+    const worst = perRoot.some((r) => r.exitCode === 2) ? 2 : perRoot.some((r) => r.exitCode === 1) ? 1 : 0;
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+        file: found.file, policy: found.policy, roots: perRoot, exitCode: worst }, null, 2) + '\n');
+      return worst;
+    }
+    const lines = ['slopwright  policy lint  --fleet', '', '  ' + found.file, ''];
+    for (const r of perRoot) {
+      lines.push('  ' + r.path + (r.ownPolicy ? '  (its own policy)' : '') +
+        (r.exitCode === 0 ? '' : '  ' + (r.exitCode === 2 ? 'cannot be read' : 'a problem was found')));
+      // The two lines that matter are the chain (which layers were read) and the flattened
+      // result (what this root actually runs with).
+      for (const name of ['extends', 'flattened']) {
+        const line = (r.checks || []).find((c) => (c.id || c.name) === name);
+        if (line) lines.push('      ' + line.detail);
+      }
+      for (const c of (r.checks || []).filter((x) => x.status === 'fail')) lines.push('      ' + c.detail);
+      lines.push('');
+    }
+    lines.push('  ' + perRoot.length + ' root(s), the fleet is ' + (worst === 0 ? 'consistent' : worst === 1 ? 'not consistent' : 'not fully readable'));
+    process.stdout.write(lines.join('\n') + '\n');
+    return worst;
   }
   const result = policy.lint({ root, flags });
   if (flags.json) {

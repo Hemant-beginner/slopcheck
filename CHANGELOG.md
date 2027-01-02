@@ -6,6 +6,22 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.7.0 - 2027-01-02
+
+Fleet policy resolution.
+
+### Added
+
+- **`policy lint --fleet <file>`**: every root of a fleet, linted against the policy it actually
+  runs with, with the layers printed - which files were read, and the settings they resolve to
+  (minAgeDays, failOn, ignores, scopes, rule overrides). A root that names no policy of its own
+  runs under the fleet's, and the lint says so by printing the fleet policy's settings for it.
+  Inheritance that cannot be printed is inheritance nobody trusts.
+- A root that is not there is reported as `cannot be read` rather than linted as an empty tree.
+- `--json` prints the same per root; the exit code is the worst root's.
+- `test/fleet.js`: a fleet policy setting failOn and minAgeDays, a root override turning both off
+  and switching a rule off, and a lint output that shows both layers for both roots.
+
 ## 23.6.0 - 2027-01-02
 
 Per-root budgets.
