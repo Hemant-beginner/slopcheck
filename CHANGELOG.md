@@ -6,6 +6,33 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.3.0 - 2027-01-02
+
+Scoped and namespaced names. A name is not a string: it is a name in a scheme, and a
+suggestion now comes from the same scheme or not at all.
+
+### Added
+
+- **`src/scheme.js`**: `parseName` reads the scheme out of a name - npm scope
+  (`@scope/pkg`), NuGet dotted id, Maven coordinate (`groupId:artifactId`), Go module path
+  (`host/path`) or a plain name - and `comparable` decides whether two names are the same
+  kind of name in the same namespace. A scope, a groupId and a host are identities: a
+  suggestion never crosses them, so a Maven artifact is never offered for a Go module.
+- **`test/scheme.js`**: a fixture per scheme whose near name must be drawn from the same
+  scheme, including cases where a name in another scheme is closer or far more popular,
+  and the negatives: a scoped name is not corrected to a bare name, a coordinate is not
+  corrected to a plain name, a module path is not corrected to a plain name.
+
+### Changed
+
+- `nearest()` in `src/distance.js` measures the part of the name a person mistypes - the
+  local name, the artifact, the trailing path - instead of the whole string including the
+  scope, group or host. Namespaces compare without case, because NuGet ids are
+  case-insensitive and npm scopes are lowercased by the registry.
+- A dot is not an identity: a dotted id and a plain name may still correct each other,
+  because npm carries `lodash.debounce` as an ordinary name and somebody types
+  `lodashdebounce`. `test/segmentation.js` keeps that case honest.
+
 ## 24.2.0 - 2027-01-02
 
 Name normalisation. Each registry has its own rules for what counts as the same name,

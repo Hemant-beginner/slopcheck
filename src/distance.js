@@ -1,4 +1,5 @@
 'use strict';
+const { parseName, comparable, measureOf } = require('./scheme.js');
 
 // Optimal string alignment distance (Damerau-Levenshtein).
 // Counts insert, delete, replace and swap of two neighbouring letters as one edit each.
@@ -161,11 +162,18 @@ function typoDistance(a, b) {
 // `colour` everywhere and types `colur` is pointed at `colour`, even when `color` is
 // one edit closer to the typo.
 function nearest(name, popular, maxDistance = 2, layout = DEFAULT_LAYOUT, prefer = null) {
-  const target = normalise(name);
+  // 24.3.0: only a name in the same scheme and the same namespace is a candidate, and the
+  // distance runs on the part of the name a person mistypes, not on the scope or the host.
+  const parsed = parseName(name);
+  const target = normalise(measureOf(parsed));
   let best = null;
   let chosen = null;
   for (const entry of popular) {
-    const candidate = normalise(entry.name);
+    const entryParsed = parseName(entry.name);
+    if (!comparable(parsed, entryParsed)) continue;
+    // Measured on the local part when the two are the same kind of name in the same
+    // namespace, and on the whole name when a dot is the only difference.
+    const candidate = normalise(parsed.scheme === entryParsed.scheme ? measureOf(entryParsed) : entryParsed.text);
     if (Math.abs(candidate.length - target.length) > maxDistance + 1) continue;
     const d = typoDistance(target, candidate);
     if (d === 0 || d > maxDistance) continue;
