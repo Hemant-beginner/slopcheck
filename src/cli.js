@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
@@ -2796,14 +2797,66 @@ async function fleetCommand(args, flags) {
   // organisation actually has - are we clean, and where are we not. The merged verdict is the
   // worst root's: a fleet is not cleaner than its dirtiest repository.
   if (flags.scan) {
+    // 23.4.0: a shared baseline. Every entry names the root it was accepted in, because two
+    // roots that share a name do not share a reason - a baseline that blurs them accepts the
+    // wrong thing in the wrong place.
+    let fleetBaseline = null;
+    if (flags.baseline) {
+      const file = path.resolve(flags.baseline);
+      let doc;
+      try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+      catch (err) {
+        return fail('slopwright: cannot read the fleet baseline at ' + file + ': ' + err.message + '\n');
+      }
+      const list = Array.isArray(doc.entries) ? doc.entries : null;
+      if (!list) return fail('slopwright: bad fleet baseline ' + file + ': "entries" must be a list\n');
+      const byRoot = new Map();
+      for (const [index, entry] of list.entries()) {
+        if (!entry || typeof entry !== 'object' || typeof entry.root !== 'string' || !entry.root ||
+          typeof entry.name !== 'string' || !entry.name) {
+          return fail('slopwright: bad fleet baseline ' + file + ': entries[' + index +
+            '] needs a "root" and a "name"\n');
+        }
+        if (entry.until !== undefined && entry.until !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))) {
+          return fail('slopwright: bad fleet baseline ' + file + ': entries[' + index +
+            '] has an "until" that is not a date\n');
+        }
+        if (!byRoot.has(entry.root)) byRoot.set(entry.root, []);
+        byRoot.get(entry.root).push({ name: entry.name, reason: entry.reason || null, until: entry.until || null });
+      }
+      fleetBaseline = byRoot;
+      // An entry for a root the fleet does not name is reported rather than silently ignored:
+      // it is either a typo or a root that has left the fleet, and both are worth a line.
+      for (const label of byRoot.keys()) {
+        if (!found.roots.some((r) => r.label === label)) {
+          process.stderr.write('slopwright: the fleet baseline accepts names in ' + label +
+            ', which this fleet does not name\n');
+        }
+      }
+    }
     const perRoot = [];
     for (const root of found.roots) {
       if (!root.exists) {
         perRoot.push({ path: root.label, verdict: 'missing', counts: null, results: [] });
         continue;
       }
+      // Only this root's entries go to this root's scan, so a name accepted in one root still
+      // blocks in another.
+      let baselineFile = flags.baseline || null;
+      if (fleetBaseline) {
+        const mine = fleetBaseline.get(root.label) || [];
+        if (mine.length) {
+          baselineFile = path.join(os.tmpdir(), 'slopwright-fleet-baseline-' + process.pid + '-' +
+            Math.random().toString(36).slice(2) + '.json');
+          fs.writeFileSync(baselineFile, JSON.stringify({ names: mine }, null, 2));
+        } else baselineFile = null;
+      }
       const got = await check(root.path, { ...flags, scan: false, collect: true, quiet: true, json: false,
+        baseline: baselineFile, saveBaseline: null,
         policyFile: root.ownPolicy ? root.policy : (flags.policyFile || null) });
+      if (fleetBaseline && baselineFile && baselineFile !== flags.baseline) {
+        try { fs.unlinkSync(baselineFile); } catch (e) { /* a leftover temp file is not a failure */ }
+      }
       const results = (got && got.results) || [];
       const counts = { block: 0, warn: 0, ok: 0, unknown: 0 };
       for (const r of results) counts[r.verdict === 'block' ? 'block' : r.verdict === 'warn' ? 'warn'
@@ -2813,6 +2866,31 @@ async function fleetCommand(args, flags) {
     }
     // The merged verdict is the worst root's, and "unknown" outranks "ok": a root nobody could
     // check is not a clean root.
+    if (flags.saveBaseline) {
+      const file = path.resolve(typeof flags.saveBaseline === 'string' ? flags.saveBaseline : 'slopwright-fleet-baseline.json');
+      const unreadable = perRoot.filter((r) => !r.counts);
+      if (unreadable.length) {
+        return fail('slopwright: cannot save a fleet baseline while ' +
+          unreadable.map((r) => r.path).join(', ') + ' could not be scanned\n');
+      }
+      const until = flags.baselineUntil || null;
+      if (until && !/^\d{4}-\d{2}-\d{2}$/.test(String(until))) {
+        return fail('slopwright: --baseline-until must be a date, YYYY-MM-DD\n');
+      }
+      const entries = [];
+      for (const r of perRoot) {
+        for (const result of r.results) {
+          if (result.verdict !== 'block' && result.verdict !== 'warn') continue;
+          entries.push({ root: r.path, name: result.ecosystem + ':' + result.name,
+            reason: flags.baselineReason || null, until });
+        }
+      }
+      entries.sort((a, b) => a.root.localeCompare(b.root) || a.name.localeCompare(b.name));
+      fs.writeFileSync(file, JSON.stringify({ version: VERSION,
+        saved: new Date().toISOString().slice(0, 10), entries }, null, 2) + '\n');
+      process.stdout.write('  fleet baseline written: ' + file + ' (' + entries.length + ' entr(y/ies)' +
+        (until ? ', lapses on ' + until : '') + ')\n');
+    }
     const worst = perRoot.some((r) => r.verdict === 'block' || r.verdict === 'missing') ? 'block'
       : perRoot.some((r) => r.verdict === 'warn') ? 'warn'
         : perRoot.some((r) => r.verdict === 'unknown') ? 'unknown' : 'ok';

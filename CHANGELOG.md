@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.4.0 - 2027-01-02
+
+A shared baseline.
+
+### Added
+
+- **A fleet baseline**: one file for the whole fleet, where every entry names the root it was
+  accepted in. `fleet --scan --baseline <file>` hands each root only its own entries, so a name
+  accepted in one root still blocks in another - two roots that share a name do not share a reason.
+- `fleet --scan --save-baseline <file>` writes one entry per (root, name), and refuses while any
+  root could not be scanned: a baseline saved over a root nobody checked accepts whatever it would
+  have found.
+- An entry for a root the fleet does not name is reported on stderr rather than silently ignored -
+  it is either a typo or a root that has left the fleet, and both are worth a line.
+- `test/fleet.js`: the same name blocking in two roots, saved once per root, accepted in one and
+  still blocking in the other, plus the unknown-root line and the refusal to save over a missing
+  root.
+
 ## 23.3.0 - 2027-01-02
 
 The fleet report.

@@ -131,4 +131,60 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.2.0: the fleet scan answers once, per root, with the worst root verdict');
 }
 
+// 6. 23.4.0: one baseline across the fleet, where every entry names the root it was accepted in.
+//    The same name accepted in one root must still block in the other.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetbase-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a', dependencies: { 'ghost-package': '1.0.0' } }));
+  write('b/package.json', JSON.stringify({ name: 'b', dependencies: { 'ghost-package': '1.0.0' } }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:ghost-package': { t: Date.now(), pinned: true, v: { status: 404, body: null } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['a', 'b'] }));
+  const fleetFile = path.join(dir, '.slopwright-fleet.json');
+  const runFleet = (extra) => spawnSync(process.execPath, [CLI, 'fleet', fleetFile, '--scan',
+    '--cache', path.join(dir, 'cache.json'), '--offline'].concat(extra), { cwd: ROOT, encoding: 'utf8' });
+
+  // Both roots block the same name.
+  const first = JSON.parse(runFleet(['--json']).stdout);
+  assert.strictEqual(first.verdict, 'block', JSON.stringify(first));
+  assert.ok(first.roots.every((r) => r.counts.block === 1), JSON.stringify(first.roots));
+
+  // Save one entry per (root, name).
+  const base = path.join(dir, 'fleet-base.json');
+  runFleet(['--save-baseline', base]);
+  const saved = JSON.parse(fs.readFileSync(base, 'utf8'));
+  assert.strictEqual(saved.entries.length, 2, JSON.stringify(saved.entries));
+  assert.deepStrictEqual(saved.entries.map((e) => e.root).sort(), ['a', 'b']);
+  assert.ok(saved.entries.every((e) => e.name === 'npm:ghost-package'), JSON.stringify(saved.entries));
+
+  // Accept it in root a only: b must still block.
+  fs.writeFileSync(base, JSON.stringify({ version: 'x', saved: '2027-01-02',
+    entries: [{ root: 'a', name: 'npm:ghost-package', reason: null, until: null }] }));
+  const second = JSON.parse(runFleet(['--baseline', base, '--json']).stdout);
+  const a = second.roots.find((r) => r.path === 'a');
+  const b = second.roots.find((r) => r.path === 'b');
+  assert.strictEqual(a.counts.block, 0, 'root a accepted the name: ' + JSON.stringify(a));
+  assert.strictEqual(b.counts.block, 1, 'root b still blocks it: ' + JSON.stringify(b));
+  assert.strictEqual(second.verdict, 'block', 'the fleet is as clean as its dirtiest root');
+
+  // An entry for a root the fleet does not name is reported, not ignored.
+  fs.writeFileSync(base, JSON.stringify({ entries: [{ root: 'gone', name: 'npm:ghost-package' }] }));
+  const third = runFleet(['--baseline', base, '--json']);
+  assert.match(third.stderr, /which this fleet does not name/, third.stderr);
+
+  // A baseline cannot be saved over a root nobody could scan.
+  fs.rmSync(path.join(dir, 'b'), { recursive: true, force: true });
+  const fourth = runFleet(['--save-baseline', path.join(dir, 'x.json')]);
+  assert.strictEqual(fourth.status, 2, fourth.stdout + fourth.stderr);
+  assert.match(fourth.stderr, /could not be scanned/, fourth.stderr);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.4.0: the fleet baseline names its root, and one root does not accept for another');
+}
+
 console.log('fleet suite passed');
