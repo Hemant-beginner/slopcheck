@@ -69,6 +69,22 @@ function ownerOf(file, codeowners, root) {
 // A finding usually has two places: the manifest that declares the name and the file that
 // imports it. The owner is the one the more specific rule names, so a name imported in the
 // API tree belongs to the API owners even though package.json at the root also mentions it.
+// 26.5.0: every owner whose file asked for the name. A name imported in two teams' trees has
+// two owners, and both have to fix it; the manifest at the root is the declaration, not the
+// work, so it does not add the catch-all owner to everything.
+function ownersOf(result, codeowners, root) {
+  if (!codeowners) return null;
+  const list = result.occurrences || [];
+  const firing = list.filter((o) => FIRING.has(o.source));
+  const use = firing.length ? firing : list;
+  const owners = new Set();
+  for (const occurrence of use) {
+    const index = matchIndex(occurrence.file, codeowners, root);
+    if (index >= 0) for (const owner of codeowners.rules[index].owners) owners.add(owner);
+  }
+  return owners.size ? [...owners].sort() : null;
+}
+
 function ownerOfFinding(result, codeowners, root) {
   if (!codeowners) return null;
   let best = -1;
@@ -131,4 +147,4 @@ function groupFindings(results, mode, { root, codeowners = null } = {}) {
   return groups;
 }
 
-module.exports = { MODES, CODEOWNERS_PATHS, readCodeowners, ownerOf, ownerOfFinding, matchIndex, primaryOccurrence, groupFindings, globToRegExp };
+module.exports = { MODES, CODEOWNERS_PATHS, readCodeowners, ownerOf, ownerOfFinding, ownersOf, matchIndex, primaryOccurrence, groupFindings, globToRegExp };

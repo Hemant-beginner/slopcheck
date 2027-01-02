@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.5.0 - 2027-01-02
+
+Owner routing. A finding belongs to the owner of the file that asked for the name.
+
+### Added
+
+- **`owners` on every package in `check --json`** (schema 39) and **`summary.owners`**: the
+  CODEOWNERS owners of the files that asked for the name, and a count per owner of what that
+  owner has to fix. A name imported in two teams' trees is routed to both, once; the manifest
+  at the root is the declaration, not the work, so it does not hand everything to the
+  catch-all rule. No CODEOWNERS means no field, rather than an empty claim.
+- **An `owners:` line in the report**, naming each owner and what it has to fix, and an
+  `- owner:` line on every entry in `review --queue`, so the page says who as well as what.
+- **`ignore add <name> ... [path]`**: the tree is named rather than assumed, so a decision
+  cannot land in whichever directory the shell was in.
+
+### Notes
+
+- Schema 39. The new fields are `owners` on a package and `summary.owners`; nothing was
+  removed and no meaning moved, so a 38 reader still reads every other field.
+- Routing never moves a count or an exit code: it is a fact about the tree, not a verdict.
+- `test/owner-routing.js` is the case block 17 asks for: two owners, two files, one name.
+
 ## 26.4.0 - 2027-01-02
 
 Decisions by command. A decision typed into a file by hand is a decision with no record of

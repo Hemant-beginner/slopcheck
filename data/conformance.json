@@ -16,7 +16,7 @@
       "expect": {
         "exit": 1,
         "json": {
-          "schemaVersion": 38,
+          "schemaVersion": 39,
           "summary.blocked": 2
         }
       }
@@ -85,7 +85,7 @@
       "expect": {
         "exit": 0,
         "json": {
-          "schemaVersion": 38,
+          "schemaVersion": 39,
           "runs": 3
         }
       }

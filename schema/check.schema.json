@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v38)",
+  "title": "slopwright check --json (v39)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -53,6 +53,26 @@
         "scanned"
       ],
       "properties": {
+      "owners": {
+        "type": "array",
+        "description": "A count per CODEOWNERS owner of the findings that owner has to fix. Absent when the tree has no CODEOWNERS.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "owner",
+            "findings",
+            "blocked",
+            "warned"
+          ],
+          "properties": {
+            "owner": { "type": "string" },
+            "findings": { "type": "integer" },
+            "blocked": { "type": "integer" },
+            "warned": { "type": "integer" }
+          }
+        }
+      },
         "blocked": {
           "type": "integer",
           "minimum": 0
@@ -412,6 +432,13 @@
               "null"
             ],
             "description": "A short, stable id for this finding, derived from its fingerprint."
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The CODEOWNERS owners of the files that asked for this name. Absent when the tree has no CODEOWNERS."
           },
           "name": {
             "type": "string"

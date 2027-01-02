@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 38`. The number, the documents and their fields are written out
+carries `schemaVersion: 39`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -407,3 +407,20 @@ is textual, so comments and every other key in the policy file survive it.
 the switches that weaken a run - with the owner and the day. A waiver or baseline carrying no
 owner or no date is marked `UNRECORDED`: it was typed into a file rather than taken with the
 command, so nothing records who made it. The command says how many there are and exits 1.
+
+## Schema 39: owner routing
+
+Schema 39 adds two fields and moves nothing: `owners` on a package (the CODEOWNERS owners of
+the files that asked for that name) and `summary.owners` (a count per owner of the findings
+that owner has to fix). Both are absent when the tree has no CODEOWNERS, because then there is
+nothing to route by. A name asked for in two owners' files is routed to both, once each; a
+manifest occurrence is the declaration rather than the work, so the catch-all rule does not
+claim every finding.
+
+Routing never moves a count, a verdict or an exit code. It is a fact about the tree, and it
+appears where a person reads it: an `owners:` line in the report and an `- owner:` line on
+every entry of `review --queue`.
+
+`ignore add` also takes the tree it writes to - `slopwright ignore add <name> --reason ... [path]`
+- so a decision cannot land in whichever directory the shell happened to be in. With no path
+it still writes to the working directory, which is what a person inside the tree expects.

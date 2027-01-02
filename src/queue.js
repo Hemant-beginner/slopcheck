@@ -61,6 +61,8 @@ function entryFor(result, column, { root, today, codeowners }) {
     reason: result.reason,
     note: result.note || null,
     where: places(result, root),
+    // 26.5.0: the owners of the files that asked for this name, so every column says who.
+    owners: result.owners || null,
   };
   if (column === 'must-fix') {
     const candidate = nearest(result.reason);
@@ -76,10 +78,8 @@ function entryFor(result, column, { root, today, codeowners }) {
     entry.do = waiverFor(result, today);
   } else {
     entry.do = 'ask somebody who can answer: ' + (result.reason || 'nobody answered for this name');
-    if (codeowners) {
-      const owners = require('./grouping.js').ownerOfFinding(result, codeowners, root);
-      if (owners && owners.length) entry.ask = owners.join(' ');
-    }
+    const owners = entry.owners || (codeowners ? require('./grouping.js').ownerOfFinding(result, codeowners, root) : null);
+    if (owners && owners.length) entry.ask = owners.join(' ');
   }
   return entry;
 }
@@ -129,6 +129,7 @@ function renderQueue(queue, { root, today, title = 'Review queue' } = {}) {
       lines.push('- why: ' + entry.reason);
       if (entry.note) lines.push('- note: ' + entry.note);
       if (entry.where.length) lines.push('- where: ' + entry.where.map((w) => '`' + w + '`').join(', '));
+      if (entry.owners && entry.owners.length) lines.push('- owner: ' + entry.owners.join(' '));
       if (column.key === 'accept') lines.push('- accept with: `' + entry.do + '`');
       else if (column.key === 'ask') lines.push('- ask: ' + entry.do + (entry.ask ? '  (' + entry.ask + ')' : ''));
       else lines.push('- do: ' + entry.do);

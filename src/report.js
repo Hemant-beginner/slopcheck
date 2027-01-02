@@ -103,6 +103,14 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   const count = (verdict) => live.filter((r) => r.verdict === verdict).length;
   out.push('  ' + count('block') + ' blocked  ·  ' + count('warn') + ' warned  ·  ' +
     count('ok') + ' ok  ·  ' + count('unknown') + ' unchecked');
+  // 26.5.0: who owns the work, from CODEOWNERS. A count per team is the sentence a large
+  // repository actually acts on; without CODEOWNERS there is nothing to say and nothing is said.
+  if (summary.owners && summary.owners.length) {
+    const parts = summary.owners.slice(0, 6).map((row) =>
+      row.owner + ' ' + row.findings + (row.blocked ? ' (' + row.blocked + ' blocked)' : ''));
+    out.push('  ' + p('dim', 'owners: ' + parts.join(', ') +
+      (summary.owners.length > 6 ? ', and ' + (summary.owners.length - 6) + ' more' : '')));
+  }
   if (summary.baselineExpired > 0) {
     out.push('  ' + p('warn', summary.baselineExpired + ' baseline acceptance(s) expired and no longer apply'));
   }

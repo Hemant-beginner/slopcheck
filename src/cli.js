@@ -125,7 +125,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 38;
+const SCHEMA_VERSION = 39;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -574,7 +574,7 @@ function help() {
     '  slopwright policy test <file>    run the examples a policy carries, with no network',
     '  slopwright policy bundle <file> --out <dir>   a policy with its files, and a checksum each',
     '  slopwright report --merge a.json b.json   several scans, one verdict',
-    '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD]',
+    '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD] [path]',
     '  slopwright decisions [path]     every decision a run stands on, who took it and when',
     '  slopwright demo                  check the bundled app, so a first run shows a real finding',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
@@ -2528,6 +2528,29 @@ async function check(rootArg, flags) {
         : (ageBlind || (unknownMode === 'error' && summary.unknown > 0) ? 2 : 0)) };
   }
 
+  // 26.5.0: owner routing. A finding belongs to the owner of the file that asked for the
+  // name, so a large repository can hand each finding to the team that has to fix it. The
+  // assignment is a fact about this tree, not a verdict, so it never moves a count.
+  const routingRules = require('./grouping.js').readCodeowners(root);
+  if (routingRules) {
+    for (const r of results) {
+      r.owners = require('./grouping.js').ownersOf(r, routingRules, root) || ['unowned'];
+    }
+    const rolled = new Map();
+    for (const r of results) {
+      if (r.accepted) continue;
+      for (const owner of r.owners) {
+        const row = rolled.get(owner) || { owner, findings: 0, blocked: 0, warned: 0 };
+        row.findings += 1;
+        if (r.verdict === 'block') row.blocked += 1;
+        if (r.verdict === 'warn') row.warned += 1;
+        rolled.set(owner, row);
+      }
+    }
+    summary.owners = [...rolled.values()].sort((a, b) => b.blocked - a.blocked || b.findings - a.findings ||
+      (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0));
+  }
+
   if (flags.format === 'vscode') {
     // Nothing else on stdout: an editor reads this stream, and a stray table line would
     // arrive as a finding with a nonsense path.
@@ -3363,6 +3386,13 @@ function contractCommand(flags) {
 function writeQueue(root, flags, results, codeowners = null, label = null, acceptedCount = 0) {
   const queue = require('./queue.js');
   const today = new Date().toISOString().slice(0, 10);
+  // 26.5.0: the queue says who owns each finding, so the routing is computed here too: a
+  // review run collects its results quietly and never reaches the report's own routing.
+  if (codeowners) {
+    for (const result of results) {
+      if (!result.owners) result.owners = require('./grouping.js').ownersOf(result, codeowners, root) || ['unowned'];
+    }
+  }
   const built = queue.buildQueue(results, { root, today, codeowners });
   // A name the policy or the baseline already accepted is not in the results the scan hands
   // back, so the count has to come from the scan's own summary or the page would claim none.
@@ -3658,6 +3688,9 @@ function packageRecord(r, root) {
     baselineExpired: r.baselineExpired || null,
     policy: r.policy || null,
     parents: r.parents || [],
+    // 26.5.0: the owners of the files that asked for this name, from CODEOWNERS. Absent when
+    // the tree has no CODEOWNERS, because then there is nothing to route by.
+    owners: r.owners || undefined,
     age: r.age || undefined,
     // 22.5.0: the version the range should have asked for, printed and never written.
     suggestion: r.suggestion || undefined,
@@ -5628,8 +5661,14 @@ function ignoreCommand(args, flags) {
     return fail('slopwright ignore add: give --owner, because a decision with no owner is a decision nobody made\n');
   }
   const decided = new Date().toISOString().slice(0, 10);
+  // 26.5.0: the tree is named, not assumed. A decision written into the directory the shell
+  // happened to be in is a decision in the wrong file, and the wrong file is silent.
+  const target = args[2] ? path.resolve(args[2]) : process.cwd();
+  if (args[2] && !fs.existsSync(target)) {
+    return fail('slopwright ignore add: no such path: ' + target + '\n');
+  }
   const result = ignoreWriter.add({
-    root: process.cwd(),
+    root: target,
     configPath: flags.config || null,
     name,
     reason: flags.reason,

@@ -107,7 +107,10 @@ const check = (dir, extra = []) => run(['check', dir, '--offline', '--cache', CA
   assert.strictEqual(counts(flat.stdout), counts(grouped.stdout), 'and never the counts');
   const ids = (out) => [...out.matchAll(/^\s+(?:BLOCK|WARN|ok|\?|ACCEPT)\s+([0-9a-f]{7})\s/gm)].map((m) => m[1]).sort();
   assert.deepStrictEqual(ids(flat.stdout), ids(grouped.stdout), 'the same findings, the same ids, in a different order');
-  assert.ok(!/@acme/.test(flat.stdout), 'the flat report has no group headings');
+  // 26.5.0: the flat report names the owners in its summary line, so what it must not have is
+  // a group heading - an owner standing over its own block of findings.
+  assert.ok(!/^ {2}@acme\/\S+\s+\d+ (blocked|warned|unchecked)/m.test(flat.stdout), 'the flat report has no group headings');
+  assert.ok(/^ {2}@acme\/\S+\s+\d+ (blocked|warned|unchecked)/m.test(grouped.stdout), 'and the grouped one does');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   the same findings, the same ids and the same exit, only arranged');
 }
