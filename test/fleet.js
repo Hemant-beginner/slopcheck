@@ -327,4 +327,45 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.7.0: the fleet policy and the root override are both printed, per root');
 }
 
+// 11. 23.8.0: one monitor state per root and one digest. A monitor per repository is forty jobs
+//     and forty emails; this is one run that names the roots with news and stays quiet otherwise.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetmonitor-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a', dependencies: { 'ghost-package': '1.0.0' } }));
+  write('b/package.json', JSON.stringify({ name: 'b' }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:ghost-package': { t: Date.now(), pinned: true, v: { status: 404, body: null } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['a', 'b'] }));
+  const fleetFile = path.join(dir, '.slopwright-fleet.json');
+  const runMonitor = (extra) => spawnSync(process.execPath, [CLI, 'fleet', fleetFile, '--scan', '--monitor',
+    '--cache', path.join(dir, 'cache.json'), '--offline'].concat(extra || []), { cwd: ROOT, encoding: 'utf8' });
+
+  // First run: both roots' findings are new.
+  const first = runMonitor();
+  assert.strictEqual(first.status, 1, first.stdout + first.stderr);
+  assert.match(first.stdout, /fleet digest/, first.stdout);
+  assert.match(first.stdout, /a\s+1 new/, first.stdout);
+  assert.strictEqual(fs.existsSync(path.join(dir, '.slopwright-fleet-state')), true, 'one state per root');
+
+  // Second run: nothing new anywhere, so nothing is printed and the run passes.
+  const second = runMonitor();
+  assert.strictEqual(second.status, 0, 'a quiet digest passes: ' + second.stdout);
+  assert.strictEqual(second.stdout, '', 'quiet means quiet: ' + JSON.stringify(second.stdout));
+
+  // A new finding in one root names only that root.
+  write('b/package.json', JSON.stringify({ name: 'b', dependencies: { 'ghost-package': '1.0.0' } }));
+  const third = runMonitor();
+  assert.strictEqual(third.status, 1, third.stdout);
+  assert.match(third.stdout, /b\s+1 new/, third.stdout);
+  assert.ok(!/\ba\s+1 new/.test(third.stdout), 'the root with nothing new is not in the digest: ' + third.stdout);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.8.0: one state per root, one digest, and quiet when nothing is new');
+}
+
 console.log('fleet suite passed');

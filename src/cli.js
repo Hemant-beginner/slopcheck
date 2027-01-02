@@ -437,6 +437,8 @@ const BOOLEAN = {
   '--ledger': (f) => { f.ledger = true; },
   // 23.2.0: scan every root the fleet names, and answer with one verdict.
   '--scan': (f) => { f.scan = true; },
+  // 23.8.0: one monitor state per root, and a digest that names only the roots with news.
+  '--monitor': (f) => { f.monitor = true; },
   '--github-annotations': (f) => { f.annotations = true; },
   '--no-annotations': (f) => { f.annotations = false; },
   '--no-color': (f) => { f.color = false; },
@@ -508,6 +510,7 @@ function help() {
     '  slopwright fleet [file]             the roots a fleet names, and the policy each one runs under',
     '  slopwright fleet --scan [file]      scan every root and answer once: the fleet is as clean as its dirtiest root',
     '  slopwright policy lint --fleet <f>  the settings each root actually runs with, and the layers they came from',
+    '  slopwright fleet --scan --monitor    one state per root, one digest, quiet when nothing is new',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -2899,6 +2902,50 @@ async function fleetCommand(args, flags) {
       const worstOf = row.roots.reduce((a, b) => (rank[b.verdict] || 0) > (rank[a.verdict] || 0) ? b : a, row.roots[0]);
       return { ...row, verdict: worstOf.verdict, rule: worstOf.rule, reason: worstOf.reason };
     }).sort((a, b) => (b.verdict === 'block') - (a.verdict === 'block') || a.name.localeCompare(b.name));
+    // 23.8.0: one monitor state per root and one digest. A monitor per repository is forty jobs
+    // and forty emails; this is one run that says which roots have something new and stays
+    // quiet when none of them do.
+    let digest = null;
+    if (flags.monitor) {
+      const stateDir = path.resolve(path.join(path.dirname(found.file), '.slopwright-fleet-state'));
+      const at = new Date().toISOString();
+      digest = [];
+      for (const r of perRoot) {
+        if (!r.counts) {
+          digest.push({ path: r.path, fresh: [], resolved: [], note: r.note || 'the root could not be scanned' });
+          continue;
+        }
+        const slug = r.path.replace(/[^a-zA-Z0-9._-]+/g, '-');
+        const file = path.join(stateDir, slug + '.json');
+        const read = monitorState.read(file);
+        if (read.error) return fail('slopwright: ' + read.error + '\n');
+        const findings = (r.results || []).filter((x) => x.verdict !== 'ok')
+          .map((x) => ({ id: x.ecosystem + ':' + x.name, verdict: x.verdict, rule: x.rule || null, reason: x.reason || null }));
+        const compared = monitorState.compare(read.state, findings, at);
+        monitorState.write(file, compared.next);
+        digest.push({ path: r.path, fresh: compared.fresh, resolved: compared.resolved, first: read.fresh });
+      }
+      const anyNew = digest.some((d) => d.fresh.length);
+      if (flags.json) {
+        process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+          file: found.file, verdict: worst, quiet: !anyNew,
+          roots: digest.map((d) => ({ path: d.path, new: d.fresh.length, resolved: d.resolved.length,
+            findings: d.fresh.map((f) => ({ id: f.id, verdict: f.verdict, rule: f.rule })) })) }, null, 2) + '\n');
+      } else if (anyNew) {
+        const lines = ['slopwright  fleet digest', ''];
+        for (const d of digest) {
+          if (!d.fresh.length) continue;
+          lines.push('  ' + d.path + '  ' + d.fresh.length + ' new');
+          for (const f of d.fresh.slice(0, 5)) lines.push('      ' + f.verdict.padEnd(6) + f.id + '  ' + (f.rule || ''));
+          if (d.fresh.length > 5) lines.push('      and ' + (d.fresh.length - 5) + ' more');
+        }
+        const quiet = digest.filter((d) => !d.fresh.length).map((d) => d.path);
+        if (quiet.length) lines.push('', '  nothing new in ' + quiet.join(', '));
+        process.stdout.write(lines.join('\n') + '\n');
+      }
+      // Quiet means quiet: nothing is printed, and the run passes.
+      return anyNew ? 1 : 0;
+    }
     if (flags.saveBaseline) {
       const file = path.resolve(typeof flags.saveBaseline === 'string' ? flags.saveBaseline : 'slopwright-fleet-baseline.json');
       const unreadable = perRoot.filter((r) => !r.counts);

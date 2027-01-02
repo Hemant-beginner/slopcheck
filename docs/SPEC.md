@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 23.7.0. Document schema version: 31.
+Tool version: 23.8.0. Document schema version: 31.
 
 ## Exit codes
 

@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.8.0 - 2027-01-02
+
+The scheduled fleet run.
+
+### Added
+
+- **`fleet --scan --monitor`**: one monitor state per root, kept under `.slopwright-fleet-state`
+  beside the fleet file, and one digest that names only the roots with something new. A monitor
+  per repository is forty jobs and forty emails; this is one run.
+- Quiet means quiet: when nothing is new in any root the run prints nothing and exits 0. When
+  something is new it prints the digest and exits 1, so a scheduler can act on it.
+- `--json` carries the same per root (`new`, `resolved`, and the new findings), with a `quiet`
+  flag.
+- `test/fleet.js`: two roots, one with a finding and one without; the digest names only the first,
+  the second run is silent, and a new finding later names only the root it appeared in.
+
+### Fixed
+
+- **test/watch.js is deterministic now.** It gave the watcher eight seconds to print its first
+  line, so under a loaded suite a node start plus a full scan could take longer than that and the
+  test failed for the machine's speed rather than the watcher's behaviour. The wait now ends when
+  the child exits (the real failure) or when the line arrives; the clock is only a guard against a
+  hang. This is the flake that has cost a re-run on three proofs today.
+
 ## 23.7.0 - 2027-01-02
 
 Fleet policy resolution.
