@@ -445,6 +445,16 @@ Changes to behaviour, oldest first:
 - 25.3.0: The diff reads the status before the facts: a name that left the registry has no body left to compare, and the case where the facts are missing is exactly the case where the answer stopped existing. Without that, a 404 diffed against a packument produced nothing.
 - 25.9.0: The archive's warm start uses the ecosystem's cap instead of a flat thirty days, so an answer that is fresh for crates.io is not treated as stale because it would be stale for npm.
 
+## 26.x (2027-01-02)
+
+The major itself:
+
+- slopwright evidence [name] [--all] [--out <file>]: the history of a name, or of every name the archive holds, as text or as a self-contained page with no scripts and no external assets. A name the archive never held is exit 2 with its reason recorded.
+- fixtures/evidence/week.jsonl and week.expected.json: a week of recorded answers for three names - one quiet, one publishing, one revoked - and the diffs those answers produce.
+- test/evidence-page.js: the week replays to the checked-in expected file exactly; every claim on a page maps field by field to a row in the archive, including that a change line appears exactly where the archive changed; --all covers every name; the written page carries no script and no URL that is not a fact from the archive.
+
+1 release(s) in this major: 26.0.0.
+
 ## Checking a version against the specification
 
 `slopwright conformance --binary <path>` runs the specification's cases against any

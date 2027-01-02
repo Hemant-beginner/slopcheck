@@ -536,6 +536,7 @@ function help() {
     '  slopwright hook install --pre-push   the same for pushing',
     '  slopwright init                  write a starter .slopwrightrc.json',
     '  slopwright archive <name>        every answer the tool holds for a name, oldest first',
+    '  slopwright evidence [name]       one page per name holding every answer the tool has',
     '  slopwright registry [ecosystem]  what each registry answered, and what the tool would do',
     '  slopwright update-db [names]     refresh the offline snapshot',
     '  slopwright update-db --from-cache   build a snapshot from a warm cache, no registry',
@@ -6206,6 +6207,101 @@ function applyReplay(results) {
   return results;
 }
 
+// 26.0.0: one page per name holding every answer the tool has - when it came, from where, and
+// what changed between them. Every claim on the page is a field of a row in the archive, which is
+// what the suite checks.
+function evidencePage(name, rows) {
+  const ordered = rows.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const lines = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const row = ordered[i];
+    const change = i === 0 ? null : diffRows([ordered[i - 1], row]);
+    lines.push({
+      date: String(row.ts || '').slice(0, 10),
+      endpoint: row.endpoint || null,
+      status: row.status === null || row.status === undefined ? null : row.status,
+      latest: (row.facts && row.facts.latest) || null,
+      maintainers: (row.facts && row.facts.maintainers) || null,
+      change: change ? change.map((c) => {
+        if (c.kind === 'published') return 'published ' + c.to + ' (was ' + c.from + ')';
+        if (c.kind === 'yanked') return 'versions fell from ' + c.from + ' to ' + c.to;
+        if (c.kind === 'maintainer-added') return 'maintainer added: ' + c.names.join(', ');
+        if (c.kind === 'maintainer-removed') return 'maintainer removed: ' + c.names.join(', ');
+        if (c.kind === 'gone') return 'no longer on the registry';
+        if (c.kind === 'held') return 'held by the registry';
+        if (c.kind === 'deprecated') return 'deprecated';
+        return c.kind;
+      }).join('; ') : null
+    });
+  }
+  return { name, answers: ordered.length, lines };
+}
+
+function evidenceHtml(pages) {
+  const esc = (v) => String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const out = [];
+  out.push('<!doctype html><html lang="en"><head><meta charset="utf-8">');
+  out.push('<title>slopwright evidence</title><style>');
+  out.push('body{font:14px/1.5 system-ui,sans-serif;margin:2rem;color:#111}');
+  out.push('h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}');
+  out.push('table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}');
+  out.push('th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #ddd;vertical-align:top}');
+  out.push('th{font-weight:600}.change{color:#a40}');
+  out.push('</style></head><body>');
+  out.push('<h1>slopwright evidence</h1>');
+  out.push('<p>' + pages.length + ' name(s) from the answers archive.</p>');
+  for (const page of pages) {
+    out.push('<h2>' + esc(page.name) + '</h2>');
+    out.push('<table><thead><tr><th>date</th><th>endpoint</th><th>status</th><th>latest</th><th>changed</th></tr></thead><tbody>');
+    for (const line of page.lines) {
+      out.push('<tr><td>' + esc(line.date) + '</td><td>' + esc(line.endpoint) + '</td><td>' +
+        esc(line.status === null ? 'no answer' : 'HTTP ' + line.status) + '</td><td>' + esc(line.latest) + '</td><td class="change">' +
+        esc(line.change || '') + '</td></tr>');
+    }
+    out.push('</tbody></table>');
+  }
+  out.push('</body></html>');
+  return out.join('\n') + '\n';
+}
+
+async function evidenceCommand(args, flags) {
+  const name = (args || []).find((a) => !String(a).startsWith('-'));
+  if (!name && !flags.all) return fail('slopwright evidence: name a package, or ask for --all\n');
+  const store = Answers.forCache(flags.cache ? path.resolve(flags.cache) : null, process.cwd());
+  const rows = store.read();
+  const groups = new Map();
+  for (const row of rows) {
+    if (!row || !row.name) continue;
+    if (!groups.has(row.name)) groups.set(row.name, []);
+    groups.get(row.name).push(row);
+  }
+  const names = flags.all ? [...groups.keys()].sort() : [name];
+  const pages = names.map((n) => evidencePage(n, groups.get(n) || []));
+  const empty = pages.filter((page) => page.answers === 0);
+  if (empty.length && !flags.all) {
+    process.stdout.write('  no answers held for ' + name + ' in ' + store.file + '\n');
+    recordWhy('no answers held for ' + name + ' in ' + store.file);
+    return 2;
+  }
+  if (flags.out) {
+    const file = path.resolve(flags.out);
+    fs.writeFileSync(file, evidenceHtml(pages));
+    process.stdout.write('  evidence: ' + pages.length + ' page(s) in ' + file + '\n');
+    return 0;
+  }
+  for (const page of pages) {
+    process.stdout.write('  ' + page.name + '  ' + page.answers + ' answer(s)\n');
+    for (const line of page.lines) {
+      process.stdout.write('    ' + line.date + '  ' + (line.endpoint || '-') + '  ' +
+        (line.status === null ? 'no answer' : 'HTTP ' + line.status) +
+        (line.latest ? '  latest ' + line.latest : '') + (line.change ? '  changed: ' + line.change : '') + '\n');
+    }
+    process.stdout.write('\n');
+  }
+  return 0;
+}
+
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
   if (flags.explainRule) { process.exitCode = explainRule(flags.explainRule); return; }
@@ -6220,6 +6316,7 @@ async function main(argv) {
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'registry') process.exitCode = await registryCommand(rest.slice(1), flags);
   else if (command === 'archive') process.exitCode = await archiveCommand(rest.slice(1), flags);
+  else if (command === 'evidence') process.exitCode = await evidenceCommand(rest.slice(1), flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);
