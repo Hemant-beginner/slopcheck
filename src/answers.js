@@ -166,6 +166,22 @@ class Answers {
     return out;
   }
 
+  // 25.6.0: the answers as they stood on a date - the last row at or before it, per name. A
+  // replay is an audit, so it reads the archive rather than the network, and a name with no row
+  // is absent rather than guessed.
+  asOf(date) {
+    const cutoff = String(date || '');
+    const out = new Map();
+    for (const row of this.read()) {
+      if (!row || !row.name) continue;
+      if (String(row.ts || '').slice(0, 10) > cutoff) continue;
+      const key = (row.ecosystem || '?') + ':' + row.name;
+      const held = out.get(key);
+      if (!held || String(row.ts) >= String(held.ts)) out.set(key, row);
+    }
+    return out;
+  }
+
   size() {
     try { return fs.statSync(this.file).size; } catch (e) { return 0; }
   }

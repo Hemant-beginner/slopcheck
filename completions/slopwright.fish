@@ -99,6 +99,7 @@ complete -c slopwright -l require-schema -r
 complete -c slopwright -l schema -r
 complete -c slopwright -l manifest -r
 complete -c slopwright -l trend -r
+complete -c slopwright -l replay-archive -r
 complete -c slopwright -l registry -r
 complete -c slopwright -l range -r
 complete -c slopwright -l config -r

@@ -124,7 +124,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 36;
+const SCHEMA_VERSION = 37;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -327,6 +327,8 @@ const VALUED = {
   // 18.3.0: the manifest of a run's own files, written next to them or anywhere named.
   '--manifest': (f, v) => { f.manifest = v; },
   '--trend': (f, v) => { f.trend = v === undefined ? 10 : Number(v); },
+  // 25.6.0: run today's scan against the answers as they stood on a date.
+  '--replay-archive': (f, v) => { f.replayArchive = v || null; },
   '--registry': (f, v) => {
     if (String(v).includes('=')) {
       const at = String(v).indexOf('=');
@@ -998,6 +1000,14 @@ async function check(rootArg, flags) {
     answers: Answers.forCache(cachePath ? path.resolve(cachePath) : null, root) });
   // 25.2.0: the archive this run writes to is also the one it reads for changes.
   archiveRows = flags.registryChanges && registries.answers ? registries.answers.read() : null;
+  // 25.6.0: a replay reads the archive once, at the date asked for.
+  replayState = null;
+  if (flags.replayArchive) {
+    if (!registries.answers) return fail('slopwright: --replay-archive needs an answers archive\n');
+    const asOf = String(flags.replayArchive);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return fail('slopwright: --replay-archive takes a date, yyyy-mm-dd\n');
+    replayState = { asOf, file: registries.answers.file, rows: registries.answers.asOf(asOf) };
+  }
   // 11.5.0: the Hackage index lives with the project it describes, unless the
   // environment or the flag says where it is.
   registries.juliaIndexFile = flags.juliaIndex
@@ -2371,6 +2381,19 @@ async function check(rootArg, flags) {
     }
   }
 
+  // 25.6.0: a replay replaces the verdicts here, after every rule that could change one and
+  // before the summary counts them, so the counts and the findings cannot disagree. A package
+  // the scan never judged still gets a row, because the archive may hold an answer for it.
+  if (replayState) {
+    for (const pkg of scan.packages) {
+      const held = results.some((r) => r.ecosystem === pkg.ecosystem && r.name === pkg.name);
+      if (held) continue;
+      results.push({ name: pkg.name, ecosystem: pkg.ecosystem, verdict: 'unknown', rule: 'unknown',
+        reason: 'not judged in this run', occurrences: pkg.occurrences || [] });
+    }
+  }
+  applyReplay(results);
+
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.name.localeCompare(b.name));
   const summary = {
@@ -2578,6 +2601,10 @@ async function check(rootArg, flags) {
       // support, and the page that date came from. An unknown branch is said to be
       // unknown rather than left out, so a reader can see the question was asked.
       runtimes: runtimeFloorsFound,
+      // 25.6.0: a replay replaces every answer with the one the archive held on that date. The
+      // verdict is fact-level and says so: the archive keeps facts, not bodies, and a replay
+      // that invented the difference would be worse than none.
+      replay: replayInfo(),
       // 25.2.0: what changed at the registry between the first and last answer the archive
       // holds for each name. Derived from the archive, never from a fresh fetch.
       registryChanges: registryChanges(),
@@ -2641,6 +2668,11 @@ async function check(rootArg, flags) {
       const shown = images.slice(0, 5).map((image) => image.name).join(', ');
       process.stdout.write('  ' + images.length + ' image reference(s), not checked as packages: ' + shown +
         (images.length > 5 ? ', and ' + (images.length - 5) + ' more' : '') + '\n\n');
+    }
+    // 25.6.0: a replay says so first, because every verdict below it is as of a date.
+    if (replayState) {
+      process.stdout.write('  replay: answers as of ' + replayState.asOf + ' from ' + replayState.file +
+        ' (' + replayState.rows.size + ' name(s) held, fact-level verdicts)\n\n');
     }
     // 25.2.0: what the registry changed since this archive's first answer, said before the
     // findings because it is the thing a maintainer cannot see anywhere else.
@@ -6126,6 +6158,52 @@ async function archiveCommand(args, flags) {
   }
   process.stdout.write('\n');
   return 0;
+}
+
+// 25.6.0: replay from the archive. The verdict is fact-level, because the archive keeps facts
+// rather than bodies - a replay that filled in the rest would be inventing the past, which is
+// the opposite of an audit.
+let replayState = null;
+
+function replayInfo() {
+  return replayState ? { asOf: replayState.asOf, archive: replayState.file, names: replayState.rows.size, factLevel: true } : null;
+}
+
+function applyReplay(results) {
+  if (!replayState) return results;
+  const { asOf, rows } = replayState;
+  for (const result of results) {
+    const row = rows.get(result.ecosystem + ':' + result.name) ||
+      rows.get(result.ecosystem + ':' + String(result.name).split('@')[0]);
+    if (!row) {
+      result.verdict = 'unknown';
+      result.rule = 'unknown';
+      result.reason = 'no answer in the archive for ' + asOf;
+      result.replay = { asOf, source: 'archive', factLevel: true };
+      continue;
+    }
+    const label = ECOSYSTEM_LABELS[result.ecosystem] || result.ecosystem;
+    const facts = row.facts || {};
+    if (row.status === 404) {
+      result.verdict = 'block';
+      result.rule = 'not-on-registry';
+      result.reason = 'not on ' + label + ' as of ' + asOf;
+    } else if (facts.holding) {
+      result.verdict = 'block';
+      result.rule = 'security-holding';
+      result.reason = 'held by ' + label + ' as of ' + asOf;
+    } else if (facts.deprecated) {
+      result.verdict = 'warn';
+      result.rule = 'deprecated-version';
+      result.reason = 'deprecated as of ' + asOf;
+    } else {
+      result.verdict = 'ok';
+      result.rule = 'clean';
+      result.reason = 'as of ' + asOf + (facts.latest ? ': latest ' + facts.latest : '');
+    }
+    result.replay = { asOf, source: 'archive', factLevel: true };
+  }
+  return results;
 }
 
 async function main(argv) {

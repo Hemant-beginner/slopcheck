@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v36)",
+  "title": "slopwright check --json (v37)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1345,6 +1345,18 @@
             "type": "string"
           }
         }
+      }
+    },
+    "replay": {
+      "type": ["object", "null"],
+      "description": "Present when the run replayed the archive: the date the answers were taken from, the archive file, how many names it held, and that the verdicts are fact-level.",
+      "additionalProperties": false,
+      "required": ["asOf", "archive", "names", "factLevel"],
+      "properties": {
+        "asOf": { "type": "string" },
+        "archive": { "type": ["string", "null"] },
+        "names": { "type": "integer", "minimum": 0 },
+        "factLevel": { "type": "boolean" }
       }
     },
     "revocations": {

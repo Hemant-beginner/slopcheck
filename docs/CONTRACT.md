@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 36`. The number, the documents and their fields are written out
+carries `schemaVersion: 37`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -49,6 +49,8 @@ archive holds for a name - a version published, versions yanked, a maintainer ad
 package deprecated.
 Schema 36 adds `revocations`: the names the archive says were revoked since their first recorded
 answer - gone from the registry, or held by it.
+Schema 37 adds `replay`: present when a run replayed the archive, with the date the answers
+were taken from, the file, how many names it held, and that the verdicts are fact-level.
 
 Within a major version:
 

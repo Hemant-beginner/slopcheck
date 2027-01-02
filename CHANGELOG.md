@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.6.0 - 2027-01-02
+
+Replay from the archive. Today's scan runs against the answers as they stood on a date, for an
+audit that has to be reproducible.
+
+### Added
+
+- **`--replay-archive <date>`** on `check`: every answer is replaced by the last one the archive
+  held on that date before the verdicts are counted, so the findings and the counts cannot
+  disagree. A name the archive never held is unchecked with `no answer in the archive for
+  <date>`, never clean.
+- **`replay`** in `check --json` (schema 37) and a line at the top of the report:
+  `replay: answers as of 2026-12-05 from <file> (2 name(s) held, fact-level verdicts)`.
+- **`test/replay-archive.js`**: one name present on the 5th and gone by the 25th, replayed at
+  both dates with the same tree, a name the archive never held, and a malformed date refused.
+
+### Decided
+
+- **A replay's verdicts are fact-level, and it says so.** The archive keeps facts and a hash, not
+  bodies - that is what keeps it inside the 25.4.0 budget - so a replay can answer "was it on the
+  registry, was it held, was it deprecated, what was its latest version" and cannot answer what a
+  body-only rule would ask. Inventing the rest would be inventing the past, which is the opposite
+  of what an audit needs.
+
 ## 25.5.0 - 2027-01-02
 
 Archive queries. `slopwright archive <name>` prints every answer the tool holds for a name,
