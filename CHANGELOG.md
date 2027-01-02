@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.3.0 - 2027-01-02
+
+The fleet report.
+
+### Added
+
+- **`slopwright fleet --scan --html <file>`**: one page for the whole fleet. The merged verdict and
+  the counts at the top - the organisation's question - then a section per root with that root's
+  findings, for whoever owns it.
+- The root selector needs no script: each root is a `<details>` element with its verdict and
+  counts in the summary line, which is a selector every browser already implements. The page holds
+  no `<script>`, no stylesheet link and no external asset of any kind - the CSS is inline.
+- A root that is not there, or could not be checked, is shown rather than dropped: a page that
+  hides the root nobody could check is the page that hides the problem.
+- `test/fleet-report.js`: the page read at both levels, no script and no external asset, and a
+  missing root still named.
+
 ## 23.2.0 - 2027-01-02
 
 The fleet scan.

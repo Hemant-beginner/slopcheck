@@ -401,7 +401,7 @@ The major itself:
 - The lock readers now record what a lock resolves a name to (lockedVersion), kept apart from the manifest's pin: the manifest is still the version that gets checked, and the lock is what a downgrade is measured against.
 - test/versions.js: the document against its schema, the four columns on every row, and a fixture per hazard - drift, downgrade, end-of-life - each asserting its own rule id and sentence.
 
-3 release(s) in this major: 23.0.0, 23.1.0, 23.2.0.
+4 release(s) in this major: 23.0.0, 23.1.0, 23.2.0, 23.3.0.
 
 Changes to behaviour, oldest first:
 

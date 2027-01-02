@@ -2816,6 +2816,14 @@ async function fleetCommand(args, flags) {
     const worst = perRoot.some((r) => r.verdict === 'block' || r.verdict === 'missing') ? 'block'
       : perRoot.some((r) => r.verdict === 'warn') ? 'warn'
         : perRoot.some((r) => r.verdict === 'unknown') ? 'unknown' : 'ok';
+    if (flags.html) {
+      // 23.3.0: one page, two levels - the fleet's answer at the top, a section per root below.
+      const out = path.resolve(typeof flags.html === 'string' && flags.html !== true ? flags.html : 'slopwright-fleet.html');
+      fs.writeFileSync(out, require('./html.js').renderFleetHtml({ file: found.file, version: VERSION,
+        verdict: worst, roots: perRoot }));
+      process.stdout.write('wrote ' + out + '\n');
+      return worst === 'ok' || worst === 'warn' ? 0 : worst === 'block' ? 1 : 2;
+    }
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
         file: found.file, verdict: worst,

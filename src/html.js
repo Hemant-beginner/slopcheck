@@ -219,4 +219,53 @@ ${fileSections || '  <section class="file"><p class="none">No blocked or warned 
 `;
 }
 
-module.exports = { renderHtml };
+module.exports = { renderHtml, renderFleetHtml };
+
+// 23.3.0: the fleet page. One file, two levels: the organisation's question at the top - is the
+// fleet clean, and where is it not - and a section per root for whoever owns that root. The root
+// selector is a set of <details> elements, which is a selector a browser already implements, so
+// the page needs no script and no external asset at all.
+function renderFleetHtml({ file, version, verdict, roots }) {
+  const esc = (text) => String(text == null ? '' : text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const tally = (key) => roots.reduce((n, r) => n + (r.counts ? r.counts[key] : 0), 0);
+  const colour = { block: '#b42318', warn: '#b54708', unknown: '#475467', ok: '#027a48' };
+  const out = [];
+  out.push('<!doctype html>');
+  out.push('<html lang="en"><head><meta charset="utf-8">');
+  out.push('<title>slopwright fleet</title>');
+  out.push('<style>body{font:14px/1.5 ui-sans-serif,system-ui,sans-serif;margin:2rem;color:#101828}');
+  out.push('h1{font-size:1.25rem;margin:0 0 .25rem}h2{font-size:1rem;margin:1.5rem 0 .5rem}');
+  out.push('details{margin:.5rem 0;border:1px solid #d0d5dd;border-radius:6px;padding:.5rem .75rem}');
+  out.push('summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;margin-top:.5rem}');
+  out.push('td,th{padding:.2rem .6rem;text-align:left;border-bottom:1px solid #eaecf0}');
+  out.push('.v{font-weight:600}.muted{color:#667085}</style></head><body>');
+  out.push('<h1>slopwright fleet</h1>');
+  out.push('<p class="muted">' + esc(file) + ' · ' + roots.length + ' root(s) · slopwright ' + esc(version) + '</p>');
+  out.push('<p><span class="v" style="color:' + (colour[verdict] || '#101828') + '">' + esc(verdict.toUpperCase()) + '</span>');
+  out.push(' <span class="muted">' + tally('block') + ' blocked · ' + tally('warn') + ' warned · ' + tally('ok') +
+    ' ok · ' + tally('unknown') + ' unchecked</span></p>');
+  out.push('<h2>Roots</h2>');
+  roots.forEach((root, index) => {
+    const counts = root.counts;
+    const line = counts
+      ? counts.block + ' blocked · ' + counts.warn + ' warned · ' + counts.ok + ' ok · ' + counts.unknown + ' unchecked'
+      : 'the root is not there';
+    out.push('<details' + (index === 0 ? ' open' : '') + '><summary><span class="v" style="color:' +
+      (colour[root.verdict] || '#101828') + '">' + esc(root.verdict.toUpperCase()) + '</span> ' +
+      esc(root.path) + ' <span class="muted">· ' + line + '</span></summary>');
+    const findings = (root.results || []).filter((r) => r.verdict !== 'ok').slice(0, 50);
+    if (!findings.length) out.push('<p class="muted">nothing to fix here</p>');
+    else {
+      out.push('<table><tr><th>verdict</th><th>name</th><th>rule</th><th>reason</th></tr>');
+      for (const f of findings) {
+        out.push('<tr><td>' + esc(f.verdict) + '</td><td>' + esc(f.name) + '</td><td>' + esc(f.rule || '') +
+          '</td><td>' + esc(f.reason || '') + '</td></tr>');
+      }
+      out.push('</table>');
+    }
+    out.push('</details>');
+  });
+  out.push('</body></html>');
+  return out.join('\n') + '\n';
+}
