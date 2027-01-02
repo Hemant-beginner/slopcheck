@@ -438,3 +438,18 @@ fired. What it does not do is forget: the run keeps a small memory beside the tr
 finding that was reported and is now fixed appears once, struck through, then is gone. That is
 why the text shrinks as the work is done, and why a rerun with nothing changed writes the same
 bytes rather than a second comment. The comment is written where the tree is; `--out` moves it.
+
+## The digest
+
+`slopwright digest [path]` and `slopwright digest --fleet <file>` print one paragraph: what
+changed since the last digest, what needs a person, and what was accepted. It is derived from
+the same results the report carries, so its counts are the report's counts, and it names the
+CODEOWNERS owners when the trees have them - a lead reads a team name faster than a count.
+
+The last digest is remembered beside the tree, or beside the fleet file, in
+`.slopwright-digest.json` (moved with `--state`), so "since last time" means something on the
+second run and after. On the first run the paragraph says so instead of inventing a change.
+
+Both this and the comment write a file beside the tree, so `.gitignore` lists
+`.slopwright-comment.json`, `slopwright-comment.md` and `.slopwright-digest.json`: a state file
+that appears in `git status` is a state file somebody commits by accident.

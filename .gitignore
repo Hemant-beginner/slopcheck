@@ -9,6 +9,12 @@ node_modules/
 .slopwright-rate.json
 slopwright-benchmark.json
 .slopwright-cache.json
+# 26.7.0: the comment and the digest keep their memory beside the tree, and neither is
+# something a person commits. A state file that shows up in git status is a state file
+# somebody will commit by accident.
+.slopwright-comment.json
+slopwright-comment.md
+.slopwright-digest.json
 *.log
 # a generated registry index belongs to the project that made it. Anchored to this
 # repository's root: the fixtures ship their own indexes on purpose, and an ignore that

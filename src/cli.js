@@ -577,6 +577,8 @@ function help() {
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD] [path]',
     '  slopwright decisions [path]     every decision a run stands on, who took it and when',
     '  slopwright comment [path]       one pull-request comment, updated in place behind a marker',
+    '  slopwright digest [path]        one paragraph a lead can read: what changed, what needs a person, what was accepted',
+    '  --fleet <file>                  with digest: one paragraph covering every root in the fleet file',
     '  --out <file>                    with comment: where to write it (default slopwright-comment.md)',
     '  --state <file>                  with comment: the memory of what was reported last time',
     '  slopwright demo                  check the bundled app, so a first run shows a real finding',
@@ -3386,6 +3388,16 @@ function contractCommand(flags) {
 // 26.3.0: the queue is a page of decisions, so it is written and read, not scrolled past in
 // a terminal. It is a different document from the review: the review says what fired, this
 // says what to do about it, in three columns, each entry holding the evidence for its column.
+// 26.5.0/26.7.0: a quiet scan never reaches the report's routing, so anything that reads the
+// results for a person - the queue, the digest - routes them itself.
+function routeOwners(root, results) {
+  const codeowners = require('./grouping.js').readCodeowners(root);
+  if (!codeowners) return;
+  for (const result of results) {
+    if (!result.owners) result.owners = require('./grouping.js').ownersOf(result, codeowners, root) || ['unowned'];
+  }
+}
+
 function writeQueue(root, flags, results, codeowners = null, label = null, acceptedCount = 0) {
   const queue = require('./queue.js');
   const today = new Date().toISOString().slice(0, 10);
@@ -3408,6 +3420,46 @@ function writeQueue(root, flags, results, codeowners = null, label = null, accep
   process.stdout.write('  ' + counts + '\n');
   process.stdout.write('  ' + built.total + ' finding(s) to decide, written to ' + target + '\n');
   if (built.already) process.stdout.write('  ' + built.already + ' already accepted, not in the queue\n');
+  return 0;
+}
+
+// `slopwright digest`: one paragraph a lead can read. What changed since last time, what needs
+// a person, what was accepted - the only part of the output a manager reads.
+async function digestCommand(rootArg, flags) {
+  const digest = require('./digest.js');
+  const runs = [];
+  let stateFile;
+  if (flags.fleet) {
+    const found = fleet.read(flags.fleet);
+    if (!found.ok) return fail('slopwright: ' + found.reason + '\n');
+    for (const entry of found.roots) {
+      const checked = await check(entry.path, { ...flags, collect: true, quiet: true, json: false, jsonFile: null, digest: null });
+      if (!checked || !checked.results) {
+        return fail('slopwright: the scan of ' + entry.path + ' could not run, so there is no digest\n');
+      }
+      routeOwners(entry.path, checked.results);
+      runs.push({ root: entry.path, results: checked.results, summary: checked.summary });
+    }
+    stateFile = flags.state ? path.resolve(flags.state) : path.join(path.dirname(path.resolve(flags.fleet)), digest.STATE_NAME);
+  } else {
+    const root = path.resolve(rootArg || process.cwd());
+    if (!fs.existsSync(root)) return fail('slopwright: no such path: ' + root + '\n');
+    const checked = await check(root, { ...flags, collect: true, quiet: true, json: false, jsonFile: null, digest: null });
+    if (!checked || !checked.results) {
+      return fail('slopwright: the scan could not run, so there is no digest\n');
+    }
+    routeOwners(root, checked.results);
+    runs.push({ root, results: checked.results, summary: checked.summary });
+    stateFile = flags.state ? path.resolve(flags.state) : path.join(root, digest.STATE_NAME);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const previous = digest.readState(stateFile);
+  const rendered = digest.render({ runs, previous, today });
+  fs.writeFileSync(stateFile, JSON.stringify(rendered.state, null, 2) + '\n');
+  if (flags.out) {
+    fs.writeFileSync(path.resolve(flags.out), rendered.paragraph + '\n');
+  }
+  process.stdout.write(rendered.paragraph + '\n');
   return 0;
 }
 
@@ -6556,6 +6608,7 @@ async function main(argv) {
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
   else if (command === 'comment') process.exitCode = await commentCommand(rest[1], flags);
+  else if (command === 'digest') process.exitCode = await digestCommand(rest[1], flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
     recordWhy('unknown command "' + command + '"');

@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.7.0 - 2027-01-02
+
+The digest. One paragraph a lead can read, because it is the only part of the output a manager
+reads and it did not exist in any form.
+
+### Added
+
+- **`slopwright digest [path]`** and **`slopwright digest --fleet <file>`**: one paragraph saying
+  what changed since last time, what needs a person, and what was accepted - with the owners
+  carrying the work when the trees have a CODEOWNERS. The numbers are the report's numbers.
+- **A memory of the last digest** beside the tree or the fleet file (`.slopwright-digest.json`,
+  moved with `--state`), so "since last time" means something on the second run and after.
+- **`test/digest.js`**: a two-repository fleet whose paragraph is checked against the report,
+  then against a fix and a new finding, plus the state file and the single-tree singular.
+
+### Notes
+
+- The comment and the digest both keep a file beside the tree, so `.gitignore` now lists
+  `.slopwright-comment.json`, `slopwright-comment.md` and `.slopwright-digest.json` - a state
+  file that shows up in `git status` is a state file somebody commits by accident.
+- No schema move; `check --json` is unchanged at schema 39.
+
 ## 26.6.0 - 2027-01-02
 
 The comment lifecycle. A bot that appends a comment per push trains everyone to ignore it.
