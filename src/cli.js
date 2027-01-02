@@ -102,6 +102,7 @@ function explainExit(code) {
 
 const VERSION = require('../package.json').version;
 const runtimeFloors = require('./runtime-floors.js');
+const fleet = require('./fleet.js');
 const runtimesTable = require('./runtimes.js');
 // The JSON contract. Bumping this is a promise about the shape, not the wording.
 // 7 added provenance, the maintainer record and the shared policy.
@@ -499,6 +500,7 @@ function help() {
     '  slopwright audit [path]          packages in the lock that nothing asks for',
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright versions [path]          the ledger for a tree: name, asked, resolved, published, flags',
+    '  slopwright fleet [file]             the roots a fleet names, and the policy each one runs under',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -2778,6 +2780,23 @@ function versionsRow(r, root) {
     rule: r.rule || null,
     verdict: r.verdict || null
   };
+}
+
+// 23.1.0: the fleet file, read and printed. A list of roots in a shell script is a list nobody
+// can review; this is the same list in a file that can be read, with the policy each root runs
+// under named beside it. The scan itself is the next version's work.
+function fleetCommand(args, flags) {
+  const file = (args || []).find((a) => a && !a.startsWith('-')) || fleet.NAME;
+  const found = fleet.read(file);
+  if (!found.ok) return fail('slopwright: ' + found.reason + '\n');
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+      file: found.file, policy: found.policy,
+      roots: found.roots.map((r) => ({ path: r.path, policy: r.policy, ownPolicy: r.ownPolicy, exists: r.exists })) }, null, 2) + '\n');
+    return 0;
+  }
+  process.stdout.write(fleet.render(found));
+  return found.roots.every((r) => r.exists) ? 0 : 2;
 }
 
 async function versionsCommand(args, flags) {
@@ -5621,6 +5640,7 @@ async function main(argv) {
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
   else if (command === 'versions') process.exitCode = await versionsCommand(rest.slice(1), flags);
+  else if (command === 'fleet') process.exitCode = fleetCommand(rest.slice(1), flags);
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);

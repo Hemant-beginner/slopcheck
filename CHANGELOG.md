@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.1.0 - 2027-01-02
+
+A fleet file.
+
+### Added
+
+- **`.slopwright-fleet.json`** and **`slopwright fleet [file]`**: the roots a fleet covers, in a
+  file that can be reviewed instead of a list of paths in a shell script. A root may name the
+  policy it runs under; a root that names none inherits the fleet's own `policy`. `--json` prints
+  the same list as a document.
+- The reader refuses a file that is not a fleet, and says why: not JSON, no `roots`, a root with
+  no `path`, the same root named twice, a `policy` that is not a path. A root that is not there is
+  named `missing` and the command exits 2 - a fleet that silently drops a root is worse than one
+  that says which line is wrong.
+- `test/fleet.js`: five roots with two carrying their own policy, inheritance from a fleet policy,
+  the refusals, and a missing root.
+
 ## 23.0.0 - 2027-01-02
 
 The version axis, complete. Block 13 done.
