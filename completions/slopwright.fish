@@ -27,6 +27,7 @@ complete -c slopwright -f -n "__fish_use_subcommand" -a shims
 complete -c slopwright -f -n "__fish_use_subcommand" -a lock-gate
 complete -c slopwright -f -n "__fish_use_subcommand" -a gate-log
 complete -c slopwright -f -n "__fish_use_subcommand" -a gate
+complete -c slopwright -l compact-answers
 complete -c slopwright -l registry-changes
 complete -c slopwright -l verify
 complete -c slopwright -l no-imports

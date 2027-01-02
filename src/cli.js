@@ -392,6 +392,9 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  // 25.4.0: compact the answers archive this run used, keeping the first and last answer of
+  // each month. Off by default: nothing rewrites the archive unless it is asked to.
+  '--compact-answers': (f) => { f.compactAnswers = true; },
   // 25.2.0: what changed at the registries between the answers this archive holds.
   '--registry-changes': (f) => { f.registryChanges = true; },
   // 18.5.0: check a statement rather than write one.
@@ -571,6 +574,7 @@ function help() {
     '  --json-stream                   one JSON document per package, written as it is judged',
     '  --summary                       markdown table, for a pull request',
     '  --registry-changes              what the registry changed since the first recorded answer',
+    '  --compact-answers               compact the answers archive, keeping each month\'s first and last',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
     '  --format lsp                    the same findings as language-server diagnostics',
     '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
@@ -2666,6 +2670,14 @@ async function check(rootArg, flags) {
       process.stdout.write('\n');
     }
     printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport() });
+  }
+
+  // 25.4.0: the archive is compacted only when asked, and it says what it kept and dropped.
+  if (flags.compactAnswers && registries.answers) {
+    const result = registries.answers.compact();
+    const note = '  answers archive: ' + result.rows + ' answer(s) kept, ' + result.dropped +
+      ' dropped, ' + result.before + ' -> ' + result.after + ' bytes\n';
+    if (flags.json) process.stderr.write(note); else process.stdout.write(note);
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {

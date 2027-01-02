@@ -78,6 +78,47 @@ function diffRows(rows) {
   return changes.length ? changes : null;
 }
 
+// 25.4.0: the archive has a budget, because an archive nobody bounds is a file somebody
+// deletes. A row is a hash, a timestamp, a name, an endpoint, a status and the facts, and 320
+// bytes is what that costs with a few maintainers; the test holds the shipped shape to it.
+const BYTES_PER_ANSWER = 320;
+
+// The first and last answer of each month are the two a diff and a revocation read, so a
+// compaction keeps them and may drop the rest. It never drops the first or the last answer
+// overall for a name: those are the endpoints of the story.
+function compactRows(rows, { keepPerMonth = 2 } = {}) {
+  const byName = new Map();
+  for (const row of rows) {
+    const key = (row.ecosystem || '?') + ':' + (row.name || '?');
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(row);
+  }
+  const kept = [];
+  let dropped = 0;
+  for (const [, list] of byName) {
+    const ordered = list.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const months = new Map();
+    for (const row of ordered) {
+      const month = String(row.ts || '').slice(0, 7);
+      if (!months.has(month)) months.set(month, []);
+      months.get(month).push(row);
+    }
+    const keep = new Set();
+    keep.add(ordered[0]);
+    keep.add(ordered[ordered.length - 1]);
+    for (const [, monthRows] of months) {
+      keep.add(monthRows[0]);
+      if (keepPerMonth > 1) keep.add(monthRows[monthRows.length - 1]);
+    }
+    for (const row of ordered) {
+      if (keep.has(row)) kept.push(row);
+      else dropped++;
+    }
+  }
+  kept.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  return { rows: kept, dropped };
+}
+
 class Answers {
   constructor(file) {
     this.file = file || null;
@@ -128,6 +169,20 @@ class Answers {
   size() {
     try { return fs.statSync(this.file).size; } catch (e) { return 0; }
   }
+
+  // 25.4.0: compaction is the one operation allowed to rewrite the file, and it writes a new
+  // one and renames it, so a crash leaves the old archive rather than half of a new one.
+  compact(options) {
+    const rows = this.read();
+    const result = compactRows(rows, options);
+    if (!this.file) return { before: 0, after: 0, dropped: 0, rows: rows.length };
+    const before = this.size();
+    const temp = this.file + '.compact';
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    fs.writeFileSync(temp, result.rows.map((row) => JSON.stringify(row)).join('\n') + (result.rows.length ? '\n' : ''));
+    fs.renameSync(temp, this.file);
+    return { before, after: this.size(), dropped: result.dropped, rows: result.rows.length };
+  }
 }
 
-module.exports = { Answers, bodyHash, factsOf, diffRows };
+module.exports = { Answers, bodyHash, factsOf, diffRows, compactRows, BYTES_PER_ANSWER };

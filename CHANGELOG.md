@@ -6,6 +6,25 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.4.0 - 2027-01-02
+
+The archive's size discipline. An archive nobody bounds is a file somebody deletes, which is
+worse than one that was never made.
+
+### Added
+
+- **A documented budget**: `BYTES_PER_ANSWER = 320` in `src/answers.js`, with the suite holding
+  a year of real answers under it.
+- **Compaction** that keeps the first and last answer of each month for every name, and always
+  keeps the first and last answer of a name's whole story - the two a diff and a revocation
+  read. It writes a new file and renames it, so a crash leaves the old archive rather than half
+  of a new one.
+- **`--compact-answers`** on `check`: off by default, because nothing rewrites the archive
+  unless it is asked to, and it prints what it kept and dropped.
+- **`test/archive-size.js`**: a year of answers (twelve months, three names, 144 rows), the
+  budget assertion, the compaction invariants month by month, and a scan that leaves the file
+  alone unless the flag is given.
+
 ## 25.3.0 - 2027-01-02
 
 Revocation. A name that was clean and is now held or gone is the one change where yesterday's
