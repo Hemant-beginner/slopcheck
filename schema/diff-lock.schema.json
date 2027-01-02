@@ -16,7 +16,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 32
+      "const": 33
     },
     "version": {
       "type": "string"

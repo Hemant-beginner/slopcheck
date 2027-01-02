@@ -120,7 +120,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 32;
+const SCHEMA_VERSION = 33;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2560,6 +2560,9 @@ async function check(rootArg, flags) {
       // support, and the page that date came from. An unknown branch is said to be
       // unknown rather than left out, so a reader can see the question was asked.
       runtimes: runtimeFloorsFound,
+      // 24.5.0: a registry that refused enough names to be down, said once, with the
+      // endpoint, the date and how many names were not checked.
+      outages: registries.outagesReport(),
       summary,
       packages: results.map((r) => packageRecord(r, root))
     };
@@ -2614,7 +2617,7 @@ async function check(rootArg, flags) {
       process.stdout.write('  ' + images.length + ' image reference(s), not checked as packages: ' + shown +
         (images.length > 5 ? ', and ' + (images.length - 5) + ' more' : '') + '\n\n');
     }
-    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport() });
   }
 
   if (flags.sarif !== null && flags.sarif !== undefined) {

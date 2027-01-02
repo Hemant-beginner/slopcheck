@@ -11,7 +11,7 @@
     }
   ],
   "root": "<root>/fixtures/lockfile-dirty",
-  "schemaVersion": 32,
+  "schemaVersion": 33,
   "summary": {
     "orphans": 1
   },

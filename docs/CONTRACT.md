@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 32`. The number, the documents and their fields are written out
+carries `schemaVersion: 33`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -39,6 +39,8 @@ Schema 32 adds `normalisation` to `evidence`: the name as the manifest spelled i
 the registry spells it, and what folding happened between them, or null when the two are the
 same. npm folds case and reads underscores as hyphens, PyPI folds case and runs of punctuation,
 and crates.io folds nothing because it is case-sensitive.
+Schema 33 adds `outages`: the registries that refused enough names in this run to be down, with
+the endpoint, the status, the date and how many names were not checked because of it.
 
 Within a major version:
 

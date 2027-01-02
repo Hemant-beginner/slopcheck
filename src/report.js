@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -25,6 +25,16 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   const where = configPath ? p('dim', '  ·  config ' + rel(process.cwd(), configPath)) : '';
   out.push(p('bold', 'slopwright') + p('dim', '  ' + label) + where);
   if (changed) out.push(p('dim', '  changed since ' + changed.ref + ': ' + changed.files + ' file(s)'));
+  // 24.5.0: an outage is the first thing a reader needs, because it explains every
+  // unchecked name below it. A run in an outage never reads as clean: the names stay
+  // unchecked, the count says so, and the exit is 2.
+  if (outages && outages.length) {
+    for (const outage of outages) {
+      out.push('  ' + p('block', 'registry outage') + '  ' + (outage.endpoint || outage.ecosystem) +
+        (outage.httpStatus ? ' answered HTTP ' + outage.httpStatus : ' did not answer') +
+        ' on ' + outage.date + ' - ' + outage.names + ' name(s) were not checked');
+    }
+  }
   out.push('');
   if (!results.length) out.push('  no package names found');
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);

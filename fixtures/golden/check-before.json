@@ -22,6 +22,7 @@
   },
   "history": null,
   "ignored": [],
+  "outages": [],
   "packages": [
     {
       "accepted": false,
@@ -292,7 +293,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 32,
+  "schemaVersion": 33,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {
@@ -372,6 +373,10 @@
   "timeOrigins": {
     "at": {
       "means": "when this machine ran, from its own clock",
+      "origin": "scan"
+    },
+    "date": {
+      "means": "the day this machine first saw the registry refuse, from its own clock",
       "origin": "scan"
     },
     "fetchedAt": {

@@ -16,6 +16,9 @@ const ORIGINS = {
   snapshotDate: { origin: 'scan', means: 'when the offline snapshot was built, from this machine\'s clock' },
   generated: { origin: 'scan', means: 'when this file was generated, from this machine\'s clock' },
   published: { origin: 'registry', means: 'the date the registry published the version, as the registry states it' },
+  // 24.5.0: an outage's date is when this machine first saw the registry refuse, not a date
+  // the registry stated. It is this run's clock and the sentence says so.
+  date: { origin: 'scan', means: 'the day this machine first saw the registry refuse, from its own clock' },
   since: { origin: 'flag', means: 'the cutoff the caller asked for' },
   until: { origin: 'policy', means: 'the date a decision expires, written by a person' }
 };
@@ -26,7 +29,7 @@ const KINDS = new Set(['scan', 'registry', 'flag', 'policy', 'file', 'record']);
 
 // What the check report carries, and what each one means there. Kept to the fields a scan
 // can actually put in front of a reader.
-const REPORT_FIELDS = ['at', 'recorded', 'published', 'fetchedAt', 'snapshotDate'];
+const REPORT_FIELDS = ['at', 'recorded', 'published', 'fetchedAt', 'snapshotDate', 'date'];
 
 function forReport() {
   const out = {};

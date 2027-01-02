@@ -6,6 +6,24 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 24.5.0 - 2027-01-02
+
+Outages. A registry that refuses everything is a fact about the run, and the run now says
+it once at the top instead of leaving a reader to count unchecked names.
+
+### Added
+
+- **`outages`** in `check --json` (schema 33): every registry that refused three or more
+  names in one run, with its endpoint, ecosystem, status, HTTP status, the date and how
+  many names were not checked. One refused name stays a refusal; three on one endpoint is
+  an outage, and the difference is the point.
+- **The report's first line** names the outage: `registry outage  <endpoint> answered HTTP
+  500 on 2027-01-02 - 4 name(s) were not checked`. A run in an outage never reads as clean:
+  the names stay unchecked in the counts and the exit stays 2.
+- **`test/outage.js`**: a stand-in registry that refuses every request. The document
+  carries the outage with endpoint, status, date and count; the human report's first line
+  names it; a single refused name is not an outage; and the exit is 2 in both cases.
+
 ## 24.4.0 - 2027-01-02
 
 Mirror divergence. Two mirrors for one ecosystem are two sources of truth, and the run

@@ -414,7 +414,7 @@ The major itself:
 - test/fleet-proof.js: block 14's proof, on the corpus arranged as five roots rather than on a hand-made fixture. Three checks, the three the block names: the merged verdict equals the worst root (computed from the same document, not assumed); removing the root that carries the merged verdict changes the verdict; and the index matches the run root for root, verdicts and counts.
 - The five roots are chosen from the corpus at run time - the worst root plus four strictly better ones - so the proof keeps working when the corpus grows or a project's verdict changes.
 
-5 release(s) in this major: 24.0.0, 24.1.0, 24.2.0, 24.3.0, 24.4.0.
+6 release(s) in this major: 24.0.0, 24.1.0, 24.2.0, 24.3.0, 24.4.0, 24.5.0.
 
 Changes to behaviour, oldest first:
 

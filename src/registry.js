@@ -12,6 +12,8 @@ const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 // 404 is kept for five minutes; a 200 keeps its day.
 const NEGATIVE_TTL_MS = 5 * 60 * 1000;
 const MIN_GAP_MS = 25;
+// 24.5.0: how many names one endpoint must refuse before the run calls it an outage.
+const OUTAGE_MIN_NAMES = 3;
 const CONCURRENCY = 8;
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -291,6 +293,9 @@ class Registries {
     // be recorded and replayed later from its own output.
     this.used = new Map();
     this.refusals = 0;
+    // 24.5.0: an outage is a fact about the run, not one more unchecked name. Three names
+    // refused by one endpoint is the point where the run says the registry is down.
+    this.outages = new Map();
     // A wall-clock budget for the whole run. Once it is spent, nothing new is
     // asked: a scan that hangs on a slow registry is worse than one that says
     // which names it did not reach.
@@ -431,6 +436,40 @@ class Registries {
       primary: { endpoint: base, status: value.status, latest: mine },
       alternate: { endpoint: other, status: res.status, latest }
     } });
+  }
+
+  // 24.5.0: record a refusal against the endpoint that produced it, so the run can say
+  // "this registry was down" once instead of leaving a reader to count unchecked names.
+  noteRefusal(key, httpStatus, kind) {
+    const raw = String(key).split('#')[0];
+    const at = raw.indexOf(':');
+    const ecosystem = at === -1 ? raw : raw.slice(0, at);
+    const name = at === -1 ? '' : raw.slice(at + 1);
+    const hash = String(key).indexOf('#');
+    const endpoint = hash === -1 ? (this.endpoints[ecosystem] || null) : String(key).slice(hash + 1);
+    const id = endpoint || ecosystem;
+    const entry = this.outages.get(id) ||
+      { endpoint, ecosystem, status: kind, httpStatus: httpStatus || null, names: new Set(), firstAt: Date.now() };
+    entry.names.add(name);
+    if (httpStatus) entry.httpStatus = httpStatus;
+    if (kind !== 'refused') entry.status = kind;
+    this.outages.set(id, entry);
+  }
+
+  // The outages worth printing: one refused name is a refusal, several on one endpoint is
+  // the registry being down, and the difference is the whole point of this block.
+  outagesReport() {
+    return [...this.outages.values()]
+      .filter((entry) => entry.names.size >= OUTAGE_MIN_NAMES)
+      .map((entry) => ({
+        endpoint: entry.endpoint,
+        ecosystem: entry.ecosystem,
+        status: entry.status,
+        httpStatus: entry.httpStatus,
+        date: new Date(entry.firstAt).toISOString().slice(0, 10),
+        names: entry.names.size
+      }))
+      .sort((a, b) => b.names - a.names);
   }
 
   // A cache key carries the endpoint it came from, so a mirror's answer is never read
@@ -600,13 +639,14 @@ class Registries {
         httpStatus: attempt.status || result.status || 0, endpoint
       };
       this.used.set(key, throttled);
+      this.noteRefusal(key, throttled.httpStatus, 'throttled');
       return throttled;
     }
     this.limiter.answered(host, Date.now() - startedAt);
     this.liveMs += Date.now() - startedAt;
     this.liveAnswers++;
-    if (result.status >= 500) { this.refusals++; return refused(result); }
-    if (result.status === 0) { this.refusals++; return refused(result); }
+    if (result.status >= 500) { this.refusals++; this.noteRefusal(key, result.status, 'refused'); return refused(result); }
+    if (result.status === 0) { this.refusals++; this.noteRefusal(key, 0, 'unreachable'); return refused(result); }
     if (result.status !== 200 && result.status !== 404) {
       const value = refused(result);
       this.used.set(key, value);
