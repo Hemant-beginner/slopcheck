@@ -6,6 +6,29 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 22.6.0 - 2027-01-02
+
+Downgrades.
+
+### Added
+
+- **`direction` and `downgrade` on a changed package in `diff-lock`**, and a `downgrades` count
+  in its summary. `worthALook` only noticed a drop across a major version; a lock bump that goes
+  from 1.9.0 to 1.8.0 is the same act as one that goes from 2.1.0 to 1.9.0, and both are now
+  named. A version that does not parse - a git ref, a tag - has no direction and no claim is made
+  about it.
+- The text report marks a move down `DOWN` and says once below the list: "a rollback and a
+  mistake look the same from here, so this names neither". The block's own words, and the reason
+  the sentence does not judge.
+- `test/diff-lock.js`: a fixture pair in each direction, plus an unparseable version that gets no
+  direction.
+
+### Changed
+
+- Schema 28 for `direction`, `downgrade` and `downgrades`.
+- `diff-lock` still exits 0 on a downgrade: it is a review tool, and this version adds a fact and
+  a sentence, not a gate. A gate over a lock bump is a different decision and is not taken here.
+
 ## 22.5.0 - 2027-01-02
 
 The nearest usable version.

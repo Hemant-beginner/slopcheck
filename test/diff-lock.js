@@ -107,4 +107,39 @@ function npmLock(file, packages) {
   console.log('  ok   no change is stated, and an unreadable lock is refused with exit 2');
 }
 
+// 22.6.0: a move down is its own fact, in either direction, and a version that does not parse
+// makes no claim at all.
+{
+  const lockdiff = require('../src/lockdiff.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-downgrade-'));
+  const write = (name, version) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, JSON.stringify({ name: 'x', lockfileVersion: 3, packages: {
+      '': { name: 'x' },
+      'node_modules/a': { version },
+      'node_modules/b': { version: '1.0.0' }
+    } }));
+    return file;
+  };
+  const down = lockdiff.diff(write('a1.json', '2.1.0'), write('b1.json', '1.9.0'));
+  const moved = down.changed.find((c) => c.name === 'a');
+  assert.strictEqual(moved.direction, 'down', JSON.stringify(moved));
+  assert.strictEqual(moved.downgrade, true);
+  assert.strictEqual(down.summary.downgrades, 1);
+  assert.match(lockdiff.render(down), /DOWN .*2\.1\.0 -> 1\.9\.0/, lockdiff.render(down));
+  assert.match(lockdiff.render(down), /a rollback and a mistake look the same from here/);
+  const up = lockdiff.diff(write('a2.json', '1.9.0'), write('b2.json', '2.1.0'));
+  const rose = up.changed.find((c) => c.name === 'a');
+  assert.strictEqual(rose.direction, 'up');
+  assert.strictEqual(rose.downgrade, false);
+  assert.strictEqual(up.summary.downgrades, 0);
+  assert.ok(!/DOWN /.test(lockdiff.render(up)), 'nothing is marked down when nothing went down');
+  // A minor drop is a downgrade too: this is the case worthALook alone used to miss.
+  const minor = lockdiff.diff(write('a3.json', '1.9.0'), write('b3.json', '1.8.0'));
+  assert.strictEqual(minor.changed.find((c) => c.name === 'a').downgrade, true);
+  assert.strictEqual(lockdiff.direction('not-a-version', '1.0.0'), null, 'an unreadable version has no direction');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   22.6.0: a move down is named in either direction, and an unreadable version is not');
+}
+
 console.log('diff-lock suite passed');

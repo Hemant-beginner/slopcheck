@@ -1,4 +1,5 @@
 'use strict';
+const semver = require('./semver.js');
 // What a lock bump changed. A lock file is the resolved graph, so two of them side
 // by side say exactly what an update did: which names arrived, which left, and which
 // versions moved. A major jump, a 0.x move and a version that went backwards are the
@@ -215,6 +216,19 @@ function worthALook(from, to) {
   return null;
 }
 
+// 22.6.0: which way a version moved. `worthALook` only notices a drop across a major, but a
+// downgrade is any move down - 1.9.0 to 1.8.0 is the same act as 2.1.0 to 1.9.0, and a lock
+// bump that does it is either a rollback or a mistake. This says which way, and leaves the
+// judgement alone: the two look identical from here.
+function direction(from, to) {
+  const a = semver.parse(String(from));
+  const b = semver.parse(String(to));
+  if (!a || !b) return null;
+  const order = semver.compare(a, b);
+  if (order === 0) return null;
+  return order > 0 ? 'down' : 'up';
+}
+
 function diff(fromFile, toFile) {
   const a = read(fromFile);
   if (!a.ok) return { ok: false, reason: a.reason };
@@ -228,7 +242,8 @@ function diff(fromFile, toFile) {
     const before = a.packages.get(name);
     if (before === version) continue;
     const jump = worthALook(before, version);
-    changed.push({ name, from: before, to: version, jump });
+    const way = direction(before, version);
+    changed.push({ name, from: before, to: version, jump, direction: way, downgrade: way === 'down' });
   }
   for (const [name, version] of a.packages) {
     if (!b.packages.has(name)) removed.push({ name, version });
@@ -244,7 +259,9 @@ function diff(fromFile, toFile) {
       added: added.length,
       removed: removed.length,
       changed: changed.length,
-      jumps: changed.filter((c) => c.jump).length
+      jumps: changed.filter((c) => c.jump).length,
+      // 22.6.0: how many of the changes went down rather than up.
+      downgrades: changed.filter((c) => c.downgrade).length
     }
   };
 }
@@ -262,7 +279,8 @@ function render(result) {
     return lines.join('\n') + '\n';
   }
   for (const entry of result.changed) {
-    const mark = entry.jump ? 'JUMP ' : '     ';
+    // 22.6.0: a move down is marked DOWN, and said plainly once below the list.
+    const mark = entry.downgrade ? 'DOWN ' : (entry.jump ? 'JUMP ' : '     ');
     lines.push('  ' + mark + entry.name.padEnd(34) + entry.from + ' -> ' + entry.to + (entry.jump ? '  (' + entry.jump + ')' : ''));
   }
   for (const entry of result.added) lines.push('  ADD  ' + entry.name.padEnd(34) + entry.version);
@@ -270,7 +288,10 @@ function render(result) {
   lines.push('');
   lines.push('  ' + result.summary.added + ' added  ·  ' + result.summary.removed + ' removed  ·  ' +
     result.summary.changed + ' changed  ·  ' + result.summary.jumps + ' worth a look');
+  if (result.summary.downgrades) {
+    lines.push('  ' + result.summary.downgrades + ' downgrade(s): a rollback and a mistake look the same from here, so this names neither');
+  }
   return lines.join('\n') + '\n';
 }
 
-module.exports = { read, diff, render, worthALook };
+module.exports = { read, diff, render, worthALook, direction };

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v27)",
+  "title": "slopwright check --json (v28)",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -64,6 +64,6 @@
   "reason": "name is held by npm security - one keystroke from lodash",
   "rule": "security-holding",
   "ruleText": "npm has taken this name over and serves an empty placeholder from it, so installing it gives you nothing that anyone meant.",
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "verdict": "block"
 }

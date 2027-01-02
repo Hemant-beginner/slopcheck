@@ -16,7 +16,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 27
+      "const": 28
     },
     "version": {
       "type": "string"
@@ -68,6 +68,10 @@
           "minimum": 0
         },
         "jumps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "downgrades": {
           "type": "integer",
           "minimum": 0
         }
@@ -142,6 +146,20 @@
             "downgrade",
             null
           ]
+        },
+        "direction": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "up",
+            "down",
+            null
+          ]
+        },
+        "downgrade": {
+          "type": "boolean"
         }
       }
     }

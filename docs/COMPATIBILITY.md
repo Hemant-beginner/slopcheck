@@ -8,22 +8,22 @@ than what somebody remembered when the page was written.
 
 | | |
 | --- | --- |
-| Tool version | 22.5.0 |
-| Writes document schema | 27 |
-| Reads document schema | 3 to 27 |
+| Tool version | 22.6.0 |
+| Writes document schema | 28 |
+| Reads document schema | 3 to 28 |
 | Schemas shipped | 16 |
 
 ## By document version
 
 | Document schema | Read | Upgraded on read | Written | Fixture |
 | --- | --- | --- | --- | --- |
-| 3 | yes | yes, to 27 | no | `schema-3.json` |
-| 4 | yes | yes, to 27 | no | `schema-4.json` |
-| 5 | yes | yes, to 27 | no | `schema-5.json` |
-| 6 | yes | yes, to 27 | no | `schema-6.json` |
-| 7 | yes | yes, to 27 | no | `schema-7.json` |
-| 8 | yes | yes, to 27 | no | `schema-8.json` |
-| 9 | yes | yes, to 27 | no | `schema-9.json` |
+| 3 | yes | yes, to 28 | no | `schema-3.json` |
+| 4 | yes | yes, to 28 | no | `schema-4.json` |
+| 5 | yes | yes, to 28 | no | `schema-5.json` |
+| 6 | yes | yes, to 28 | no | `schema-6.json` |
+| 7 | yes | yes, to 28 | no | `schema-7.json` |
+| 8 | yes | yes, to 28 | no | `schema-8.json` |
+| 9 | yes | yes, to 28 | no | `schema-9.json` |
 | 10 | yes | no | no | the same shape as 9, declared |
 | 11 | yes | no | no | the same shape as 10, declared |
 | 12 | yes | no | no | the same shape as 11, declared |
@@ -41,9 +41,10 @@ than what somebody remembered when the page was written.
 | 24 | yes | no | no | the same shape as 23, declared |
 | 25 | yes | no | no | the same shape as 24, declared |
 | 26 | yes | no | no | the same shape as 25, declared |
-| 27 | yes | no | yes | golden documents |
+| 27 | yes | no | no | the same shape as 26, declared |
+| 28 | yes | no | yes | golden documents |
 
-A document newer than 27 is not read: this tool refuses a version it does
+A document newer than 28 is not read: this tool refuses a version it does
 not know rather than guessing at fields it has never seen.
 
 ## What this table is not

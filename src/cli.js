@@ -113,7 +113,8 @@ const runtimesTable = require('./runtimes.js');
 // 25 adds the specs a run did not read, so a skipped spec is not a silence.
 // 26 adds the runtime floors a tree declares, and the date each one went out of support.
 // 27 adds the version a too-new range should have asked for, printed and never written.
-const SCHEMA_VERSION = 27;
+// 28 adds the direction of a lock change, and the downgrades among them.
+const SCHEMA_VERSION = 28;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
