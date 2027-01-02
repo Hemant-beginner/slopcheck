@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.9.1 - 2027-01-03
+
+A baseline the tool cannot honour does not load quietly.
+
+### Fixed
+
+- **A baseline entry with no ecosystem is refused.** Names are matched as `ecosystem:name`, so
+  `{"names": ["expresss"]}` could never match anything - and the tool said two things at once
+  about it: `check` reported the name blocked and accepted nothing, while `decisions` listed the
+  same entry as a decision. Both commands now refuse the file with the same sentence, naming the
+  file, the entry and the spelling it wants (`npm:expresss`, the one `--save-baseline` writes).
+- **`test/baseline-qualified.js`** pins the agreement: the bare string, the object form, the two
+  commands refusing with one sentence word for word, and the qualified spelling loading in both.
+
 ## 26.9.0 - 2027-01-03
 
 The accepted ledger. This is the file an auditor asks for, and the file that makes an

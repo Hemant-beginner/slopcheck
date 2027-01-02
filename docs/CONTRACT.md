@@ -498,3 +498,14 @@ does not rewrite an entry: if a baseline is removed and the name is a finding ag
 still says who accepted it and what was known when they did. A name the tool never asked about
 carries no invented evidence; it says so in as many words. `slopwright ledger [path]` reads the
 file back as one line per acceptance, or as JSON with `--json`.
+
+## A baseline entry names its ecosystem
+
+A name is matched as `ecosystem:name`, so a baseline entry that names only the package can never
+match anything. Such a file is refused rather than loaded: `check --baseline` and
+`slopwright decisions --baseline` both stop with exit 2 and the same sentence, naming the file,
+the entry and the spelling it wants - `npm:expresss`, which is what `--save-baseline` writes.
+
+Before 26.9.1 the entry loaded and the two commands disagreed: `check` reported the name blocked
+and accepted nothing, while `decisions` listed the entry as a decision. A baseline the tool cannot
+honour must not load, and the two commands must never describe one file differently.
