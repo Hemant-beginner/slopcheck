@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.2.0 - 2027-01-02
+
+The fleet scan.
+
+### Added
+
+- **`slopwright fleet --scan [file]`**: one process scans every root the fleet names, keeps the
+  results apart, and answers the organisation's question once - are we clean, and where are we
+  not. A table per root with its counts and its first few findings, then the merged verdict.
+- The merged verdict is the **worst** root's, and `unknown` outranks `ok`: a root nobody could
+  check is not a clean root. Exit codes follow the verdict - 0 clean or warned, 1 blocked, 2
+  unknown or a root that is not there.
+- A root that names its own policy is scanned under it; one that names none is scanned under the
+  fleet's policy.
+- `test/fleet.js` grew the scan: three roots where one names a package nothing knows, and the
+  fleet is not called ok because the other two are.
+
 ## 23.1.0 - 2027-01-02
 
 A fleet file.

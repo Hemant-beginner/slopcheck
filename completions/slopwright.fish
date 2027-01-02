@@ -67,6 +67,7 @@ complete -c slopwright -l fix
 complete -c slopwright -l dry-run
 complete -c slopwright -l summary
 complete -c slopwright -l ledger
+complete -c slopwright -l scan
 complete -c slopwright -l github-annotations
 complete -c slopwright -l no-annotations
 complete -c slopwright -l no-color

@@ -432,6 +432,8 @@ const BOOLEAN = {
   '--summary': (f) => { f.summary = true; },
   // 22.9.0: the ledger - one table per run, the page a person reads before an upgrade.
   '--ledger': (f) => { f.ledger = true; },
+  // 23.2.0: scan every root the fleet names, and answer with one verdict.
+  '--scan': (f) => { f.scan = true; },
   '--github-annotations': (f) => { f.annotations = true; },
   '--no-annotations': (f) => { f.annotations = false; },
   '--no-color': (f) => { f.color = false; },
@@ -501,6 +503,7 @@ function help() {
     '  slopwright diff-lock a.lock b.lock   what a lock bump added, removed and moved',
     '  slopwright versions [path]          the ledger for a tree: name, asked, resolved, published, flags',
     '  slopwright fleet [file]             the roots a fleet names, and the policy each one runs under',
+    '  slopwright fleet --scan [file]      scan every root and answer once: the fleet is as clean as its dirtiest root',
     '  slopwright scan-diff a.json b.json   what changed between two scans',
     '  slopwright review [path]         check, audit and policy in one run, one verdict',
     '  slopwright contract              every command\'s JSON against the schema it ships',
@@ -2785,10 +2788,54 @@ function versionsRow(r, root) {
 // 23.1.0: the fleet file, read and printed. A list of roots in a shell script is a list nobody
 // can review; this is the same list in a file that can be read, with the policy each root runs
 // under named beside it. The scan itself is the next version's work.
-function fleetCommand(args, flags) {
+async function fleetCommand(args, flags) {
   const file = (args || []).find((a) => a && !a.startsWith('-')) || fleet.NAME;
   const found = fleet.read(file);
   if (!found.ok) return fail('slopwright: ' + found.reason + '\n');
+  // 23.2.0: one process scans every root, keeps the results apart, and answers the question the
+  // organisation actually has - are we clean, and where are we not. The merged verdict is the
+  // worst root's: a fleet is not cleaner than its dirtiest repository.
+  if (flags.scan) {
+    const perRoot = [];
+    for (const root of found.roots) {
+      if (!root.exists) {
+        perRoot.push({ path: root.label, verdict: 'missing', counts: null, results: [] });
+        continue;
+      }
+      const got = await check(root.path, { ...flags, scan: false, collect: true, quiet: true, json: false,
+        policyFile: root.ownPolicy ? root.policy : (flags.policyFile || null) });
+      const results = (got && got.results) || [];
+      const counts = { block: 0, warn: 0, ok: 0, unknown: 0 };
+      for (const r of results) counts[r.verdict === 'block' ? 'block' : r.verdict === 'warn' ? 'warn'
+        : r.verdict === 'ok' ? 'ok' : 'unknown']++;
+      perRoot.push({ path: root.label, verdict: counts.block ? 'block' : counts.warn ? 'warn'
+        : counts.unknown ? 'unknown' : 'ok', counts, results });
+    }
+    // The merged verdict is the worst root's, and "unknown" outranks "ok": a root nobody could
+    // check is not a clean root.
+    const worst = perRoot.some((r) => r.verdict === 'block' || r.verdict === 'missing') ? 'block'
+      : perRoot.some((r) => r.verdict === 'warn') ? 'warn'
+        : perRoot.some((r) => r.verdict === 'unknown') ? 'unknown' : 'ok';
+    if (flags.json) {
+      process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
+        file: found.file, verdict: worst,
+        roots: perRoot.map((r) => ({ path: r.path, verdict: r.verdict, counts: r.counts })) }, null, 2) + '\n');
+    } else {
+      const lines = ['slopwright  fleet  ' + worst.toUpperCase(), ''];
+      for (const r of perRoot) {
+        const counts = r.counts
+          ? r.counts.block + ' blocked  ·  ' + r.counts.warn + ' warned  ·  ' + r.counts.ok + ' ok  ·  ' + r.counts.unknown + ' unchecked'
+          : 'the root is not there';
+        lines.push('  ' + r.path.padEnd(28) + r.verdict.padEnd(8) + counts);
+        const blocked = r.results.filter((x) => x.verdict !== 'ok').slice(0, 5);
+        for (const b of blocked) lines.push('      ' + b.verdict.padEnd(8) + b.name + '  ' + (b.rule || ''));
+      }
+      lines.push('');
+      lines.push('  ' + perRoot.length + ' root(s), the fleet is ' + worst);
+      process.stdout.write(lines.join('\n') + '\n');
+    }
+    return worst === 'ok' || worst === 'warn' ? 0 : worst === 'block' ? 1 : 2;
+  }
   if (flags.json) {
     process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
       file: found.file, policy: found.policy,
@@ -5640,7 +5687,7 @@ async function main(argv) {
   else if (command === 'audit') process.exitCode = auditCommand(rest[1], flags);
   else if (command === 'diff-lock') process.exitCode = diffLockCommand(rest.slice(1), flags);
   else if (command === 'versions') process.exitCode = await versionsCommand(rest.slice(1), flags);
-  else if (command === 'fleet') process.exitCode = fleetCommand(rest.slice(1), flags);
+  else if (command === 'fleet') process.exitCode = await fleetCommand(rest.slice(1), flags);
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);

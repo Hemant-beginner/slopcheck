@@ -91,4 +91,44 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   a missing root is named and the exit code says so');
 }
 
+
+
+// 5. 23.2.0: the fleet scan. One process, one verdict, a table per root - and the fleet is as
+//    clean as its dirtiest root, not as clean as its best one.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetscan-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('apps/a/package.json', JSON.stringify({ name: 'a', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('apps/b/package.json', JSON.stringify({ name: 'b', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('libs/c/package.json', JSON.stringify({ name: 'c', dependencies: { 'ghost-package': '1.0.0' } }));
+  const answer = (name) => ({ t: Date.now(), pinned: true, v: { status: 200, body: {
+    name, description: '', created: '2020-01-01T00:00:00Z', modified: '2026-12-01T00:00:00Z', latest: '1.4.0',
+    latestPublished: '2026-12-01T00:00:00Z', maintainers: ['one'], versionCount: 1, versions: ['1.4.0'],
+    distTags: { latest: '1.4.0' }, hasInstallScript: false, repository: true } } });
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:quiet-helper': answer('quiet-helper'),
+    'npmv:quiet-helper@1.4.0': { t: Date.now(), pinned: true, v: { status: 200, body: { version: '1.4.0' } } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['apps/a', 'apps/b', 'libs/c'] }));
+  const res = spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'), '--scan',
+    '--cache', path.join(dir, 'cache.json'), '--offline'], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(res.stdout, /slopwright {2}fleet {2}(BLOCK|OK|UNKNOWN)/, res.stdout);
+  assert.match(res.stdout, /apps\/a/, res.stdout);
+  assert.match(res.stdout, /libs\/c/, res.stdout);
+  assert.match(res.stdout, /3 root\(s\), the fleet is/, res.stdout);
+  const doc = JSON.parse(spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'),
+    '--scan', '--cache', path.join(dir, 'cache.json'), '--offline', '--json'], { cwd: ROOT, encoding: 'utf8' }).stdout);
+  assert.strictEqual(doc.roots.length, 3);
+  // One root names a package nothing knows; the fleet is not "ok" because the other two are.
+  assert.notStrictEqual(doc.verdict, 'ok', 'a fleet with an unanswerable root is not ok: ' + JSON.stringify(doc.verdict));
+  assert.strictEqual(doc.verdict, doc.roots.map((r) => r.verdict).sort((a, b) => ['ok', 'warn', 'unknown', 'block'].indexOf(b) - ['ok', 'warn', 'unknown', 'block'].indexOf(a))[0],
+    'the merged verdict is the worst root: ' + JSON.stringify(doc.roots));
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.2.0: the fleet scan answers once, per root, with the worst root verdict');
+}
+
 console.log('fleet suite passed');
