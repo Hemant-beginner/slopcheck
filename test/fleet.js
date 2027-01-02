@@ -187,4 +187,77 @@ const run = (file, extra) => spawnSync(process.execPath, [CLI, 'fleet', file].co
   console.log('  ok   23.4.0: the fleet baseline names its root, and one root does not accept for another');
 }
 
+// 7. 23.5.0: a name used in three roots is reported once, with all three locations, and the
+//    verdict is the worst of the three.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetreuse-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('b/package.json', JSON.stringify({ name: 'b', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('c/package.json', JSON.stringify({ name: 'c', dependencies: { 'ghost-package': '1.0.0' } }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:quiet-helper': { t: Date.now(), pinned: true, v: { status: 200, body: {
+      name: 'quiet-helper', description: '', created: '2020-01-01T00:00:00Z', modified: '2026-12-01T00:00:00Z',
+      latest: '1.4.0', latestPublished: '2026-12-01T00:00:00Z', maintainers: ['one'], versionCount: 1,
+      versions: ['1.4.0'], distTags: { latest: '1.4.0' }, hasInstallScript: false, repository: true } } },
+    'npmv:quiet-helper@1.4.0': { t: Date.now(), pinned: true, v: { status: 200, body: { version: '1.4.0' } } },
+    'npm:ghost-package': { t: Date.now(), pinned: true, v: { status: 404, body: null } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['a', 'b', 'c'] }));
+  const res = spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'), '--scan',
+    '--cache', path.join(dir, 'cache.json'), '--offline'], { cwd: ROOT, encoding: 'utf8' });
+  const doc = JSON.parse(spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'),
+    '--scan', '--cache', path.join(dir, 'cache.json'), '--offline', '--json'], { cwd: ROOT, encoding: 'utf8' }).stdout);
+  const quiet = (doc.shared || []).find((row) => row.name === 'quiet-helper');
+  assert.ok(quiet, 'the name two roots share is in the shared list: ' + JSON.stringify(doc.shared));
+  assert.strictEqual(quiet.roots.length, 2, JSON.stringify(quiet));
+  assert.deepStrictEqual(quiet.roots.map((r) => r.path).sort(), ['a', 'b']);
+  assert.strictEqual(quiet.verdict, 'ok');
+  // A name in one root only is not "shared".
+  assert.ok(!(doc.shared || []).some((row) => row.name === 'ghost-package'),
+    'a name in one root is not listed as shared: ' + JSON.stringify(doc.shared));
+  assert.match(res.stdout, /across the fleet:/, res.stdout);
+  assert.match(res.stdout, /quiet-helper\s+a \(ok\), b \(ok\)/, res.stdout);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.5.0: a name in several roots is one line with every location');
+}
+
+// 8. The shared verdict is the worst of the roots: clean in two, blocked in the third.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-fleetworst-'));
+  const write = (where, body) => {
+    const file = path.join(dir, where);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  write('a/package.json', JSON.stringify({ name: 'a', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('b/package.json', JSON.stringify({ name: 'b', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('c/package.json', JSON.stringify({ name: 'c', dependencies: { 'quiet-helper': '1.4.0' } }));
+  write('cache.json', JSON.stringify({ version: 1, entries: {
+    'npm:quiet-helper': { t: Date.now(), pinned: true, v: { status: 200, body: {
+      name: 'quiet-helper', description: '', created: '2020-01-01T00:00:00Z', modified: '2026-12-01T00:00:00Z',
+      latest: '1.4.0', latestPublished: '2026-12-01T00:00:00Z', maintainers: ['one'], versionCount: 1,
+      versions: ['1.4.0'], distTags: { latest: '1.4.0' }, hasInstallScript: false, repository: true } } },
+    'npmv:quiet-helper@1.4.0': { t: Date.now(), pinned: true, v: { status: 200, body: { version: '1.4.0' } } }
+  } }));
+  write('.slopwright-fleet.json', JSON.stringify({ roots: ['a', 'b', 'c'] }));
+  // Root c is scanned with a policy that blocks what the others only warn about, so the same
+  // name comes out clean twice and blocked once.
+  write('c/.slopwrightrc.json', JSON.stringify({ rules: { 'too-new': 'block' }, minAgeDays: 36500 }));
+  const doc = JSON.parse(spawnSync(process.execPath, [CLI, 'fleet', path.join(dir, '.slopwright-fleet.json'),
+    '--scan', '--cache', path.join(dir, 'cache.json'), '--offline', '--json'], { cwd: ROOT, encoding: 'utf8' }).stdout);
+  const row = (doc.shared || []).find((r) => r.name === 'quiet-helper');
+  assert.ok(row, JSON.stringify(doc.shared));
+  const verdicts = row.roots.map((r) => r.verdict);
+  assert.ok(verdicts.includes('block'), 'one root blocks it: ' + JSON.stringify(row));
+  assert.ok(verdicts.includes('ok'), 'and another is clean: ' + JSON.stringify(row));
+  assert.strictEqual(row.verdict, 'block', 'the shared verdict is the worst root: ' + JSON.stringify(row));
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   23.5.0: the shared verdict is the worst of the three roots');
+}
+
 console.log('fleet suite passed');

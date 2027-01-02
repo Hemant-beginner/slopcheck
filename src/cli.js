@@ -2866,6 +2866,23 @@ async function fleetCommand(args, flags) {
     }
     // The merged verdict is the worst root's, and "unknown" outranks "ok": a root nobody could
     // check is not a clean root.
+    // 23.5.0: a name used in several roots is one line, not three. A fleet report that lists one
+    // name once per root triples the work of reading it, and the verdict is the worst of them:
+    // a name that is blocked anywhere is not clean.
+    const shared = new Map();
+    for (const r of perRoot) {
+      for (const result of r.results || []) {
+        const key = result.ecosystem + ':' + result.name;
+        if (!shared.has(key)) shared.set(key, { name: result.name, ecosystem: result.ecosystem, roots: [] });
+        shared.get(key).roots.push({ root: r.path, verdict: result.verdict, rule: result.rule || null,
+          reason: result.reason || null });
+      }
+    }
+    const across = [...shared.values()].filter((row) => row.roots.length > 1).map((row) => {
+      const rank = { block: 3, warn: 2, unknown: 1, ok: 0 };
+      const worstOf = row.roots.reduce((a, b) => (rank[b.verdict] || 0) > (rank[a.verdict] || 0) ? b : a, row.roots[0]);
+      return { ...row, verdict: worstOf.verdict, rule: worstOf.rule, reason: worstOf.reason };
+    }).sort((a, b) => (b.verdict === 'block') - (a.verdict === 'block') || a.name.localeCompare(b.name));
     if (flags.saveBaseline) {
       const file = path.resolve(typeof flags.saveBaseline === 'string' ? flags.saveBaseline : 'slopwright-fleet-baseline.json');
       const unreadable = perRoot.filter((r) => !r.counts);
@@ -2905,7 +2922,10 @@ async function fleetCommand(args, flags) {
     if (flags.json) {
       process.stdout.write(JSON.stringify({ schemaVersion: SCHEMA_VERSION, version: VERSION,
         file: found.file, verdict: worst,
-        roots: perRoot.map((r) => ({ path: r.path, verdict: r.verdict, counts: r.counts })) }, null, 2) + '\n');
+        roots: perRoot.map((r) => ({ path: r.path, verdict: r.verdict, counts: r.counts })),
+        // 23.5.0: the names more than one root asks for, once each, with every location.
+        shared: across.map((row) => ({ ecosystem: row.ecosystem, name: row.name, verdict: row.verdict,
+          rule: row.rule, roots: row.roots.map((x) => ({ path: x.root, verdict: x.verdict })) })) }, null, 2) + '\n');
     } else {
       const lines = ['slopwright  fleet  ' + worst.toUpperCase(), ''];
       for (const r of perRoot) {
@@ -2915,6 +2935,15 @@ async function fleetCommand(args, flags) {
         lines.push('  ' + r.path.padEnd(28) + r.verdict.padEnd(8) + counts);
         const blocked = r.results.filter((x) => x.verdict !== 'ok').slice(0, 5);
         for (const b of blocked) lines.push('      ' + b.verdict.padEnd(8) + b.name + '  ' + (b.rule || ''));
+      }
+      if (across.length) {
+        lines.push('');
+        lines.push('  across the fleet:');
+        for (const row of across.slice(0, 20)) {
+          lines.push('    ' + row.verdict.padEnd(8) + row.ecosystem + ':' + row.name + '  ' +
+            row.roots.map((x) => x.root + ' (' + x.verdict + ')').join(', '));
+        }
+        if (across.length > 20) lines.push('    and ' + (across.length - 20) + ' more');
       }
       lines.push('');
       lines.push('  ' + perRoot.length + ' root(s), the fleet is ' + worst);

@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 23.5.0 - 2027-01-02
+
+Cross-root reuse.
+
+### Added
+
+- **A name several roots ask for is one line, not one per root.** `fleet --scan` prints an
+  `across the fleet:` block listing each shared name once with every root that asks for it, and
+  the verdict is the worst of them - a name that is blocked anywhere is not clean. The JSON
+  carries the same list under `shared`.
+- A name that only one root asks for is not "shared" and stays in that root's table; the block is
+  for the names a fleet has to look at once.
+- `test/fleet.js`: the same name in two roots listed once with both locations, and the same name
+  clean in two roots and blocked in the third with the shared verdict at block.
+
 ## 23.4.0 - 2027-01-02
 
 A shared baseline.
