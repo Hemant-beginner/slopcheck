@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright report --merge (v34)",
+  "title": "slopwright report --merge (v35)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 34
+      "const": 35
     },
     "version": {
       "type": "string"

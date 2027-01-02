@@ -17,7 +17,7 @@ CI job that treats it as success is a CI job that will ship a typo.
 ## The JSON
 
 `--json` on `check`, `explain`, `audit`, `check --fix`, `doctor` and `policy lint`
-carries `schemaVersion: 34`. The number, the documents and their fields are written out
+carries `schemaVersion: 35`. The number, the documents and their fields are written out
 in `SPEC.md`, which is generated from the schemas; the schemas are
 `schema/check.schema.json`, `schema/explain.schema.json`,
 `schema/audit.schema.json`, `schema/fix.schema.json` and `schema/merge.schema.json`,
@@ -44,6 +44,9 @@ the endpoint, the status, the date and how many names were not checked because o
 Schema 34 adds `throttle`: what a rate limit cost the run - the window the limiter settled on
 per host, the retries it declined to send, and the names left unchecked. Null when nothing was
 throttled.
+Schema 35 adds `registryChanges`: what the registry did between the first and last answer the
+archive holds for a name - a version published, versions yanked, a maintainer added or removed, a
+package deprecated.
 
 Within a major version:
 

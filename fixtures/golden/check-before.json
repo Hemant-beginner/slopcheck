@@ -285,6 +285,7 @@
       "scopes": {}
     }
   },
+  "registryChanges": [],
   "root": "<root>/fixtures/before",
   "run": {
     "at": "<time>",
@@ -293,7 +294,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 34,
+  "schemaVersion": 35,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {

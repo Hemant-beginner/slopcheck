@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright gate --json (v34)",
+  "title": "slopwright gate --json (v35)",
   "description": "The gate's protocol: a tree path in, this document out, and three exit codes. 0 means every name resolves and the lock carries its integrity, 1 means something was refused and the fix is in the document, 2 means the gate could not check.",
   "type": "object",
   "additionalProperties": false,

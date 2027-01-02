@@ -6,6 +6,23 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.2.0 - 2027-01-02
+
+Answer diffs. What changed at the registry between two scans, derived from the archive rather
+than from a fresh fetch.
+
+### Added
+
+- **The archive now keeps facts, not only a hash**: each row carries the latest version, the
+  version count, the maintainers, a deprecation flag and a yanked flag when the body has them.
+  A hash can say something moved; only the facts can say what.
+- **`--registry-changes`** on `check`: a section before the findings naming each name whose
+  registry facts moved since its first recorded answer - published, versions yanked, maintainer
+  added or removed, deprecated - and `registryChanges` in `check --json` (schema 35).
+- **`test/answer-diffs.js`**: answers a week apart producing each kind of change, a pair that
+  produces none, and a row written before the facts existed reported as unknown rather than as
+  "nothing changed".
+
 ## 25.1.0 - 2027-01-02
 
 An append-only store of what the registries answered. The cache saves a request; this file is

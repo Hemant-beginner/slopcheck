@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright add --json (v34)",
+  "title": "slopwright add --json (v35)",
   "description": "One name judged before it is added: the verdict, the evidence behind it, and what was or was not written to the manifest.",
   "type": "object",
   "additionalProperties": false,

@@ -7,7 +7,9 @@ const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { foldName } = require('./namefold.js');
-const { Answers } = require('./answers.js');
+const { Answers, diffRows } = require('./answers.js');
+// 25.2.0: the archive rows this run read, when --registry-changes asked for them.
+let archiveRows = null;
 const { statusFact } = require('./status.js');
 const { Snapshot } = require('./snapshot.js');
 const maintainers = require('./maintainers.js');
@@ -122,7 +124,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 34;
+const SCHEMA_VERSION = 35;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -390,6 +392,8 @@ const VALUED = {
 };
 
 const BOOLEAN = {
+  // 25.2.0: what changed at the registries between the answers this archive holds.
+  '--registry-changes': (f) => { f.registryChanges = true; },
   // 18.5.0: check a statement rather than write one.
   '--verify': (f) => { f.verify = true; },
   // 20.1.0: a scan can be asked not to read imports, for a tree whose imports are not the
@@ -566,6 +570,7 @@ function help() {
     '  --json / --json-file <f>        machine readable output',
     '  --json-stream                   one JSON document per package, written as it is judged',
     '  --summary                       markdown table, for a pull request',
+    '  --registry-changes              what the registry changed since the first recorded answer',
     '  --format vscode                 file:line:col: severity: message, for an editor or a CI log',
     '  --format lsp                    the same findings as language-server diagnostics',
     '  --format gitlab                 the GitLab Code Quality report, with stable fingerprints',
@@ -986,6 +991,8 @@ async function check(rootArg, flags) {
     // 25.1.0: the archive of what the registries answered, beside the cache and under its own
     // rules: the cache expires, the archive does not.
     answers: Answers.forCache(cachePath ? path.resolve(cachePath) : null, root) });
+  // 25.2.0: the archive this run writes to is also the one it reads for changes.
+  archiveRows = flags.registryChanges && registries.answers ? registries.answers.read() : null;
   // 11.5.0: the Hackage index lives with the project it describes, unless the
   // environment or the flag says where it is.
   registries.juliaIndexFile = flags.juliaIndex
@@ -2566,6 +2573,9 @@ async function check(rootArg, flags) {
       // support, and the page that date came from. An unknown branch is said to be
       // unknown rather than left out, so a reader can see the question was asked.
       runtimes: runtimeFloorsFound,
+      // 25.2.0: what changed at the registry between the first and last answer the archive
+      // holds for each name. Derived from the archive, never from a fresh fetch.
+      registryChanges: registryChanges(),
       // 24.5.0: a registry that refused enough names to be down, said once, with the
       // endpoint, the date and how many names were not checked.
       outages: registries.outagesReport(),
@@ -2624,6 +2634,24 @@ async function check(rootArg, flags) {
       const shown = images.slice(0, 5).map((image) => image.name).join(', ');
       process.stdout.write('  ' + images.length + ' image reference(s), not checked as packages: ' + shown +
         (images.length > 5 ? ', and ' + (images.length - 5) + ' more' : '') + '\n\n');
+    }
+    // 25.2.0: what the registry changed since this archive's first answer, said before the
+    // findings because it is the thing a maintainer cannot see anywhere else.
+    if (flags.registryChanges) {
+      const moved = registryChanges();
+      process.stdout.write('  registry changes: ' + (moved.length ? moved.length + ' name(s)' : 'nothing since the first recorded answer') + '\n');
+      for (const row of moved.slice(0, 20)) {
+        process.stdout.write('    ' + row.name + '  ' + row.changes.map((c) => {
+          if (c.kind === 'published') return 'published ' + c.to + ' (was ' + c.from + ')';
+          if (c.kind === 'yanked') return 'versions fell from ' + c.from + ' to ' + c.to;
+          if (c.kind === 'maintainer-added') return 'maintainer added: ' + c.names.join(', ');
+          if (c.kind === 'maintainer-removed') return 'maintainer removed: ' + c.names.join(', ');
+          if (c.kind === 'deprecated') return 'deprecated';
+          return c.kind;
+        }).join('; ') + '\n');
+      }
+      if (moved.length > 20) process.stdout.write('    and ' + (moved.length - 20) + ' more\n');
+      process.stdout.write('\n');
     }
     printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport() });
   }
@@ -5993,6 +6021,29 @@ async function registryCommand(args, flags) {
   const bad = rows.filter((r) => r.httpStatus !== 200 && r.httpStatus !== 404);
   process.stdout.write('\n  ' + rows.length + ' endpoint(s), ' + bad.length + ' that did not answer about the name\n');
   return bad.length ? 2 : 0;
+}
+
+// 25.2.0: the archive diff for this run. Grouped by ecosystem and name, first answer against
+// last, and only the names where something moved.
+function registryChanges() {
+  if (!archiveRows) return [];
+  const groups = new Map();
+  for (const row of archiveRows) {
+    if (!row || !row.name) continue;
+    const key = (row.ecosystem || '?') + ':' + row.name;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const out = [];
+  for (const [key, rows] of groups) {
+    const ordered = rows.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const changes = diffRows(ordered);
+    if (!changes) continue;
+    const at = key.indexOf(':');
+    out.push({ name: key.slice(at + 1), ecosystem: key.slice(0, at),
+      from: ordered[0].ts || null, to: ordered[ordered.length - 1].ts || null, changes });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 async function main(argv) {

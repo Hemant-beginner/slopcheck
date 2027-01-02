@@ -237,6 +237,7 @@
       "scopes": {}
     }
   },
+  "registryChanges": [],
   "root": "<root>/fixtures/clean",
   "run": {
     "at": "<time>",
@@ -245,7 +246,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 34,
+  "schemaVersion": 35,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {
