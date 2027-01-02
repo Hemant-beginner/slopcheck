@@ -533,6 +533,7 @@ function help() {
     '  slopwright hook install|remove   add or remove a git pre-commit check',
     '  slopwright hook install --pre-push   the same for pushing',
     '  slopwright init                  write a starter .slopwrightrc.json',
+    '  slopwright archive <name>        every answer the tool holds for a name, oldest first',
     '  slopwright registry [ecosystem]  what each registry answered, and what the tool would do',
     '  slopwright update-db [names]     refresh the offline snapshot',
     '  slopwright update-db --from-cache   build a snapshot from a warm cache, no registry',
@@ -6083,6 +6084,50 @@ function registryChanges() {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// 25.5.0: every answer the tool holds for a name, oldest first. The question this answers is
+// when something changed, which no single scan can answer: a scan knows what the registry says
+// now, and the archive is the only place that knows what it said before.
+async function archiveCommand(args, flags) {
+  const name = (args || []).find((a) => !String(a).startsWith('-'));
+  if (!name) return fail('slopwright archive: which name? usage: slopwright archive <name> [--cache <file>]\n');
+  const cachePath = flags.cache ? path.resolve(flags.cache) : null;
+  const store = Answers.forCache(cachePath, process.cwd());
+  const rows = store.read()
+    .filter((row) => String(row.name) === String(name) || String(row.name).startsWith(String(name) + '@'))
+    .sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  if (!rows.length) {
+    process.stdout.write('  no answers held for ' + name + ' in ' + store.file + '\n');
+    // An empty history is not a clean one, and the reason is recorded like every other 2.
+    recordWhy('no answers held for ' + name + ' in ' + store.file);
+    return 2;
+  }
+  process.stdout.write('  ' + name + '  ' + rows.length + ' answer(s) in ' + store.file + '\n\n');
+  let previous = null;
+  for (const row of rows) {
+    const when = String(row.ts || '').replace('T', ' ').replace(/\.\d+Z$/, 'Z');
+    process.stdout.write('  ' + when + '  ' + (row.endpoint || '-') + '  ' +
+      (row.status === null ? 'no answer' : 'HTTP ' + row.status) +
+      (row.facts && row.facts.latest ? '  latest ' + row.facts.latest : '') + '\n');
+    // What changed since the answer above it, in the same words the diff uses.
+    const changes = previous ? diffRows([previous, row]) : null;
+    if (changes) {
+      process.stdout.write('    changed: ' + changes.map((c) => {
+        if (c.kind === 'published') return 'published ' + c.to + ' (was ' + c.from + ')';
+        if (c.kind === 'yanked') return 'versions fell from ' + c.from + ' to ' + c.to;
+        if (c.kind === 'maintainer-added') return 'maintainer added: ' + c.names.join(', ');
+        if (c.kind === 'maintainer-removed') return 'maintainer removed: ' + c.names.join(', ');
+        if (c.kind === 'gone') return 'no longer on the registry';
+        if (c.kind === 'held') return 'held by the registry';
+        if (c.kind === 'deprecated') return 'deprecated';
+        return c.kind;
+      }).join('; ') + '\n');
+    }
+    previous = row;
+  }
+  process.stdout.write('\n');
+  return 0;
+}
+
 async function main(argv) {
   const { flags, rest } = parseArgs(argv);
   if (flags.explainRule) { process.exitCode = explainRule(flags.explainRule); return; }
@@ -6096,6 +6141,7 @@ async function main(argv) {
   else if (command === 'update-db') process.exitCode = await updateDb(rest.slice(1), flags);
   else if (command === 'doctor') process.exitCode = await doctorCommand(flags);
   else if (command === 'registry') process.exitCode = await registryCommand(rest.slice(1), flags);
+  else if (command === 'archive') process.exitCode = await archiveCommand(rest.slice(1), flags);
   else if (command === 'policy' && rest[1] === 'lint') process.exitCode = policyCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'init') process.exitCode = policyInitCommand(rest[2], flags);
   else if (command === 'policy' && rest[1] === 'diff') process.exitCode = policyDiffCommand(rest.slice(2), flags);

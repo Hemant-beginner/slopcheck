@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 25.4.0. Document schema version: 36.
+Tool version: 25.5.0. Document schema version: 36.
 
 ## Exit codes
 
@@ -316,6 +316,7 @@ codes above. A command that writes a document to a file says which file.
 
 - `add`
 - `allow`
+- `archive`
 - `attest`
 - `audit`
 - `audit-export`

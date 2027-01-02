@@ -6,6 +6,21 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 25.5.0 - 2027-01-02
+
+Archive queries. `slopwright archive <name>` prints every answer the tool holds for a name,
+oldest first, with the endpoint and the date, and what changed between each pair.
+
+### Added
+
+- **`slopwright archive <name> [--cache <file>]`**: the history of one name from the archive,
+  oldest first, with the change between each answer in the same words the diff uses. Exit 0
+  when the archive holds answers for the name, 2 when it holds none - an empty history is not
+  a clean history.
+- **`test/archive-query.js`**: five answers where two differ, asserting the order, the endpoint,
+  the dates, that only the two changed answers say so, and that a name the archive never saw
+  exits 2 rather than printing nothing.
+
 ## 25.4.0 - 2027-01-02
 
 The archive's size discipline. An archive nobody bounds is a file somebody deletes, which is
