@@ -64,7 +64,7 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
     // typo and one that ships are the same rule and a different problem.
     const kinds = (r.kinds || []).filter((k) => k !== 'dependencies' && k !== 'requirements' && k !== 'import' && k !== 'manifest');
     const kindTag = kinds.length ? '  [' + kinds.join(', ') + ']' : '';
-    out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + r.name + pad + '  ' +
+    out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + (r.id ? p('dim', r.id) + '  ' : '') + r.name + pad + '  ' +
       p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason + p('dim', kindTag) +
       // 16.5.0: a note rides beside the reason and never changes the verdict.
       (r.note ? p('dim', ' [' + r.note + ']') : ''));

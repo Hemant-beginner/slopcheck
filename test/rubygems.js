@@ -97,12 +97,12 @@ function write(name, body) {
   const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/ruby', '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+lodahs\s+rubygems/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs\s+rubygems/);
   assert.match(res.stdout, /did you mean loofah|not a gem on rubygems\.org/);
   assert.doesNotMatch(res.stdout, /my-local-gem/, 'a path gem is not checked');
   assert.doesNotMatch(res.stdout, /sidekiq/, 'a git gem is not checked');
   for (const name of ['rails', 'pg', 'nokogiri', 'rspec', 'concurrent-ruby']) {
-    assert.match(res.stdout, new RegExp('ok\\s+' + name + '\\s+rubygems'), name + ' is checked and clean');
+    assert.match(res.stdout, new RegExp('ok\\s+[0-9a-f]{7}\\s+' + name + '\\s+rubygems'), name + ' is checked and clean');
   }
   console.log('  ok   the Ruby fixture scans: one blocked gem, the rest clean, local gems untouched');
 }
@@ -115,8 +115,8 @@ function write(name, body) {
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout);
-  assert.match(res.stdout, /ok\s+rack-attack/, 'a real gem is clean, with its download count');
-  assert.match(res.stdout, /BLOCK\s+sinatraa/, 'a missing gem is blocked');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+rack-attack/, 'a real gem is clean, with its download count');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+sinatraa/, 'a missing gem is blocked');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   a gem outside the popular list is judged on the registry answer');
 }

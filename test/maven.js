@@ -79,11 +79,11 @@ function write(body) {
   const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/maven', '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+org\.springframework:spring-corre\s+maven/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+org\.springframework:spring-corre\s+maven/);
   assert.match(res.stdout, /did you mean org\.springframework:spring-core\?/);
   assert.doesNotMatch(res.stdout, /local-lib/, 'a system-scope dependency is not an artifact');
   for (const name of ['junit:junit', 'org.springframework.boot:spring-boot-starter-web', 'org.springframework.boot:spring-boot-starter-parent']) {
-    assert.match(res.stdout, new RegExp('ok\\s+' + name.replace(/[.]/g, '\\.') + '\\s+maven'), name + ' is clean');
+    assert.match(res.stdout, new RegExp('ok\\s+[0-9a-f]{7}\\s+' + name.replace(/[.]/g, '\\.') + '\\s+maven'), name + ' is clean');
   }
   console.log('  ok   the Maven fixture scans: one blocked coordinate, the rest clean');
 }
@@ -100,8 +100,8 @@ function write(body) {
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout);
-  assert.match(res.stdout, /ok\s+io\.projectreactor:reactor-core/);
-  assert.match(res.stdout, /BLOCK\s+com\.google\.guava:guavaa/);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+io\.projectreactor:reactor-core/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+com\.google\.guava:guavaa/);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   a coordinate outside the popular list is judged on the registry answer');
 }

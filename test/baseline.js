@@ -37,7 +37,7 @@ function project() {
 
   const accepted = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--baseline', base], dir);
   assert.strictEqual(accepted.status, 0, 'with the baseline it should pass, got ' + accepted.status + ': ' + accepted.stdout);
-  assert.ok(/ACCEPT\s+lodahs/.test(accepted.stdout), 'the accepted name should still be shown: ' + accepted.stdout);
+  assert.ok(/ACCEPT\s+[0-9a-f]{7}\s+lodahs/.test(accepted.stdout), 'the accepted name should still be shown: ' + accepted.stdout);
   assert.ok(/1 name\(s\) accepted by the baseline/.test(accepted.stdout), 'and counted');
   assert.ok(/0 blocked/.test(accepted.stdout), 'and not counted as blocked');
   fs.rmSync(dir, { recursive: true, force: true });
@@ -52,8 +52,8 @@ function project() {
   fs.writeFileSync(path.join(dir, 'requirements.txt'), 'reqeusts==2.31.0\n');
   const res = run(['check', '.', '--offline', '--cache', CACHE, '--ci', '--baseline', base], dir);
   assert.strictEqual(res.status, 1, 'a name that is not in the baseline must still fail');
-  assert.ok(/BLOCK\s+reqeusts/.test(res.stdout), 'and be reported as blocked');
-  assert.ok(/ACCEPT\s+lodahs/.test(res.stdout), 'while the accepted one stays accepted');
+  assert.ok(/BLOCK\s+[0-9a-f]{7}\s+reqeusts/.test(res.stdout), 'and be reported as blocked');
+  assert.ok(/ACCEPT\s+[0-9a-f]{7}\s+lodahs/.test(res.stdout), 'while the accepted one stays accepted');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   a name that is not in the baseline still fails the build');
 }

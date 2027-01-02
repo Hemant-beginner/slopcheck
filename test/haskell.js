@@ -18,8 +18,8 @@ function run(args, cwd = ROOT, env = {}) {
 // 1. A name in the index passes; a name outside it is unchecked, never missing.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'haskell-app'), '--ci']);
-  assert.match(res.stdout, /ok\s+aeson\s+hackage\s+in the Hackage index/, res.stdout);
-  assert.match(res.stdout, /\?\s+definitely-not-a-real-package-xyz[\s\S]*not in the local Hackage index/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+aeson\s+hackage\s+in the Hackage index/, res.stdout);
+  assert.match(res.stdout, /\?\s+[0-9a-f]{7}\s+definitely-not-a-real-package-xyz[\s\S]*not in the local Hackage index/, res.stdout);
   assert.ok(!/BLOCK/.test(res.stdout), 'a name the index does not cover is not called missing:\n' + res.stdout);
   assert.strictEqual(res.status, 2, 'and the run exits 2, got ' + res.status);
   console.log('  ok   an index hit passes, an index miss is unchecked, and the run exits 2');
@@ -30,7 +30,7 @@ function run(args, cwd = ROOT, env = {}) {
   const res = run(['check', path.join(ROOT, 'fixtures', 'haskell-app'), '--ci']);
   assert.match(res.stdout, /stack\.yaml\.lock:\d+/, 'the lock is a source:\n' + res.stdout);
   assert.match(res.stdout, /demo\.cabal:\d+/, 'and so is the cabal file:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+base\s+hackage/, 'a cabal dependency is judged');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+base\s+hackage/, 'a cabal dependency is judged');
   console.log('  ok   stack.yaml.lock and the cabal file are both read');
 }
 
@@ -53,7 +53,7 @@ function run(args, cwd = ROOT, env = {}) {
   const index = path.join(d, 'index.txt');
   fs.writeFileSync(index, 'base\n');
   const res = run(['check', d, '--ci', '--hackage-index', index]);
-  assert.match(res.stdout, /ok\s+base\s+hackage/, 'the flag is honoured:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+base\s+hackage/, 'the flag is honoured:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   --hackage-index points the run at another index');
 }

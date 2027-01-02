@@ -19,7 +19,7 @@ function run(args, cwd = ROOT) {
 // 1. A peer the locked tree does not contain blocks, and says why in its own words.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'peer'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /BLOCK\s+react-dom[\s\S]*required as a peer \(\^18\.0\.0\)[\s\S]*nothing in the locked tree provides it/, res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+react-dom[\s\S]*required as a peer \(\^18\.0\.0\)[\s\S]*nothing in the locked tree provides it/, res.stdout);
   assert.ok(!/not on npm|did you mean/.test(res.stdout), 'the name is right, so it is not reported as a name problem:\n' + res.stdout);
   console.log('  ok   a peer the tree does not provide blocks as unsatisfiable-peer');
 }

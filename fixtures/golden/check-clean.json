@@ -56,6 +56,7 @@
         },
         "source": "cache"
       },
+      "id": "4b91284",
       "ignoreExpired": null,
       "kinds": [
         "dependencies"
@@ -123,6 +124,7 @@
         },
         "source": "bundled"
       },
+      "id": "f9a94af",
       "ignoreExpired": null,
       "kinds": [
         "dependencies"
@@ -185,6 +187,7 @@
         },
         "source": "bundled"
       },
+      "id": "399b87a",
       "ignoreExpired": null,
       "kinds": [
         "requirements",
@@ -248,7 +251,7 @@
     "version": "<version>"
   },
   "runtimes": [],
-  "schemaVersion": 37,
+  "schemaVersion": 38,
   "skipped": 0,
   "skippedPackages": [],
   "summary": {

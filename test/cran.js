@@ -19,9 +19,9 @@ function run(args, cwd = ROOT) {
 // 1. A current package passes, an archived one warns, an invented one blocks.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'renv-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+ggplot2\s+cran\s+real package/, res.stdout);
-  assert.match(res.stdout, /WARN\s+RHive\s+cran\s+archived on CRAN/, 'an archived package is its own fact:\n' + res.stdout);
-  assert.match(res.stdout, /BLOCK\s+notacranpkgxyz\s+cran\s+not on CRAN, and not in its archive either/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+ggplot2\s+cran\s+real package/, res.stdout);
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+RHive\s+cran\s+archived on CRAN/, 'an archived package is its own fact:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+notacranpkgxyz\s+cran\s+not on CRAN, and not in its archive either/, res.stdout);
   console.log('  ok   current, archived and invented CRAN names get three different answers');
 }
 
@@ -45,7 +45,7 @@ function run(args, cwd = ROOT) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-cran-'));
   fs.writeFileSync(path.join(d, 'renv.lock'), JSON.stringify({ Packages: { ggplot2: { Package: 'ggplot2', Version: '3.4.4', Source: 'Repository' } } }));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+ggplot2/, 'a current package is answered from the index:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+ggplot2/, 'a current package is answered from the index:\n' + res.stdout);
   assert.ok(!/archive/i.test(res.stdout), 'and the archive is not mentioned for it');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   the archive is only consulted for a name the index does not hold');

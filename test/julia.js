@@ -17,9 +17,9 @@ function run(args, cwd = ROOT) {
 // 1. A registered name with the right UUID passes; the two failures are distinct.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'julia-app'), '--ci']);
-  assert.match(res.stdout, /ok\s+Dates\s+julia\s+in the General registry, UUID matches/, res.stdout);
-  assert.match(res.stdout, /BLOCK\s+NotARealPackageXyz\s+julia\s+not in the General registry/, 'a name miss is its own finding:\n' + res.stdout);
-  assert.match(res.stdout, /BLOCK\s+Mismatched\s+julia\s+the registry has Mismatched at aaaaaaaa/, 'and a UUID mismatch is a different one:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+Dates\s+julia\s+in the General registry, UUID matches/, res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+NotARealPackageXyz\s+julia\s+not in the General registry/, 'a name miss is its own finding:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+Mismatched\s+julia\s+the registry has Mismatched at aaaaaaaa/, 'and a UUID mismatch is a different one:\n' + res.stdout);
   assert.ok(!/did you mean/.test(res.stdout), 'neither is reported as a typo');
   console.log('  ok   a name miss and a UUID mismatch are two different findings');
 }

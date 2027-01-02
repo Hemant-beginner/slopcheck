@@ -20,8 +20,8 @@ function run(args, cwd = ROOT) {
 //    dependency is not a package.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'hex-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /BLOCK\s+plugg\s+hex\s+not on hex\.pm/, res.stdout);
-  assert.match(res.stdout, /ok\s+plug\s+hex[\s\S]*version 1\.15\.3 published/, 'the hex entry is read with its version:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+plugg\s+hex\s+not on hex\.pm/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+plug\s+hex[\s\S]*version 1\.15\.3 published/, 'the hex entry is read with its version:\n' + res.stdout);
   assert.ok(!/local_dep/.test(res.stdout), 'a path dependency is a place:\n' + res.stdout);
   console.log('  ok   mix.lock is read, a missing name blocks, a path dependency is not a package');
 }
@@ -30,7 +30,7 @@ function run(args, cwd = ROOT) {
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'hex-app'), '--offline', '--cache', CACHE, '--ci']);
   assert.match(res.stdout, /mix\.exs:\d+/, 'the manifest is a source:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+phoenix/, 'a declared dependency is judged');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+phoenix/, 'a declared dependency is judged');
   console.log('  ok   mix.exs declarations are read');
 }
 

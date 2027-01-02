@@ -18,9 +18,9 @@ function run(args, cwd = ROOT) {
 // 1. A one-edit name in a Flutter app blocks, and the real ones pass.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'pub-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /BLOCK\s+dioo\s+pub\s+not on pub\.dev - did you mean dio\?/, res.stdout);
-  assert.match(res.stdout, /ok\s+http\s+pub[\s\S]*version 1\.2\.0 published/, 'a real package with a pinned version passes:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+provider/, 'and so does the next one');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+dioo\s+pub\s+not on pub\.dev - did you mean dio\?/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+http\s+pub[\s\S]*version 1\.2\.0 published/, 'a real package with a pinned version passes:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+provider/, 'and so does the next one');
   fs.rmSync(path.join(ROOT, 'fixtures', 'pub-app', '.slopwright-cache.json'), { force: true });
   console.log('  ok   a one-edit Dart name blocks and real ones pass');
 }

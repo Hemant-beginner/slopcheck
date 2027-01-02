@@ -62,14 +62,14 @@ function run(args, cwd = ROOT) {
 
   // 1. The name that exists on both sides blocks, and both sources are named.
   const res = await run(['check', dir, '--ci', '--registry', 'npm=' + base + '/public/', '--cache', path.join(dir, 'cache.json')]);
-  assert.match(res.stdout, /BLOCK\s+@acme\/ui[\s\S]*declared private[\s\S]*also exists on the public npm registry/,
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+@acme\/ui[\s\S]*declared private[\s\S]*also exists on the public npm registry/,
     'the finding names both sources:\n' + res.stdout + res.stderr);
   assert.match(res.stdout, /first published 2026-02-02/, 'and says when the public name was claimed:\n' + res.stdout);
 
   // 2. The name that is private on both sides is not a finding: it is not judged
   //    as a public package at all.
   assert.ok(!/@acme\/internal-only\s+npm\s+not on/.test(res.stdout), 'a private-only name is not reported as missing:\n' + res.stdout);
-  assert.ok(!/BLOCK\s+@acme\/internal-only/.test(res.stdout), 'and is not blocked by the confusion rule either:\n' + res.stdout);
+  assert.ok(!/BLOCK\s+[0-9a-f]{7}\s+@acme\/internal-only/.test(res.stdout), 'and is not blocked by the confusion rule either:\n' + res.stdout);
 
   // 3. With no private scope declared, nothing is claimed.
   fs.writeFileSync(path.join(dir, '.slopwrightrc.json'), JSON.stringify({ feeds: { scopes: { '@acme': base + '/private/' } } }, null, 2));

@@ -31,12 +31,12 @@ function run(args, cwd = ROOT) {
 // 2. An override nothing depends on is reported, and the report says why.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'overrides'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /WARN\s+prettier[\s\S]*nothing in this project depends on it/, res.stdout);
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+prettier[\s\S]*nothing in this project depends on it/, res.stdout);
   // A name nobody could check stays unchecked rather than becoming a stale-override note.
-  assert.ok(!/WARN\s+acme\/legacy-core/.test(res.stdout), 'an unchecked override name is not demoted:\n' + res.stdout);
+  assert.ok(!/WARN\s+[0-9a-f]{7}\s+acme\/legacy-core/.test(res.stdout), 'an unchecked override name is not demoted:\n' + res.stdout);
   // A blocked name keeps its block: the dead override is the smaller fact.
-  assert.match(res.stdout, /BLOCK\s+lodahs/, 'a blocked override name still blocks:\n' + res.stdout);
-  assert.ok(!/WARN\s+lodahs/.test(res.stdout), 'and is not also reported as dead');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs/, 'a blocked override name still blocks:\n' + res.stdout);
+  assert.ok(!/WARN\s+[0-9a-f]{7}\s+lodahs/.test(res.stdout), 'and is not also reported as dead');
   console.log('  ok   a dead override warns, and a blocked one keeps its block');
 }
 
@@ -50,7 +50,7 @@ function run(args, cwd = ROOT) {
   }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.ok(!/dead|nothing in this project depends on it/.test(res.stdout), 'a live override is not dead:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+express/, 'and the name is still judged normally');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+express/, 'and the name is still judged normally');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   an override of a real dependency is not reported as dead');
 }

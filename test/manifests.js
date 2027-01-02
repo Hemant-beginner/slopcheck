@@ -74,7 +74,7 @@ function rows(stdout) {
     'an unchanged file is not read: ' + JSON.stringify(secondRows.rows));
   // The same tree, the same verdicts: a skip that changed an answer would be a bug
   // with a nice name.
-  const findings = (out) => out.split('\n').filter((line) => /^\s+(BLOCK|WARN|\?)\s/.test(line))
+  const findings = (out) => out.split('\n').filter((line) => /^\s+(BLOCK|WARN|\?)\s+[0-9a-f]{7}\s/.test(line))
     .map((line) => line.replace(/\s+/g, ' ').trim());
   assert.deepStrictEqual(findings(second.stdout), findings(first.stdout), 'the second run finds what the first found');
   fs.rmSync(dir, { recursive: true, force: true });
@@ -118,7 +118,7 @@ function rows(stdout) {
   // Two imports, so the file still contributes after one of them becomes local.
   fs.writeFileSync(path.join(dir, 'src', 'b.py'), 'import helpers\nimport reqeusts\n');
   const first = scan(dir);
-  const judged = (out) => /^\s+(BLOCK|WARN|\?)\s+helpers\s/m.test(out);
+  const judged = (out) => /^\s+(BLOCK|WARN|\?)\s+[0-9a-f]{7}\s+helpers\s/m.test(out);
   assert.ok(judged(first.stdout), 'with no helpers.py the import is a package: ' + first.stdout);
   fs.writeFileSync(path.join(dir, 'src', 'helpers.py'), 'def f():\n    return 1\n');
   const second = scan(dir);

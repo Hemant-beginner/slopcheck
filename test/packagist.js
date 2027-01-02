@@ -75,11 +75,11 @@ function write(name, body) {
   const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/php', '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+guzzlehttp\/guzzel\s+packagist/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+guzzlehttp\/guzzel\s+packagist/);
   assert.match(res.stdout, /did you mean guzzlehttp\/guzzle\?/);
   assert.doesNotMatch(res.stdout, /ext-json|"php"/, 'a platform requirement is not a package');
   for (const name of ['laravel/framework', 'phpunit/phpunit', 'nesbot/carbon']) {
-    assert.match(res.stdout, new RegExp('ok\\s+' + name.replace('/', '\\/') + '\\s+packagist'), name + ' is clean');
+    assert.match(res.stdout, new RegExp('ok\\s+[0-9a-f]{7}\\s+' + name.replace('/', '\\/') + '\\s+packagist'), name + ' is clean');
   }
   console.log('  ok   the PHP fixture scans: one blocked package, the rest clean');
 }
@@ -93,8 +93,8 @@ function write(name, body) {
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout);
-  assert.match(res.stdout, /ok\s+spatie\/laravel-permission/, 'a real package is clean');
-  assert.match(res.stdout, /BLOCK\s+monolog\/monologg/, 'a missing package is blocked');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+spatie\/laravel-permission/, 'a real package is clean');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+monolog\/monologg/, 'a missing package is blocked');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   a package outside the popular list is judged on the registry answer');
 }

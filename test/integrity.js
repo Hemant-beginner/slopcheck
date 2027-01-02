@@ -30,8 +30,8 @@ function run(args, cwd = ROOT) {
     }
   }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /WARN\s+lodash[\s\S]*no integrity and no resolved URL/, 'a bare lock entry is reported:\n' + res.stdout);
-  assert.ok(!/WARN\s+express/.test(res.stdout), 'a resolved entry is not:\n' + res.stdout);
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+lodash[\s\S]*no integrity and no resolved URL/, 'a bare lock entry is reported:\n' + res.stdout);
+  assert.ok(!/WARN\s+[0-9a-f]{7}\s+express/.test(res.stdout), 'a resolved entry is not:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   package-lock: a bare entry warns, a resolved one does not');
 }
@@ -51,7 +51,7 @@ function run(args, cwd = ROOT) {
     ''
   ].join('\n'));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /WARN\s+lodash[\s\S]*no integrity and no resolved URL/, 'yarn entries are read the same way:\n' + res.stdout);
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+lodash[\s\S]*no integrity and no resolved URL/, 'yarn entries are read the same way:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   yarn.lock: a block with no resolved or integrity warns');
 }

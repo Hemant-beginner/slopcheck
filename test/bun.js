@@ -31,7 +31,7 @@ function run(args, cwd = ROOT) {
   fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', dependencies: { express: '^4.19.2' } }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.strictEqual(res.status, 1, 'a name in bun.lock is judged, so this run fails:\n' + res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+lodahs[\s\S]*bun\.lock/, 'the finding comes from the lock:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs[\s\S]*bun\.lock/, 'the finding comes from the lock:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   bun.lock is read as a lock, entry by entry');
 }

@@ -19,8 +19,8 @@ function run(args, cwd = ROOT) {
 // 1. A pin whose repository is there resolves; one whose repository is not blocks.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'swift-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+swift-argument-parser\s+swift\s+repository found, 3 tag\(s\), latest 1\.8\.2/, res.stdout);
-  assert.match(res.stdout, /BLOCK\s+not-a-real-package-xyz\s+swift\s+no repository at that URL/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+swift-argument-parser\s+swift\s+repository found, 3 tag\(s\), latest 1\.8\.2/, res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+not-a-real-package-xyz\s+swift\s+no repository at that URL/, res.stdout);
   assert.match(res.stdout, /Package\.resolved:\d+/, 'the finding names the pin file');
   console.log('  ok   a real repository resolves, an invented one blocks');
 }
@@ -29,8 +29,8 @@ function run(args, cwd = ROOT) {
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'swift-app'), '--offline', '--cache', CACHE, '--ci']);
   // 24.1.0: a 403 is the registry refusing to answer, in the words the status owns.
-  assert.match(res.stdout, /\?\s+rate-limited-package\s+swift\s+github\.com refused to answer for this name \(HTTP 403\)/, res.stdout);
-  assert.ok(!/ok\s+rate-limited-package/.test(res.stdout), 'a refused host is never reported as clean');
+  assert.match(res.stdout, /\?\s+[0-9a-f]{7}\s+rate-limited-package\s+swift\s+github\.com refused to answer for this name \(HTTP 403\)/, res.stdout);
+  assert.ok(!/ok\s+[0-9a-f]{7}\s+rate-limited-package/.test(res.stdout), 'a refused host is never reported as clean');
   assert.strictEqual(res.status, 1, 'the block sets the exit code');
   console.log('  ok   a 403 from the host is unchecked, with the status in the evidence');
 }
@@ -63,7 +63,7 @@ function run(args, cwd = ROOT) {
     version: 1
   }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+swift-argument-parser/, 'the v1 shape is read:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+swift-argument-parser/, 'the v1 shape is read:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   the v1 Package.resolved shape is read');
 }

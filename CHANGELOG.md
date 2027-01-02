@@ -6,6 +6,20 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.1.0 - 2027-01-02
+
+A quotable finding id. Fingerprints are long by design; a reviewer needs seven characters they
+can paste into a comment.
+
+### Added
+
+- **`id`** on every package in `check --json` (schema 38) and at the start of every finding in
+  the report: seven characters of the finding's fingerprint, so it is the same across runs and
+  machines and never derived from a path, a line or the clock.
+- **`test/finding-id.js`**: seven characters of the fingerprint; the same finding is the same id
+  in two runs; a different name, rule or ecosystem is a different id; the file a finding sits in
+  does not change it; and the report shows the ids the JSON carries.
+
 ## 26.0.0 - 2027-01-02
 
 Block 16 complete: answers over time, proved.

@@ -46,10 +46,10 @@ function run(dir, extra) {
   const dir = copyFixture();
   const res = run(dir);
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+laravel\/framework\s+packagist\s+no published version satisfies \^99\.0 \(latest is 11\.30\.0\)/);
-  assert.match(res.stdout, /BLOCK\s+rails\s+rubygems\s+no published version satisfies ~> 99\.0 \(latest is 7\.2\.1\)/);
-  assert.match(res.stdout, /ok\s+monolog\/monolog\s+packagist.*\^3\.0 satisfied by 3\.7\.0/);
-  assert.match(res.stdout, /ok\s+pg\s+rubygems.*~> 1\.5 satisfied by 1\.5\.6/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+laravel\/framework\s+packagist\s+no published version satisfies \^99\.0 \(latest is 11\.30\.0\)/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+rails\s+rubygems\s+no published version satisfies ~> 99\.0 \(latest is 7\.2\.1\)/);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+monolog\/monolog\s+packagist.*\^3\.0 satisfied by 3\.7\.0/);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+pg\s+rubygems.*~> 1\.5 satisfied by 1\.5\.6/);
   console.log('  ok   both ecosystems judge a range, and name the version that satisfies it');
 }
 

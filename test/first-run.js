@@ -39,8 +39,8 @@ function run(args, cwd = ROOT) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-first-run-'));
   const res = run(['demo'], dir);
   assert.strictEqual(res.status, 1, 'the demo finds something, so it exits 1:\n' + res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+lodahs/, 'a blocked name is shown:\n' + res.stdout);
-  assert.match(res.stdout, /BLOCK\s+reqeusts/, 'from more than one ecosystem:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs/, 'a blocked name is shown:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+reqeusts/, 'from more than one ecosystem:\n' + res.stdout);
   assert.match(res.stdout, /no network/, 'and it says the answers are the shipped ones:\n' + res.stdout);
   assert.deepStrictEqual(fs.readdirSync(dir), [], 'and it writes nothing in the directory it was run from');
   fs.rmSync(dir, { recursive: true, force: true });

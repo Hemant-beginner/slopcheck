@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright explain --json (v37)",
+  "title": "slopwright explain --json (v38)",
   "type": "object",
   "additionalProperties": false,
   "required": [

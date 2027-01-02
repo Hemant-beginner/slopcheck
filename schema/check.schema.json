@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "slopwright check --json (v37)",
+  "title": "slopwright check --json (v38)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -406,6 +406,13 @@
           "occurrences"
         ],
         "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A short, stable id for this finding, derived from its fingerprint."
+          },
           "name": {
             "type": "string"
           },

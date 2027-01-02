@@ -19,8 +19,8 @@ function run(args, cwd = ROOT) {
 // 1. A catalog: dependency is judged against the version the catalog pins.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'catalog'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+express[\s\S]+\^4\.19\.2 satisfied/, 'the catalog version is what the range is checked against:\n' + res.stdout);
-  assert.match(res.stdout, /BLOCK\s+lodahs/, 'and a name pinned by the catalog is still checked:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+express[\s\S]+\^4\.19\.2 satisfied/, 'the catalog version is what the range is checked against:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs/, 'and a name pinned by the catalog is still checked:\n' + res.stdout);
   assert.ok(!/spec\(s\) skipped/.test(res.stdout), 'a resolved catalog entry is not a skip:\n' + res.stdout);
   console.log('  ok   a catalog: dependency is resolved through pnpm-workspace.yaml');
 }
@@ -46,7 +46,7 @@ function run(args, cwd = ROOT) {
   }, null, 2));
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.ok(!/@acme\/ui/.test(res.stdout), 'a workspace package is not a registry name:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+express/);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+express/);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a workspace: dependency is still the project\'s own');
 }

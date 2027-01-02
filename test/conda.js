@@ -19,9 +19,9 @@ function run(args, cwd = ROOT) {
 // 1. environment.yml: conda names against conda-forge, the pip sub-list against PyPI.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'conda-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+numpy\s+conda\s+real conda package/, res.stdout);
-  assert.match(res.stdout, /BLOCK\s+notarealcondapkgxyz\s+conda\s+not on conda-forge/, res.stdout);
-  assert.match(res.stdout, /ok\s+requests\s+pypi/, 'the pip sub-list is read as PyPI:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+numpy\s+conda\s+real conda package/, res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+notarealcondapkgxyz\s+conda\s+not on conda-forge/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+requests\s+pypi/, 'the pip sub-list is read as PyPI:\n' + res.stdout);
   console.log('  ok   conda names go to conda-forge and pip names go to PyPI');
 }
 
@@ -29,7 +29,7 @@ function run(args, cwd = ROOT) {
 //    suggests the PyPI one: the namespaces are not comparable.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'conda-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /BLOCK\s+slopsquat-guard\s+conda/, 'a PyPI-only name blocks in a conda environment:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+slopsquat-guard\s+conda/, 'a PyPI-only name blocks in a conda environment:\n' + res.stdout);
   assert.ok(!/PyPI package/.test(res.stdout), 'and the tool never says "but it is a PyPI package":\n' + res.stdout);
   assert.ok(!/did you mean/.test(res.stdout), 'and never suggests a PyPI name for a conda one');
   console.log('  ok   a PyPI name in a conda environment blocks without a cross-namespace suggestion');

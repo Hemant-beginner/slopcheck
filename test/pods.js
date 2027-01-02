@@ -19,8 +19,8 @@ function run(args, cwd = ROOT) {
 // 1. A pod the trunk knows passes; a pod it does not blocks.
 {
   const res = run(['check', path.join(ROOT, 'fixtures', 'pod-app'), '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+Alamofire\s+cocoapods\s+real pod/, res.stdout);
-  assert.match(res.stdout, /BLOCK\s+NotARealPodXyz\s+cocoapods\s+not on the CocoaPods trunk/, res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+Alamofire\s+cocoapods\s+real pod/, res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+NotARealPodXyz\s+cocoapods\s+not on the CocoaPods trunk/, res.stdout);
   assert.match(res.stdout, /Podfile\.lock:\d+/, 'the finding names the lock');
   console.log('  ok   a real pod passes and an invented one blocks');
 }
@@ -30,7 +30,7 @@ function run(args, cwd = ROOT) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-pods-'));
   fs.writeFileSync(path.join(d, 'Podfile.lock'), 'PODS:\n  - Alamofire/Core (5.8.1)\n');
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
-  assert.match(res.stdout, /ok\s+Alamofire\b/, 'a subspec resolves to its pod:\n' + res.stdout);
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+Alamofire\b/, 'a subspec resolves to its pod:\n' + res.stdout);
   assert.ok(!/Alamofire\/Core/.test(res.stdout), 'and the subspec is not looked up as a name');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a subspec is read as its pod');

@@ -88,10 +88,10 @@ function write(name, body) {
   const res = spawnSync(process.execPath, [CLI, 'check', 'fixtures/gradle', '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 1, res.stdout + res.stderr);
-  assert.match(res.stdout, /BLOCK\s+org\.springframework:spring-corre\s+maven/);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+org\.springframework:spring-corre\s+maven/);
   for (const name of ['org.springframework.boot:spring-boot-starter-web', 'junit:junit', 'com.google.guava:guava',
     'io.projectreactor:reactor-core', 'com.fasterxml.jackson.core:jackson-databind']) {
-    assert.match(res.stdout, new RegExp('ok\\s+' + name.replace(/[.]/g, '\\.') + '\\s+maven'), name + ' is clean');
+    assert.match(res.stdout, new RegExp('ok\\s+[0-9a-f]{7}\\s+' + name.replace(/[.]/g, '\\.') + '\\s+maven'), name + ' is clean');
   }
   assert.doesNotMatch(res.stdout, /local-module/, 'a local project is not an artifact');
   // The JSON must match the schema this version ships, ecosystem list included.

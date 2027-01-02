@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const { extract, walk } = require('./extract.js');
 const { Registries, Cache, mapLimit, CONCURRENCY, ECOSYSTEM_ENDPOINTS: registryEndpoints } = require('./registry.js');
 const { foldName } = require('./namefold.js');
+const { shortId } = require('./findingid.js');
 const { Answers, diffRows } = require('./answers.js');
 // 25.2.0: the archive rows this run read, when --registry-changes asked for them.
 let archiveRows = null;
@@ -124,7 +125,7 @@ const runtimesTable = require('./runtimes.js');
 // 29 adds the prerelease-only range status.
 // 30 adds drift: one package at several versions in one tree, with the file for each.
 // 31 adds the versions document: the ledger for a tree, as a shape a consumer can read.
-const SCHEMA_VERSION = 37;
+const SCHEMA_VERSION = 38;
 
 // A pinned version is checked against the version list the registry returned. A
 // name the popular list already covers makes no request, so its pin is not claimed
@@ -2394,6 +2395,8 @@ async function check(rootArg, flags) {
     }
   }
   applyReplay(results);
+  // 26.1.0: every finding carries its quotable id before anything prints it.
+  for (const result of results) result.id = shortId(result);
 
   const order = { block: 0, warn: 1, unknown: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.name.localeCompare(b.name));
@@ -3586,6 +3589,9 @@ function ledgerTable(results, root) {
 
 function packageRecord(r, root) {
   return {
+    // 26.1.0: the seven-character id a reviewer can paste into a comment. Derived from the
+    // fingerprint, so it is the same across runs and machines.
+    id: shortId(r),
     name: r.name,
     ecosystem: r.ecosystem,
     verdict: r.verdict,

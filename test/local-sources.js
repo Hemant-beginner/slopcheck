@@ -37,7 +37,7 @@ function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-src-')
   assert.match(res.stdout, /2 local path/, 'file: and link: are both local paths:\n' + res.stdout);
   assert.match(res.stdout, /1 workspace link/, res.stdout);
   assert.ok(!/local-lib|here\b|linked|@acme\/ui/.test(res.stdout), 'and none of them is looked up:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+express/, 'the real package is still checked');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+express/, 'the real package is still checked');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   git, file, link and workspace specs are classified, counted and not looked up');
 }
@@ -60,7 +60,7 @@ function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-src-')
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.ok(!/mylib/.test(res.stdout), 'a uv git source is not looked up on PyPI:\n' + res.stdout);
   assert.match(res.stdout, /1 git source/, 'and it is counted as a git source:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+requests/, 'the real dependency is still checked');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+requests/, 'the real dependency is still checked');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   a uv source table entry is a git source, not a PyPI name');
 }
@@ -77,7 +77,7 @@ function dir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'slopwright-src-')
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci']);
   assert.match(res.stdout, /1 editable install/, 'an editable line is classified:\n' + res.stdout);
   assert.match(res.stdout, /1 git source/, 'and a git line too:\n' + res.stdout);
-  assert.match(res.stdout, /ok\s+requests/, 'while the pinned name is checked');
+  assert.match(res.stdout, /ok\s+[0-9a-f]{7}\s+requests/, 'while the pinned name is checked');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   editable and git requirement lines are classified');
 }

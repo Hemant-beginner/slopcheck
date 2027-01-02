@@ -162,7 +162,7 @@ function names(dir) {
   const res = spawnSync(process.execPath, [CLI, 'check', dir, '--offline', '--cache', CACHE, '--ci'],
     { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(res.status, 0, 'a test-only import should not fail the run, got ' + res.status + ': ' + res.stdout);
-  assert.ok(/WARN\s+reqeusts/.test(res.stdout), 'but it should be reported: ' + res.stdout);
+  assert.ok(/WARN\s+[0-9a-f]{7}\s+reqeusts/.test(res.stdout), 'but it should be reported: ' + res.stdout);
   assert.ok(/imported only from test files/.test(res.stdout), 'and say why it is only a warning');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('  ok   an import seen only in tests warns, and says so');

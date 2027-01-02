@@ -44,8 +44,8 @@ function copy() {
   // 20.1.0: react is imported in this tree and declared nowhere, so it is reported as an
   // undeclared import rather than as a clean name. It is still checked - that is the point
   // of this test - and the finding now says both things.
-  assert.match(res.stdout, /WARN\s+react\b.*declared in no manifest/, 'a real package is still checked');
-  assert.match(res.stdout, /BLOCK\s+numpy_fastops/, 'a made-up module is still blocked');
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+react\b.*declared in no manifest/, 'a real package is still checked');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+numpy_fastops/, 'a made-up module is still blocked');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   tsconfig aliases, workspace and git specs and first-party modules are not packages');
 }
@@ -68,13 +68,13 @@ function copy() {
   const d = copy();
   // 20.7.0: a README snippet is an example, so reading it is opt-in. This case asks for it.
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci', '--include-docs']);
-  assert.match(res.stdout, /WARN\s+expresss[\s\S]*documented command/, 'a name in a README warns, with the source named:\n' + res.stdout);
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+expresss[\s\S]*documented command/, 'a name in a README warns, with the source named:\n' + res.stdout);
   assert.match(res.stdout, /README\.md:6/, 'and the line is the README line');
   assert.match(res.stdout, /\.github\/workflows\/ci\.yml:7/, 'a workflow run: step is read too');
-  assert.match(res.stdout, /WARN\s+react-codeshift/, 'a documented placeholder package warns');
+  assert.match(res.stdout, /WARN\s+[0-9a-f]{7}\s+react-codeshift/, 'a documented placeholder package warns');
   assert.match(res.stdout, /26 downloads\/week/, 'with the number that makes it a warning');
   // The same name in a manifest still blocks: prose is the softer surface, not a free pass.
-  assert.match(res.stdout, /BLOCK\s+lodahs[\s\S]*app\.tsx/, 'a manifest name keeps its block');
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+lodahs[\s\S]*app\.tsx/, 'a manifest name keeps its block');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   prose and workflow commands are read, and warn by default');
 }
@@ -85,7 +85,7 @@ function copy() {
   fs.writeFileSync(path.join(d, '.slopwrightrc.json'), JSON.stringify({ prose: 'block' }, null, 2));
   // 20.7.0: prose is opt-in now, so the flag is part of asking for it to gate.
   const res = run(['check', d, '--offline', '--cache', CACHE, '--ci', '--include-docs']);
-  assert.match(res.stdout, /BLOCK\s+expresss/, 'with prose: block, a documented name blocks:\n' + res.stdout);
+  assert.match(res.stdout, /BLOCK\s+[0-9a-f]{7}\s+expresss/, 'with prose: block, a documented name blocks:\n' + res.stdout);
   fs.rmSync(d, { recursive: true, force: true });
   console.log('  ok   prose: block in the config promotes a documented name to a block');
 }
