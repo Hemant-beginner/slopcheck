@@ -424,3 +424,17 @@ every entry of `review --queue`.
 `ignore add` also takes the tree it writes to - `slopwright ignore add <name> --reason ... [path]`
 - so a decision cannot land in whichever directory the shell happened to be in. With no path
 it still writes to the working directory, which is what a person inside the tree expects.
+
+## The comment lifecycle
+
+`slopwright comment [path]` writes the body of one pull-request comment, starting with the
+marker `<!-- slopwright:comment -->`. A CI step finds the comment carrying that marker and
+edits it, so a push updates the comment a reviewer is already reading instead of adding one
+more to the pile.
+
+The comment carries the counts and the findings with their ids, their rule and where they
+fired. What it does not do is forget: the run keeps a small memory beside the tree
+(`.slopwright-comment.json`, moved with `--state`) of what the last comment reported, and a
+finding that was reported and is now fixed appears once, struck through, then is gone. That is
+why the text shrinks as the work is done, and why a rerun with nothing changed writes the same
+bytes rather than a second comment. The comment is written where the tree is; `--out` moves it.

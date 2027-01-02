@@ -576,6 +576,9 @@ function help() {
     '  slopwright report --merge a.json b.json   several scans, one verdict',
     '  slopwright ignore add <name> --reason ... [--until YYYY-MM-DD] [path]',
     '  slopwright decisions [path]     every decision a run stands on, who took it and when',
+    '  slopwright comment [path]       one pull-request comment, updated in place behind a marker',
+    '  --out <file>                    with comment: where to write it (default slopwright-comment.md)',
+    '  --state <file>                  with comment: the memory of what was reported last time',
     '  slopwright demo                  check the bundled app, so a first run shows a real finding',
     '  slopwright --explain-rule <id>   what one rule means, with a worked example',
     '  slopwright --version | --help',
@@ -3405,6 +3408,30 @@ function writeQueue(root, flags, results, codeowners = null, label = null, accep
   process.stdout.write('  ' + counts + '\n');
   process.stdout.write('  ' + built.total + ' finding(s) to decide, written to ' + target + '\n');
   if (built.already) process.stdout.write('  ' + built.already + ' already accepted, not in the queue\n');
+  return 0;
+}
+
+// `slopwright comment`: one pull-request comment, updated in place behind a marker. The
+// update is the point: a bot that appends a comment per push trains everyone to ignore it.
+async function commentCommand(rootArg, flags) {
+  const root = path.resolve(rootArg || process.cwd());
+  if (!fs.existsSync(root)) {
+    return fail('slopwright: no such path: ' + root + '\n');
+  }
+  const comment = require('./comment.js');
+  const checked = await check(root, { ...flags, collect: true, quiet: true, json: false, jsonFile: null, comment: null });
+  if (!checked || !checked.results) {
+    return fail('slopwright: the scan could not run, so there is no comment to write\n');
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const rendered = comment.write({ root, results: checked.results, stateFile: flags.state || null, today });
+  // The comment belongs to the tree it describes, not to the directory the shell was in.
+  const target = path.resolve(flags.out || path.join(root, 'slopwright-comment.md'));
+  fs.writeFileSync(target, rendered.body);
+  process.stdout.write('slopwright  comment\n\n');
+  process.stdout.write('  ' + rendered.current + ' finding(s), ' + rendered.resolved + ' resolved since the last run\n');
+  process.stdout.write('  one comment, marker ' + comment.MARKER + '\n');
+  process.stdout.write('  written to ' + target + ', state in ' + comment.statePath(root, flags.state || null) + '\n');
   return 0;
 }
 
@@ -6528,6 +6555,7 @@ async function main(argv) {
   else if (command === 'scan-diff') process.exitCode = scanDiffCommand(rest.slice(1), flags);
   else if (command === 'monitor') process.exitCode = await monitorCommand(rest.slice(1), flags);
   else if (command === 'review') process.exitCode = await reviewCommand(rest[1], flags);
+  else if (command === 'comment') process.exitCode = await commentCommand(rest[1], flags);
   else if (command === 'contract') process.exitCode = contractCommand(flags);
   else {
     recordWhy('unknown command "' + command + '"');

@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.6.0 - 2027-01-02
+
+The comment lifecycle. A bot that appends a comment per push trains everyone to ignore it.
+
+### Added
+
+- **`slopwright comment [path]`**: one pull-request comment body, written behind the marker
+  `<!-- slopwright:comment -->` so a CI step finds its own comment and updates it in place.
+  The comment carries the counts, the findings with their ids, rules and places, and the
+  findings that were reported last time and are fixed now - struck through, once.
+- **The memory of what was reported** lives beside the tree (`.slopwright-comment.json`,
+  moved with `--state`), so a run knows what the last comment said. A resolved finding appears
+  struck through for one run and then is gone, which is what makes the text shrink.
+- **`test/comment-lifecycle.js`**: three runs over one tree with findings fixed in between -
+  one comment, one marker, and strictly shrinking text - plus the struck-through-once case, a
+  rerun that writes the same bytes rather than a second comment, and a clean tree.
+
+### Notes
+
+- The comment is written where the tree is, not where the shell was: `--out` can move it.
+- No schema move; `check --json` is unchanged at schema 39.
+
 ## 26.5.0 - 2027-01-02
 
 Owner routing. A finding belongs to the owner of the file that asked for the name.

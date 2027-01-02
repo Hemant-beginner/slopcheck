@@ -4,7 +4,7 @@ This file is generated. It describes the documents this tool writes, the exit co
 it uses and the rule ids it can report, and it is written so that another
 implementation could be built from it without reading this one.
 
-Tool version: 26.5.0. Document schema version: 39.
+Tool version: 26.6.0. Document schema version: 39.
 
 ## Exit codes
 
@@ -325,6 +325,7 @@ codes above. A command that writes a document to a file says which file.
 - `benchmark`
 - `cache`
 - `check`
+- `comment`
 - `completions`
 - `conformance`
 - `contract`
