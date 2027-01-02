@@ -471,3 +471,16 @@ line that is already listed is not added twice, the block is written once and a 
 nothing, and a directory that is not a git repository is left alone. The lines are the tool's
 default, not a policy: the marker says they can be edited freely, and editing them is not
 undone unless a line is missing entirely.
+
+## The decision deadline
+
+A waiver carries a date, and the date is a deadline rather than a decoration. In the digest a
+waiver whose date has passed escalates: the paragraph names it, who took it and when it lapsed,
+and its name counts as work again. A live waiver is reported as still standing, with its
+earliest end date. Renewing the date is what ends the escalation - nothing else does, and
+nothing about it happens quietly.
+
+The first run of `comment` or `digest` in a repository with a committed `.gitignore` appends the
+block to that tracked file, so `git status` shows it as modified. That is the intended
+behaviour: the change is the user's to review and commit. If the file cannot be written, the
+command says so on stderr instead of skipping the block in silence.

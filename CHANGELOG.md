@@ -6,6 +6,30 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.8.0 - 2027-01-03
+
+The decision deadline. A waiver whose date has passed escalates in the digest instead of
+quietly lapsing.
+
+### Added
+
+- **Expired waivers are escalated in the digest**, by name, by who took them and by the date
+  they lapsed: `1 waiver has expired and its name is blocked again: lodahs (@hemant, expired
+  2026-12-31)`. An expired waiver that silently becomes a block is a red build nobody
+  understands; one that escalates is a conversation. A live waiver is reported as still
+  standing, with its earliest end date, rather than lost between the findings.
+- **A `.gitignore` that cannot be written is said out loud**: the command still does its job,
+  and stderr says the block could not be added and why, so a user with untracked artefacts is
+  not left guessing.
+
+### Notes
+
+- 26.7.1 in a repository with a committed `.gitignore` leaves that file modified on the first
+  run: the block is appended to a tracked file, so it is the user's to review and commit. That
+  is the intended behaviour, and it is now documented in `docs/CONTRACT.md` as well.
+- `test/decision-deadline.js` is block 17's fixture: one live waiver and one whose date has
+  passed, plus the renewal that ends the escalation.
+
 ## 26.7.1 - 2027-01-02
 
 The run artefacts belong in the user's `.gitignore`, not only in ours.

@@ -88,4 +88,21 @@ const ignored = (dir, file) => spawnSync('git', ['check-ignore', '-q', file], { 
   console.log('  ok   a line that is already there is not added twice');
 }
 
+// 6. 26.8.0: a .gitignore that cannot be written is said out loud. Silence there leaves a user
+//    with untracked artefacts and no explanation of why.
+{
+  const dir = repo({ ignore: 'node_modules/\n' });
+  const file = path.join(dir, '.gitignore');
+  const before = fs.readFileSync(file, 'utf8');
+  fs.chmodSync(file, 0o444);
+  const res = run(['comment', dir, '--offline', '--cache', CACHE]);
+  fs.chmodSync(file, 0o644);
+  assert.strictEqual(res.status, 0, 'the command still does its job: ' + res.stdout + res.stderr);
+  assert.match(res.stderr, /could not add the run artefacts to .*\.gitignore/, res.stderr);
+  assert.match(res.stderr, /will show as untracked/, res.stderr);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'and the file it could not write is untouched');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('  ok   a .gitignore that cannot be written is said out loud, not skipped in silence');
+}
+
 console.log('gitignore-block suite passed');

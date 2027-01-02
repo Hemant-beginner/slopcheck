@@ -3390,12 +3390,37 @@ function contractCommand(flags) {
 // says what to do about it, in three columns, each entry holding the evidence for its column.
 // 26.5.0/26.7.0: a quiet scan never reaches the report's routing, so anything that reads the
 // results for a person - the queue, the digest - routes them itself.
+// 26.8.0: a .gitignore that cannot be written is said out loud. Silence there leaves a user with
+// untracked artefacts and no explanation of why.
+function noteGitignore(result) {
+  if (!result || result.changed) return;
+  if (!/cannot write/.test(result.why || '')) return;
+  process.stderr.write('slopwright: could not add the run artefacts to ' + result.file +
+    ' (' + result.why + '), so they will show as untracked\n');
+}
+
 function routeOwners(root, results) {
   const codeowners = require('./grouping.js').readCodeowners(root);
   if (!codeowners) return;
   for (const result of results) {
     if (!result.owners) result.owners = require('./grouping.js').ownersOf(result, codeowners, root) || ['unowned'];
   }
+}
+
+// 26.8.0: the waivers whose date has passed. A deadline that passes without being read is a
+// decision nobody made again, so the digest names them rather than letting them lapse.
+function expiredWaivers(root, flags) {
+  return decisions.audit({ root, flags })
+    .decisions.filter((d) => d.kind === 'expired waiver')
+    .map((d) => ({ name: d.subject, owner: d.owner || null, until: d.until || null, root }));
+}
+
+// 26.8.0: the waivers that still stand. A digest that only names the lapsed ones leaves a lead
+// guessing whether anything was accepted at all.
+function liveWaivers(root, flags) {
+  return decisions.audit({ root, flags })
+    .decisions.filter((d) => d.kind === 'waiver')
+    .map((d) => ({ name: d.subject, owner: d.owner || null, until: d.until || null, root }));
 }
 
 function writeQueue(root, flags, results, codeowners = null, label = null, acceptedCount = 0) {
@@ -3428,6 +3453,8 @@ function writeQueue(root, flags, results, codeowners = null, label = null, accep
 async function digestCommand(rootArg, flags) {
   const digest = require('./digest.js');
   const runs = [];
+  const expired = [];
+  const live = [];
   let stateFile;
   if (flags.fleet) {
     const found = fleet.read(flags.fleet);
@@ -3438,6 +3465,8 @@ async function digestCommand(rootArg, flags) {
         return fail('slopwright: the scan of ' + entry.path + ' could not run, so there is no digest\n');
       }
       routeOwners(entry.path, checked.results);
+      expired.push(...expiredWaivers(entry.path, flags));
+      live.push(...liveWaivers(entry.path, flags));
       runs.push({ root: entry.path, results: checked.results, summary: checked.summary });
     }
     stateFile = flags.state ? path.resolve(flags.state) : path.join(path.dirname(path.resolve(flags.fleet)), digest.STATE_NAME);
@@ -3449,13 +3478,15 @@ async function digestCommand(rootArg, flags) {
       return fail('slopwright: the scan could not run, so there is no digest\n');
     }
     routeOwners(root, checked.results);
+    expired.push(...expiredWaivers(root, flags));
+    live.push(...liveWaivers(root, flags));
     runs.push({ root, results: checked.results, summary: checked.summary });
     stateFile = flags.state ? path.resolve(flags.state) : path.join(root, digest.STATE_NAME);
   }
   const today = new Date().toISOString().slice(0, 10);
-  require('./gitignore.js').ensure(path.dirname(stateFile));
+  noteGitignore(require('./gitignore.js').ensure(path.dirname(stateFile)));
   const previous = digest.readState(stateFile);
-  const rendered = digest.render({ runs, previous, today });
+  const rendered = digest.render({ runs, previous, today, expired, live });
   fs.writeFileSync(stateFile, JSON.stringify(rendered.state, null, 2) + '\n');
   if (flags.out) {
     fs.writeFileSync(path.resolve(flags.out), rendered.paragraph + '\n');
@@ -3479,7 +3510,7 @@ async function commentCommand(rootArg, flags) {
   const today = new Date().toISOString().slice(0, 10);
   // 26.7.1: the state file the next run needs is not something to commit, so the tree's own
   // .gitignore gets the block - appended, once, and only in a git tree.
-  require('./gitignore.js').ensure(root);
+  noteGitignore(require('./gitignore.js').ensure(root));
   const rendered = comment.write({ root, results: checked.results, stateFile: flags.state || null, today });
   // The comment belongs to the tree it describes, not to the directory the shell was in.
   const target = path.resolve(flags.out || path.join(root, 'slopwright-comment.md'));

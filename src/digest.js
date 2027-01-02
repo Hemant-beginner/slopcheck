@@ -25,7 +25,7 @@ function plural(n, one, many) {
 }
 
 // One paragraph, three facts: what moved, who has work, what was decided.
-function render({ runs, previous, today }) {
+function render({ runs, previous, today, expired = [], live = [] }) {
   const all = [];
   for (const run of runs) {
     for (const result of findingsOf(run.results)) all.push({ root: run.root, result });
@@ -56,6 +56,23 @@ function render({ runs, previous, today }) {
       (accepted ? ', and ' + plural(accepted, 'name is', 'names are') + ' accepted with a reason' : '') + '.');
   }
 
+  // 26.8.0: a waiver whose date has passed escalates here instead of quietly lapsing. An expired
+  // waiver that silently becomes a block is a red build nobody understands; said out loud, it is
+  // a conversation about whether the decision still holds.
+  if (expired.length) {
+    const named = expired.slice(0, 3).map((row) => row.name + ' (' + (row.owner || 'no owner') +
+      ', expired ' + row.until + ')').join(', ');
+    sentences.push(plural(expired.length, 'waiver has', 'waivers have') + ' expired and ' +
+      (expired.length === 1 ? 'its name is' : 'their names are') + ' blocked again: ' + named +
+      (expired.length > 3 ? ', and ' + (expired.length - 3) + ' more' : '') + '.');
+  }
+
+  if (live.length) {
+    const dates = live.map((row) => row.until).filter(Boolean).sort();
+    sentences.push(plural(live.length, 'waiver still stands', 'waivers still stand') +
+      (dates.length ? ', the earliest until ' + dates[0] : '') + '.');
+  }
+
   // Who has the work, when the trees say. A lead reads a team name faster than a count.
   const byOwner = new Map();
   for (const row of all) {
@@ -73,7 +90,8 @@ function render({ runs, previous, today }) {
     findings: all.map((row) => ({ id: row.result.id, name: row.result.name, ecosystem: row.result.ecosystem,
       verdict: row.result.verdict, root: row.root }))
   };
-  return { paragraph: sentences.join(' '), state, added: added.length, fixed: fixed.length, needs: all.length };
+  return { paragraph: sentences.join(' '), state, added: added.length, fixed: fixed.length, needs: all.length,
+    expired: expired.length };
 }
 
 module.exports = { STATE_NAME, readState, render, findingsOf };
