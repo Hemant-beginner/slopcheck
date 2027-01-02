@@ -297,6 +297,8 @@ const VALUED = {
   '--hackage-index': (f, v) => { f.hackageIndex = v; },
   '--julia-index': (f, v) => { f.juliaIndex = v; },
   '--fail-on': (f, v) => { f.failOn = v; },
+  // 26.2.0: the same findings, grouped by what owns them.
+  '--group-by': (f, v) => { f.groupBy = v; },
   // `--registry npm|pypi` still selects the ecosystem for `explain`; with an
   // ecosystem=url pair it moves that ecosystem's endpoint, and it repeats.
   // `--feed @scope=url` or `--feed ecosystem:name=url`: a registry for some of the
@@ -623,6 +625,7 @@ function help() {
     '  --baseline-until <date>         with --save-baseline: the acceptance lapses on this date',
     '  --baseline-reason <text>        with --save-baseline: why it was accepted',
     '  --fail-on block|warn            what counts as a failure (default block)',
+    '  --group-by rule|file|owner      list the findings under what owns them (CODEOWNERS read as data)',
     '  --fail-on-unknown               a name nobody could verify fails the build (exit 1)',
     '  --no-fail-on-unknown            ...or is only reported (exit 0), for a CI that decides',
     '  --explain-exit                  say why the run ended with the code it did',
@@ -789,6 +792,13 @@ async function check(rootArg, flags) {
       return fail('slopwright: ' + counted.detail + '\n');
     }
   }
+  // 26.2.0: grouping is a way to read the report, not a different answer, so it never
+  // changes a verdict. A mode the tool does not have is refused rather than ignored.
+  const groupBy = flags.groupBy || null;
+  if (groupBy && !require('./grouping.js').MODES.includes(groupBy)) {
+    return fail('slopwright: --group-by takes rule, file or owner, not "' + groupBy + '"\n');
+  }
+  const codeowners = groupBy === 'owner' ? require('./grouping.js').readCodeowners(root) : null;
   const failOn = flags.failOn || config.failOn || 'block';
   // What a name nobody could verify means here: an incomplete scan (the default,
   // exit 2), a failure (exit 1), or a note (exit 0). A CI that runs offline on
@@ -2706,7 +2716,7 @@ async function check(rootArg, flags) {
       if (moved.length > 20) process.stdout.write('    and ' + (moved.length - 20) + ' more\n');
       process.stdout.write('\n');
     }
-    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport(), answerAges: registries.answerAges() });
+    printReport({ root, results, summary, colour, configPath: cfg.path, changed, provenance: registries.provenance(), manifests: summary.manifests, outages: registries.outagesReport(), throttle: registries.throttleReport(), answerAges: registries.answerAges(), groupBy, codeowners });
   }
 
   // 25.4.0: the archive is compacted only when asked, and it says what it kept and dropped.

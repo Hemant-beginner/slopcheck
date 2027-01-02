@@ -17,7 +17,7 @@ function rel(root, file) {
   return r.length < file.length ? r : file;
 }
 
-function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null, throttle = null, answerAges = null }) {
+function printReport({ root, results, summary, colour, stream = process.stdout, configPath = null, changed = null, provenance = null, manifests = null, outages = null, throttle = null, answerAges = null, groupBy = null, codeowners = null }) {
   const p = makePaint(colour);
   const out = [];
   out.push('');
@@ -57,22 +57,45 @@ function printReport({ root, results, summary, colour, stream = process.stdout, 
   out.push('');
   if (!results.length) out.push('  no package names found');
   const width = results.reduce((w, r) => Math.max(w, r.name.length), 0);
-  for (const r of results) {
+  const findingLines = (r) => {
+    const lines = [];
     const pad = ' '.repeat(Math.max(0, width - r.name.length));
     const label = r.accepted ? 'ACCEPT' : LABEL[r.verdict];
     // 10.7.0: where the name was asked for is part of the finding. A dev-only
     // typo and one that ships are the same rule and a different problem.
     const kinds = (r.kinds || []).filter((k) => k !== 'dependencies' && k !== 'requirements' && k !== 'import' && k !== 'manifest');
     const kindTag = kinds.length ? '  [' + kinds.join(', ') + ']' : '';
-    out.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + (r.id ? p('dim', r.id) + '  ' : '') + r.name + pad + '  ' +
+    lines.push('  ' + p(r.accepted ? 'dim' : r.verdict, label) + '  ' + (r.id ? p('dim', r.id) + '  ' : '') + r.name + pad + '  ' +
       p('dim', r.ecosystem.padEnd(5)) + '  ' + r.reason + p('dim', kindTag) +
       // 16.5.0: a note rides beside the reason and never changes the verdict.
       (r.note ? p('dim', ' [' + r.note + ']') : ''));
     const where = (r.occurrences || []).slice(0, 3)
       .map((o) => rel(process.cwd(), o.file) + (o.cell ? ':' + o.cell : '') + (o.line ? ':' + o.line : '') + (o.source === 'lock' ? ' (lock)' : ''))
       .join('  ');
-    if (where) out.push('         ' + p('dim', where));
-    if (r.parents && r.parents.length) out.push('         ' + p('dim', 'via ' + r.parents.join(', ')));
+    if (where) lines.push('         ' + p('dim', where));
+    if (r.parents && r.parents.length) lines.push('         ' + p('dim', 'via ' + r.parents.join(', ')));
+    return lines;
+  };
+  // 26.2.0: grouped, the same findings are read as work rather than as a list. The heading
+  // carries what the group is and how bad it is; the findings underneath are unchanged, so
+  // nothing a person already reads moves except where it sits.
+  if (groupBy && results.length) {
+    const grouping = require('./grouping.js');
+    const groups = grouping.groupFindings(results, groupBy, { root, codeowners });
+    for (const group of groups) {
+      const live = group.results.filter((r) => !r.accepted);
+      const parts = [];
+      const count = (verdict) => live.filter((r) => r.verdict === verdict).length;
+      for (const [verdict, word] of [['block', 'blocked'], ['warn', 'warned'], ['unknown', 'unchecked'], ['ok', 'ok']]) {
+        if (count(verdict)) parts.push(count(verdict) + ' ' + word);
+      }
+      if (group.results.length - live.length) parts.push((group.results.length - live.length) + ' accepted');
+      out.push('  ' + p('bold', group.heading) + p('dim', '  ' + parts.join(', ')));
+      for (const r of group.results) out.push(...findingLines(r));
+      out.push('');
+    }
+  } else {
+    for (const r of results) out.push(...findingLines(r));
   }
   out.push('');
   // Accepted names are counted separately, so the numbers match the exit code.

@@ -354,3 +354,24 @@ An 8.x reader that pins `schemaVersion` to 8 will reject a 9 document, which is 
 of the number. Everything else in the document is unchanged: no field was removed and no
 meaning moved. The addition is `run`, plus `upgraded` on a merge, plus `runId` on a history
 row and on the history record a scan appends.
+
+## Grouping the report
+
+`check --group-by rule|file|owner` arranges the findings under headings instead of one flat
+list. It is a way to read the same report, not a different answer: the verdicts, the counts,
+the finding ids and the exit code are identical with and without it, and `--json` does not
+move. A mode the tool does not have is refused with exit 2 and a sentence, not ignored.
+
+- `rule` names each group by the rule id that fired.
+- `file` names each group by the file the finding fires in. A manifest occurrence is the
+  declaration, so a finding declared in `package.json` and imported in `src/api/a.js` is
+  grouped under `src/api/a.js`, the file a person has to open.
+- `owner` names each group by the CODEOWNERS owners of the file the finding fires in.
+  CODEOWNERS is read as data from `.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`,
+  in that order, first one found. The last matching rule wins, as it does on GitHub, so a
+  specific line after a broad one overrides it. When a finding fires in several places, the
+  most specific matching rule decides. With no CODEOWNERS, or no rule that matches, the
+  group is `unowned`.
+
+Group headings are ordered by how bad the group is, then by how many findings it holds, then
+by name, so two runs of the same tree print the same page.

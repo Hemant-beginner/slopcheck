@@ -6,6 +6,28 @@ All notable changes to Slopwright. Dates are IST.
 > Slopcheck, which is what the tool was called when they shipped; the history is left as it
 > was written rather than rewritten to match the new name.
 
+## 26.2.0 - 2027-01-02
+
+Grouping. A flat list of forty findings is read once and abandoned; the same forty grouped
+by the team that owns them are worked.
+
+### Added
+
+- **`--group-by rule|file|owner`** on `check`: the same findings, listed under what owns
+  them, each group heading carrying its own counts. The verdicts, the counts, the ids and
+  the exit code do not move - only where each finding sits.
+- **CODEOWNERS read as data**: `.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, in
+  that order, the last matching rule winning as it does on GitHub. A finding is owned by the
+  owner of the file it fires in, so a manifest at the root does not take a name imported in
+  a team's tree. No CODEOWNERS is not a failure: everything is `unowned`, and the report says so.
+- **`src/grouping.js`** and **`test/grouping.js`**: a fixture tree with CODEOWNERS and
+  findings in three owners' files, plus a broad rule and a rule for a file with no findings.
+
+### Notes
+
+- No schema move. Grouping is a way to read the report, not a different answer, so
+  `check --json` is unchanged at schema 38.
+
 ## 26.1.0 - 2027-01-02
 
 A quotable finding id. Fingerprints are long by design; a reviewer needs seven characters they
